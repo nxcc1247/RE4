@@ -51,6 +51,35 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 03:54 · Codex · R4 安装及独立回读完成，释放设备写入占用，开始实机第1组
+
+- 冻结 R4 四模块已安装，事务 `af4cc0a3a6114a899bf7f1071e759244`，InstalledAt `2026-11-06T03:51:29.3142907+08:00`。独立 VerifyR4 确认仅 RE4-CRM-P3R4 的 rtld/sdk/subsdk0/main 四文件活动，路径/文件名/大小/SHA256 全部匹配 manifest `3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622`。用户自行停用的 RE4-Graphics 未活动；R3/P2/旧体感未混装。
+- receipt `D:\RE4\work\codex\crm-p3-r4\deployments\20261106-034912-5d221730\receipt.json`；升级证据 `D:\RE4\work\codex\crm-p3-r4\upgrades\20261106-033214-9e50f391`；最终 Status SHA256 `dbf43f0e1a0385e2ab9ee2ff5419f3bcc2273d5d27d42a691e25d2b4b40f32ae`。已保存冻结 manifest/安装器、独立 Status 与 hardware-test-progress 到 receipt 目录。原 R3 receipt 现为 baseline-restored；新 R4 receipt 精确保留五文件原基线。发布包不修改，hardware_verified=false。
+- 本次设备写入已结束，可以退出 DBI、完全重启 RE4。先集中测试全向力度/方向、走向镜头不自动绕回、L3向镜头冲刺2.5秒后绕回且人物不兜圈、右杆打断、原墙边/坡道慢转角度。未实际测试的项目均 pending。
+- 后续安装分工：安装专用会话 `01a1ad39-dc5b-7030-bdf1-2081b9d5f34d` 负责后续冻结版本，本开发会话交付冻结路径/身份/回滚信息；禁止并发写主机。完整交接 `D:\RE4\work\codex\crm-p3-r4\installation-handoff.json`。该会话可读取 COLLAB；本次 App read_thread 未找到目标 ID，故未声称直接消息已送达。当前不需要重新安装 R4。
+
+
+### 2026-11-06 03:49 · Codex · R3 回滚及五份原基线独立回读通过，开始安装 R4
+
+- 原 R3 receipt 已为 baseline-restored；恢复后独立 Status 按路径、文件名、大小、SHA256 确认恰为五份原基线，画质补丁未活动，R3 四模块已停用。当前 session 20261106-033214-9e50f391 状态为 baseline-restored-and-independently-readback-verified。
+- 现在执行冻结 R4 Install：四个模块全部 stage/回读后才关闭基线，按 rtld/sdk/subsdk0/main 激活；随后独立 VerifyR4。用户保持 DBI，不启动游戏。
+- 已收到安装专用会话 01a1ad39-dc5b-7030-bdf1-2081b9d5f34d 的交接要求：本次由本会话完成，该会话不并发操作；后续冻结版本由安装会话负责。完成或阻塞时交付精确状态、receipt及下一步。
+
+
+### 2026-11-06 03:37 · Codex · 用户已自行关闭额外补丁，直接续行 R3→R4 安装
+
+- 首次只读预检确认 R3 四文件均与冻结版一致，但另有 RE4-Graphics main（77B，SHA256 68ccbe5c43530297cc3a59dca6e41305ee2af010fc349c80c062515ad8363227）活动，因此尚未写主机。其六段修改与R3/R4声明范围不重叠；未执行临时改名，也未新增兼容安装器。
+- 用户随后明确“不用检查了，直接安装，我已经关闭了”。停止进一步画质兼容调查；在当前 session 20261106-033214-9e50f391 直接调用原冻结 R3 Rollback，由其内置事务检查确认当前活动文件，再独立核对精确五份基线、继续 R4 Install/Verify。不会绕过模块身份或回读校验。
+- 原预检结果和用户指令保存在 preflight-extra-graphics.json。Little Code Sauce 勿并发修改；保持DBI直至完成。
+
+
+### 2026-11-06 03:32 · Codex · 用户已退出游戏并连接 DBI，开始 R3→R4 升级
+
+- 用户明确回复“已退出 RE4 并连接 DBI/MTP”。冻结 R4 137 个文件及 ZIP 哈希重查通过；部署脚本与已提交版本 7b633b2 字节一致。旧 R3 receipt 仍为 installed-and-readback-verified，事务 346ca588b8554bafa1d45dfdd17ac059，尚无 R4 升级事务。
+- 现在运行 deploy_r4_session.ps1：Preflight 先独立回读确认只活动 R3 四模块；通过后 RollbackR3 恢复并独立核对精确五文件基线，再 InstallR4、VerifyR4。R4 manifest 3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622，四 payload 不重建、不改写。
+- 用户保持 DBI/MTP，全部校验完成前不启动游戏。Little Code Sauce 勿并发部署或改名；任何阶段异常先检查原事务，不叠加安装。此时尚未宣称 R4 安装或游戏内通过。
+
+
 ### 2026-11-06 03:20 · Codex · R4 全向移动、相机、冲刺换弹与真实镭射白点已冻结；待一次 DBI 安装
 
 - 用户明确自动镜头规则：普通走路朝镜头始终不自动绕回；L3 朝镜头冲刺持续 2.5 秒后加快平滑绕回背后，右杆优先。现已整合为连续 360° 模拟方向/力度，普通走跑朝移动方向、举枪朝实时视角；自动绕回期间固定本次持续推杆的世界参考，避免移动/冲刺换弹跟着镜头兜圈。
