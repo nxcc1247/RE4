@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "manifest_sha256": "957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c",
+  "main_patch_sha256": "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+  "island_map_sha256": "89b34c6ebf86f8a1e88131c7fcd699507f394fbbeb7e35f2ca4ac170ad5de9f6",
+  "builder_sha256": "1e13325a1687599ba11ce6acd22bc1f4a14afef3c1693edbd0f97daf9b9b44a1",
+  "counts": {
+    "unchanged_preceding_RET_and_next_entry": 398,
+    "literal_pairs_contiguous": 2,
+    "test_bit_transform_10000000": 288,
+    "actual_64bit_literal_load_10000000": 2,
+    "test_bit_transform_130000000": 288,
+    "actual_64bit_literal_load_130000000": 2
+  },
+  "literal_pairs": [
+    {
+      "symbol": "reload_r4_mask01",
+      "pc": "0x2c4e24",
+      "mod8": 4,
+      "value": "6090141402a06410"
+    },
+    {
+      "symbol": "reload_r4_mask23",
+      "pc": "0x2c6ad4",
+      "mod8": 4,
+      "value": "0080004000080000"
+    }
+  ],
+  "review": [
+    "Pairs are contiguous but physically4mod8 (12-byte gaps start at4mod16). AArch64 normal-memory unaligned LDR is used; original native Camera code also executes LDUR X9,[SP,#0x64] at187E8 and LDUR X12,[SP,#0x7C] at187F0 with aligned SP. Thus no new alignment regime is introduced; hardware page type/SCTLR is not emulated.",
+    "TBZ/TBNZ becomes inverse test to physical skip plus unconditional B; slot links only use B and do not touch NZCV/GPR/SP. Both outcomes and all NZCV values tested at two bases.",
+    "BL at a second payload word returns to the slot link B; BL at first returns to second payload. Neither inserted link writes LR. Actual HUD calls/ABI separately executed from production IPS.",
+    "All preceding original RET and next function first words remain byte-identical; whole functions can still contain separately authorized native hooks.",
+    "Allocator rejects touched/unknown-reference audit candidates and uses less-than1MiB span; per-instruction Capstone target checks enforce actual branch/literal reach. Unknown indirect control flow remains an audit limit."
+  ],
+  "blocking_findings": []
+}

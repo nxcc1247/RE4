@@ -1,0 +1,35 @@
+{
+  "status": "Prepared offline; no device access or installation yet",
+  "previous_transaction": "346ca588b8554bafa1d45dfdd17ac059",
+  "previous_receipt": "D:\\RE4\\work\\codex\\crm-p3-r3\\deployments\\20261106-014457-d09cf9ce\\receipt.json",
+  "previous_manifest_sha256": "8e4462f91bc89950f0f69f3a942cb75bfba1cea226d625547a6cc8bbbf1f1544",
+  "next_manifest_sha256": "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+  "next_installer_sha256": "a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d",
+  "script": "D:\\RE4\\work\\codex\\crm-p3-r4\\deploy_r4_session.ps1",
+  "required": "User fully exits RE4 and confirms DBI MTP ready after package freeze; log before any mutation",
+  "stages": [
+    {
+      "name": "Preflight",
+      "device_mutation": false,
+      "checks": "Frozen package all hashes, current R3 receipt/id, four-module Status exact R3 active set with independent file readback"
+    },
+    {
+      "name": "RollbackR3",
+      "device_mutation": true,
+      "checks": "Frozen R3 rollback and independent Status exact five-file P2/helper baseline"
+    },
+    {
+      "name": "InstallR4",
+      "device_mutation": true,
+      "checks": "All four payloads staged/readback; activate rtld/sdk/subsdk0/main; receipt baseline exact five"
+    },
+    {
+      "name": "VerifyR4",
+      "device_mutation": false,
+      "checks": "Independent four-module Status path/name/size/SHA256 exact sole R4 set; archive receipt/frozen manager/manifest"
+    }
+  ],
+  "failure": "Stop subsequent stage and inspect same transaction; do not start game while incomplete; do not overwrite frozen payload or start parallel deployment",
+  "hardware_tests": "TEST-CHECKLIST.txt grouped camera/360 movement, walk/sprint reload, true laser dot/gyro, state restoration/terrain",
+  "rollback": "R4 receipt restores exact five-file pre-install baseline. Restoring R3 afterward requires its separate frozen Install transaction."
+}

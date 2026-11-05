@@ -1,0 +1,387 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "artifacts": {
+    "manifest_sha256": "957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c",
+    "islands_sha256": "89b34c6ebf86f8a1e88131c7fcd699507f394fbbeb7e35f2ca4ac170ad5de9f6",
+    "modules": {
+      "main": {
+        "patch_sha256": "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+        "original_flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+        "patched_flat_sha256": "f45e9f14c5cf17f3b167d0cef8ac5283eefb71a9ceef318d6b5115e0715ad550",
+        "records": 1344
+      },
+      "sdk": {
+        "patch_sha256": "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d",
+        "original_flat_sha256": "b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052",
+        "patched_flat_sha256": "bac0e837ed00f46360a1891e76ae496ce2098a2b7604d1bc8e963c62d9b48b2a",
+        "records": 148
+      },
+      "subsdk0": {
+        "patch_sha256": "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6",
+        "original_flat_sha256": "b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a",
+        "patched_flat_sha256": "c55a48d8aa7f8a8e508f49b28f76bbb728ba8dec6c275f24c88a5dade6d64d5d",
+        "records": 152
+      },
+      "rtld": {
+        "patch_sha256": "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654",
+        "original_flat_sha256": "0ce91d8496950815e2e0b0b8e7396236fe0976939219ebe94aa4a1a0b30ed4e7",
+        "patched_flat_sha256": "b577401b177bbfc033c92df590dc650bb948329d40069734254298014315f84e",
+        "records": 153
+      }
+    },
+    "source_hashes": {
+      "shared-main.S": "65b4868a1ae1ab0e2b64bab5e39911de5bf2024b4e921d72c994c92d01fa9934",
+      "input-main-islands.S": "794be04bc30b16074abd8d993ac57695e8e7fd86153577ef5208bf57a8222e01",
+      "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+      "omni-r4-main.S": "df5e480b85e2eb8fbe4d33edced679113eef2e0922a53ec543e5eb086316fc87",
+      "camera-r4-auto.S": "b1927941dcd6447f0e3c009e05f7c3633830d06f40fb7d72c498fa2c44513d6b",
+      "camera-r4-final-publish-clearance.S": "01f198a627f35dfa42ddf5257dcc8f3ed546b4d648ac0e1feb4725bea5d5d001",
+      "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+      "reticle-r4-main.S": "2ba7ac26d4ae2053b862101301a5c290a9a921cb9dfee13dec28a89117fe8681"
+    }
+  },
+  "code_bytes": 728,
+  "source_sha256": "2ba7ac26d4ae2053b862101301a5c290a9a921cb9dfee13dec28a89117fe8681",
+  "projection_cases": [
+    {
+      "fov": 25,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 200,
+      "width": 1.0,
+      "height": 1.49981689453125,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 5000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 200,
+      "width": 0.99981689453125,
+      "height": 1.50103759765625,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 5000,
+      "width": 1.00006103515625,
+      "height": 1.4999542236328125,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5000457763671875,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 200,
+      "width": 0.999847412109375,
+      "height": 1.4998321533203125,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 5000,
+      "width": 1.000091552734375,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 25,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 90000,
+      "width": 0.999969482421875,
+      "height": 1.500091552734375,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 200,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 5000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 200,
+      "width": 1.0001220703125,
+      "height": 1.500579833984375,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 5000,
+      "width": 1.000030517578125,
+      "height": 1.500030517578125,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5000152587890625,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 200,
+      "width": 0.999755859375,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 5000,
+      "width": 1.0,
+      "height": 1.500030517578125,
+      "commands": 28
+    },
+    {
+      "fov": 50,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.500030517578125,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 200,
+      "width": 1.0,
+      "height": 1.500091552734375,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 5000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0,
+      "pitch": 0,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 200,
+      "width": 1.000030517578125,
+      "height": 1.5003509521484375,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 5000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": 0.8,
+      "pitch": 0.3,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 200,
+      "width": 1.0,
+      "height": 1.5000762939453125,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 5000,
+      "width": 1.00006103515625,
+      "height": 1.5,
+      "commands": 28
+    },
+    {
+      "fov": 90,
+      "yaw": -2,
+      "pitch": -0.5,
+      "distance": 90000,
+      "width": 1.0,
+      "height": 1.5000152587890625,
+      "commands": 28
+    }
+  ],
+  "invalid": [
+    "behind",
+    "near",
+    "far",
+    "offscreen",
+    "NaN",
+    "infinity"
+  ],
+  "allocation_remaining": [
+    0,
+    32,
+    64,
+    96,
+    128
+  ],
+  "native_laser": [
+    {
+      "wall": -50000,
+      "hit": [
+        269.5,
+        1376.0,
+        -47769.0
+      ],
+      "screen": [
+        257.6392822265625,
+        225.17327880859375,
+        -94.18606567382812
+      ],
+      "center": [
+        257.6392822265625,
+        225.17327117919922
+      ],
+      "shift_from_center": [
+        1.6392822265625,
+        1.17327880859375
+      ]
+    },
+    {
+      "wall": -2000,
+      "hit": [
+        269.5,
+        1376.0,
+        -2000.0
+      ],
+      "screen": [
+        272.6448059082031,
+        235.91317749023438,
+        -40.041038513183594
+      ],
+      "center": [
+        272.6448059082031,
+        235.9131622314453
+      ],
+      "shift_from_center": [
+        16.644805908203125,
+        11.913177490234375
+      ]
+    },
+    {
+      "wall": 1500,
+      "hit": [
+        269.5,
+        1376.0,
+        1500.0
+      ],
+      "screen": [
+        311.482666015625,
+        263.7105407714844,
+        100.09909057617188
+      ],
+      "center": [
+        311.482666015625,
+        263.71055603027344
+      ],
+      "shift_from_center": [
+        55.482666015625,
+        39.710540771484375
+      ]
+    },
+    {
+      "wall": 2000,
+      "native_close_suppressed": true
+    }
+  ],
+  "libm_verified": {
+    "0x654050": "cosf",
+    "0x654060": "sinf",
+    "0x654090": "atan2f",
+    "0x654300": "tanf"
+  },
+  "limits": [
+    "Synthetic wall collision; no actual room hit mesh",
+    "Native transient OT, ExecOt callback traversal and GPU command construction execute; GPU driver/pixels are not executed",
+    "Mutex, verified libm/memcpy, diagnostic logging, surface material lookup and native laser-effect submission are explicit stubs",
+    "Exact production IPS/island layout used; later payload changes require a new run"
+  ]
+}

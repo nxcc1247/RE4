@@ -1,0 +1,38 @@
+{
+  "status": "Integrated R4 offline verified; device installation and hardware acceptance pending",
+  "archive": "C:\\Users\\Administrator\\Documents\\Codex\\2026-11-05\\new-chat\\outputs\\RE4-CRM-P3R4-offline-verified.zip",
+  "zip_bytes": 724880,
+  "zip_sha256": "d9339d2e414bd285315f688388ea247fa410e1cd4bcf6c2186fdf254cd97aea0",
+  "manifest_sha256": "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+  "installer_sha256": "a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d",
+  "modules": [
+    {
+      "name": "main",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "patch_size": 13957,
+      "patch_sha256": "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6"
+    },
+    {
+      "name": "sdk",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "patch_size": 2286,
+      "patch_sha256": "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d"
+    },
+    {
+      "name": "subsdk0",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "patch_size": 2346,
+      "patch_sha256": "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6"
+    },
+    {
+      "name": "rtld",
+      "patch_file": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "patch_size": 2335,
+      "patch_sha256": "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654"
+    }
+  ],
+  "offline_verified": true,
+  "hardware_verified": false,
+  "installed": false,
+  "upgrade_report_sha256": "61f6a8555f44b88d46eafbdf05248bc8bd502ab334e113ab802daf77d3fd9ffc"
+}

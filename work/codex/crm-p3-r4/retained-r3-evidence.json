@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "ground_source_byte_equal": true,
+  "ground_map_equal": true,
+  "ground_map_sha256": "884e6d07db953828547904e2dba8e3e09a0eebadc42d9800e4bdff63ca7e847e",
+  "sensor_prefix_516_equal": true,
+  "retained_reports": {
+    "ground-islands-native/ground-r3-heel-results.json": "09460e70be35ff9a5356c43091aca5c87f92df74c9e748fb4167a00df822e75f",
+    "ground-r3-review-results.json": "1c852930471c37fcf3cd6067e46a943e6bb7d095a967f4768889daa69dd8bf7b",
+    "gyro-sdk-results.json": "07bfe606706711faaf81885175751018f92b1a4c7d781057f1721ce8f4ab336f",
+    "anim-r3-assets-verification.json": "2046e8a26e82658a4c27d9b26957a6f0f2f949d1f40d38521c6080bc641db740",
+    "rtld-r3-native-results.json": "71918874f9c30bf9f54b1505e478d052a95fddf5eeaa4f4970b5909676c71990",
+    "rtld-r3-audit.json": "4343f53a31959e34ddea2550a6b91c15ac8672552a1b8e4e697dc61a0061f719"
+  },
+  "limits": [
+    "Retained R3 evidence applies only to unchanged ground helper, unchanged sensor sampler, original resource integrity and original RTLD anchor/loader behavior. R4 changed behavior has separate actual-artifact reports."
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "status": "PASS",
+  "actual_package": {
+    "manifest_sha256": "957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c",
+    "built_at": "2026-11-06T02:56:46.546682+08:00",
+    "code_sha256": {
+      "main": "f327ae5330b50ef6c9f24ff148ff6bb96e0025be061afed4820448b952f3e511",
+      "sdk": "cf26f8f52612452fc9385821529cd6500669d768280b6dc144e1640d7cacd1dc",
+      "subsdk0": "e5bd294074849d3dc324612c388d8740a798617c4d71ccee953c1b4036186cd2",
+      "rtld": "9d0593ec1034ad6d71c94576282caf5aaf8f6266bf6b01ec20bd86995d4e1af0"
+    },
+    "patch_sha256": {
+      "main": "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+      "sdk": "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d",
+      "subsdk0": "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6",
+      "rtld": "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654"
+    },
+    "patched_flat_sha256": {
+      "main": "f45e9f14c5cf17f3b167d0cef8ac5283eefb71a9ceef318d6b5115e0715ad550",
+      "sdk": "bac0e837ed00f46360a1891e76ae496ce2098a2b7604d1bc8e963c62d9b48b2a",
+      "subsdk0": "c55a48d8aa7f8a8e508f49b28f76bbb728ba8dec6c275f24c88a5dade6d64d5d",
+      "rtld": "b577401b177bbfc033c92df590dc650bb948329d40069734254298014315f84e"
+    }
+  },
+  "counts": {
+    "snapshot_cases": 1536,
+    "invalid_frozen_vector": 8,
+    "read_race_reset": 6,
+    "combo_frames": 720,
+    "sequences": 12
+  },
+  "camera_source_sha256": "b1927941dcd6447f0e3c009e05f7c3633830d06f40fb7d72c498fa2c44513d6b",
+  "dispatcher_code_sha256": "e5bd294074849d3dc324612c388d8740a798617c4d71ccee953c1b4036186cd2",
+  "rows": [
+    {
+      "base": "0x10000000",
+      "dt": 0.5,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.0975018739700317,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        62.384521484375,
+        31.751708984375
+      ]
+    },
+    {
+      "base": "0x10000000",
+      "dt": 0.5,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.75462001958956,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        62.384521484375,
+        31.751708984375
+      ]
+    },
+    {
+      "base": "0x10000000",
+      "dt": 1.0,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.1415834426879883,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        124.76904296875,
+        63.50341796875
+      ]
+    },
+    {
+      "base": "0x10000000",
+      "dt": 1.0,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.7716456095324915,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        124.76904296875,
+        63.50341796875
+      ]
+    },
+    {
+      "base": "0x10000000",
+      "dt": 3.0,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.141592502593994,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        374.306640625,
+        190.5107421875
+      ]
+    },
+    {
+      "base": "0x10000000",
+      "dt": 3.0,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.7716494242297576,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        374.306640625,
+        190.5107421875
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 0.5,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.0975018739700317,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        62.384521484375,
+        31.751708984375
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 0.5,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.75462001958956,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        62.384521484375,
+        31.751708984375
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 1.0,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.1415834426879883,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        124.76904296875,
+        63.50341796875
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 1.0,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.7716456095324915,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        124.76904296875,
+        63.50341796875
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 3.0,
+      "left": [
+        0,
+        -4096
+      ],
+      "frames": 60,
+      "camera_turn": 3.141592502593994,
+      "frozen_vector": [
+        -0.8912073969841003,
+        -0.4535960853099823
+      ],
+      "fixed_world_displacement": [
+        374.306640625,
+        190.5107421875
+      ]
+    },
+    {
+      "base": "0x130000000",
+      "dt": 3.0,
+      "left": [
+        1481,
+        -3819
+      ],
+      "frames": 60,
+      "camera_turn": -2.7716494242297576,
+      "frozen_vector": [
+        -0.6669116616249084,
+        -0.7451367378234863
+      ],
+      "fixed_world_displacement": [
+        374.306640625,
+        190.5107421875
+      ]
+    }
+  ],
+  "abi": "w4=speed bits, x5=0 actual G or caller stack snapshot of finite frozen horizontal view; helper returns P",
+  "scope": [
+    "actual camera auto activation with release-published sin/cos and hostile sin/cos imports",
+    "actual acquire/recheck snapshot dispatcher and original2B86A0/279AB0/28B570",
+    "held aims alwaysactual, unheld only owned eligiblephase2",
+    "phase/owner/eligibility invalidation during snapshot fallsbackactual",
+    "continuous moving reload\u922b\u62a9wnedready0 while camera rotates"
+  ],
+  "limits": [
+    "G view publication follows private camera yaw in controlled fixture; not full18520/18990/worldcollision rendering",
+    "Same-owner reset/reactivation ABA cannot be proved impossible without generation counter; local stable snapshot prevents later live mutation during helper"
+  ]
+}

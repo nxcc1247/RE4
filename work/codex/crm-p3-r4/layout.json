@@ -1,0 +1,29 @@
+{
+  "main": {
+    "bytes": 1732,
+    "capacity": 1968,
+    "remaining": 236
+  },
+  "sdk": {
+    "bytes": 1556,
+    "capacity": 1696,
+    "remaining": 140
+  },
+  "subsdk0": {
+    "bytes": 1596,
+    "capacity": 1848,
+    "remaining": 252
+  },
+  "rtld": {
+    "bytes": 1572,
+    "capacity": 1632,
+    "remaining": 60
+  },
+  "r4_islands": {
+    "source_words": 795,
+    "island_count": 398,
+    "patch_bytes": 4768,
+    "first": 2818804,
+    "last_exclusive": 3489712
+  }
+}

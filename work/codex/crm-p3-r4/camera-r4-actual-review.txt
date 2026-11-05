@@ -1,0 +1,75 @@
+CRM-P3R4 CAMERA ACTUAL-ARTIFACT REVIEW: PASS
+
+Tested the actual four supplied IPS32 payloads over mapped original code,
+including every scattered R4/ground island record. No rebuild, source change,
+bundle mutation or device access was performed by this review.
+
+Tested build manifest SHA256:
+957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c
+R4 islands map SHA256:
+89b34c6ebf86f8a1e88131c7fcd699507f394fbbeb7e35f2ca4ac170ad5de9f6
+
+Actual IPS SHA256:
+main     3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6
+sdk      23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d
+subsdk0  013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6
+rtld     2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654
+
+Actual primary code bytes / SHA256 (additional main islands are in IPS above):
+main1732 f327ae5330b50ef6c9f24ff148ff6bb96e0025be061afed4820448b952f3e511
+sdk1556  cf26f8f52612452fc9385821529cd6500669d768280b6dc144e1640d7cacd1dc
+sub1596  e5bd294074849d3dc324612c388d8740a798617c4d71ccee953c1b4036186cd2
+rtld1572 9d0593ec1034ad6d71c94576282caf5aaf8f6266bf6b01ec20bd86995d4e1af0
+
+camera-r4-actual-test.py / camera-r4-actual-results.json:
+  Two ASLR layouts;6860 manual full-yaw frames across open,700/300 walls,
+  oblique wall,800/300 corners and slope-wall;3240 automatic follow frames
+  across open/wall/corner at30/60Hz. All10100 actual frame calls compared
+  bit-for-bit against the independently assembled reviewed candidates for
+  QFPS Eye/Target, rendered Eye/Target, base matrix, local offsets, player yaw,
+  held base yaw and held pitch. Automatic activation was2.5seconds in all12
+  cases; current world player heading stayed fixed after activation.
+  Actual input260164 physical snapshot and4096 normalization, main input
+  islands, camera wrapper, SDK pitch, main follow bridge, subSDK follow, RTLD
+  orbit/resolver, native17F40/18520/18990/10940/19CE0/13770/138B0/19F60 executed.
+ 20 actual state-reset cases passed.
+  6 missing/old/foreign RTLD signature cases made no RTLD orbit/follow call
+    and produced finite native fallback.
+  8 injected second-read coordinate changes (4 fields x2 ASLR) cleared auto
+    phase/eligible while preserving pin valid and owner; no purely static claim.
+1008 actual near-head/yaw cases retained native138B0 Eye bit-for-bit and
+    roll/FOV, preserved the incoming view vector and synchronized final history.
+    Direct native138B0 immediate publication was the Eye-clearance oracle.
+
+camera-r4-actual-auto-angle-test.py / actual-auto-angle-results.json:
+168 actual scattered-helper cases:7 world yaws x8 backward input angles
+xdt(.5,1,3), bounded shortest-arc monotonic approach, no overshoot, stable
+frozen world heading, correct native sin/cos vector, preserved callee ABI.
+These tests seed the timer one dt before activation; the full camera test above
+executes the entire2.5second delay.
+
+Candidate source identity/budget:
+camera-r4-auto.S448B, state48B B2CC80..CCB0, phase2 STLR publication:
+b1927941dcd6447f0e3c009e05f7c3633830d06f40fb7d72c498fa2c44513d6b
+camera-r4-final-publish-clearance.S160B, no new persistent state:
+01f198a627f35dfa42ddf5257dcc8f3ed546b4d648ac0e1feb4725bea5d5d001
+camera-r4-follow.S372B (+4B), same state:
+2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d
+The result JSON binds all actual assembly sources, module code/patch hashes,
+islands map and executable test script hashes, and asserts payload/source
+identity at completion. Parent may update explanatory manifest metadata while
+retaining the tested-build manifest above; payload identity must stay bound.
+
+Boundaries:
+Room queries use analytic planes/corners/slopes, not real room meshes. Bone
+geometry is real pl00 rest data with synthetic transforms, not live animation.
+Native12214 and FDB0 publication are witnessed32B copies in the fixture;
+original11F80 pre12000 height-clearance, upstream HID/IPC, renderer and thread
+scheduler are not executed. Descriptor ownership is supplied to actual260164;
+root separately tests the upstream input chain. The300-unit corner is a
+numerical stress input and may enclose the pivot; it is not a clearance claim.
+Native Eye equality proves this wrapper preserves original clearance for the
+same incoming pose, not universal adequacy of original room/body collision.
+Reload moving-vector consumption, reticle, animation and installation have
+separate owners/tests. Hardware feel, scheduling and actual room behavior still
+need the unified user test; this review does not claim device verification.
