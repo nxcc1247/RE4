@@ -1,0 +1,21 @@
+﻿R5 ordinary steering responsiveness — owned candidate, not a deployed build
+Source: 9a635469a7b67800dfe2518edc8c61a2cddd81511d768310cfaebf63524f446c
+Code: 904B; selected closed-loop variant exactly equals delivered candidate bytes.
+Gain approximates one native-frame half-life with dt scaling. Cap .6rad/dt (~1031deg/s at30Hz).
+Original forward threshold1.22rad remains; an immediate reversal may briefly wait to face movement.
+No new import/state/hook. Added36B over the previous868B R5 input candidate.
+
+Closed-loop comparison (actual input/native FCV/native final camera):
+{"profile": "original", "reverse_under5deg_seconds": 0.6666666666666666, "reverse_blocked_frames": 9, "sweep_blocked_frames": 54, "sweep_observed_frames": 84, "sweep_mean_error_degrees": 90.82671918904484}
+{"profile": "half_cap04", "reverse_under5deg_seconds": 0.3333333333333333, "reverse_blocked_frames": 4, "sweep_blocked_frames": 42, "sweep_observed_frames": 84, "sweep_mean_error_degrees": 69.34703913319426}
+{"profile": "timed_half_cap06", "reverse_under5deg_seconds": 0.26666666666666666, "reverse_blocked_frames": 3, "sweep_blocked_frames": 0, "sweep_observed_frames": 84, "sweep_mean_error_degrees": 24.001546229524372}
+
+18 sequences/1014 frames;28 actual input dt/ABI checks at two ASLR layouts.
+180 reversal settling dt.5/1/3: {'1.0': 0.26666666666666666, '0.5': 0.25, '3.0': 0.3} seconds.
+The .5/.4 starting proposal could not keep pace with a3-second720deg/s sweep; the selected candidate did.
+Repeated exact180 reversals every200ms still have11/30 blocked-forward frames versus19/30 old.
+This is intentional facing safety, not a claim of zero response latency at every possible input rate.
+
+Actual native FCV and run-turn tail, native camera/collision against analytic fixtures; not a full locomotion animation state machine. Forward/neutral counts are the actual input output, not a model of idle animation transitions.
+No desired yaw oracle is supplied to movement or camera. Raw stick samples are quantized to the actual 63 fixture input and actual private4096 normalization runs.
+Turning gain and rate are proposed tuning values; hardware feel remains to be verified with the integrated release.

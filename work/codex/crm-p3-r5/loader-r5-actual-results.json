@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "patch_sha256": {
+    "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+    "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+    "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+    "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+  },
+  "script_sha256": "dd1df47e9fe68b1efbe86eeb8a67e76babc3224983f9cb5f8b04849a4665c5dc",
+  "cases": 108,
+  "unchanged_sensor_sampler_sha256": "74de4d02c5e3760be7dff69996196c32db0b56cc04a10019169e11bd1b533750",
+  "retained_sensor_tests": 68,
+  "raw_poll_owner_reset": true,
+  "R4_and_R3_revision_headers_rejected": true,
+  "original_poll_result_and_callee_ABI_preserved": true,
+  "limits": [
+    "NN style resolver/movie import and unchanged sensor sampler call are service-boundary doubles.",
+    "Real HID IPC and device timing remain hardware tests; no actual Switch access."
+  ]
+}

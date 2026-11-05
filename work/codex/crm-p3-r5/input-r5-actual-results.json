@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "patch_sha256": {
+    "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+    "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+    "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+    "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+  },
+  "script_sha256": "11b3cbe260693b169505585c5b68472c69ff6a1ebea7db6c1a67feb9141f9c38",
+  "counts": {
+    "continuous_directions": 1296,
+    "gates_and_resets": 64,
+    "sprint_reload_sequence": 2,
+    "auto_reference": 10
+  },
+  "input_calls": 1372,
+  "eligible_transient_holds": 6,
+  "maximum_heading_error_degrees": 0.04971628176227941,
+  "old_native_directions_with_an_axis_erased": 1056,
+  "limits": [
+    "Original three Npad normalizers and native filters/input continuation execute, with sampled NN state instead of HID IPC.",
+    "Camera collision/render and full moving-aim body displacement use separate actual-artifact suites."
+  ]
+}

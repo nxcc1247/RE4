@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "patch_sha256": {
+    "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+    "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+    "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+    "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+  },
+  "script_sha256": "77ca9089ad29e83419e98d55ffc4cfa5873d76aebea86b760fb0de5adf3bcd8f",
+  "island_map_sha256": "ff785adf3fc246ff2ce1fe41afd87bbaba5a60b1c9a613c1a9cceac9f559b8ac",
+  "source_sha256": {
+    "shared-main.S": "65b4868a1ae1ab0e2b64bab5e39911de5bf2024b4e921d72c994c92d01fa9934",
+    "input-main-islands.S": "78365ced865caa51d42e9be04fb6031afe23fa4d49ed1d23814e257926d1f327",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "df5e480b85e2eb8fbe4d33edced679113eef2e0922a53ec543e5eb086316fc87",
+    "camera-r4-auto.S": "fc602e873dc5f99d44d3f7c17fdbf2c7f2d47500c4d0a15b8254ab502b51b49a",
+    "camera-r4-final-publish-clearance.S": "b8513276769beb82e9eae2cf718f618289b47aa4fb8aec803c57ff218f6e2495",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "reticle-main.S": "98760dafd908f3cd0b7f60b7a6c2bedc73cf5bfcc7341b7264fb2e404726aa78",
+    "camera-transition-core.S": "aeb287c27d3914304a91dee6cff32146b994f203b82a7a788d00a4ab430ae69c",
+    "camera-transition-wrappers.S": "6f55b33b3a10d91d97eb108ef1a7e751bae1322baba661584a6bb112e117d479",
+    "wall-postcollision.S": "7237f857b46b9930171dedc56c04177122f5856fb010e5d97b0f2648e63511f0"
+  },
+  "fragmented_vs_contiguous_input_pairs": 576,
+  "compared_state_bytes": 24615936,
+  "original_bytes_outside_changes_verified": 11705548,
+  "native_neighbor_instruction_pairs": 2956,
+  "pc_relative_targets_checked": 378,
+  "test_bit_branch_expansions": 26,
+  "limits": [
+    "Bounded96-byte straight-line ADRP/ADR constant propagation, not whole-program dataflow",
+    "Computed indirect branches/relative table semantics and runtime-generated pointers not exhaustively proven",
+    "No dynamic execution trace of every original function or hardware memory permission measurement",
+    "Fixed memory widths conservatively16 or64 bytes can exclude benign candidates",
+    "Neighbor test executes the preserved RET and entry word, not every original function to completion.",
+    "Full camera/HUD/aim paths have separate actual-artifact regression suites."
+  ]
+}

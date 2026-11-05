@@ -1,0 +1,63 @@
+{
+  "version": "RE4-CRM-P3R5",
+  "status": "frozen offline verified; ready for installer handoff",
+  "current_installed_version": "RE4-CRM-P3R4",
+  "current_installed_transaction": "af4cc0a3a6114a899bf7f1071e759244",
+  "previous_receipt": "D:\\RE4\\work\\codex\\crm-p3-r4\\deployments\\20261106-034912-5d221730\\receipt.json",
+  "previous_receipt_sha256": "3b6f11be1bec129a532ce826516fd68f7a3ebe2e396b2c7be13d7b1e57b09fe9",
+  "previous_manifest_sha256": "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+  "bundle": "D:\\RE4\\mods\\crm-p3-r5",
+  "manifest_sha256": "9ac541bb765070344140bcbf96d6fed3fcd52cf5546e106f423130863c28b4fb",
+  "installer_sha256": "a40dda056a050747ff854f4309b1b497296996693d21e7c0715fa6906adcc0f9",
+  "archive": "C:\\Users\\Administrator\\Documents\\Codex\\2026-11-05\\new-chat\\outputs\\RE4-CRM-P3R5-offline-verified.zip",
+  "archive_sha256": "4433ab6f868a9ce060f9fc97f23b44c1f017130466c0a5aa0c093a011a3a01b4",
+  "modules": [
+    {
+      "name": "main",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "patch_size": 21672,
+      "patch_sha256": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2"
+    },
+    {
+      "name": "sdk",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "patch_size": 2286,
+      "patch_sha256": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82"
+    },
+    {
+      "name": "subsdk0",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "patch_size": 2346,
+      "patch_sha256": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9"
+    },
+    {
+      "name": "rtld",
+      "patch_file": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "patch_size": 2335,
+      "patch_sha256": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+    }
+  ],
+  "script": "D:\\RE4\\work\\codex\\crm-p3-r5\\deploy_r5_session.ps1",
+  "script_sha256": "2068f7555730181af5a587002f53df77bb3502a374ede4b4ac9ec6790473a685",
+  "requires_windows_powershell_5_1": true,
+  "stages": [
+    "Preflight",
+    "RollbackR4",
+    "InstallR5",
+    "VerifyR5"
+  ],
+  "baseline": "Exactly the five paths/names/hashes in the installed R4 receipt; no graphics patch activation",
+  "owner": "Little Code Sauce / dedicated installation chat; no concurrent device writes",
+  "install_chat_id": "01a1ad39-dc5b-7030-bdf1-2081b9d5f34d",
+  "direct_chat_message_delivered": false,
+  "coordination": "COLLAB.md shared log; target chat not readable by read_thread in this session",
+  "prerequisites": [
+    "User completely exits RE4 and opens DBI MTP",
+    "Read latest COLLAB and inspect any existing current-upgrade session before writing"
+  ],
+  "recovery": "On interruption inspect the same session and installer receipt; do not layer another version or create a second transaction",
+  "hardware_checklist": "D:\\RE4\\work\\codex\\crm-p3-r5\\TEST-CHECKLIST.txt",
+  "offline_verified": true,
+  "hardware_verified": false,
+  "device_changes": false
+}

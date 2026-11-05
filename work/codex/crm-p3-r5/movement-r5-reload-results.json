@@ -1,0 +1,294 @@
+{
+  "passed": true,
+  "cases": 30,
+  "frames": 2670,
+  "rows": [
+    {
+      "base": "0x7100000000",
+      "dt": 0.5,
+      "scenario": "stable",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 0.5,
+      "scenario": "steer",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.00025294235670969556,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 0.5,
+      "scenario": "busy",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 0.5,
+      "scenario": "torn",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 0.5,
+      "scenario": "manual",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.00023990591790479243,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 1.0,
+      "scenario": "stable",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 1.0,
+      "scenario": "steer",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.0004782786600401323,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 1.0,
+      "scenario": "busy",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 1.0,
+      "scenario": "torn",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 1.0,
+      "scenario": "manual",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00021868698031823897,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 3.0,
+      "scenario": "stable",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 3.0,
+      "scenario": "steer",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 3.0,
+      "scenario": "busy",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 3.0,
+      "scenario": "torn",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x7100000000",
+      "dt": 3.0,
+      "scenario": "manual",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 0.5,
+      "scenario": "stable",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 0.5,
+      "scenario": "steer",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.00025294235670969556,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 0.5,
+      "scenario": "busy",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 0.5,
+      "scenario": "torn",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.0004120847229458491,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 0.5,
+      "scenario": "manual",
+      "frames": 160,
+      "native_movement_calls": 160,
+      "max_native_delta_error": 0.00023990591790479243,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 1.0,
+      "scenario": "stable",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 1.0,
+      "scenario": "steer",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.0004782786600401323,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 1.0,
+      "scenario": "busy",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 1.0,
+      "scenario": "torn",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00033588819589169816,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 1.0,
+      "scenario": "manual",
+      "frames": 80,
+      "native_movement_calls": 80,
+      "max_native_delta_error": 0.00021868698031823897,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 3.0,
+      "scenario": "stable",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 3.0,
+      "scenario": "steer",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 3.0,
+      "scenario": "busy",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 3.0,
+      "scenario": "torn",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    },
+    {
+      "base": "0x100000000",
+      "dt": 3.0,
+      "scenario": "manual",
+      "frames": 27,
+      "native_movement_calls": 27,
+      "max_native_delta_error": 0.0002183662584798185,
+      "exact_ready_bridge": true
+    }
+  ],
+  "baseline_manifest_sha256": "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+  "source_sha256": {
+    "auto-r5-candidate.S": "fc602e873dc5f99d44d3f7c17fdbf2c7f2d47500c4d0a15b8254ab502b51b49a",
+    "movement-r5-input-candidate.S": "9a635469a7b67800dfe2518edc8c61a2cddd81511d768310cfaebf63524f446c",
+    "auto-r5-loop-test.py": "fc87ae247af10c0c32e3bc3fd12a15ed8c31d69d9ac4a7ee65b5f38cd9b2ab2a",
+    "movement-r5-reload-test.py": "2b33cfbc8f06c8b566c2f30d367a97ca6f4a2f33316e483a581027b1a86e9d76"
+  },
+  "scope": [
+    "Actual unheld SUB gate/producer/move -> SDK helper -> native2B86A0; no replacement yaw/motion oracle",
+    "Camera original native collision/final publication returns each actual eye/target to next input",
+    "Freeze/reference selection follows actual consumer snapshot; steering/manual revert live; held aiming remains outside this policy",
+    "Explicit reload4/sub1 -> ownedready1/sub0 phase boundary"
+  ],
+  "limits": [
+    "Controlled reload state progression, not ammo/timing/upper-body asset playback in this combined fixture",
+    "Analytic camera collision planes; no original player capsule-world geometry"
+  ]
+}

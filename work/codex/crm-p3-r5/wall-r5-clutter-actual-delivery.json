@@ -1,0 +1,93 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "hardware_verified": false,
+  "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "islands_sha256": "ff785adf3fc246ff2ce1fe41afd87bbaba5a60b1c9a613c1a9cceac9f559b8ac",
+  "patch_sha256": {
+    "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+    "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+    "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+    "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+  },
+  "source_sha256": {
+    "camera-p3.S": "07777dfdc462701bb7a6dbb108886f489401bd23ac048820f5935a4daf06fa2e",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "6e7ca88cd20a7f9eb16752a431f03a2b113378e2258f7ebfd8cc344b5d4b1d79",
+    "gyro-main.S": "96f72595d561db1f98bc5ec0fadd24ab1ae7bc1b46262cf0d2ade7071b97dcf4",
+    "reload-main.S": "292ab27562039367bc0ccda2be3cb987675b461a19bf86aec9535581abb32193",
+    "follow-rtld-bridge.S": "d5f4f46e9b1ee88ce92ac383ecd714ec30d683a68de08f707c7a90e22122c8b9",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "sdk-r4-header.S": "722cff94b09c8182b2e2a21d1c347d7fb84d2b07c5bb5d7126cd13ee3c5dd290",
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "rtld-resolver-sdk.S": "a5af73bc61aed0186d1dfc348811a07de88a59ffa5ece435536144b030ce40ec",
+    "moving-aim.S": "1384d4b8d4c07568eb91db827ab206410259239e2be0e8936dd271d32397259b",
+    "aim-subsdk.S": "aaa67d57a1f2db50a3dc529f8db1b163c066d73896f7ad4bbc9ba0fb582f3be2",
+    "follow-subsdk.S": "2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d",
+    "orbit-rtld.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "layer-rtld.S": "b65e923850afee23703564e89211065a216f35e973d1cc1e0b312cdb54916e28",
+    "shared-main.S": "65b4868a1ae1ab0e2b64bab5e39911de5bf2024b4e921d72c994c92d01fa9934",
+    "input-main-islands.S": "78365ced865caa51d42e9be04fb6031afe23fa4d49ed1d23814e257926d1f327",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "df5e480b85e2eb8fbe4d33edced679113eef2e0922a53ec543e5eb086316fc87",
+    "camera-r4-auto.S": "fc602e873dc5f99d44d3f7c17fdbf2c7f2d47500c4d0a15b8254ab502b51b49a",
+    "camera-r4-final-publish-clearance.S": "b8513276769beb82e9eae2cf718f618289b47aa4fb8aec803c57ff218f6e2495",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "reticle-main.S": "98760dafd908f3cd0b7f60b7a6c2bedc73cf5bfcc7341b7264fb2e404726aa78",
+    "camera-transition-core.S": "aeb287c27d3914304a91dee6cff32146b994f203b82a7a788d00a4ab430ae69c",
+    "camera-transition-wrappers.S": "6f55b33b3a10d91d97eb108ef1a7e751bae1322baba661584a6bb112e117d479",
+    "wall-postcollision.S": "7237f857b46b9930171dedc56c04177122f5856fb010e5d97b0f2648e63511f0",
+    "ground-main-islands.S": "c8d8598eff03806cd19631d2b5d3ade4dd35ddd1b42e01958d348f8f230e00f1"
+  },
+  "reports": [
+    {
+      "report": "hud-r5-actual-results.json",
+      "report_sha256": "afa7b58dfd158f35793a587b0c85eed306497256a03a31ad6c30afaefcb3b973",
+      "executed_runner": "hud-r5-actual-test.py",
+      "executed_runner_sha256": "5157a9c99e3e6bb1f45f8177d1630b4401e6f60d7ebfb5435edfb03b01ee63b9",
+      "frames": 0,
+      "passed": true
+    },
+    {
+      "report": "wall-r5-turn-actual-results.json",
+      "report_sha256": "e3f860cfa108a53e0e80c4b35eee373cc7b6bea8fcb51604798e29099b8c4b57",
+      "executed_runner": "wall-r5-turn-actual-test.py",
+      "executed_runner_sha256": "f8d02723a71b54a6fe8e4b09160e7b225fe69c2421c71d3ff794a2c4dbeca1d3",
+      "frames": 2300,
+      "passed": true
+    },
+    {
+      "report": "wall-r5-clutter-actual-results.json",
+      "report_sha256": "4cb1d5898b6e17452dcadc774e3fe8825855c2d62d0ff9b114d4fef1bed147d8",
+      "executed_runner": "wall-r5-clutter-test.py",
+      "executed_runner_sha256": "a1df074f4cf868a65dd4e5d7807d1b8187b97a881357330d3556a1b1f801fa93",
+      "frames": 3712,
+      "passed": true
+    },
+    {
+      "report": "wall-r5-clutter-tight-actual-results.json",
+      "report_sha256": "de6b1653d4b133a4adf9a1e12b9b3a6ad94feaea48b1a16d70edd3b57dadeb93",
+      "executed_runner": "wall-r5-clutter-tight-test.py",
+      "executed_runner_sha256": "e136a8d34092f5772c0aa6b24c0a9414aedbf093a175c33ba9f8d9b3709b095b",
+      "frames": 928,
+      "passed": true
+    }
+  ],
+  "actual_camera_frames": 6940,
+  "dependencies_sha256": {
+    "release-r5-loader.py": "43e4ac51d2a5295dc0131873a7657e4ef1ce48a2c9aebe17475739fbae8e313c",
+    "wall-r5-turn-actual-test.py": "f8d02723a71b54a6fe8e4b09160e7b225fe69c2421c71d3ff794a2c4dbeca1d3",
+    "wall-r5-turn-test.py": "cc61c44a492555099649f96e6d623314133c516004e930d604a97ddf266c0fc5",
+    "wall-r5-clutter-test.py": "a1df074f4cf868a65dd4e5d7807d1b8187b97a881357330d3556a1b1f801fa93",
+    "hud-r5-test.py": "ffa8869b31f86cde2de5a9a96c86ae6a6b3b239ffd522945146fdac3b0ad2acb",
+    "wall-r5-turn-postcollision.S": "7237f857b46b9930171dedc56c04177122f5856fb010e5d97b0f2648e63511f0",
+    "reticle-r5-main.S": "98760dafd908f3cd0b7f60b7a6c2bedc73cf5bfcc7341b7264fb2e404726aa78"
+  },
+  "binding_script_sha256": "41eb8475155c1ef055b71de1814fa8bc384e530faa54406e8854e0e77746fca0",
+  "limits": [
+    "Four suites share this exact four-module payload and island map; no build or device operation was performed.",
+    "Camera regressions execute original native camera math and actual scattered code but use analytic collision/root/head fixtures, not the user room or live scheduling.",
+    "HUD verifies native allocation, OT traversal and GPU command construction; no actual GPU pixels or physical display visibility proof.",
+    "Safe Eye means preservation of original engine result. Existing starts-inside-solid behavior and extreme avatar crop are not fixed by direction correction."
+  ]
+}

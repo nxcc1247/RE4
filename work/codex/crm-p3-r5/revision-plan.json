@@ -1,0 +1,25 @@
+{
+  "version": "CRM-P3R5",
+  "baseline_manifest_sha256": "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+  "status": "R5 final integrated four IPS offline checks passed; package freeze pending; R4 remains installed",
+  "requested": [
+    "Preserve camera across inventory close",
+    "Remove left yaw jump when exiting aim",
+    "Shorten sprint recenter delay from 2.5 seconds; proposed 1 second",
+    "Fix both drifting during unchanged-stick auto orbit and incorrect screen-relative steering after it",
+    "Hide white dot while aiming and retain ordinary center reference",
+    "Inspect user video seconds 6-8 for small wall-camera improvement only; avoid large framing changes",
+    "Smooth camera action transitions including aim/un-aim and mode returns; preserve collision/manual control",
+    "Preserve free view after pickup and interaction; audit related temporary-control returns",
+    "Fix remaining right-stick rotation restriction while moving on slopes and while facing walls",
+    "Reduce ordinary movement turning delay and avoid turning in circles during rapid direction changes; retain auto-camera movement stability",
+    "Preserve controllable camera rotation among dense obstacles with moving anchors and changing dominant collision surfaces",
+    "Restore pre-interaction yaw and pitch after vaulting railings and similar actions; avoid a forced downward return view"
+  ],
+  "installed_r4_transaction": "af4cc0a3a6114a899bf7f1071e759244",
+  "install_owner": "dedicated install chat 01a1ad39-dc5b-7030-bdf1-2081b9d5f34d; no device changes in this revision work",
+  "confirmed_auto_faults": "both unchanged-stick drift during orbit and incorrect screen-relative steering afterward",
+  "video_optional_assessment": "Pure outward-distance recovery smoothing trades less jump for longer close cropping; not accepted as a proven local fix. Separate required wall/slope rotation investigation continues.",
+  "tested_build_manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "device_changes": false
+}

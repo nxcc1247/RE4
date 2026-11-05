@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "actual_package": {
+    "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+    "built_at": "2026-11-06T05:03:13.213561+08:00",
+    "code_sha256": {
+      "main": "0c05248efda5fdef7c92dec5ca109804239995cde9e150cd298e4bd17ff643a3",
+      "sdk": "c60c1d7746eff568ce98b5f6669acb6ac40b891261f7cd0749223754c7f0121e",
+      "subsdk0": "2791011b88ac310df0a74cb2bc5ec37ab7d01f2bb663f2d763d93c9f1c1d0db3",
+      "rtld": "ff303d113de2fd588124924e5e7fe81c0a9da6d43cbe41c5513111082b288e94"
+    },
+    "patch_sha256": {
+      "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+      "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+      "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+      "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+    },
+    "patched_flat_sha256": {
+      "main": "123cad7848e461a4ed0f8bb7d5109873f7695a0beb90315c649c82f9491edb6d",
+      "sdk": "d1c15613b4c5ef0cb0928a6c07b80c627a5f65d7928dffd4401912c6dd99960a",
+      "subsdk0": "97b3eb8790ccddd4cc571fbabd7710cc4755a5067bb5cf8b0cd495606618414a",
+      "rtld": "9ab432b1ff4d6fb98eec0b6252a5c89d61cf62423a695ec5ef31b45ba973da46"
+    },
+    "script_sha256": "ad56592223d21247db388666006f7d94ba4993d4e805830a9625e3d0403b4175"
+  },
+  "counts": {
+    "predicate": 269056,
+    "critical": 56,
+    "producer_move_pointer": 1152,
+    "layer_flags": 0,
+    "gyro": 144
+  },
+  "sizes": {
+    "dispatcher_with_moving": 1596,
+    "gyro_main": 1876
+  },
+  "dispatcher_code_sha256": "2791011b88ac310df0a74cb2bc5ec37ab7d01f2bb663f2d763d93c9f1c1d0db3",
+  "gyro_code_sha256": "0c05248efda5fdef7c92dec5ca109804239995cde9e150cd298e4bd17ff643a3",
+  "scope": [
+    "real own dispatcher+moving with original native motion helpers",
+    "complete phase/sub unheld bridge ownership",
+    "producer zero synthetic right when unheld, preserve left/epoch",
+    "30/58/140 speeds and duplicate epoch guard",
+    "RUN layer flag and collision/radius gates",
+    "held-only gyro delta fetch + ABI"
+  ],
+  "limits": [
+    "Layer handled by separate four-module actual decoder regression; no layer stub installed here",
+    "No shared build or runtime modules changed",
+    "Original ammo entry unchanged, prior R3 tests remain applicable"
+  ]
+}

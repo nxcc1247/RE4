@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "actual_package": {
+    "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+    "built_at": "2026-11-06T05:03:13.213561+08:00",
+    "code_sha256": {
+      "main": "0c05248efda5fdef7c92dec5ca109804239995cde9e150cd298e4bd17ff643a3",
+      "sdk": "c60c1d7746eff568ce98b5f6669acb6ac40b891261f7cd0749223754c7f0121e",
+      "subsdk0": "2791011b88ac310df0a74cb2bc5ec37ab7d01f2bb663f2d763d93c9f1c1d0db3",
+      "rtld": "ff303d113de2fd588124924e5e7fe81c0a9da6d43cbe41c5513111082b288e94"
+    },
+    "patch_sha256": {
+      "main": "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+      "sdk": "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+      "subsdk0": "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+      "rtld": "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+    },
+    "patched_flat_sha256": {
+      "main": "123cad7848e461a4ed0f8bb7d5109873f7695a0beb90315c649c82f9491edb6d",
+      "sdk": "d1c15613b4c5ef0cb0928a6c07b80c627a5f65d7928dffd4401912c6dd99960a",
+      "subsdk0": "97b3eb8790ccddd4cc571fbabd7710cc4755a5067bb5cf8b0cd495606618414a",
+      "rtld": "9ab432b1ff4d6fb98eec0b6252a5c89d61cf62423a695ec5ef31b45ba973da46"
+    },
+    "script_sha256": "49870b85aea4a109e4bfa909e1a3ea88c0c74725434c22bb5036696cb7652498"
+  },
+  "series": 6,
+  "rows": [
+    {
+      "arc": "0x11",
+      "scale": 0.25,
+      "ticks": 225,
+      "stride": 1624.87255859375,
+      "root_distance": 3249.745361328125,
+      "expected_two_cycles": 3249.7451171875,
+      "mean_u_per_dt_tick": 14.507791791643415
+    },
+    {
+      "arc": "0x11",
+      "scale": 0.5,
+      "ticks": 113,
+      "stride": 1624.87255859375,
+      "root_distance": 3249.744873046875,
+      "expected_two_cycles": 3249.7451171875,
+      "mean_u_per_dt_tick": 29.015579223632812
+    },
+    {
+      "arc": "0x11",
+      "scale": 1.0,
+      "ticks": 57,
+      "stride": 1624.87255859375,
+      "root_distance": 3249.74462890625,
+      "expected_two_cycles": 3249.7451171875,
+      "mean_u_per_dt_tick": 58.031154087611604
+    },
+    {
+      "arc": "0x15",
+      "scale": 0.25,
+      "ticks": 169,
+      "stride": 2934.1171875,
+      "root_distance": 5868.23291015625,
+      "expected_two_cycles": 5868.234375,
+      "mean_u_per_dt_tick": 34.929957798549104
+    },
+    {
+      "arc": "0x15",
+      "scale": 0.5,
+      "ticks": 85,
+      "stride": 2934.1171875,
+      "root_distance": 5868.232421875,
+      "expected_two_cycles": 5868.234375,
+      "mean_u_per_dt_tick": 69.85990978422619
+    },
+    {
+      "arc": "0x15",
+      "scale": 1.0,
+      "ticks": 43,
+      "stride": 2934.1171875,
+      "root_distance": 5868.2333984375,
+      "expected_two_cycles": 5868.234375,
+      "mean_u_per_dt_tick": 139.71984281994048
+    }
+  ],
+  "native": [
+    "2B6400->2B7C60",
+    "2B8370 root FCV evaluator",
+    "2B8700 bone decoder",
+    "2B8F10 original frame advance"
+  ],
+  "scope": "Actual ordinary loop flag5 and original root displacement, scaled transient S1 at2B8F38; full scale preserves original rate, .25/.5 proportionate mean motion, DC remains1",
+  "limits": [
+    "Actual package rate hook/gates, main islands, and native layer bridge execute; ordinary context correctly rejects reload layer",
+    "PL00/WEP04 two clips; imported libm modeled",
+    "No original world collision geometry"
+  ]
+}
