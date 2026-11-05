@@ -1,0 +1,2 @@
+# Frozen sources and validation reports use byte hashes. Preserve exact bytes.
+* -text
