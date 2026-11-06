@@ -51,6 +51,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 01:19 · Codex · P4R2-Test 已安装，可以退出 DBI
+
+- Switch 当前只启用 `RE4-CRM-P4R2-Test` 的 rtld、sdk、subsdk0 和 main。激活后从设备回读的四个文件均与用户提供的测试包逐项匹配。P4R1 的四个启用文件已停用，备份按 P4R1 正式清单核对。
+- 事务 `5bb255ba12ab4846bf117001c2958167`，收据 `work/codex/crm-p4-r2-test/deployments/20261107-011925-b81678b4/receipt.json`，SHA-256 `dadf4580c673d8e0f6285007403f192d98a33b728a7bfa1646ac17a4e51abb6e`。同目录 `post-install-status.json` 的 SHA-256 为 `efcf684084352c3728cccb196dc2cddde553f882982f66eb5d8d2cc240a98d27`。已告知用户可以断开。实际游戏中的肩部取景、近墙开镜和起手射击待反馈。
+
+### 2026-11-07 · Codex · 外部 P4R2-Test 待装机
+
+- 用户要求先装另一位 agent 的测试包。已核对来包 SHA-256 `5e778a41162d86f9fc0619a573d9cfdc782cf0482928abcf9220d632db787ecb`，逐模块将 R1 和测试版作用于本机 1.0.2 原始模块比对。差异限于 main 九处指令和三个模块的新代码区，rtld 与 R1 相同。
+- DBI 接通后由同一个部署会话执行 `D:\RE4\work\codex\crm-p4-r2-test\deploy-test.ps1 -Action Install`，备份并停用 P4R1，启用四个测试模块，保存激活后的回读结果。相同入口的 `-Action Rollback` 可恢复已安装的 P4R1。部署状态以事务收据为准，游戏内表现待用户试验。
+
 ### 2026-11-07 00:04 · Codex · P4R1 已装入 Switch，四个启用模块独立回读通过
 
 - 从 R9 的实机事务 `86ae520b91a042cea003b95fbf4551b8` 升级。00:04 完成切换和独立回读，启用项为 `RE4-CRM-P4R1` 的 rtld、sdk、subsdk0、main。四个文件的名称、长度和 SHA-256 与正式清单 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f` 一致。四份 R9 原件备份也已按 R9 清单校验。

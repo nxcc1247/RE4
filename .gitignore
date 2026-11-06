@@ -786,3 +786,13 @@ animation-assets/
 !/work/codex/crm-p4-r1/y-review/vault-room-race-proof.py
 !/work/codex/crm-p4-r1/y-review/y-camera-actual-results.json
 !/work/codex/crm-p4-r1/y-review/y-camera-proof.py
+
+# External P4R2 test import. Keep the audit and operator, with SD readbacks and patches local.
+!/work/codex/crm-p4-r2-test/
+!/work/codex/crm-p4-r2-test/prepare_external.py
+!/work/codex/crm-p4-r2-test/manage-test.ps1
+!/work/codex/crm-p4-r2-test/deploy-test.ps1
+!/work/codex/crm-p4-r2-test/payload-verification.json
+!/mods/
+!/mods/crm-p4-r2-test/
+!/mods/crm-p4-r2-test/manifest.json
