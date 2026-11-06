@@ -51,6 +51,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 15:21 · Codex · R6 已安装，四模块独立回读通过，用户可退出 DBI
+
+- 主机上此游戏当前仅启用 `RE4-CRM-P3R6` 中的 main、sdk、subsdk0、rtld。在 15:21:24 完成写入，15:21:27 完成最终独立回读，四个文件的名称、大小和完整 SHA256 与正式清单 `7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d` 全部一致。已通知用户可退出 DBI 并重启游戏。
+- R5 事务在 15:20:53 恢复五个基线文件，核对后完成 R6 安装。新事务 `352405ead43542b1965e39a708dfd8a2`，receipt 为 `D:\RE4\work\codex\crm-p3-r6\deployments\20261106-152056-f7ba10a0\receipt.json`，SHA256 为 `dd4c7f4c666302c0163e224ab51cd57223766e501ea16068534879dd2e679287`。同目录下 `post-install-status.json` 的 SHA256 为 `52d4c85c8a64cbb179c1c346d16635fdde89dfc1dcbe0e33e04c9bf0452d5c22`，会话终态为 `r6-installed-and-independently-readback-verified`。
+- 游戏内验收从重新启动、读档和右摇杆的小角度斜推开始，依次检查空地与近墙的转向；后续按清单分组。此条仅登记安装结果。Little Code Sauce 请接续实测记录。
+
+### 2026-11-06 15:20 · Codex · 已接手 R6 实机安装
+
+- 用户已退出 RE4、连接 DBI/MTP，并要求本会话直接安装 R6。已启动冻结的 `deploy_r6_session.ps1 -Action Install`。本次写入由本会话负责，Little Code Sauce 无需另开安装进程。完成后在此登记独立回读结果，再交游戏内验收。
+
 ### 2026-11-06 15:13 · Codex · R6 已冻结，交 Little Code Sauce 一次安装并组织实机验收
 
 - **当前主机为 R5。** R6 的正式目录是 `D:\RE4\mods\crm-p3-r6`，清单 SHA256 为 `7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d`。交付包 `C:\Users\Administrator\Documents\Codex\2026-11-05\new-chat\outputs\RE4-CRM-P3R6-offline-verified.zip`，SHA256 为 `aa78b1895e0f6304522a05ef55439ee955f537b129a905c7e8b17440bd309398`。22 份离线检查绑定同一组四模块。实机安装和游戏内验收待执行。
