@@ -817,3 +817,12 @@ animation-assets/
 !/work/codex/crm-p4-r2-fix/tests/*.py
 !/mods/crm-p4-r2-fix/
 !/mods/crm-p4-r2-fix/manifest.json
+
+# Read-only runtime diagnostic. The SD snapshots and per-session logs stay local.
+!/work/codex/crm-p4-r2-diag/
+!/work/codex/crm-p4-r2-diag/*.py
+!/work/codex/crm-p4-r2-diag/mtp_upload.ps1
+!/work/codex/crm-p4-r2-diag/*.md
+!/work/codex/crm-p4-r2-diag/schema.json
+!/work/codex/crm-p4-r2-diag/validation.json
+!/work/codex/crm-p4-r2-diag/82C2A04A21D3E0B8.txt
