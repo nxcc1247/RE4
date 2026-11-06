@@ -1,0 +1,137 @@
+{
+    "Passed":  true,
+    "ManifestSHA256":  "d9b6b7ac0488c753e76721f4881929a01fa77c10bf9adbc51339cd139482885b",
+    "FrozenSHA256":  "c3e1ea18c6c6530e21c3adf6be575166547ba32ee3c3884088abc793b49d3518",
+    "SourceReceiptSHA256":  "75cf55210690b1a626547eb2c04083c8869b1e9dc758fe00702f81e20c0a43c9",
+    "ManagerSHA256":  "6e700d57e0f17829c3f25c0f6d0a19348f0abce536d50e94182bfb300a859376",
+    "OperatorSHA256":  "e44e21d7056c2c4006ceed50e257f37dc59a31204808f41f7167190e5cf4f002",
+    "ExecutedOperatorSHA256":  "e44e21d7056c2c4006ceed50e257f37dc59a31204808f41f7167190e5cf4f002",
+    "TestFixtureOnly":  false,
+    "ExactProductionOperator":  true,
+    "RealDeviceAccess":  false,
+    "RealCOMCalls":  0,
+    "Cases":  [
+                  {
+                      "Scenario":  "clean-hidden",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  null,
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "clean-visible",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  null,
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "disable-loss",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Install failed: Exception setting \"Name\": \"Injected lost cable after rename\". Recovery blocked/failed: Exception calling \"Items\" with \"0\" argument(s): \"Fake USB disconnected\". Do not start RE4; inspect D:\\RE4\\work\\codex\\crm-p3-r8\\operator-review\\tdbbc0\\c3\\deployments\\20261106-192435-1c911f24\\receipt.json",
+                      "OverlapGuards":  28,
+                      "HistoryReadbacks":  0,
+                      "Renames":  20,
+                      "Uploads":  8
+                  },
+                  {
+                      "Scenario":  "activation-loss",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Install failed: Exception setting \"Name\": \"Injected lost cable after rename\". Recovery blocked/failed: Exception calling \"Items\" with \"0\" argument(s): \"Fake USB disconnected\". Do not start RE4; inspect D:\\RE4\\work\\codex\\crm-p3-r8\\operator-review\\tdbbc0\\c4\\deployments\\20261106-192439-5cea74c2\\receipt.json",
+                      "OverlapGuards":  36,
+                      "HistoryReadbacks":  0,
+                      "Renames":  28,
+                      "Uploads":  8
+                  },
+                  {
+                      "Scenario":  "final-status-loss",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Injected transport-open failure",
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "changed-r7",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Active file differs: RE4-CRM-P3R7/82C2A04A21D3E0B850F273D4149C9003.ips",
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "foreign-alias",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Expected four active files of RE4-CRM-P3R7",
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "rollback-loss",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Exception setting \"Name\": \"Injected lost cable after rename\"",
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "rollback-switch-to-install",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Exception setting \"Name\": \"Injected lost cable after rename\"",
+                      "OverlapGuards":  40,
+                      "HistoryReadbacks":  0,
+                      "Renames":  32,
+                      "Uploads":  8
+                  },
+                  {
+                      "Scenario":  "other-operator-lock",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  false,
+                      "ExpectedFailure":  "Another operator is running",
+                      "OverlapGuards":  20,
+                      "HistoryReadbacks":  0,
+                      "Renames":  16,
+                      "Uploads":  4
+                  },
+                  {
+                      "Scenario":  "earlier-chain",
+                      "Passed":  true,
+                      "R7FourVerified":  true,
+                      "EarlierChain":  true,
+                      "ExpectedFailure":  null,
+                      "OverlapGuards":  37,
+                      "HistoryReadbacks":  0,
+                      "Renames":  33,
+                      "Uploads":  4
+                  }
+              ],
+    "RunnerSHA256":  "e99678a637a330b15f50b49f4796833cb2d6906e88cb480aef4636067dc96934"
+}

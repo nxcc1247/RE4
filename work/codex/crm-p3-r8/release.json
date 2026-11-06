@@ -1,0 +1,12 @@
+{
+  "id": "RE4-CRM-P3R8",
+  "manifest_sha256": "d9b6b7ac0488c753e76721f4881929a01fa77c10bf9adbc51339cd139482885b",
+  "archive": "C:\\Users\\Administrator\\Documents\\Codex\\2026-11-05\\new-chat\\outputs\\RE4-CRM-P3R8-offline-verified.zip",
+  "zip_sha256": "7ddecacd83c374c8e3370b076eb1357e9ae8c485251ddf6ed986015e17300646",
+  "bytes": 952443,
+  "installed": false,
+  "hardware_verified": false,
+  "offline_verified": true,
+  "previous_receipt_sha256": "75cf55210690b1a626547eb2c04083c8869b1e9dc758fe00702f81e20c0a43c9",
+  "formal_verification_sha256": "70b2c5d196c6e794b0e227263c5ac4ef6527f0b7bbad61b5ca47c47f19b265c3"
+}
