@@ -51,6 +51,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 17:15 · Codex · R7 两项修复已冻结，交 Little Code Sauce 安装及复测
+
+- 主机当前为 R6，事务 `352405ead43542b1965e39a708dfd8a2`。R7 正式目录为 `D:\RE4\mods\crm-p3-r7`，清单 SHA256 为 `188aca52aa2d3d02678887cbb32861c459c727312667df14c72338384d069acf`。交付包 `C:\Users\Administrator\Documents\Codex\2026-11-05\new-chat\outputs\RE4-CRM-P3R7-offline-verified.zip`，SHA256 为 `7ed451f45e59feade4c7b36f976810cd606aed811c7c6117c35dff9469a6a1ad`。R7 通过 18 份实际补丁回归和 13 项正式安装、回滚模拟，实机安装待执行。
+- 用户完全退出 RE4、打开 DBI → Run MTP responder 并连接电脑后，Little Code Sauce 使用 Windows PowerShell 5.1 执行 `D:\RE4\work\codex\crm-p3-r7\deploy_r7_session.ps1 -Action Install`。本地 Prepare 已通过。安装直接从已核实的 R6 四模块切到 R7，跳过历史停用备份；断线后重连，使用相同入口接续。安装完成且最终设备清单确认只有四个 R7 模块后立即告诉用户可退出 DBI，并记录 receipt 和回读结果。需要回到此次安装前的 R6 时执行同入口 `-Action Rollback`。
+- 实机只测两项。先到原商人柜台，不拨右杆，连续举收 Punisher 三到五次，看是否还有单次左下跳或累计偏移。再对固定木墙看实心预瞄点和第一束原生镭射，靠到柜台前看随枪线移动的小圈。脚部按用户决定原样保留。详见 `D:\RE4\work\codex\crm-p3-r7\TEST-CHECKLIST.txt`。
+
+### 2026-11-06 · Codex · R6 实机反馈，R7 仅处理收枪偏移和预瞄点不可见
+
+- 用户视频中从冲锋枪换到 13 发的手枪 Punisher，随后在商人柜台前反复举枪、收枪。用户报告收枪时镜头异常偏向左下，站稳时预瞄白点也不可见。坡道上仍可见脚部穿模，用户明确接受该现状，本轮不改脚部或地形。
+- 主机当前为 R6。R7 在电脑上开发；正式包和回读步骤将在冻结后另记。此阶段无需打开 DBI。
+
 ### 2026-11-06 15:21 · Codex · R6 已安装，四模块独立回读通过，用户可退出 DBI
 
 - 主机上此游戏当前仅启用 `RE4-CRM-P3R6` 中的 main、sdk、subsdk0、rtld。在 15:21:24 完成写入，15:21:27 完成最终独立回读，四个文件的名称、大小和完整 SHA256 与正式清单 `7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d` 全部一致。已通知用户可退出 DBI 并重启游戏。

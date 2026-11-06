@@ -1,0 +1,1603 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "hardware_verified": false,
+  "r6_actual_package": {
+    "manifest_sha256": "7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d",
+    "built_at": "2026-11-06T15:06:37.735111+08:00",
+    "code_sha256": {
+      "main": "67a83c93466855676fd9d2d16df883938bf08c9c9160bb74dc8df0e833b1de49",
+      "sdk": "c828d675e42d1a1e4e9c3bf800cf6ade19dd8b590c0d1a6dcd8316a4eba9ed34",
+      "subsdk0": "1bd9612b4cd27b7e4cfd047cd25cafbc43798af34ce877c45054c9d63f564a40",
+      "rtld": "0296751a49182a824ec284333f75b9c14146095eb27dcf8a50240936565a04b9"
+    },
+    "patch_sha256": {
+      "main": "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863",
+      "sdk": "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d",
+      "subsdk0": "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d",
+      "rtld": "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661"
+    },
+    "patched_flat_sha256": {
+      "main": "8ec4a6034de01a2776fc1eb27536d6e129931bdb2bced421fb62a0e9740c7350",
+      "sdk": "eee0be539110676720c79d31013c055ca9e8f6cdf4a5884e83dc75903fdb8881",
+      "subsdk0": "60feaa1e213cfe0bfaa9c1305e81dde289ca089f6d31b37574ff276e2b639c1b",
+      "rtld": "713b096d5b3bb21a5a4647c0252315ce6cc109e21fee30cefba0e60002ff3220"
+    }
+  },
+  "r7_actual_package": {
+    "manifest_sha256": "a5faa25c25c8957bdf7d2c09d7f98730e960cc66a1bcba4f3659c6e4dea8677f",
+    "built_at": "2026-11-06T17:06:30.431338+08:00",
+    "code_sha256": {
+      "main": "22016aa5780ad68bce39b42158125103064ed6f853b5d1eee768a3fc34a665fd",
+      "sdk": "da320f1c6f1cf05789f7ea4395c25070f0f883240fbb98c12eb557e777f69bca",
+      "subsdk0": "7e3ba97bf90f3626fede8cb0f666b393f22570dc77216aa95ee68f531eeaacd8",
+      "rtld": "d0d5381c6504220ecdbb6b25a8c0ef793050171c3e07e7892204b377ac8287d4"
+    },
+    "patch_sha256": {
+      "main": "39c20a10b033ed11d54fd61b69d5b0bbf9b0d43dd612ed8f64262ae58795779f",
+      "sdk": "b592beba109260dcd1d63f00f28a18ff87e9eab5f34c0e1e5bf14938580cbd3b",
+      "subsdk0": "e50937761242f5da88e530a9200b855bac5ce493b8de42aa7f9ae120b66de143",
+      "rtld": "99997f3a70b91af5c50f341ef9b5d43e93dc0da767c194788ba0203d837e1241"
+    },
+    "patched_flat_sha256": {
+      "main": "55ecc2f5ff2ff4832df8f7aa672eeadf62f86f6a99a74052155ea1acadd469e2",
+      "sdk": "0f4d188c419118d8ec45149da0378e071cfb53c8b56a6c949c98ea7a07235637",
+      "subsdk0": "78efeefcf8d80d78f1930ce1411cbbaeb4aecccfbe6663359394e216421d9809",
+      "rtld": "40e3b44d526aa3e8d4d0f26eb2dffed93f5610b6ca94b792220b25d747db3ea8"
+    }
+  },
+  "sources": {
+    "reticle-r7-main.S": "a5e5f8c20fb9e9295216eda286c112d148627793dba4034b29aff3d68772702c",
+    "preview-r7-main.S": "d7df929cfc7782375f7666d60c7083fbe582bb31dd2cb60057a0105a88f9ec8b"
+  },
+  "script_sha256": "643f4667ec192ac252d35082a8e7fc53ec2d7d56832dd3e61621519cecf81f3c",
+  "source_evidence": {
+    "25FB74": "real mov x0,xzr before poll",
+    "25F6A0": "saves x0 as descriptor owner",
+    "25F73C..25F748": "default GOT[B27150] points to 11C79F0, whose bit 4 is set",
+    "22149C / 25F7E4": "FullKey HID capture and real R6 descriptor commit publish 11C79F0 to B2CC10",
+    "B2CC40 + 10": "actual camera transition.flags at B2CC50",
+    "2939B0 / 296E10": "native inventory ID 0x21 selects weapon 1, model 0; original registration/constructor identifies FN57"
+  },
+  "cases": {
+    "r6 default actual descriptor wep01": null,
+    "r6 default actual descriptor wep11": null,
+    "r7 default actual descriptor wep01": {
+      "mode": "exact",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        }
+      ],
+      "vertices": 8,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff"
+      ]
+    },
+    "r7 default actual descriptor wep11": {
+      "mode": "exact",
+      "point": [
+        -1168.9603271484375,
+        1323.6065673828125,
+        5000.0
+      ],
+      "pixel": [
+        304.71331787109375,
+        213.21728515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -1168.9603271484375,
+            1323.6065673828125,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -1168.9603271484375,
+            1323.6065673828125,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        }
+      ],
+      "vertices": 8,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff"
+      ]
+    },
+    "Punisher item from native map": [
+      1,
+      0
+    ],
+    "sampled gyro while unheld": {
+      "mode": "exact",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        }
+      ],
+      "vertices": 8,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff"
+      ]
+    },
+    "moving gyro while unheld": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "game frame step .75": {
+      "mode": "direction",
+      "point": [
+        -139.1700439453125,
+        1402.5430908203125,
+        5000.0
+      ],
+      "pixel": [
+        261.80450439453125,
+        208.1031951904297
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -139.1700439453125,
+            1402.5430908203125,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.7499847412109375
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -139.1700439453125,
+            1402.5430908203125,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -139.17004776000977,
+            1402.5430908203125,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.25
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "auto-aim is enabled": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "alternate native selector": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "free walk uses Punisher": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "non-default valid body scale": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "real camera transition flag differs from input owner": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "live manual camera stick": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "two genuine HID polls per game update": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "merchant counter too close": {
+      "mode": "direction",
+      "point": [
+        -166.93113708496094,
+        1467.13623046875,
+        2590.971923828125
+      ],
+      "pixel": [
+        266.31488037109375,
+        212.76425170898438
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            1.25,
+            1.2500152587890625
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "no intersecting surface": {
+      "mode": "direction",
+      "point": [
+        -166.93113708496094,
+        1467.13623046875,
+        2590.971923828125
+      ],
+      "pixel": [
+        266.31488037109375,
+        212.76425170898438
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -166.93113708496094,
+            1467.13623046875,
+            2590.971923828125
+          ],
+          "image_size": [
+            1.25,
+            1.2500152587890625
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "linked gun-hand rig": {
+      "mode": "direction",
+      "point": [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ],
+      "pixel": [
+        263.12176513671875,
+        202.0474853515625
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -170.5814208984375,
+            1495.83935546875,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "wep05 current profile": {
+      "mode": "direction",
+      "point": [
+        -1172.9927978515625,
+        2765.5048828125,
+        5000.0
+      ],
+      "pixel": [
+        305.6534423828125,
+        118.40521240234375
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -1172.9927978515625,
+            2765.5048828125,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.750030517578125
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -1172.9927978515625,
+            2765.5048828125,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.5
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -1172.9927978515625,
+            2765.5048828125,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.25
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "wep06 current profile": {
+      "mode": "direction",
+      "point": [
+        -1151.1597900390625,
+        2838.64892578125,
+        5000.0
+      ],
+      "pixel": [
+        304.768310546875,
+        113.5157470703125
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -1151.1597900390625,
+            2838.64892578125,
+            5000.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -1151.1597900390625,
+            2838.64892578125,
+            5000.0
+          ],
+          "image_size": [
+            2.5,
+            2.500030517578125
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -1151.1597900390625,
+            2838.64892578125,
+            5000.0
+          ],
+          "image_size": [
+            1.25,
+            1.25
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "wep07 current profile": {
+      "mode": "exact",
+      "point": [
+        -79.9991397857666,
+        1310.834228515625,
+        5000.0
+      ],
+      "pixel": [
+        259.33331298828125,
+        214.04397583007812
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -79.9991397857666,
+            1310.834228515625,
+            5000.0
+          ],
+          "image_size": [
+            3.750030517578125,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -79.99913787841797,
+            1310.834228515625,
+            5000.0
+          ],
+          "image_size": [
+            2.500030517578125,
+            2.5
+          ]
+        }
+      ],
+      "vertices": 8,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff"
+      ]
+    },
+    "hidden key 16": true,
+    "hidden key 64": true,
+    "hidden key 2048": true,
+    "menu hidden": true,
+    "unknown weapon hidden": true,
+    "inventory switch TMP to Punisher with mismatched intermediate model": [
+      [
+        -1168.9603271484375,
+        1323.6065673828125,
+        5000.0
+      ],
+      [
+        -170.5814208984375,
+        1495.83935546875,
+        5000.0
+      ]
+    ],
+    "true original registered wep01 first beam": [
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.625,
+        "mode": "direction",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.75,
+        "mode": "direction",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 4.57763671875e-05
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 3.0517578125e-05
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 4.57763671875e-05
+      },
+      {
+        "model": 1,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 4.57763671875e-05
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 6.823937919616058e-05
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 1,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 3.411968959808029e-05
+      }
+    ],
+    "true original registered wep11 first beam": [
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.625,
+        "mode": "direction",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 0.75,
+        "mode": "direction",
+        "error_pixel": 0.0
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.3811295602465586
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 1.310859407334214
+      },
+      {
+        "model": 0,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.04111802001337183
+      },
+      {
+        "model": 1,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.09421211828233185
+      },
+      {
+        "model": 2,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.09421211828233185
+      },
+      {
+        "model": 3,
+        "dt": 1.0,
+        "mode": "exact",
+        "error_pixel": 0.09421211828233185
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.3811668927355151
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 1.297142760318248
+      },
+      {
+        "model": 0,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.04115736403438352
+      },
+      {
+        "model": 1,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.09426974724922003
+      },
+      {
+        "model": 2,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.09426974724922003
+      },
+      {
+        "model": 3,
+        "dt": 0.5,
+        "mode": "exact",
+        "error_pixel": 0.09426974724922003
+      }
+    ],
+    "current NPC/actor contact before nine samples": {
+      "mode": "direction",
+      "point": [
+        -166.15689086914062,
+        1461.048095703125,
+        2080.0
+      ],
+      "pixel": [
+        267.4309387207031,
+        216.50994873046875
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -166.15689086914062,
+            1461.048095703125,
+            2080.0
+          ],
+          "image_size": [
+            3.75,
+            3.75
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -166.15689086914062,
+            1461.048095703125,
+            2080.0
+          ],
+          "image_size": [
+            2.500030517578125,
+            2.500030517578125
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -166.15689086914062,
+            1461.048095703125,
+            2080.0
+          ],
+          "image_size": [
+            1.250030517578125,
+            1.2499847412109375
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "actor contact moved": {
+      "mode": "direction",
+      "point": [
+        -165.8538360595703,
+        1458.6651611328125,
+        1880.0
+      ],
+      "pixel": [
+        267.9398498535156,
+        218.218017578125
+      ],
+      "quads": [
+        {
+          "color": "ff222222",
+          "center": [
+            -165.8538360595703,
+            1458.6651611328125,
+            1880.0
+          ],
+          "image_size": [
+            3.75,
+            3.7500152587890625
+          ]
+        },
+        {
+          "color": "ffffffff",
+          "center": [
+            -165.8538360595703,
+            1458.6651611328125,
+            1880.0
+          ],
+          "image_size": [
+            2.500030517578125,
+            2.4999847412109375
+          ]
+        },
+        {
+          "color": "ff222222",
+          "center": [
+            -165.8538360595703,
+            1458.6651611328125,
+            1880.0
+          ],
+          "image_size": [
+            1.25,
+            1.25
+          ]
+        }
+      ],
+      "vertices": 12,
+      "colors": [
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "ffffffff",
+        "222222ff",
+        "222222ff",
+        "222222ff",
+        "222222ff"
+      ]
+    },
+    "no-surface ring follows new camera heading": [
+      [
+        -166.93113708496094,
+        1467.13623046875,
+        2590.971923828125
+      ],
+      [
+        1068.090576171875,
+        1469.6483154296875,
+        2595.630615234375
+      ]
+    ],
+    "triple-buffered native frame hook": [
+      [
+        1,
+        "direction",
+        12
+      ],
+      [
+        2,
+        "exact",
+        8
+      ],
+      [
+        0,
+        "exact",
+        8
+      ],
+      [
+        1,
+        "exact",
+        8
+      ],
+      [
+        2,
+        "exact",
+        8
+      ],
+      [
+        0,
+        "exact",
+        8
+      ]
+    ]
+  },
+  "limits": [
+    "A GPU command stream is decoded and projected off-device. Real Switch visibility and contrast require hardware confirmation.",
+    "A direction marker describes the first-beam ray at current contact or camera focus distance and never promises a hit."
+  ],
+  "actual_package": {
+    "manifest_sha256": "a5faa25c25c8957bdf7d2c09d7f98730e960cc66a1bcba4f3659c6e4dea8677f",
+    "built_at": "2026-11-06T17:06:30.431338+08:00",
+    "code_sha256": {
+      "main": "22016aa5780ad68bce39b42158125103064ed6f853b5d1eee768a3fc34a665fd",
+      "sdk": "da320f1c6f1cf05789f7ea4395c25070f0f883240fbb98c12eb557e777f69bca",
+      "subsdk0": "7e3ba97bf90f3626fede8cb0f666b393f22570dc77216aa95ee68f531eeaacd8",
+      "rtld": "d0d5381c6504220ecdbb6b25a8c0ef793050171c3e07e7892204b377ac8287d4"
+    },
+    "patch_sha256": {
+      "main": "39c20a10b033ed11d54fd61b69d5b0bbf9b0d43dd612ed8f64262ae58795779f",
+      "sdk": "b592beba109260dcd1d63f00f28a18ff87e9eab5f34c0e1e5bf14938580cbd3b",
+      "subsdk0": "e50937761242f5da88e530a9200b855bac5ce493b8de42aa7f9ae120b66de143",
+      "rtld": "99997f3a70b91af5c50f341ef9b5d43e93dc0da767c194788ba0203d837e1241"
+    },
+    "patched_flat_sha256": {
+      "main": "55ecc2f5ff2ff4832df8f7aa672eeadf62f86f6a99a74052155ea1acadd469e2",
+      "sdk": "0f4d188c419118d8ec45149da0378e071cfb53c8b56a6c949c98ea7a07235637",
+      "subsdk0": "78efeefcf8d80d78f1930ce1411cbbaeb4aecccfbe6663359394e216421d9809",
+      "rtld": "40e3b44d526aa3e8d4d0f26eb2dffed93f5610b6ca94b792220b25d747db3ea8"
+    }
+  },
+  "source_sha256": {
+    "camera-p3.S": "ad43533e7952e54726e4b23364551a9a862b63b894a4d28398111bc415c934a9",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "6e7ca88cd20a7f9eb16752a431f03a2b113378e2258f7ebfd8cc344b5d4b1d79",
+    "gyro-main.S": "6d8582101ec126368aaf16d2438465268f087fa0f130afafbf85c4ee89b7c4fc",
+    "reload-main.S": "81993d21bc05844c5e4c9c1b571e3d17956335239f995cafb3d2b53fd6643908",
+    "follow-rtld-bridge.S": "d5f4f46e9b1ee88ce92ac383ecd714ec30d683a68de08f707c7a90e22122c8b9",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "sdk-r4-header.S": "dfe88cec07bd501f8eaacaafade461760ecd4688cd96c4b119157b38740a123d",
+    "pitch-sdk.S": "853c49028eae84d80e6c834991a2fecd3e61a9c9688c749d5f299aa4a5c137be",
+    "rtld-resolver-sdk.S": "7d863b57f538455cbff924cb0eb8dab8c8e3fa24035bfc1e337ded796bd41715",
+    "moving-aim.S": "1384d4b8d4c07568eb91db827ab206410259239e2be0e8936dd271d32397259b",
+    "aim-subsdk.S": "71fb2f05066d3fe15c29af21176334aaab08eb0a89f03ec8ac0f300c036ad7cd",
+    "follow-subsdk.S": "2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d",
+    "orbit-rtld.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "layer-rtld.S": "b65e923850afee23703564e89211065a216f35e973d1cc1e0b312cdb54916e28",
+    "shared-main.S": "3313ee13a388462133026c1b3c5a27ff855a4e088fd1634b049d3e9d74b99e61",
+    "input-main-islands.S": "1a320c9dd895c8dca61a420363039c725c8e8c1fbda19a6143a462cf20301c7c",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "3d390256e5aed3ce56daa49a150ed7528e7ee5ff18ca4ef476ecedde92b033de",
+    "camera-r4-auto.S": "28af1438bfe40be07a3b11bfee1537004a1a686abeebcbe715a00810328d6b20",
+    "camera-r4-final-publish-clearance.S": "b6c4c46cc3115d92248af1523a996d00caf7c1b86815f6680bc03967cd6a2c42",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "reticle-main.S": "a5e5f8c20fb9e9295216eda286c112d148627793dba4034b29aff3d68772702c",
+    "camera-transition-core.S": "2e3748bc77819ce1707e447148c5434a4c8f927197b90df821b3000cb473cbe4",
+    "camera-transition-wrappers.S": "3f9eaf64c0c11289b8317e600c5aa2a6463dbfc1abf6324664a368caa16c818f",
+    "wall-postcollision.S": "f5004f8c5616a494b6f5f6de013807c473bd76138b265a4fb212044c38328d55",
+    "right-source.S": "8a2020edb2d42b2e13f27f992f2333d2d65e1d6bda393fc86589a2b385b9689a",
+    "right-radial.S": "8ea3ee0c7ce338cc1db2c94a582b908b3de7cccd1f5f4a1432e7eff06798f0af",
+    "right-camera.S": "23ef4a5198805f640a7eec919cac06a83ce3d871a00935cae9d0720a0aaa5db4",
+    "camera-actions.S": "221dfa864bdc90d1e15ae418c5f9a3f6565302cb176c2621e98c0c119d103914",
+    "route-r-buttons.S": "44673cd9329b8c71aa88129ce63f9a4102331ae87c75ddccb3da9b80efb0fcc8",
+    "weapon-main.S": "0be6a49480e8b357ec5004746f22c97724ad773c2ece0493db042844ab27fdcf",
+    "preview-r6-main.S": "d7df929cfc7782375f7666d60c7083fbe582bb31dd2cb60057a0105a88f9ec8b",
+    "aim-release.S": "f053583c751fa469a8acb3c4ed5004baad111fbc098f5cd076fb6882de3e54c4",
+    "ground-main-islands.S": "c8d8598eff03806cd19631d2b5d3ade4dd35ddd1b42e01958d348f8f230e00f1"
+  },
+  "island_map_sha256": "3978483b6597a812c647c37c9dff0eea9538775423d0436cdb5c5ee8e3509edb"
+}
