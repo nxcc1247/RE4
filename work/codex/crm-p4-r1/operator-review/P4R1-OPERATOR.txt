@@ -1,0 +1,13 @@
+P4R1 安装与回滚
+
+P4R1 从已经安装的 R9 事务 86ae520b91a042cea003b95fbf4551b8 直接升级。R9 冻结清单为 81b70fe8ef4d3aa8378e2053b07a1e6beba321eabc9ac690b0fed940ad68319b，安装收据为 55b4604bb67f9fec5ec335d72b0e380b15a6ef29360fda98965d557aacaad1b5。
+
+正式目录是 RE4-CRM-P4R1，管理器是 manage-crm-p4r1.ps1。停用与暂存名称使用 CRM4R1 标记，设备原有的 RE4-CRM-P3R1 与 CRM3R1 历史文件会保留。安装或回滚都使用历代操作者共同遵守的互斥锁。
+
+正式冻结后，在电脑上运行 prepare_p4r1_plan.py，再运行 deploy_p4r1_session.ps1 -Action Prepare。核对两个冻结包及原收据并保存快照，此时不用打开 DBI。
+
+退出游戏并连接 DBI 后，运行 deploy_p4r1_session.ps1 -Action Install。四个文件先作为不可启用的暂存文件上传并回读，核对 R9 原件后按顺序切换，主模块最后启用。最后独立读取 P4R1 的活动模块。已知文件在完整读取且哈希吻合时立即结束轮询，未知长度保留稳定检查。
+
+断线后重连并重做原动作即可恢复。回到 R9 时运行 deploy_p4r1_session.ps1 -Action Rollback；它恢复原目录、原名、原长度及原哈希，继续使用同一套 R9 事务。若还需退到 R8，可以用原 deploy_r9_session.ps1 -Action Rollback；其后的 R8 和 R7 继续保留原有回滚入口。R9 事务发生变化后，这份 P4R1 计划会拒绝改动主机。
+
+模拟入口为 test_p4r1_operator.ps1。-UseTestFixture 会使用明确标记的私有测试包，三个辅助模块与 R9 保持相同字节。正式测试用 -Bundle D:\RE4\mods\crm-p4-r1 -Operator D:\RE4\work\codex\crm-p4-r1\deploy_p4r1_session.ps1，再运行 verify_p4r1_release.py。测试会在同一模拟设备上退回 R9 后继续调用原 R9、R8 及 R7 操作者。历史 P3R1 即使存在同名、同哈希的活动模块，也必须在任何新文件上传之前拒绝升级。

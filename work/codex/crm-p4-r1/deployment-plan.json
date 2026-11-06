@@ -1,0 +1,16 @@
+{
+  "version": "RE4-CRM-P4R1",
+  "bundle": "D:\\RE4\\mods\\crm-p4-r1",
+  "manifest_sha256": "5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f",
+  "frozen_sha256": "515c12d409a44b21e579931799b24f1be86164ffc4616f2cde24f668b2f73cd9",
+  "installer_sha256": "1c06fde49f345dd9685ba6ae0aa85282650f0c58d021690bc2990fda526df288",
+  "operator_sha256": "c44fc7fd89c741deecdaa11883a9b2aaa55238a3e7445c5569c2d36a0c006c69",
+  "previous_bundle": "D:\\RE4\\mods\\crm-p3-r9",
+  "previous_manifest_sha256": "81b70fe8ef4d3aa8378e2053b07a1e6beba321eabc9ac690b0fed940ad68319b",
+  "previous_installer_sha256": "909cea8af72741a3bfd079a24295d040588caaae8584beb40627033ef0c90e21",
+  "previous_frozen_sha256": "37c25a3e841ec25300145f4c98f0b1b72762fb934a4e9b890eb729e29651a11c",
+  "previous_records": "D:\\RE4\\work\\codex\\crm-p3-r9\\deployments",
+  "previous_receipt": "D:\\RE4\\work\\codex\\crm-p3-r9\\deployments\\20261106-205844-4b4d14c9\\receipt.json",
+  "previous_receipt_sha256": "55b4604bb67f9fec5ec335d72b0e380b15a6ef29360fda98965d557aacaad1b5",
+  "previous_transaction": "86ae520b91a042cea003b95fbf4551b8"
+}
