@@ -1,0 +1,98 @@
+﻿{
+    "Passed":  true,
+    "Cases":  [
+                  {
+                      "Case":  "clean-hidden",
+                      "Passed":  true,
+                      "FirstFailure":  null,
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "f43468d2866d4994a02414473b9dde45",
+                      "TotalMockReads":  191
+                  },
+                  {
+                      "Case":  "clean-visible",
+                      "Passed":  true,
+                      "FirstFailure":  null,
+                      "MtpHidden":  false,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "22a2863fd78444969b47d8f5340a4958",
+                      "TotalMockReads":  191
+                  },
+                  {
+                      "Case":  "old-mid-rollback",
+                      "Passed":  true,
+                      "FirstFailure":  "Exception setting \"Name\": \"Injected post-rename interruption\"",
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "d91fb7ec44284baa845773fbbd52723a",
+                      "TotalMockReads":  197
+                  },
+                  {
+                      "Case":  "baseline-status-interrupted",
+                      "Passed":  true,
+                      "FirstFailure":  "Injected transport-open interruption",
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "c6fae9bbdf1746a4ad119723783baf73",
+                      "TotalMockReads":  191
+                  },
+                  {
+                      "Case":  "new-mid-install",
+                      "Passed":  true,
+                      "FirstFailure":  "Install failed: Exception setting \"Name\": \"Injected transport loss during rename\". Recovery blocked/failed: Exception calling \"Items\" with \"0\" argument(s): \"Fake MTP disconnected\". Do not start RE4; inspect D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u87132\\s4\\w\\deployments\\20261106-151208-f20a87d8\\receipt.json",
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  42,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "be3e58c856f242a8851c982ed20ef84b",
+                      "TotalMockReads":  262
+                  },
+                  {
+                      "Case":  "final-status-interrupted",
+                      "Passed":  true,
+                      "FirstFailure":  "Injected transport-open interruption",
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "d7ff97543a264d15b365e1ece90108b1",
+                      "TotalMockReads":  191
+                  },
+                  {
+                      "Case":  "changed-known-baseline",
+                      "Passed":  true,
+                      "FirstFailure":  "R5 baseline changed before staging R6",
+                      "MtpHidden":  true,
+                      "HistorySentinelReadbacks":  0,
+                      "NoMixedVersionChecks":  32,
+                      "FinalBaselineFiles":  5,
+                      "R6Transaction":  "b5ed95251ea44152a64cdd565bf1b0d9",
+                      "TotalMockReads":  201
+                  }
+              ],
+    "TestFixtureOnly":  false,
+    "ExactProductionManifestTested":  true,
+    "ExactOperatorBytesTested":  true,
+    "RealDeviceAccess":  false,
+    "RealCOMCalls":  0,
+    "ManifestSHA256":  "7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d",
+    "FrozenIndexSHA256":  "6fdb73fcaef766f262e251d525b51efbdfe5f87fe96356e5561eeef3bb53ec59",
+    "InstallerSHA256":  "92d8c3a20edc4dc96738fc2a3e09499c4f973bfa7fe108a7e9a0f1416c023a89",
+    "OperatorSHA256":  "32531c0e38c26aa8bc683ffc7a76edf38ead3717051386230eff7dce2016c46b",
+    "ExecutedDriverSHA256":  "32531c0e38c26aa8bc683ffc7a76edf38ead3717051386230eff7dce2016c46b",
+    "RunnerSHA256":  "21208c29f84e5d32ae5dc1dc4b8b080cf82773cab3253fad67bae96ca8a7ddc6",
+    "UpgradeHarnessSHA256":  "d6d81096f7b9015a9e7c1aecd03648b36995d77bb8a5d6dbdc2701054c69f1f4",
+    "DonorSHA256":  "cc771fd669d39e6cb0a8e7fe03e93ff91f75ef99b1a89dce8f0c33a386f384bb",
+    "RealInstalledReceiptSHA256":  "af5b333fc9e6e45f7b98ac658316d763c33e02e5f031c27992f075e496ab7f38",
+    "FixtureRoot":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u87132",
+    "TestedAt":  "2026-11-06T15:12:17.8487872+08:00"
+}

@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "manifest_sha256": "2695372dace721017a22b90ae37c107f6a53188524c852b131fcfbf6e093f333",
+  "patch_sha256": {
+    "main": "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863",
+    "sdk": "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d",
+    "subsdk0": "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d",
+    "rtld": "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661"
+  },
+  "script_sha256": "588761bcea946f99c3d722d69ae42afa2fef6ab756b9423385c9d2a48b55941c",
+  "island_map_sha256": "3c08bf9dbc19fe2b191684633d289d584e2c29eac96c79b64aad96381110eda0",
+  "source_sha256": {
+    "shared-main.S": "3313ee13a388462133026c1b3c5a27ff855a4e088fd1634b049d3e9d74b99e61",
+    "input-main-islands.S": "5ac200cce726ce3b151e1c8692e6d85ae0c3c5c29a3b2199f2719c1159ad7638",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "3d390256e5aed3ce56daa49a150ed7528e7ee5ff18ca4ef476ecedde92b033de",
+    "camera-r4-auto.S": "28af1438bfe40be07a3b11bfee1537004a1a686abeebcbe715a00810328d6b20",
+    "camera-r4-final-publish-clearance.S": "df94d28aec6503795dc583c8a971e63737f39e8bced0a16187ad585bc5201f16",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "reticle-main.S": "1c841e7e6718727845ed5b5f5fcac4e040a0a2079eed5e2c68ba7abbd0e081d2",
+    "camera-transition-core.S": "155b9f8ccb1bfd13adeb2c898c5d7ffd5a174e37008043a504126f006d6943d7",
+    "camera-transition-wrappers.S": "cd6fc2e563909b0199fd05cec4293daadad864b78eaf5d5bf3d2a33729937dc4",
+    "wall-postcollision.S": "78d08df1b397fe13d70f6a4ab9d40ac2eea19891519abaad15f52ebdfb6fe343",
+    "right-source.S": "8a2020edb2d42b2e13f27f992f2333d2d65e1d6bda393fc86589a2b385b9689a",
+    "right-radial.S": "8ea3ee0c7ce338cc1db2c94a582b908b3de7cccd1f5f4a1432e7eff06798f0af",
+    "right-camera.S": "23ef4a5198805f640a7eec919cac06a83ce3d871a00935cae9d0720a0aaa5db4",
+    "camera-actions.S": "5dbdf31a70ad5b5aebfede1a574aee36ccc84df2adf9791d33936cc5e95d899e",
+    "route-r-buttons.S": "44673cd9329b8c71aa88129ce63f9a4102331ae87c75ddccb3da9b80efb0fcc8",
+    "weapon-main.S": "0be6a49480e8b357ec5004746f22c97724ad773c2ece0493db042844ab27fdcf",
+    "preview-r6-main.S": "1dc796f2c4b59aa90bb8347879ed8546862f8fa9969705b38c1f481d892bc1aa"
+  },
+  "fragmented_vs_contiguous_input_pairs": 576,
+  "compared_state_bytes": 24615936,
+  "original_bytes_outside_changes_verified": 11693352,
+  "native_neighbor_instruction_pairs": 6996,
+  "pc_relative_targets_checked": 1001,
+  "test_bit_branch_expansions": 47,
+  "limits": [
+    "Bounded96-byte straight-line ADRP/ADR constant propagation, not whole-program dataflow",
+    "Computed indirect branches/relative table semantics and runtime-generated pointers not exhaustively proven",
+    "No dynamic execution trace of every original function or hardware memory permission measurement",
+    "Fixed memory widths conservatively16 or64 bytes can exclude benign candidates",
+    "Neighbor test executes the preserved RET and entry word, not every original function to completion.",
+    "Full camera/HUD/aim paths have separate actual-artifact regression suites."
+  ]
+}

@@ -1,0 +1,824 @@
+﻿{
+    "schema_version":  1,
+    "Passed":  true,
+    "FixtureRoot":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409",
+    "R6ProductionBytesTested":  true,
+    "TestFixtureOnly":  false,
+    "ExactProductionManifestTested":  true,
+    "ManifestPreparationOnly":  false,
+    "InstalledReceiptSourceSHA256":  "af5b333fc9e6e45f7b98ac658316d763c33e02e5f031c27992f075e496ab7f38",
+    "InstalledReceiptCloned":  true,
+    "RealCOMCalls":  0,
+    "RealDeviceAccess":  false,
+    "PowerShellVersion":  "5.1.26100.9711",
+    "SourceIdentities":  [
+                             {
+                                 "Role":  "upgrade-test-script",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\installer-r6-upgrade-test.ps1",
+                                 "Bytes":  22459,
+                                 "SHA256":  "d6d81096f7b9015a9e7c1aecd03648b36995d77bb8a5d6dbdc2701054c69f1f4"
+                             },
+                             {
+                                 "Role":  "fake-shell-donor",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\installer-r6-tests.ps1",
+                                 "Bytes":  28738,
+                                 "SHA256":  "cc771fd669d39e6cb0a8e7fe03e93ff91f75ef99b1a89dce8f0c33a386f384bb"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-installer",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\manage-r5-active-files.ps1",
+                                 "Bytes":  1404,
+                                 "SHA256":  "c1e40aa5af085125592f10e89f5ddb59ee6d28b22c09e0d925ec97e621419134"
+                             },
+                             {
+                                 "Role":  "P3R6-installer",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\manage-crm-p3.ps1",
+                                 "Bytes":  24793,
+                                 "SHA256":  "92d8c3a20edc4dc96738fc2a3e09499c4f973bfa7fe108a7e9a0f1416c023a89"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-manifest",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r5\\manifest.json",
+                                 "Bytes":  227972,
+                                 "SHA256":  "9ac541bb765070344140bcbf96d6fed3fcd52cf5546e106f423130863c28b4fb"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-payload-main",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r5\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                 "Bytes":  21672,
+                                 "SHA256":  "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-payload-sdk",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r5\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2286,
+                                 "SHA256":  "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-payload-subsdk0",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r5\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  2346,
+                                 "SHA256":  "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9"
+                             },
+                             {
+                                 "Role":  "frozen-P3R5-payload-rtld",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r5\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                 "Bytes":  2335,
+                                 "SHA256":  "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131"
+                             },
+                             {
+                                 "Role":  "frozen-P3R6-manifest",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\manifest.json",
+                                 "Bytes":  499199,
+                                 "SHA256":  "7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d"
+                             },
+                             {
+                                 "Role":  "frozen-P3R6-payload-main",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                 "Bytes":  47999,
+                                 "SHA256":  "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863"
+                             },
+                             {
+                                 "Role":  "frozen-P3R6-payload-sdk",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2266,
+                                 "SHA256":  "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d"
+                             },
+                             {
+                                 "Role":  "frozen-P3R6-payload-subsdk0",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  2496,
+                                 "SHA256":  "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d"
+                             },
+                             {
+                                 "Role":  "frozen-P3R6-payload-rtld",
+                                 "Path":  "D:\\RE4\\mods\\crm-p3-r6\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                 "Bytes":  2335,
+                                 "SHA256":  "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661"
+                             },
+                             {
+                                 "Role":  "original-baseline-main",
+                                 "Path":  "D:\\RE4\\mods\\crm-p2\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                 "Bytes":  2401,
+                                 "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                             },
+                             {
+                                 "Role":  "original-baseline-sdk",
+                                 "Path":  "D:\\RE4\\ref\\gyro_user\\实机使用\\atmosphere\\exefs_patches\\re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2716,
+                                 "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                             },
+                             {
+                                 "Role":  "original-baseline-subsdk0",
+                                 "Path":  "D:\\RE4\\ref\\gyro_user\\实机使用\\atmosphere\\exefs_patches\\re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  1705,
+                                 "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                             },
+                             {
+                                 "Role":  "real-installed-R5-receipt-read-only",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\receipt.json",
+                                 "Bytes":  7667,
+                                 "SHA256":  "af5b333fc9e6e45f7b98ac658316d763c33e02e5f031c27992f075e496ab7f38"
+                             },
+                             {
+                                 "Role":  "installed-baseline-0",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-5e8cc3139b1b437bb76772f99a67c288\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2716,
+                                 "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                             },
+                             {
+                                 "Role":  "installed-baseline-1",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-9c57cd96a4644b53a304f420380a41f3\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  1705,
+                                 "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                             },
+                             {
+                                 "Role":  "installed-baseline-2",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-05b5afe877fa4645a6eece3e463e7ad4\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2716,
+                                 "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                             },
+                             {
+                                 "Role":  "installed-baseline-3",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-32113dfe0b4847d2b9b2c9606124a2fb\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  1705,
+                                 "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                             },
+                             {
+                                 "Role":  "installed-baseline-4",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-c30d04f90f044a4693a22bebfe5f248f\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                 "Bytes":  2401,
+                                 "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                             },
+                             {
+                                 "Role":  "installed-baseline-0",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-5e8cc3139b1b437bb76772f99a67c288\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2716,
+                                 "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                             },
+                             {
+                                 "Role":  "installed-baseline-1",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-9c57cd96a4644b53a304f420380a41f3\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  1705,
+                                 "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                             },
+                             {
+                                 "Role":  "installed-baseline-2",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-05b5afe877fa4645a6eece3e463e7ad4\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                 "Bytes":  2716,
+                                 "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                             },
+                             {
+                                 "Role":  "installed-baseline-3",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-32113dfe0b4847d2b9b2c9606124a2fb\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                 "Bytes":  1705,
+                                 "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                             },
+                             {
+                                 "Role":  "installed-baseline-4",
+                                 "Path":  "D:\\RE4\\work\\codex\\crm-p3-r5\\deployments\\20261106-124351-f6603bf0\\readback-c30d04f90f044a4693a22bebfe5f248f\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                 "Bytes":  2401,
+                                 "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                             }
+                         ],
+    "FakeShellSourceSHA256":  "bccc53df97c0ddd11f99cdfb4f9678b26b9179fd3466f05f1d38bf5cb8424142",
+    "Cases":  [
+                  {
+                      "InitialHiddenExtensions":  true,
+                      "Passed":  true,
+                      "Baseline":  [
+                                       {
+                                           "Module":  "main",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\RE4-CRM-P2\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                           "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                                       },
+                                       {
+                                           "Module":  "sdk",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                           "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                       },
+                                       {
+                                           "Module":  "subsdk0",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                           "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                       },
+                                       {
+                                           "Module":  "sdk",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                           "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                       },
+                                       {
+                                           "Module":  "subsdk0",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                           "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                       }
+                                   ],
+                      "FinalActive":  [
+                                          {
+                                              "Module":  "main",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\RE4-CRM-P2\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                              "Name":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                              "Folder":  "RE4-CRM-P2",
+                                              "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                                          },
+                                          {
+                                              "Module":  "subsdk0",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Name":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Folder":  "re4motion",
+                                              "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                          },
+                                          {
+                                              "Module":  "sdk",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Name":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Folder":  "re4motion",
+                                              "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                          },
+                                          {
+                                              "Module":  "subsdk0",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Name":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Folder":  "_off_re4motion",
+                                              "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                          },
+                                          {
+                                              "Module":  "sdk",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Name":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Folder":  "_off_re4motion",
+                                              "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                          }
+                                      ],
+                      "P3Receipt":  {
+                                        "SchemaVersion":  1,
+                                        "Id":  "83e088d3c04543108a859cb696b1b772",
+                                        "Bundle":  "RE4-CRM-P3R5",
+                                        "ManifestSHA256":  "9ac541bb765070344140bcbf96d6fed3fcd52cf5546e106f423130863c28b4fb",
+                                        "State":  "baseline-restored",
+                                        "CreatedAt":  "2026-11-06T12:43:55.1108687+08:00",
+                                        "InstalledAt":  "2026-11-06T12:44:19.3118359+08:00",
+                                        "RestoredAt":  "2026-11-06T15:11:54.3687598+08:00",
+                                        "Baseline":  [
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r3\\cloned\\backup-0.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r3\\cloned\\backup-1.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r3\\cloned\\backup-2.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r3\\cloned\\backup-3.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "main",
+                                                             "Folder":  "RE4-CRM-P2",
+                                                             "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e",
+                                                             "Bytes":  2401,
+                                                             "Kind":  "CRM-P2",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r3\\cloned\\backup-4.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_main_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "Confirmed":  true
+                                                         }
+                                                     ],
+                                        "Modules":  [
+                                                        {
+                                                            "Name":  "rtld",
+                                                            "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                            "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "SHA256":  "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131",
+                                                            "Bytes":  2335,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "sdk",
+                                                            "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                            "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "SHA256":  "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+                                                            "Bytes":  2286,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "subsdk0",
+                                                            "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                            "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "SHA256":  "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+                                                            "Bytes":  2346,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "main",
+                                                            "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                            "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "SHA256":  "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+                                                            "Bytes":  21672,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        }
+                                                    ]
+                                    },
+                      "R1Receipt":  {
+                                        "SchemaVersion":  1,
+                                        "Id":  "8de82834b687433c8df33bd0d9c3ea49",
+                                        "Bundle":  "RE4-CRM-P3R6",
+                                        "ManifestSHA256":  "7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d",
+                                        "State":  "baseline-restored",
+                                        "CreatedAt":  "2026-11-06T15:11:54.4665676+08:00",
+                                        "InstalledAt":  "2026-11-06T15:11:54.8884120+08:00",
+                                        "RestoredAt":  "2026-11-06T15:11:55.9542197+08:00",
+                                        "Baseline":  [
+                                                         {
+                                                             "Module":  "main",
+                                                             "Folder":  "RE4-CRM-P2",
+                                                             "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e",
+                                                             "Bytes":  2401,
+                                                             "Kind":  "CRM-P2",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r1\\20261106-151154-848daf8b\\readback-ad2e883d2d6f4cba9146b5bfcbf5003c\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_main_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r1\\20261106-151154-848daf8b\\readback-0acf492ffdda4b8796626e81ae6bda69\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r1\\20261106-151154-848daf8b\\readback-dcc37b71a50145f1b7e5743dd92661a4\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r1\\20261106-151154-848daf8b\\readback-6edadab795d6478ba3a1640c7b926c18\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\r1\\20261106-151154-848daf8b\\readback-7021d62f17de4d4bae8f205d7d67292f\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         }
+                                                     ],
+                                        "Modules":  [
+                                                        {
+                                                            "Name":  "rtld",
+                                                            "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                            "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "SHA256":  "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661",
+                                                            "Bytes":  2335,
+                                                            "StageName":  "_staged_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "OffName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_new_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "sdk",
+                                                            "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                            "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "SHA256":  "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d",
+                                                            "Bytes":  2266,
+                                                            "StageName":  "_staged_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "OffName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_new_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "subsdk0",
+                                                            "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                            "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "SHA256":  "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d",
+                                                            "Bytes":  2496,
+                                                            "StageName":  "_staged_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "OffName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_new_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "main",
+                                                            "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                            "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "SHA256":  "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863",
+                                                            "Bytes":  47999,
+                                                            "StageName":  "_staged_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "OffName":  "_disabled_CRM3R6_8de82834b687433c8df33bd0d9c3ea49_new_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        }
+                                                    ]
+                                    },
+                      "DirectUpgradeRejections":  [
+                                                      {
+                                                          "HiddenExtensions":  true,
+                                                          "Message":  "Unreviewed active RE4 module patch; no device changes made",
+                                                          "DeviceMutations":  0
+                                                      },
+                                                      {
+                                                          "HiddenExtensions":  false,
+                                                          "Message":  "Unreviewed active RE4 module patch; no device changes made",
+                                                          "DeviceMutations":  0
+                                                      }
+                                                  ],
+                      "Renames":  27,
+                      "Uploads":  4,
+                      "FakeShellCalls":  9,
+                      "VersionOverlapChecks":  39,
+                      "ReadbacksBeforeR1Install":  142,
+                      "TotalReadbacks":  318,
+                      "Events":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h1\\events.json"
+                  },
+                  {
+                      "InitialHiddenExtensions":  false,
+                      "Passed":  true,
+                      "Baseline":  [
+                                       {
+                                           "Module":  "main",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\RE4-CRM-P2\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                           "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                                       },
+                                       {
+                                           "Module":  "sdk",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                           "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                       },
+                                       {
+                                           "Module":  "subsdk0",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                           "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                       },
+                                       {
+                                           "Module":  "sdk",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                           "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                       },
+                                       {
+                                           "Module":  "subsdk0",
+                                           "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                           "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                       }
+                                   ],
+                      "FinalActive":  [
+                                          {
+                                              "Module":  "main",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\RE4-CRM-P2\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                              "Name":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                              "Folder":  "RE4-CRM-P2",
+                                              "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+                                          },
+                                          {
+                                              "Module":  "subsdk0",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Name":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Folder":  "re4motion",
+                                              "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                          },
+                                          {
+                                              "Module":  "sdk",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Name":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Folder":  "re4motion",
+                                              "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                          },
+                                          {
+                                              "Module":  "subsdk0",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Name":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                              "Folder":  "_off_re4motion",
+                                              "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c"
+                                          },
+                                          {
+                                              "Module":  "sdk",
+                                              "Path":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\d\\Switch\\SD Card\\atmosphere\\exefs_patches\\_off_re4motion\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Name":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                              "Folder":  "_off_re4motion",
+                                              "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f"
+                                          }
+                                      ],
+                      "P3Receipt":  {
+                                        "SchemaVersion":  1,
+                                        "Id":  "83e088d3c04543108a859cb696b1b772",
+                                        "Bundle":  "RE4-CRM-P3R5",
+                                        "ManifestSHA256":  "9ac541bb765070344140bcbf96d6fed3fcd52cf5546e106f423130863c28b4fb",
+                                        "State":  "baseline-restored",
+                                        "CreatedAt":  "2026-11-06T12:43:55.1108687+08:00",
+                                        "InstalledAt":  "2026-11-06T12:44:19.3118359+08:00",
+                                        "RestoredAt":  "2026-11-06T15:11:57.2032477+08:00",
+                                        "Baseline":  [
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r3\\cloned\\backup-0.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r3\\cloned\\backup-1.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r3\\cloned\\backup-2.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r3\\cloned\\backup-3.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "main",
+                                                             "Folder":  "RE4-CRM-P2",
+                                                             "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e",
+                                                             "Bytes":  2401,
+                                                             "Kind":  "CRM-P2",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r3\\cloned\\backup-4.bin",
+                                                             "DisabledName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_main_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "Confirmed":  true
+                                                         }
+                                                     ],
+                                        "Modules":  [
+                                                        {
+                                                            "Name":  "rtld",
+                                                            "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                            "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "SHA256":  "829a5e277c8b5252636d8561b1f59d4039ab3897cadce7861dcd97c6d24dc131",
+                                                            "Bytes":  2335,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "sdk",
+                                                            "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                            "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "SHA256":  "95a7e5be0920794bb9a430a838cd5a8c649488e0833d8b36955989aaf0e7ea82",
+                                                            "Bytes":  2286,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "subsdk0",
+                                                            "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                            "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "SHA256":  "813898ad6db615cfdc48ad513db484f5413465c015bc4af52a9cc60611116ac9",
+                                                            "Bytes":  2346,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "main",
+                                                            "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                            "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "SHA256":  "18fb9388521fab030afc0ec856f27b19d5cd8acf29a690f2e2f217e3141267c2",
+                                                            "Bytes":  21672,
+                                                            "StageName":  "_staged_CRM3R5_83e088d3c04543108a859cb696b1b772_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "OffName":  "_disabled_CRM3R5_83e088d3c04543108a859cb696b1b772_new_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        }
+                                                    ]
+                                    },
+                      "R1Receipt":  {
+                                        "SchemaVersion":  1,
+                                        "Id":  "cd0bf8c8a5ba4c19a98126e826f6a8c6",
+                                        "Bundle":  "RE4-CRM-P3R6",
+                                        "ManifestSHA256":  "7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d",
+                                        "State":  "baseline-restored",
+                                        "CreatedAt":  "2026-11-06T15:11:57.2924985+08:00",
+                                        "InstalledAt":  "2026-11-06T15:11:57.6619415+08:00",
+                                        "RestoredAt":  "2026-11-06T15:11:58.7020812+08:00",
+                                        "Baseline":  [
+                                                         {
+                                                             "Module":  "main",
+                                                             "Folder":  "RE4-CRM-P2",
+                                                             "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e",
+                                                             "Bytes":  2401,
+                                                             "Kind":  "CRM-P2",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r1\\20261106-151157-2124e2f9\\readback-c3426e63f43f4a47b07f91bc799086b1\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_main_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r1\\20261106-151157-2124e2f9\\readback-e03a1ec09c4d4573b12c70aea04213e4\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r1\\20261106-151157-2124e2f9\\readback-80de7812f54e444888ecfe7a02905786\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "subsdk0",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "SHA256":  "f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c",
+                                                             "Bytes":  1705,
+                                                             "Kind":  "gyro-subsdk0",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r1\\20261106-151157-2124e2f9\\readback-bd5902a6ac314c18ad90f9af0cb94142\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_subsdk0_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                             "Confirmed":  true
+                                                         },
+                                                         {
+                                                             "Module":  "sdk",
+                                                             "Folder":  "_off_re4motion",
+                                                             "ActualName":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "SHA256":  "c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f",
+                                                             "Bytes":  2716,
+                                                             "Kind":  "gyro-sdk",
+                                                             "Backup":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\r1\\20261106-151157-2124e2f9\\readback-30951b4cbd0840c8adc442db860470d0\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "DisabledName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_sdk_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                             "Confirmed":  true
+                                                         }
+                                                     ],
+                                        "Modules":  [
+                                                        {
+                                                            "Name":  "rtld",
+                                                            "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                            "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "SHA256":  "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661",
+                                                            "Bytes":  2335,
+                                                            "StageName":  "_staged_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "OffName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_new_E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "sdk",
+                                                            "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                            "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "SHA256":  "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d",
+                                                            "Bytes":  2266,
+                                                            "StageName":  "_staged_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "OffName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_new_F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "subsdk0",
+                                                            "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                            "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "SHA256":  "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d",
+                                                            "Bytes":  2496,
+                                                            "StageName":  "_staged_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "OffName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_new_2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        },
+                                                        {
+                                                            "Name":  "main",
+                                                            "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                            "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "SHA256":  "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863",
+                                                            "Bytes":  47999,
+                                                            "StageName":  "_staged_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "OffName":  "_disabled_CRM3R6_cd0bf8c8a5ba4c19a98126e826f6a8c6_new_82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                            "Staged":  true,
+                                                            "Activated":  true
+                                                        }
+                                                    ]
+                                    },
+                      "DirectUpgradeRejections":  [
+                                                      {
+                                                          "HiddenExtensions":  false,
+                                                          "Message":  "Unreviewed active RE4 module patch; no device changes made",
+                                                          "DeviceMutations":  0
+                                                      },
+                                                      {
+                                                          "HiddenExtensions":  true,
+                                                          "Message":  "Unreviewed active RE4 module patch; no device changes made",
+                                                          "DeviceMutations":  0
+                                                      }
+                                                  ],
+                      "Renames":  27,
+                      "Uploads":  4,
+                      "FakeShellCalls":  9,
+                      "VersionOverlapChecks":  39,
+                      "ReadbacksBeforeR1Install":  142,
+                      "TotalReadbacks":  318,
+                      "Events":  "D:\\RE4\\work\\codex\\crm-p3-r6\\operator-review\\u49409\\h0\\events.json"
+                  }
+              ],
+    "Assertions":  [
+                       "actual frozen P3R5 installer/manifest/payload snapshots; optional real installed transaction cloned with verified backup bytes",
+                       "P2 plus two copies each original SDK/subSDK baseline",
+                       "P3R5 install and idempotent repeat",
+                       "R6 direct install on P3R5 rejects preflight without device mutation in both display behaviors",
+                       "P3R5 rollback readback and idempotent repeat restore five original paths/names/hashes",
+                       "P3R6 install and idempotent repeat",
+                       "P3R6 rollback readback and idempotent repeat restore five original paths/names/hashes",
+                       "P3R5 and P3R6 never simultaneously active after any fake device mutation",
+                       "production source files unchanged"
+                   ]
+}

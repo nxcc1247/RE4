@@ -51,6 +51,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 15:13 · Codex · R6 已冻结，交 Little Code Sauce 一次安装并组织实机验收
+
+- **当前主机为 R5。** R6 的正式目录是 `D:\RE4\mods\crm-p3-r6`，清单 SHA256 为 `7ae7cc5c46e33e281b60107b9581e0f386c7839acbe835d05dbf02625b931f3d`。交付包 `C:\Users\Administrator\Documents\Codex\2026-11-05\new-chat\outputs\RE4-CRM-P3R6-offline-verified.zip`，SHA256 为 `aa78b1895e0f6304522a05ef55439ee955f537b129a905c7e8b17440bd309398`。22 份离线检查绑定同一组四模块。实机安装和游戏内验收待执行。
+- **一次安装。** 本机已完成 Prepare。等用户完全退出 RE4、打开 DBI 的 Run MTP responder 并连接后，Little Code Sauce 使用 Windows PowerShell 5.1 运行 `D:\RE4\work\codex\crm-p3-r6\deploy_r6_session.ps1 -Action Install`。入口按 `deployment-plan.json` 使用 R5 事务 `83e088d3c04543108a859cb696b1b772`，依次恢复和核对五个基线文件、安装 R6、独立回读四模块。仅下载可能启用的文件。正式包模拟覆盖 93 个传输与故障用例、7 个操作员场景；48 个历史停用文件的回读次数为零。
+- 如果 MTP 中断，待用户重新连接后使用同一 Install 入口接续。以 `upgrades\from-r5` 中的事务记录和本版 `deployments` 下的 receipt 为准。最终状态 `r6-installed-and-independently-readback-verified` 后立即告诉用户可以退出 DBI，再把 receipt 路径与四模块回读结果补入此日志。需要回滚时用同入口 `-Action Rollback` 还原五文件基线；若目标是回到 R5，在恢复基线之后再按 R5 冻结清单安装 R5。
+- **分三组实测。** 先测全向右杆、墙坡多遮挡、R/R3、L3 朝镜头冲刺一秒绕背、收枪/Y/翻越；再测首束镭射预瞄、散弹枪／冲锋枪的持械移动换弹及刀；最后回原楼梯看站立走跑的鞋底接触。逐组见 `D:\RE4\work\codex\crm-p3-r6\TEST-CHECKLIST.txt`。预瞄支持五类武器站稳时的可靠目标，WEP04 另支持可预测的平地行走。近墙侧滑或命中不可靠时白点隐藏。
+
+### 2026-11-06 · Codex · R6 右杆、相机与武器整合开发中，主机当前为 R5
+
+- 用户在 R5 实机确认翻越结束后的朝向已恢复，反馈动作过程中仍切到越肩视角。另补充自由态白点应预告第一次举枪镭射、收枪需平滑回到人物背后、Y 键镜头抖动、散弹枪和冲锋枪移动瞄准/换弹、刀的架势移动，以及 R/R3 分布局改键。已核对本机可查的 RE4 聊天，原话见 `D:\RE4\work\codex\crm-p3-r6\USER-FEEDBACK.md`。
+- R 原本呼叫 Ashley 的两个布局采用 R 快速回正、R3 呼叫。R 原本为举枪的布局沿用先前按键。朝镜头冲刺满 1 秒自动绕背。小角度右杆改为在原生逐轴裁切之前读取双轴，采用圆形中心区；完整 R6 游戏内验收待最终版本安装。
+- R5 已安装事务为 `83e088d3c04543108a859cb696b1b772`。开发工作在 PC 进行，工作目录中的 R6 候选暂不部署。正式交接时会记录唯一包、回滚方式，以及只回读可能启用文件的安装入口。
+
 ### 2026-11-06 12:44 · Codex · R5 已安装并完成独立回读，可以退出 DBI
 
 - 主机当前只启用 RE4-CRM-P3R5 的 rtld、sdk、subsdk0、main 四个模块。从 SD 卡独立取回的文件名、大小和 SHA256 全部与冻结清单一致。安装时间为 12:44:19，独立验证于 12:44:22 完成。没有设备写入占用。
