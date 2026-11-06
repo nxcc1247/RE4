@@ -51,6 +51,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 20:59 · Codex · R9 已安装到 Switch，四个模块独立回读通过
+
+- 用户已退出 RE4 并连接 DBI，使用冻结的 R9 安装入口从 R8 直接升级。20:58:59 完成安装，20:59:01 完成独立回读。当前启用的 rtld、sdk、subsdk0、main 四个模块的文件名、大小和完整 SHA256 均与 R9 正式清单 `81b70fe8ef4d3aa8378e2053b07a1e6beba321eabc9ac690b0fed940ad68319b` 相符。已通知用户可以退出 DBI。
+- 实机事务 `86ae520b91a042cea003b95fbf4551b8`，收据 `D:\RE4\work\codex\crm-p3-r9\deployments\20261106-205844-4b4d14c9\receipt.json`，SHA256 为 `55b4604bb67f9fec5ec335d72b0e380b15a6ef29360fda98965d557aacaad1b5`。同目录 `post-install-status.json` 的 SHA256 为 `abccfbf392eb285e280a9d9407e7f5628cf8b1d2f70fae1adcfdc483d3b09274`。已对照旧清单确认本次保存的 R8 四份备份，原 R8 事务 `f14598bd08c6454faae99177566eabbe` 仍可核对。
+- 实机手感待用户反馈。第一组只在视频里的木箱附近，手枪与散弹枪各举枪并保持一秒，观察起手时的手抖、镭射与枪管的衔接，以及散弹枪近处是否仍向右偏。
+
 ### 2026-11-06 20:53 · Codex · R9 已完成，待 Little Code Sauce 安装及实机验证
 
 - 从完整人物更新复现了手抖、镭射暂时错位和散弹枪近处偏右。R8 的出光与稍后实际用于显示的持枪骨骼可能是两套姿态，武器自己的自然摆动也会让肩后镜头过早交棒。R9 在最终人物、枪口及原生镭射更新中对齐持枪姿态，镜头按真实手动输入判断是否交棒。
