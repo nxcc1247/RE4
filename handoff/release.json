@@ -1,0 +1,17 @@
+{
+  "release": "RE4-CRM-P4R1-NoGame-DevKit",
+  "baseline": "RE4-CRM-P4R1",
+  "file": "outputs/RE4-CRM-P4R1-NoGame-DevKit.zip",
+  "bytes": 44000026,
+  "sha256": "e4d4c65dc83c6aadf8ed5da8980dce1e23f405e4e7c57d01d41f99cbdbbef588",
+  "index_sha256": "d869eef1b7037a4d0377d4a482a43a182e282380f15157e04aeb816ced2b93f4",
+  "members": 3101,
+  "acceptance": {
+    "checked_every_zip_member": true,
+    "clean_extraction_in_unicode_path": true,
+    "windows_x64_offline_bootstrap": true,
+    "rebuilt_modules_equal_to_installed_baseline": 4,
+    "isolated_radial_numeric_cases": 3360,
+    "isolated_radial_abi_cases": 180
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "title_id": "010099A00BC1E000",
+  "version": "1.0.2",
+  "release_manifest_sha256": "5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f",
+  "release_frozen_sha256": "515c12d409a44b21e579931799b24f1be86164ffc4616f2cde24f668b2f73cd9",
+  "modules": {
+    "main": {
+      "start": 6641744,
+      "capacity": 1968,
+      "original_sha256": "ad03396ba1f4627e67e662a75714170df3466d9aca8a4c3a8485f906fa8ebfe6",
+      "build_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "source_flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+      "source_nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc"
+    },
+    "sdk": {
+      "start": 5142880,
+      "capacity": 1696,
+      "original_sha256": "bf75520ae2a2df40c3d8b29b71564bac7a99659315d2e1c83b750c96807a078d",
+      "build_id": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "source_flat_sha256": "b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052",
+      "source_nso_sha256": "d8f03d26e72dc2368d3b8bba386967af315326da7719c8c6e636b41add4a80ea"
+    },
+    "subsdk0": {
+      "start": 3414216,
+      "capacity": 1848,
+      "original_sha256": "98dab977a35bca3d7d9bf351f9a2bc8696aa82a9ecaa346a7440d5f51c9987a8",
+      "build_id": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "source_flat_sha256": "b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a",
+      "source_nso_sha256": "1153adef03a336f5c7a35bff5940dc4f4f50f56d9cda4d2f4f263093dbefaedb"
+    },
+    "rtld": {
+      "start": 6560,
+      "capacity": 1632,
+      "original_sha256": "235a7f4dd8af8a77a032c72b99f4537ecb4c1e30067f1ef4c5308689279cb137",
+      "build_id": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+      "patch_file": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "source_flat_sha256": "0ce91d8496950815e2e0b0b8e7396236fe0976939219ebe94aa4a1a0b30ed4e7",
+      "source_nso_sha256": "59bb3f0c1a8c17fa64f0af785a860756da1a4fb55a60aa66bbe7f11452fae76c"
+    }
+  },
+  "hooks": {
+    "2490724": {
+      "original": "a80240b9",
+      "baseline_label": "omni_physical_snapshot",
+      "baseline_link": false
+    },
+    "2493084": {
+      "original": "090b40f9",
+      "baseline_label": "input_hook",
+      "baseline_link": false
+    },
+    "105676": {
+      "original": "15faff97",
+      "baseline_label": "camera_hook",
+      "baseline_link": true
+    },
+    "3217272": {
+      "original": "e00313aa",
+      "baseline_label": "movement_hook",
+      "baseline_link": true
+    },
+    "3399928": {
+      "original": "94e246f9",
+      "baseline_label": "aim_pointer_legacy",
+      "baseline_link": false
+    },
+    "3401656": {
+      "original": "b5e246f9",
+      "baseline_label": "aim_pointer_alternate",
+      "baseline_link": false
+    },
+    "2489208": {
+      "original": "c2feff97",
+      "baseline_label": "gyro_poll",
+      "baseline_link": true
+    },
+    "3400452": {
+      "original": "a428231e",
+      "baseline_label": "gyro_pitch",
+      "baseline_link": false
+    },
+    "3400640": {
+      "original": "672645bd",
+      "baseline_label": "gyro_yaw",
+      "baseline_link": false
+    },
+    "3400664": {
+      "original": "612605bd",
+      "baseline_label": "gyro_overflow",
+      "baseline_link": false
+    },
+    "3401864": {
+      "original": "e528251e",
+      "baseline_label": "gyro_alt_pitch",
+      "baseline_link": false
+    },
+    "3402008": {
+      "original": "62b600bd",
+      "baseline_label": "gyro_alt_yaw",
+      "baseline_link": false
+    },
+    "105696": {
+      "original": "e10b40bd",
+      "baseline_label": "camera_r3_postcollision",
+      "baseline_link": true
+    },
+    "3235596": {
+      "original": "c9880094",
+      "baseline_label": "reload_r3_entry",
+      "baseline_link": true
+    },
+    "2850968": {
+      "original": "e00313aa",
+      "baseline_label": "layer_mainbridge",
+      "baseline_link": true
+    },
+    "2697832": {
+      "original": "12d6f597",
+      "baseline_label": "ground_heel",
+      "baseline_link": true
+    },
+    "2233500": {
+      "original": "9a1a0079",
+      "baseline_label": "omni_hid_capture",
+      "baseline_link": true
+    },
+    "2234684": {
+      "original": "9a1a0079",
+      "baseline_label": "omni_hid_capture",
+      "baseline_link": true
+    },
+    "2235888": {
+      "original": "9a1a0079",
+      "baseline_label": "omni_hid_capture",
+      "baseline_link": true
+    },
+    "2488292": {
+      "original": "880a40b9",
+      "baseline_label": "omni_raw_commit",
+      "baseline_link": true
+    },
+    "2854712": {
+      "original": "01dc40bd",
+      "baseline_label": "omni_motion_rate",
+      "baseline_link": false
+    },
+    "73792": {
+      "original": "1c060094",
+      "baseline_label": "camera_r4_final_publish",
+      "baseline_link": true
+    },
+    "105328": {
+      "original": "b0f60b94",
+      "baseline_label": "reload_r4_camera_predicate",
+      "baseline_link": true
+    },
+    "105428": {
+      "original": "97f60b94",
+      "baseline_label": "reload_r4_camera_predicate",
+      "baseline_link": true
+    },
+    "70100": {
+      "original": "2b220094",
+      "baseline_label": "camera_r5_native_reset",
+      "baseline_link": true
+    },
+    "70432": {
+      "original": "d8210094",
+      "baseline_label": "camera_r5_native_reset",
+      "baseline_link": true
+    },
+    "70472": {
+      "original": "ce210094",
+      "baseline_label": "camera_r5_native_reset",
+      "baseline_link": true
+    },
+    "71160": {
+      "original": "22210094",
+      "baseline_label": "camera_r5_native_reset",
+      "baseline_link": true
+    },
+    "73072": {
+      "original": "441f0094",
+      "baseline_label": "camera_r5_native_reset",
+      "baseline_link": true
+    },
+    "5147420": {
+      "original": "e0030032",
+      "baseline_label": "camera_r5_room_commit",
+      "baseline_link": true
+    },
+    "73584": {
+      "original": "c80240f9",
+      "baseline_label": "r7_controller_join",
+      "baseline_link": false
+    },
+    "2490992": {
+      "original": "482400b0",
+      "baseline_label": "r6_look_swap_left",
+      "baseline_link": false
+    },
+    "2491092": {
+      "original": "7f120079",
+      "baseline_label": "r6_look_suppress_swap",
+      "baseline_link": false
+    },
+    "2492376": {
+      "original": "7f7e00a9",
+      "baseline_label": "r6_look_suppress_input",
+      "baseline_link": false
+    },
+    "3305936": {
+      "original": "4cbeff97",
+      "baseline_label": "r6_weapon_held_reload",
+      "baseline_link": true
+    },
+    "3306620": {
+      "original": "a1bdff97",
+      "baseline_label": "r6_weapon_held_reload",
+      "baseline_link": true
+    },
+    "3363428": {
+      "original": "2786ff97",
+      "baseline_label": "r6_weapon_held_reload",
+      "baseline_link": true
+    },
+    "3364072": {
+      "original": "8685ff97",
+      "baseline_label": "r6_weapon_held_reload",
+      "baseline_link": true
+    },
+    "73848": {
+      "original": "ba1f0094",
+      "baseline_label": "r8_make_aim_view",
+      "baseline_link": true
+    },
+    "3247952": {
+      "original": "f70f1cf8",
+      "baseline_label": "r8_aim_pose_init",
+      "baseline_link": false
+    },
+    "3245100": {
+      "original": "5172fe97",
+      "baseline_label": "r8_aim_weapon_world",
+      "baseline_link": true
+    },
+    "3049444": {
+      "original": "f603002a",
+      "baseline_label": "r9_aim_laser_result",
+      "baseline_link": false
+    },
+    "2838368": {
+      "original": "68ae40b9",
+      "baseline_label": "r8_aim_fire_end",
+      "baseline_link": false
+    },
+    "3248160": {
+      "original": "e80f1dfc",
+      "baseline_label": "p4r1_hand_layer",
+      "baseline_link": false
+    },
+    "3276636": {
+      "original": "0dcff397",
+      "baseline_label": "p4r1_knife_init",
+      "baseline_link": true
+    }
+  },
+  "island_audit_sha256": "1996fe40a4a0c12757b4261a55bdc86af3ed309ae50533f0111c12fb98811408",
+  "ground_audit_sha256": "ad3c1ca13c5272ca3fa0eb9fb2f43210362e447ec73d2fbfa213d84c3b6d7379",
+  "state_audit_sha256": "0058841b0cac9cfa737aff594507e680be4d6a82a8b5c50a6fc14233f1749b46"
+}

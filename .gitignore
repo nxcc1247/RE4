@@ -796,3 +796,11 @@ animation-assets/
 !/mods/
 !/mods/crm-p4-r2-test/
 !/mods/crm-p4-r2-test/manifest.json
+
+# Sources and reference data for the portable P4R1 patch development kit.
+!/handoff/
+!/handoff/*.py
+!/handoff/*.json
+!/handoff/*.md
+!/handoff/requirements*.txt
+!/handoff/archive-START-WINDOWS.cmd
