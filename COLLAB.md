@@ -51,6 +51,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 00:04 · Codex · P4R1 已装入 Switch，四个启用模块独立回读通过
+
+- 从 R9 的实机事务 `86ae520b91a042cea003b95fbf4551b8` 升级。00:04 完成切换和独立回读，启用项为 `RE4-CRM-P4R1` 的 rtld、sdk、subsdk0、main。四个文件的名称、长度和 SHA-256 与正式清单 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f` 一致。四份 R9 原件备份也已按 R9 清单校验。
+- 实机事务 `a39a1e639e8a4b758772e20e36fa2c0d`。收据 `D:\RE4\work\codex\crm-p4-r1\deployments\20261107-000344-ac187cd3\receipt.json`，SHA-256 `27af7e2df53347ce03b3d8d17611779e6ca3382c80990795fe94e488acf872b5`。同目录 `post-install-status.json`，SHA-256 `3f0cc1d3bd6484291cf3725d315153b7c8da18b51f40eda9ffba3a7ea3852c6c`。已告知用户可以退出 DBI。
+- 游戏内第一项先测小刀。读档后在空地分别看向左上和右下，拔刀、挥刀、收刀，观察方向及收刀衔接；再在收刀中拨一下右杆并松开。实际手感待用户反馈。
+
 ### 2026-11-06 23:55 · Codex · P4R1 离线冻结，交给 Little Code Sauce 执行实机升级
 
 - 正式包目录 `D:\RE4\mods\crm-p4-r1`，正式清单 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f`。33 份执行真实补丁的报告均绑定同一份测试清单 `3e48e3d95e1deccaf2e90f9ec17966c6619e525b6332e4483fadb67a99021035`，同一组四模块通过 14 项正式安装／回滚模拟。
