@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "RE4-CRM-P4R2-Fix2",
+  "title_id": "010099A00BC1E000",
+  "base": "RE4-CRM-P4R2-Fix",
+  "test_build": true,
+  "payload_verified": true,
+  "hardware_verified": false,
+  "modules": [
+    {
+      "name": "main",
+      "module_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "patch_size": 87525,
+      "patch_sha256": "2c0a7a31c536e174ab0ef1acfa920d93fc3440a14f54458872ded1d8ccdaaba3"
+    },
+    {
+      "name": "sdk",
+      "module_id": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "patch_size": 2266,
+      "patch_sha256": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b"
+    },
+    {
+      "name": "subsdk0",
+      "module_id": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "patch_size": 2548,
+      "patch_sha256": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437"
+    },
+    {
+      "name": "rtld",
+      "module_id": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+      "patch_file": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "patch_size": 2335,
+      "patch_sha256": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+    }
+  ]
+}

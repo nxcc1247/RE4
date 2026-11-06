@@ -826,3 +826,17 @@ animation-assets/
 !/work/codex/crm-p4-r2-diag/schema.json
 !/work/codex/crm-p4-r2-diag/validation.json
 !/work/codex/crm-p4-r2-diag/82C2A04A21D3E0B8.txt
+
+# P4R2-Fix2 inputs, validation summary and the transaction used for installation.
+!/work/codex/crm-p4-r2-fix2/
+!/work/codex/crm-p4-r2-fix2/*.py
+!/work/codex/crm-p4-r2-fix2/*.S
+!/work/codex/crm-p4-r2-fix2/*.ps1
+!/work/codex/crm-p4-r2-fix2/*.md
+!/work/codex/crm-p4-r2-fix2/right-hooks.json
+!/work/codex/crm-p4-r2-fix2/acceptance.json
+!/work/codex/crm-p4-r2-fix2/release.json
+!/work/codex/crm-p4-r2-fix2/tests/
+!/work/codex/crm-p4-r2-fix2/tests/*.py
+!/mods/crm-p4-r2-fix2/
+!/mods/crm-p4-r2-fix2/manifest.json

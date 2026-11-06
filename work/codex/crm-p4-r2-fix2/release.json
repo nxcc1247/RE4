@@ -1,0 +1,14 @@
+{
+  "id": "RE4-CRM-P4R2-Fix2",
+  "baseline": "RE4-CRM-P4R2-Fix",
+  "baseline_transaction": "00de117714fb4ec494959b1c8e4ff9ca",
+  "baseline_manifest_sha256": "aa1a89e05c74bfac3cb0c8893990442a0dc0846fc3c6996eb48d16aeab183eff",
+  "baseline_receipt_sha256": "82712d007af1ff8b5ae1f3b731baf0ac98c4ef780d14a3be1c7419ef96bec50a",
+  "baseline_final_readback_sha256": "c67d5461ab15fcc1c13484f0c61aa667d19b04e408c4d7438935e5e9b9940c87",
+  "manifest_sha256": "d0681a1790fc13207087b8546094e13c0c67525d364af4b661094f3ce0b3b121",
+  "manager_sha256": "1c2b4ad284d7bfbcd5b2c76703116ebdcfdf116ded6673032091ecd5a51ea615",
+  "operator_sha256": "7de20bdaf7926b2beabcaef15c2468803f9720d1ef94f97a7794bb76033c8c27",
+  "acceptance_sha256": "a58d153e8b2605023c4b1a3abea0f22278c1df44b9da37c85a5e367e29a855b9",
+  "sd_zip": "outputs/RE4-CRM-P4R2-Fix2-SD.zip",
+  "sd_sha256": "9cb7e3db8bfeb3857704af21f8f4e9a1e0bb088539dc43633dba18d25308fbce"
+}
