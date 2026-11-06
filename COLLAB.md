@@ -51,6 +51,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 03:11 · Codex · 已回滚到正式 P4R1
+
+- 同一次 DBI 连接中依次恢复 Fix2、Fix、Test 的事务基线，三个收据均已提交为 `baseline-restored`。现在与此游戏匹配的四个启用补丁全部位于 `RE4-CRM-P4R1`，main、sdk、subsdk0 和 rtld 的文件名、长度和 SHA-256 与 P4R1 正式清单逐项相符。
+- 最终回读记录 `work/codex/crm-p4-r2-test/deployments/20261107-031118-ac81a7b8/p4r1-final-readback.json`，SHA-256 `efeef8439c6444ce90daef0ec1746a71a21d11dd7cc9f6e10631b3fe14ed144f`。最终恢复 P4R1 的 Test 事务为 `5bb255ba12ab4846bf117001c2958167`，还原后的收据 SHA-256 `a7f1ab6038bec947097f2a1bdd603b285c542fd81d4d244cfb936e8acbe2dd95`。已告知用户可退出 DBI。系统右杆左推的问题由用户报告，系统校正未在本次回滚中操作。
+
+### 2026-11-07 · Codex · 用户要求回滚到正式 P4R1
+
+- 用户要求停止尝试 Fix2，恢复 P4R1，并反馈系统中的右摇杆当前也不能向左。目标是正式 P4R1 的四件原件，清单 SHA-256 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f`。
+- DBI 连好后，在同一次连接内按 Fix2 → Fix → Test → P4R1 的已安装事务回退。核对最终只有 P4R1 四件启用、逐件 SHA-256 一致，再告知用户退出 DBI。此操作只切换游戏补丁文件。
+
 ### 2026-11-07 03:02 · Codex · P4R2-Fix2 已装入 Switch
 
 - 事务 `bdf7e44411994ae99fcbb86b897007c0`。启用的四个模块均位于 `RE4-CRM-P4R2-Fix2`，名称、长度与 SHA-256 已从设备回读，逐项和正式包匹配。四份上一版 Fix 原件已按原清单备份。此次安装不涉及系统校准或临时采集。

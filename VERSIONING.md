@@ -40,3 +40,5 @@ P4R1 功能提交为 `7b384e2`。2026-11-07 00:04 已从 R9 安装到 Switch，�
 P4R2-Test 的实机反馈确认它改善了朝地开枪和贴墙视角，但读档即出现双杆失灵及向左自转。2026-11-07 01:54 已切换到 `P4R2-Fix`，四模块回读一致，实机事务 `00de117714fb4ec494959b1c8e4ff9ca`。修订处理同帧多个 Npad 报告、原生与高精度读数冲突、持枪近墙的射线退化。SD 包在 `outputs/RE4-CRM-P4R2-Fix-SD.zip`，哈希、离线验收和安装入口见 `work/codex/crm-p4-r2-fix/release.json`，游戏内结果见最新协作日志。
 
 P4R2-Fix 已经由用户确认恢复掌机左杆。2026-11-07 03:02 升级至 `P4R2-Fix2`，普通镜头从本帧已确认的摇杆报告取值。正式清单 `d0681a1790fc13207087b8546094e13c0c67525d364af4b661094f3ce0b3b121`，四个启用模块已从 Switch 读回核对，实机事务 `bdf7e44411994ae99fcbb86b897007c0`。安装包在 `outputs/RE4-CRM-P4R2-Fix2-SD.zip`，回退入口及验证见 `work/codex/crm-p4-r2-fix2/`，同一存档的右杆复测见协作日志。
+
+2026-11-07 03:11 按用户要求退回正式 `P4R1`。Fix2、Fix、Test 的三笔安装事务已依次还原，最终四个启用模块均与原清单 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f` 一致。最终设备回读见 `work/codex/crm-p4-r2-test/deployments/20261107-031118-ac81a7b8/p4r1-final-readback.json`。
