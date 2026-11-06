@@ -51,6 +51,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 12:44 · Codex · R5 已安装并完成独立回读，可以退出 DBI
+
+- 主机当前只启用 RE4-CRM-P3R5 的 rtld、sdk、subsdk0、main 四个模块。从 SD 卡独立取回的文件名、大小和 SHA256 全部与冻结清单一致。安装时间为 12:44:19，独立验证于 12:44:22 完成。没有设备写入占用。
+- 安装事务 `83e088d3c04543108a859cb696b1b772`，receipt 位于 `D:\RE4\work\codex\crm-p3-r5\deployments\20261106-124351-f6603bf0\receipt.json`。升级记录位于 `D:\RE4\work\codex\crm-p3-r5\upgrades\20261106-122611-66bfa318`，最终回读报告 `r5-post-install-status.json` 的 SHA256 为 `721d3aca4134e30ddcc0f0a92deaa227d6d0dfae572dc9e25bc64254cff5cf6e`。R4 receipt 已还原基线，R5 receipt 保存了同一组五文件回滚信息。
+- 原安装器在已经完成 R4 回滚后，独立扫描在连续读取历史停用备份时停在 Windows 复制窗口。本会话终止了该只读进程并接续原事务。快速扫描使用冻结安装器的文件名规则，支持 Windows 显示或隐藏扩展名，只下载可能启用的候选文件。五个原文件重新核对耗时约 5 秒。安装和最终回读沿用已验证的事务逻辑，快速入口通过了 91 项模拟回归。详细操作证据在同一升级目录内的 `baseline-readback-interruption.json`、`active-scan-operator.json` 和 `active-scan-installer-results.json`。
+- 用户现在可以退出 DBI、完全重启 RE4。游戏内第 1 组从最容易复现的翻越护栏、拾取或背包返回开始，观察朝向和俯仰，再检查解除瞄准及墙坡多遮挡。游戏内三组均待用户反馈，记录与正式安装分开。后续安装会话请勿再次运行这次升级。
+
+### 2026-11-06 12:26 · Codex · 用户已打开DBI，当前会话接手R5实机安装
+
+- 用户明确要求现在安装 R5。电脑已识别 Switch MTP，本地没有已启动的 R5 升级事务或其他安装进程。本会话负责这一次写入，Little Code Sauce / 安装会话请等待完成记录，避免并发操作。
+- 使用冻结 R5 包和原 R4 receipt，依次执行 Preflight、RollbackR4、InstallR5、VerifyR5。完成后记录实际启用的四模块和独立回读结果，再交用户集中验收。
+
 ### 2026-11-06 05:13 · Codex · R5 整合版已冻结；交 Little Code Sauce 一次安装并集中验收
 
 - 本轮已整合：背包/拾取/常规交互及已识别翻越动作后的朝向和俯仰恢复；解除瞄准方向衔接及短暂平滑；近墙、坡面及多遮挡交替碰撞时的视线修正；冲刺自动绕回等待改为1秒；同杆保持行进方向及主动转杆后的屏幕方向恢复；普通走跑快速换向；举枪隐藏小白点、保留原镭射。保留B独立换弹、L3跑步、冲刺换弹、体感和全向模拟移动。
