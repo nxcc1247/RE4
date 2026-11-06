@@ -1,0 +1,1729 @@
+{
+  "passed": true,
+  "manifest_sha256": "4fc26c45daa7fcad8bf9292bc6c4b6bf07fcca46461241b4eadce69eeaa09564",
+  "module_patch_sha256": {
+    "main": "3320543f811b4294abcd77f0084206634eb1449cbe46f9e2ec0b766b7f82e2b3",
+    "sdk": "a56b8823bc2fd748a2e44be52c54c3d9be058694e370df8e6664773a0ece0c9d",
+    "subsdk0": "be76efb2ba9f625b9aee624349afe910ac6a8e73f8a8d9ca96d51c30c8037516",
+    "rtld": "ad67e19748bee254783e17d433609af827af3ddd614cfebe31cce3c95dfcf601"
+  },
+  "module_code_sha256": {
+    "main": "6389435a4ac2cc4d4f39fce83520aa91c18285ca3a3e09818a24e2c26d951016",
+    "sdk": "f07f4a71cc123254e019c069de195cf6366403751b2e6f7458c5d1c69cfdf39b",
+    "subsdk0": "6041c0d80bf2e4229737bfded77b1baa3973ffcf733781992a94ad809ec71bc0",
+    "rtld": "aa9176f5bd158e4eb8f6652669dbd74cb53f6e1a1b48050a958bb96572e53cf7"
+  },
+  "island_map_sha256": "6ccc545aa2f7521149a03e1e9acd437afba5cae2d1218cc01b9ee8633e76a71f",
+  "source_sha256": {
+    "camera-p3.S": "21196c40de21cd847b50fedaee5829a000ae5ca9dd9ed6b6bdda043dea8cf8b0",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "6e7ca88cd20a7f9eb16752a431f03a2b113378e2258f7ebfd8cc344b5d4b1d79",
+    "gyro-main.S": "8d4c16f592042edaaea44187d726ac257aa9441e59901e6cb7061d727851e907",
+    "reload-main.S": "81993d21bc05844c5e4c9c1b571e3d17956335239f995cafb3d2b53fd6643908",
+    "follow-rtld-bridge.S": "d5f4f46e9b1ee88ce92ac383ecd714ec30d683a68de08f707c7a90e22122c8b9",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "sdk-r4-header.S": "d908c27b0b6d4395d6659c040d96ec44e000b8c71d95d72b12a98da7ba5c235a",
+    "pitch-sdk.S": "853c49028eae84d80e6c834991a2fecd3e61a9c9688c749d5f299aa4a5c137be",
+    "rtld-resolver-sdk.S": "88e61ce9d982f0b29989b8fd46f2431d02863a5d296e5cce63ddca8fea368919",
+    "moving-aim.S": "1384d4b8d4c07568eb91db827ab206410259239e2be0e8936dd271d32397259b",
+    "aim-subsdk.S": "ec464b1e0d861b80f78e937b6781fb4fb6e06fa4ffb9ecb50d634679b13d94d9",
+    "follow-subsdk.S": "2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d",
+    "orbit-rtld.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "layer-rtld.S": "b65e923850afee23703564e89211065a216f35e973d1cc1e0b312cdb54916e28",
+    "shared-main.S": "3313ee13a388462133026c1b3c5a27ff855a4e088fd1634b049d3e9d74b99e61",
+    "input-main-islands.S": "78674ce06705a59e56ab3bb6350369ff937de5ba054dfcb551e2dfc979b88121",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "3d390256e5aed3ce56daa49a150ed7528e7ee5ff18ca4ef476ecedde92b033de",
+    "camera-r4-final-publish-clearance.S": "b6c4c46cc3115d92248af1523a996d00caf7c1b86815f6680bc03967cd6a2c42",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "camera-transition-core.S": "2e3748bc77819ce1707e447148c5434a4c8f927197b90df821b3000cb473cbe4",
+    "camera-transition-wrappers.S": "3e3b76027dbeb132e48cb66c12aaf01322d656a7ea35fd616908826f671e9a3a",
+    "wall-postcollision.S": "f5004f8c5616a494b6f5f6de013807c473bd76138b265a4fb212044c38328d55",
+    "right-source.S": "8a2020edb2d42b2e13f27f992f2333d2d65e1d6bda393fc86589a2b385b9689a",
+    "right-radial.S": "8ea3ee0c7ce338cc1db2c94a582b908b3de7cccd1f5f4a1432e7eff06798f0af",
+    "right-camera.S": "23ef4a5198805f640a7eec919cac06a83ce3d871a00935cae9d0720a0aaa5db4",
+    "camera-actions.S": "a3ec2c110a410ae7dc1882f558f06b3b23426f0990910516c567cb4d9696d397",
+    "route-r-buttons.S": "44673cd9329b8c71aa88129ce63f9a4102331ae87c75ddccb3da9b80efb0fcc8",
+    "weapon-main.S": "0be6a49480e8b357ec5004746f22c97724ad773c2ece0493db042844ab27fdcf",
+    "aim-release.S": "b07c46072e23b1402501054a255cf246fbf94f7d819ca89d1bde862f0971a357",
+    "aim-r8-main.S": "960c41622d3ce1fe9c728dda6b77fc9605ea16a43819080110e8c13225a32560",
+    "aim-view.S": "ef0573a049d2daa0728a59c6012d95a55d7289a82de4fd3491e7b61381096b00",
+    "lower-manual.S": "0ec814d4f060e76f34b886501cc461ad42f55a391d949c1f9522d7e4dca5b726",
+    "ground-main-islands.S": "c8d8598eff03806cd19631d2b5d3ade4dd35ddd1b42e01958d348f8f230e00f1"
+  },
+  "runner_sha256": "2afa27843d032a9b19199ed09000530fe553677f269b849d4f88abbc99e01119",
+  "native_cases": [
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "menu",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "item",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "interaction",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "aim",
+      "first_yaw_error_deg": 0.23802014784410808,
+      "first_pitch_error_deg": 1.1690861922573976,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "open",
+      "action": "vault",
+      "first_yaw_error_deg": 1.2972791474768496e-06,
+      "first_pitch_error_deg": 2.316620594254254e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "menu",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "item",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "interaction",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "aim",
+      "first_yaw_error_deg": 0.27996774243813083,
+      "first_pitch_error_deg": 1.3871228786534269,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "wall300",
+      "action": "vault",
+      "first_yaw_error_deg": 4.923949267892793e-07,
+      "first_pitch_error_deg": 2.479615644098228e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "menu",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "item",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "interaction",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "aim",
+      "first_yaw_error_deg": 0.25341638594879,
+      "first_pitch_error_deg": 1.2487654565410928,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x7100000000",
+      "scene": "corner",
+      "action": "vault",
+      "first_yaw_error_deg": 2.25913277446994e-06,
+      "first_pitch_error_deg": 3.197482245491975e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "menu",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "item",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "interaction",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 0.0,
+      "first_pitch_error_deg": 0.0,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "aim",
+      "first_yaw_error_deg": 0.23802014784410808,
+      "first_pitch_error_deg": 1.1690861922573976,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "open",
+      "action": "vault",
+      "first_yaw_error_deg": 1.2972791474768496e-06,
+      "first_pitch_error_deg": 2.316620594254254e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "menu",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "item",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "interaction",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 1.03782313478153e-06,
+      "first_pitch_error_deg": 1.8532958704619025e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "aim",
+      "first_yaw_error_deg": 0.27996774243813083,
+      "first_pitch_error_deg": 1.3871228786534269,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "wall300",
+      "action": "vault",
+      "first_yaw_error_deg": 4.923949267892793e-07,
+      "first_pitch_error_deg": 2.479615644098228e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "menu",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "item",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 38,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "interaction",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 34,
+        "camera_r5_classify": 69,
+        "camera_r5_observe": 35,
+        "camera_r5_restore": 34,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 33,
+        "camera_r5_ease": 33,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "no-menu-frame",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 32,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "no-menu-busy",
+      "first_yaw_error_deg": 8.930463975696193e-07,
+      "first_pitch_error_deg": 3.397701285994801e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 63,
+        "camera_r5_observe": 31,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 31,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_native_reset": 1
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "aim",
+      "first_yaw_error_deg": 0.25341638594879,
+      "first_pitch_error_deg": 1.2487654565410928,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 40,
+        "camera_r5_classify": 104,
+        "camera_r5_observe": 56,
+        "camera_r5_restore": 40,
+        "camera_r5_publish_observe": 48,
+        "camera_r5_align": 39,
+        "camera_r5_ease": 39,
+        "camera_r5_input_observe": 8
+      }
+    },
+    {
+      "base": "0x100000000",
+      "scene": "corner",
+      "action": "vault",
+      "first_yaw_error_deg": 2.25913277446994e-06,
+      "first_pitch_error_deg": 3.197482245491975e-06,
+      "held_pitch_before": -0.06785904616117477,
+      "held_pitch_after": -0.06785904616117477,
+      "ease_expired": true,
+      "entries": {
+        "camera_r5_prepare": 31,
+        "camera_r5_classify": 84,
+        "camera_r5_observe": 41,
+        "camera_r5_restore": 31,
+        "camera_r5_publish_observe": 34,
+        "camera_r5_align": 30,
+        "camera_r5_ease": 30,
+        "camera_r5_input_observe": 3,
+        "camera_r5_native_reset": 1
+      }
+    }
+  ],
+  "new_hook_cases": [
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x111d4",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x11320",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x11348",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x115f8",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x11d70",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x4e8b1c",
+      "room": "0x101",
+      "sameP_normalRoutine_cleared": true
+    },
+    {
+      "base": "0x7100000000",
+      "actual_hook": "0x4e8b1c",
+      "room": "0x202",
+      "sameP_normalRoutine_cleared": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x111d4",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x11320",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x11348",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x115f8",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x11d70",
+      "native_original_replayed": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x4e8b1c",
+      "room": "0x101",
+      "sameP_normalRoutine_cleared": true
+    },
+    {
+      "base": "0x100000000",
+      "actual_hook": "0x4e8b1c",
+      "room": "0x202",
+      "sameP_normalRoutine_cleared": true
+    }
+  ],
+  "vault_gates": [
+    {
+      "base": "0x7100000000",
+      "vault_camera": "0xa",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    },
+    {
+      "base": "0x7100000000",
+      "vault_camera": "0x11",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    },
+    {
+      "base": "0x7100000000",
+      "vault_camera": "0x5",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    },
+    {
+      "base": "0x100000000",
+      "vault_camera": "0xa",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    },
+    {
+      "base": "0x100000000",
+      "vault_camera": "0x11",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    },
+    {
+      "base": "0x100000000",
+      "vault_camera": "0x5",
+      "snapshot_preserved": true,
+      "hard_if_unknown": true
+    }
+  ],
+  "race_cases": [
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "reachable_injections": 101,
+      "no_stale_HAVE": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "reachable_injections": 84,
+      "no_stale_HAVE": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "reachable_injections": 101,
+      "no_stale_HAVE": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "reachable_injections": 84,
+      "no_stale_HAVE": true
+    }
+  ],
+  "commit_internal_interleavings": [
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28ae88",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28afb4",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28afb8",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b024",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b028",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b6f4",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b6f8",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bc34",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bc38",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bd44",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bd48",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28be14",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28be18",
+      "middle_flags_action": [
+        0,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28ae88",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28afb4",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28afb8",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b024",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b028",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b6f4",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b6f8",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bc34",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bc38",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bd44",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bd48",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28be14",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x7100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28be18",
+      "middle_flags_action": [
+        0,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28ae88",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28afb4",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28afb8",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b024",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b028",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b6f4",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28b6f8",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bc34",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bc38",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bd44",
+      "middle_flags_action": [
+        65,
+        0
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28bd48",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28be14",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": false,
+      "actual_commit_cut": "0x28be18",
+      "middle_flags_action": [
+        0,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28ae88",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28afb4",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28afb8",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b024",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b028",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b6f4",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28b6f8",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bc34",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bc38",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bd44",
+      "middle_flags_action": [
+        67,
+        2
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28bd48",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28be14",
+      "middle_flags_action": [
+        65,
+        3
+      ],
+      "hard_completed_no_resume": true
+    },
+    {
+      "base": "0x100000000",
+      "aim": true,
+      "actual_commit_cut": "0x28be18",
+      "middle_flags_action": [
+        0,
+        3
+      ],
+      "hard_completed_no_resume": true
+    }
+  ],
+  "busy_exclusive_cases": [
+    {
+      "base": "0x7100000000",
+      "kind": "success",
+      "pending": true,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "foreign-owner",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "foreign-room",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "hard-action",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "no-have",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "exclusive-failure",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "commit-before-exclusive",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x7100000000",
+      "kind": "commit-after-exclusive",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "success",
+      "pending": true,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "foreign-owner",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "foreign-room",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "hard-action",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "no-have",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "exclusive-failure",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "commit-before-exclusive",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    },
+    {
+      "base": "0x100000000",
+      "kind": "commit-after-exclusive",
+      "pending": false,
+      "other_P2_lock_preserved": true,
+      "pose_unchanged": true
+    }
+  ],
+  "missing_rtld": [
+    {
+      "base": "0x7100000000",
+      "missing": "null-anchor",
+      "native_fallback_no_pose_snapshot": true
+    },
+    {
+      "base": "0x7100000000",
+      "missing": "unpatched",
+      "native_fallback_no_pose_snapshot": true
+    },
+    {
+      "base": "0x7100000000",
+      "missing": "foreign-signature",
+      "native_fallback_no_pose_snapshot": true
+    },
+    {
+      "base": "0x100000000",
+      "missing": "null-anchor",
+      "native_fallback_no_pose_snapshot": true
+    },
+    {
+      "base": "0x100000000",
+      "missing": "unpatched",
+      "native_fallback_no_pose_snapshot": true
+    },
+    {
+      "base": "0x100000000",
+      "missing": "foreign-signature",
+      "native_fallback_no_pose_snapshot": true
+    }
+  ],
+  "limits": [
+    "All executed helper bytes are actual four IPS records; emulator private candidate region is zero and any execution there asserts. The exclusive-failure test adds only a CLREX/RET disturbance in the test return area.",
+    "Original geometry/query/environment fixtures match independent native candidate test. Analytic room planes are not actual rooms or hardware.",
+    "Hard-reset races inject exact private-state commit writes at executable instruction boundaries; commit-internal tests pause/resume real helper instructions. Neither is a live OS scheduler or exhaustive ARM weak-memory proof.",
+    "Mode11 polymorphic pose producer is not executed; its classification/snapshot retention is tested while native final transition stages are separately preserved."
+  ]
+}

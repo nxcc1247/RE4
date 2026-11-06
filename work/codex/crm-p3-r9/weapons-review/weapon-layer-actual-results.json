@@ -1,0 +1,341 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "actual_package": {
+    "manifest_sha256": "4fc26c45daa7fcad8bf9292bc6c4b6bf07fcca46461241b4eadce69eeaa09564",
+    "built_at": "2026-11-06T20:33:02.067254+08:00",
+    "code_sha256": {
+      "main": "6389435a4ac2cc4d4f39fce83520aa91c18285ca3a3e09818a24e2c26d951016",
+      "sdk": "f07f4a71cc123254e019c069de195cf6366403751b2e6f7458c5d1c69cfdf39b",
+      "subsdk0": "6041c0d80bf2e4229737bfded77b1baa3973ffcf733781992a94ad809ec71bc0",
+      "rtld": "aa9176f5bd158e4eb8f6652669dbd74cb53f6e1a1b48050a958bb96572e53cf7"
+    },
+    "patch_sha256": {
+      "main": "3320543f811b4294abcd77f0084206634eb1449cbe46f9e2ec0b766b7f82e2b3",
+      "sdk": "a56b8823bc2fd748a2e44be52c54c3d9be058694e370df8e6664773a0ece0c9d",
+      "subsdk0": "be76efb2ba9f625b9aee624349afe910ac6a8e73f8a8d9ca96d51c30c8037516",
+      "rtld": "ad67e19748bee254783e17d433609af827af3ddd614cfebe31cce3c95dfcf601"
+    },
+    "patched_flat_sha256": {
+      "main": "10a7622ca4083f8bc5c0d24beae7a44184039425f32516a4339cf66045c53dc2",
+      "sdk": "8307b03dc1b439dddabc5d69e7a958a9bdd7a38b51e55d1fcf625106d4145a54",
+      "subsdk0": "56fe931f5b6db9302c2daccc55903dc6840e73a0b2d15f12b68b03633e186501",
+      "rtld": "2baadd8d363c663972241442a4e63cbeb0801a8342422e7c3dc22e6e586c2d20"
+    },
+    "island_map_sha256": "6ccc545aa2f7521149a03e1e9acd437afba5cae2d1218cc01b9ee8633e76a71f",
+    "source_sha256": {
+      "camera-p3.S": "21196c40de21cd847b50fedaee5829a000ae5ca9dd9ed6b6bdda043dea8cf8b0",
+      "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+      "bridges-main.S": "6e7ca88cd20a7f9eb16752a431f03a2b113378e2258f7ebfd8cc344b5d4b1d79",
+      "gyro-main.S": "8d4c16f592042edaaea44187d726ac257aa9441e59901e6cb7061d727851e907",
+      "reload-main.S": "81993d21bc05844c5e4c9c1b571e3d17956335239f995cafb3d2b53fd6643908",
+      "follow-rtld-bridge.S": "d5f4f46e9b1ee88ce92ac383ecd714ec30d683a68de08f707c7a90e22122c8b9",
+      "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+      "sdk-r4-header.S": "d908c27b0b6d4395d6659c040d96ec44e000b8c71d95d72b12a98da7ba5c235a",
+      "pitch-sdk.S": "853c49028eae84d80e6c834991a2fecd3e61a9c9688c749d5f299aa4a5c137be",
+      "rtld-resolver-sdk.S": "88e61ce9d982f0b29989b8fd46f2431d02863a5d296e5cce63ddca8fea368919",
+      "moving-aim.S": "1384d4b8d4c07568eb91db827ab206410259239e2be0e8936dd271d32397259b",
+      "aim-subsdk.S": "ec464b1e0d861b80f78e937b6781fb4fb6e06fa4ffb9ecb50d634679b13d94d9",
+      "follow-subsdk.S": "2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d",
+      "orbit-rtld.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+      "layer-rtld.S": "b65e923850afee23703564e89211065a216f35e973d1cc1e0b312cdb54916e28",
+      "shared-main.S": "3313ee13a388462133026c1b3c5a27ff855a4e088fd1634b049d3e9d74b99e61",
+      "input-main-islands.S": "78674ce06705a59e56ab3bb6350369ff937de5ba054dfcb551e2dfc979b88121",
+      "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+      "omni-r4-main.S": "3d390256e5aed3ce56daa49a150ed7528e7ee5ff18ca4ef476ecedde92b033de",
+      "camera-r4-final-publish-clearance.S": "b6c4c46cc3115d92248af1523a996d00caf7c1b86815f6680bc03967cd6a2c42",
+      "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+      "camera-transition-core.S": "2e3748bc77819ce1707e447148c5434a4c8f927197b90df821b3000cb473cbe4",
+      "camera-transition-wrappers.S": "3e3b76027dbeb132e48cb66c12aaf01322d656a7ea35fd616908826f671e9a3a",
+      "wall-postcollision.S": "f5004f8c5616a494b6f5f6de013807c473bd76138b265a4fb212044c38328d55",
+      "right-source.S": "8a2020edb2d42b2e13f27f992f2333d2d65e1d6bda393fc86589a2b385b9689a",
+      "right-radial.S": "8ea3ee0c7ce338cc1db2c94a582b908b3de7cccd1f5f4a1432e7eff06798f0af",
+      "right-camera.S": "23ef4a5198805f640a7eec919cac06a83ce3d871a00935cae9d0720a0aaa5db4",
+      "camera-actions.S": "a3ec2c110a410ae7dc1882f558f06b3b23426f0990910516c567cb4d9696d397",
+      "route-r-buttons.S": "44673cd9329b8c71aa88129ce63f9a4102331ae87c75ddccb3da9b80efb0fcc8",
+      "weapon-main.S": "0be6a49480e8b357ec5004746f22c97724ad773c2ece0493db042844ab27fdcf",
+      "aim-release.S": "b07c46072e23b1402501054a255cf246fbf94f7d819ca89d1bde862f0971a357",
+      "aim-r8-main.S": "960c41622d3ce1fe9c728dda6b77fc9605ea16a43819080110e8c13225a32560",
+      "aim-view.S": "ef0573a049d2daa0728a59c6012d95a55d7289a82de4fd3491e7b61381096b00",
+      "lower-manual.S": "0ec814d4f060e76f34b886501cc461ad42f55a391d949c1f9522d7e4dca5b726",
+      "ground-main-islands.S": "c8d8598eff03806cd19631d2b5d3ade4dd35ddd1b42e01958d348f8f230e00f1"
+    }
+  },
+  "cases": 30,
+  "frames": 150,
+  "rows": [
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3351a0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 16,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 1,
+      "held": 80,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 16,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x3270f0",
+      "move": 6,
+      "phase": 4,
+      "held": 80,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2048,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2112,
+      "direction": 0,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2048,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2112,
+      "direction": 0.8,
+      "clip": "0x11",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2048,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    },
+    {
+      "handler": "0x31cc60",
+      "move": 11,
+      "phase": 1,
+      "held": 2112,
+      "direction": 2.8,
+      "clip": "0x13",
+      "frames": 5
+    }
+  ],
+  "runner_sha256": "4b35d4f7da084859e630f54c8d4c54c8b46831f521a7bd71496cc0bf76ad6ebf",
+  "support_sha256": "ac91e388cf5ec6f0c4bbc2ddf47d8a741f4d45ff11a48ae02ac982d9da2c9ae1",
+  "limits": "Uses existing PL00/WEP04 FCV/skeleton fixtures, real current SUB/RTLD and upper-bone/cache/ABI checks. Does not establish visual quality of each actual equipped weapon clip."
+}

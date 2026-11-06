@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "manifest_sha256": "81b70fe8ef4d3aa8378e2053b07a1e6beba321eabc9ac690b0fed940ad68319b",
+  "frozen_sha256": "37c25a3e841ec25300145f4c98f0b1b72762fb934a4e9b890eb729e29651a11c",
+  "manager_sha256": "909cea8af72741a3bfd079a24295d040588caaae8584beb40627033ef0c90e21",
+  "operator_sha256": "acfb77c7a08c0339d0ffa3b6d09b6bbef3d5b059bbf2f05f2f0f65c450e180f7",
+  "source_receipt_sha256": "445c90a8186cd170c5f453fe5480b5804f15e058954cb270c309dfe609b655f0",
+  "formal_operator_report_sha256": "2ef3015faacf782a3f33e044c20d6e16a8a0c285a81f654ca474f800c1e622ea",
+  "formal_cases": 13,
+  "direct_rollback_files": 4,
+  "earlier_chain_restores_r7_r6_and_five_original": true,
+  "clean_install_opens": 2,
+  "clean_install_readbacks": 42,
+  "historical_reads": 0,
+  "actual_device_access": false,
+  "installed": false,
+  "verifier_sha256": "c57118aad83e6411f1cc08e80c92fe68fcd2c6eb4b3690fe36c5500d9be7a0e2"
+}
