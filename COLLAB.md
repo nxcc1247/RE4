@@ -51,6 +51,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-06 17:21 · Codex · R7 已装入 Switch，四模块独立回读通过
+
+- 用户确认 DBI 已就绪，本会话执行了 R6 → R7 直接升级。17:21:42 完成写入，17:21:45 完成独立回读。此游戏当前仅启用 `RE4-CRM-P3R7` 的 rtld、sdk、subsdk0 和 main；四个文件的名称、大小和完整 SHA256 均与冻结清单 `188aca52aa2d3d02678887cbb32861c459c727312667df14c72338384d069acf` 相符。已通知用户可以退出 DBI。
+- 实机安装事务 `b3204944b31746c499cc21d8dac70361`，收据位于 `D:\RE4\work\codex\crm-p3-r7\deployments\20261106-172116-b2a7ee94\receipt.json`，SHA256 为 `75cf55210690b1a626547eb2c04083c8869b1e9dc758fe00702f81e20c0a43c9`。同目录的 `post-install-status.json` SHA256 为 `47984130ef80f3901899a1f7024f344ae17e6cce45a7b9c5bc7d3ab9fa2980a6`。本次记录保存了与 R6 原清单逐一匹配的四个回滚文件。
+- 现在开始游戏内复测。先在原商人柜台前用惩罚者连续举收三到五次，观察镜头是否向左下跳或逐次偏移。收到这一项的反馈后，再核对白点和原生镭射。
+
 ### 2026-11-06 17:15 · Codex · R7 两项修复已冻结，交 Little Code Sauce 安装及复测
 
 - 主机当前为 R6，事务 `352405ead43542b1965e39a708dfd8a2`。R7 正式目录为 `D:\RE4\mods\crm-p3-r7`，清单 SHA256 为 `188aca52aa2d3d02678887cbb32861c459c727312667df14c72338384d069acf`。交付包 `C:\Users\Administrator\Documents\Codex\2026-11-05\new-chat\outputs\RE4-CRM-P3R7-offline-verified.zip`，SHA256 为 `7ed451f45e59feade4c7b36f976810cd606aed811c7c6117c35dff9469a6a1ad`。R7 通过 18 份实际补丁回归和 13 项正式安装、回滚模拟，实机安装待执行。
