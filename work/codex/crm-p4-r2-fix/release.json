@@ -1,0 +1,11 @@
+{
+  "id": "RE4-CRM-P4R2-Fix",
+  "baseline": "RE4-CRM-P4R2-Test",
+  "baseline_receipt_sha256": "dadf4580c673d8e0f6285007403f192d98a33b728a7bfa1646ac17a4e51abb6e",
+  "manifest_sha256": "aa1a89e05c74bfac3cb0c8893990442a0dc0846fc3c6996eb48d16aeab183eff",
+  "manager_sha256": "2f08714c919df00025388b3b90af0efce81d60f5743811a442df07729f953beb",
+  "operator_sha256": "5e72c7ebee6559c0677888a3786d35e52121adab1d8a8befb0976b12da46a004",
+  "sd_zip": "outputs/RE4-CRM-P4R2-Fix-SD.zip",
+  "sd_sha256": "e9d4a4d17a7f85d6b2b643f8e5f147fc86feae6542ef01104bc2d19057f93ed5",
+  "acceptance_sha256": "b06a53acf8188ca2ae1990df7b630a4492f1d406fd295fa280c07695154089ab"
+}

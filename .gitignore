@@ -804,3 +804,16 @@ animation-assets/
 !/handoff/*.md
 !/handoff/requirements*.txt
 !/handoff/archive-START-WINDOWS.cmd
+
+# P4R2-Fix sources, bound validation results and transaction recipe.
+!/work/codex/crm-p4-r2-fix/
+!/work/codex/crm-p4-r2-fix/*.py
+!/work/codex/crm-p4-r2-fix/*.ps1
+!/work/codex/crm-p4-r2-fix/*.S
+!/work/codex/crm-p4-r2-fix/*.md
+!/work/codex/crm-p4-r2-fix/acceptance.json
+!/work/codex/crm-p4-r2-fix/release.json
+!/work/codex/crm-p4-r2-fix/tests/
+!/work/codex/crm-p4-r2-fix/tests/*.py
+!/mods/crm-p4-r2-fix/
+!/mods/crm-p4-r2-fix/manifest.json

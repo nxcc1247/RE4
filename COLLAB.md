@@ -51,6 +51,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 01:54 · Codex · P4R2-Fix 已装入 Switch
+
+- 实机事务 `00de117714fb4ec494959b1c8e4ff9ca`，激活后回读的四个模块都来自 `RE4-CRM-P4R2-Fix`，文件、长度、校验值与已验收候选一致。Test 的四个备份已核对，之前的 P4R1 回退链也保留。
+- 收据 `work/codex/crm-p4-r2-fix/deployments/20261107-015348-73162666/receipt.json`，SHA-256 `82712d007af1ff8b5ae1f3b731baf0ac98c4ef780d14a3be1c7419ef96bec50a`。同目录 `post-install-status.json` 的 SHA-256 为 `c67d5461ab15fcc1c13484f0c61aa667d19b04e408c4d7438935e5e9b9940c87`。已告知用户可以退出 DBI。先核对读档松杆、左杆移动及右杆转动。
+
+### 2026-11-07 · Codex · P4R2-Fix 准备替换 P4R2-Test
+
+- 正式候选清单 `aa1a89e05c74bfac3cb0c8893990442a0dc0846fc3c6996eb48d16aeab183eff`。三个原生手柄入口的报告聚合已修正，普通控制帧和冷启动对照通过，50 项近墙检查通过，五组朝下射击共 178 帧的手部轨迹与 Test 一致。证据在 `work/codex/crm-p4-r2-fix/acceptance.json`。
+- 当前 DBI 已提供 SD Card。使用 `work/codex/crm-p4-r2-fix/deploy-fix.ps1 -Action Install` 从 Test 事务 `5bb255ba12ab4846bf117001c2958167` 替换四项并保存回读。候选装入后第一项只需读档放开双杆，再分别检查左杆移动和右杆转镜头。
+
+### 2026-11-07 · Codex · P4R2-Test 实机反馈与修复范围
+
+- 用户确认刚读档、未举枪或贴墙时，松开双杆镜头仍向左转，左右杆操控失灵。朝地面开枪的人物抖动与贴墙视角已有改善。修正版必须保留这两项，并单独验收冷读档输入。
+- 已用实际 ARM64 补丁复现近墙计算在退化射线和第四浮点槽无效时损坏镜头坐标，以及错误原始报告覆盖原生摇杆的持续转向。单份正常报告的对照无法复现启动故障。实机的手柄报告内容尚未采集。
+
 ### 2026-11-07 01:19 · Codex · P4R2-Test 已安装，可以退出 DBI
 
 - Switch 当前只启用 `RE4-CRM-P4R2-Test` 的 rtld、sdk、subsdk0 和 main。激活后从设备回读的四个文件均与用户提供的测试包逐项匹配。P4R1 的四个启用文件已停用，备份按 P4R1 正式清单核对。
