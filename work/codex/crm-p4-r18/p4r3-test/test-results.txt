@@ -1,0 +1,68 @@
+PASS main: only planned bytes differ from DS4
+PASS main: new bytes sit on game padding
+PASS main: valid IPS32
+PASS sdk: only planned bytes differ from DS4
+PASS sdk: new bytes sit on game padding
+PASS sdk: valid IPS32
+PASS subsdk0: only planned bytes differ from DS4
+PASS subsdk0: new bytes sit on game padding
+PASS subsdk0: valid IPS32
+PASS rtld: only planned bytes differ from DS4
+PASS rtld: new bytes sit on game padding
+PASS rtld: valid IPS32
+native x smoothing from the game: 0.40 new + 0.60 stored
+PASS smoothing constants read as 0.4 / 0.6
+PASS no collision: eye and target untouched
+PASS no collision: camera store untouched
+PASS no collision: registers, stack and s1
+PASS no collision: no extra ray
+PASS right wall: depth and height kept
+PASS right wall: slides to the collided x
+PASS right wall: view direction unchanged
+PASS right wall: camera store holds the final eye and target x
+PASS right wall: s1, registers and stack
+PASS back wall: in front of the wall and pulled in
+PASS back wall: view direction unchanged
+PASS corner: inside both walls
+PASS corner: farther from the player than native
+PASS not aiming: native result and camera store left alone
+PASS not aiming: registers intact
+PASS helper module missing: native result left alone
+  side wall: slide moves local x by 0; without the refresh 0 of it is undone
+PASS side wall: after native smoothing the eye is exactly the slid eye
+PASS side wall: after native smoothing the target follows the eye
+  back wall: slide moves local x by 81; without the refresh 48 of it is undone
+PASS back wall: after native smoothing the eye is exactly the slid eye
+PASS back wall: after native smoothing the target follows the eye
+PASS back wall: the refresh matters (P4R2 undid 60% of the x move)
+  corner: slide moves local x by 53; without the refresh 32 of it is undone
+PASS corner: after native smoothing the eye is exactly the slid eye
+PASS corner: after native smoothing the target follows the eye
+PASS corner: the refresh matters (P4R2 undid 60% of the x move)
+PASS rotated 37 deg: view direction unchanged
+PASS rotated 37 deg: camera store synced
+
+Eye as a right wall closes in (local units)
+wall x   native eye x,z      P4R3 eye x,z
+  -650     -583    -835      -583    -835
+  -600     -560    -785      -560    -835
+  -560     -520    -697      -520    -835
+  -520     -480    -610      -480    -835
+  -480     -440    -523      -440    -835
+  -440     -400    -436      -400    -835
+  -400     -360    -348      -360    -835
+  -360     -320    -261      -320    -835
+  -320     -280    -174      -280    -835
+PASS depth no longer swings as the wall nears
+PASS fire: solver gave up, held correction applied
+PASS fire: solver succeeded, nothing extra
+PASS inherited 0x5d95a4: eye x scale low half
+PASS inherited 0x5d95a8: eye x scale high half
+PASS inherited 0x5d6358: head height scale floor 0.8 -> 1.0
+PASS inherited 0x5d7114: head height scale floor
+PASS inherited 0x5d7198: head height scale ceiling 1.12 -> 1.0
+PASS inherited 0x5d7284: head height scale ceiling
+PASS inherited 0x4eb218: aim solver failure keeps the correction instead of clearing it
+PASS inherited 0x530564: fire frame fallback
+PASS native 0x279A30 is a row-major 3x4 multiply (translation in column 3)
+RESULT ALL PASS

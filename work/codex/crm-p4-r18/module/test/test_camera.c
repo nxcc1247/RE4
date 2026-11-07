@@ -1,0 +1,600 @@
+// PC unit tests for camera.c (v8). Walls are planes; "native collision" is modelled the way the
+// telemetry shows it: the eye snaps in along pivot->eye as soon as a ray of half width 40 hits.
+// Leon stands on local x = 0, z = 0 (local x is his left, z forward); the head is about 1650 up.
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include "../src/camera.h"
+
+static int fails, silent_fails;
+#define CHECK(name, cond) do { if (cond) printf("PASS %s\n", name); else { printf("FAIL %s\n", name); fails++; } } while (0)
+#define CHECK_SILENT(cond) do { if (!(cond)) silent_fails++; } while (0)
+
+// world: optional planes z = wall_z (behind), x = wall_x (right of Leon), x = wall_xl (left of
+// Leon) and y = wall_y (ceiling)
+static float wall_z = -1e9f, wall_x = 1e9f, wall_xl = -1e9f, wall_y = 1e9f;
+
+static float hit_t(float o, float t, float w)
+{
+    float d = t - o;
+    if (fabsf(d) < 1e-6f) return 2.0f;
+    float k = (w - o) / d;
+    return (k >= 0 && k <= 1) ? k : 2.0f;
+}
+
+static uint32_t ray(float *hit, float *n, float fx, float fy, float fz, float tx, float ty, float tz)
+{
+    float k = fminf(fminf(hit_t(fz, tz, wall_z), hit_t(fx, tx, wall_x)), fminf(hit_t(fx, tx, wall_xl), hit_t(fy, ty, wall_y)));
+    (void)n;
+    if (k > 1.0f) return 0;
+    hit[0] = fx + (tx - fx) * k; hit[1] = fy + (ty - fy) * k; hit[2] = fz + (tz - fz) * k;
+    return 1;
+}
+
+static float M[12] = {1, 0, 0, 5000, 0, 1, 0, 100, 0, 0, 1, -3000};
+static float store[6];
+static uint8_t frame[0x100];
+static uint64_t tick;
+
+static void setv(int off, float x, float y, float z) { float *f = (float *)(frame + off); f[0] = x; f[1] = y; f[2] = z; }
+static void getv(int off, float *v) { memcpy(v, frame + off, 12); }
+
+// native collision: pull the eye toward the pivot so it stays 40 in front of any wall the
+// widened ray (half width 40) touches; local == world minus translation (identity rotation)
+static void native(const float *wi, const float *cl, float *co)
+{
+    float d[3] = {wi[0] - cl[0], wi[1] - cl[1], wi[2] - cl[2]};
+    float k = 1.0f;
+    for (int s = -1; s <= 1; s++) {
+        float ox = cl[0] + M[3] + 40.0f * s, oz = cl[2] + M[11];
+        float kz = hit_t(oz, oz + d[2], wall_z), kx = hit_t(ox, ox + d[0], wall_x), kl = hit_t(ox, ox + d[0], wall_xl);
+        float kk = fminf(fminf(kz, kx), kl);
+        if (kk <= 1.0f) {
+            float L = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+            kk = fmaxf((kk * L - 40.0f) / L, 0.02f);
+            k = fminf(k, kk);
+        }
+    }
+    for (int i = 0; i < 3; i++) co[i] = cl[i] + d[i] * k;
+}
+
+struct out { float eye[3], tgt[3]; struct cam_report r; };
+
+static struct out step(const float *wi, const float *cl, const float *ti, int aim)
+{
+    float co[3], to[3];
+    native(wi, cl, co);
+    for (int i = 0; i < 3; i++) to[i] = aim ? ti[i] + co[i] - wi[i] : ti[i];
+    setv(0x28, wi[0], wi[1], wi[2]); setv(0x34, cl[0], cl[1], cl[2]); setv(0x40, ti[0], ti[1], ti[2]);
+    setv(0x08, co[0], co[1], co[2]); setv(0x14, to[0], to[1], to[2]);
+    memcpy(frame + 0x58, M, sizeof M);
+    struct cam_env env = {ray, store, tick, 19200000, aim};
+    tick += 320000;   // 1/60 s
+    struct out o;
+    crm_camera_frame(frame, &env, &o.r);
+    getv(0x08, o.eye); getv(0x14, o.tgt);
+    return o;
+}
+
+static float dist3(const float *a, const float *b)
+{
+    return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+}
+
+static void set_yaw(float deg)
+{
+    float a = deg * 3.14159265f / 180.0f, c = cosf(a), s = sinf(a);
+    M[0] = c; M[1] = 0; M[2] = s;
+    M[4] = 0; M[5] = 1; M[6] = 0;
+    M[8] = -s; M[9] = 0; M[10] = c;
+}
+
+static void world(const float *l, float *w)
+{
+    for (int r = 0; r < 3; r++) w[r] = M[r * 4] * l[0] + M[r * 4 + 1] * l[1] + M[r * 4 + 2] * l[2] + M[r * 4 + 3];
+}
+
+// angle in degrees between the view direction and the direction from the eye to a point
+static float off_axis(const float *eye_w, const float *tgt_w, const float *p_w)
+{
+    float v[3], d[3], vv = 0, dd = 0, vd = 0;
+    for (int i = 0; i < 3; i++) { v[i] = tgt_w[i] - eye_w[i]; d[i] = p_w[i] - eye_w[i]; vv += v[i] * v[i]; dd += d[i] * d[i]; vd += v[i] * d[i]; }
+    float c = vd / sqrtf(vv * dd);
+    return acosf(fmaxf(-1.0f, fminf(1.0f, c))) * 180.0f / 3.14159265f;
+}
+
+// distance from point p to the ray eye -> tgt (forward half only)
+static float sight_gap(const float *eye, const float *tgt, const float *p)
+{
+    float v[3], d[3], vv = 0, vd = 0;
+    for (int i = 0; i < 3; i++) { v[i] = tgt[i] - eye[i]; d[i] = p[i] - eye[i]; vv += v[i] * v[i]; vd += v[i] * d[i]; }
+    float t = fmaxf(vd / vv, 0.0f), q[3];
+    for (int i = 0; i < 3; i++) q[i] = eye[i] + v[i] * t;
+    return dist3(q, p);
+}
+
+static void math_tests(void)
+{
+    float es = 0, ec = 0, ea = 0;
+    for (int i = -4000; i <= 4000; i++) {
+        float x = i * 0.0025f;
+        es = fmaxf(es, fabsf(crm_sinf(x) - sinf(x)));
+        ec = fmaxf(ec, fabsf(crm_cosf(x) - cosf(x)));
+    }
+    for (int i = 0; i < 3600; i++) {
+        float a = i * 0.1f * 3.14159265f / 180.0f;
+        for (float r = 0.01f; r < 5000.0f; r *= 7.0f) {
+            float y = r * sinf(a), x = r * cosf(a);
+            float d = fabsf(crm_atan2f(y, x) - atan2f(y, x));
+            if (d > 3.14159f) d = fabsf(d - 6.2831853f);
+            ea = fmaxf(ea, d);
+        }
+    }
+    float ee = 0;
+    for (int i = 0; i <= 400; i++) {
+        float w = i * 0.01f;
+        ee = fmaxf(ee, fabsf(crm_expneg(w) - expf(-w)) / expf(-w));
+    }
+    printf("     math: max error sin %.2e cos %.2e atan2 %.2e exp(-w) relative %.2e\n", es, ec, ea, ee);
+    CHECK("math: sin/cos/atan2 within 1e-4 of libm", es < 1e-4f && ec < 1e-4f && ea < 1e-4f);
+    CHECK("math: exp(-w) within 1e-4 relative", ee < 1e-4f);
+}
+
+static void reset_world(void)
+{
+    wall_z = -1e9f; wall_x = 1e9f; wall_xl = -1e9f; wall_y = 1e9f;
+    set_yaw(0); M[3] = 5000; M[7] = 100; M[11] = -3000;
+}
+
+int main(void)
+{
+    math_tests();
+    // values measured in Eden (tenths in the log, units here)
+    float follow_eye[3] = {-782, 2347, -2293}, follow_tgt[3] = {-327, 1450, 63}, follow_cl[3] = {-327, 1450, 63};
+    float aim_eye[3] = {-617, 1957, -1121}, aim_tgt[3] = {-194, 1053, 1352}, aim_cl[3] = {-242, 1606, -22};
+    float bad_eye[3] = {-558, 1827, -1134}, bad_tgt[3] = {-49, 1226, 1499};
+    float head[3] = {0, 1656, -22};
+    struct out o, prev;
+
+    // 1. idle follow camera, no walls: exact pass-through
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 30; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    CHECK("idle: output equals the wanted pose", dist3(o.eye, follow_eye) < 0.01f && dist3(o.tgt, follow_tgt) < 0.01f);
+
+    // 2. running (base moves 70/frame) with slow pitch drift: no lag at all
+    float maxerr = 0;
+    for (int i = 0; i < 120; i++) {
+        M[11] += 70.0f;
+        float e[3] = {follow_eye[0], follow_eye[1] + 3.0f * i, follow_eye[2]};
+        o = step(e, follow_cl, follow_tgt, 0);
+        maxerr = fmaxf(maxerr, dist3(o.eye, e));
+    }
+    CHECK("running + drift: no added lag", maxerr < 0.01f);
+
+    // 2b. native follow camera backing out fast and swinging round behind the player: smooth
+    //     native motion must pass through untouched
+    crm_camera_reset(); reset_world();
+    uint32_t blends0;
+    float near_eye[3] = {follow_eye[0], follow_eye[1], follow_eye[2] + 1350.0f};
+    for (int i = 0; i < 5; i++) o = step(near_eye, follow_cl, follow_tgt, 0);
+    blends0 = o.r.blends;
+    maxerr = 0;
+    for (int i = 1; i <= 15; i++) {
+        float e[3] = {near_eye[0], near_eye[1], near_eye[2] - 90.0f * i};
+        o = step(e, follow_cl, follow_tgt, 0);
+        maxerr = fmaxf(maxerr, dist3(o.eye, e));
+    }
+    for (int i = 0; i < 10; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    for (int i = 1; i <= 45; i++) {
+        set_yaw(4.0f * i);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        maxerr = fmaxf(maxerr, dist3(o.eye, follow_eye));
+    }
+    for (int i = 0; i < 3; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    set_yaw(0);
+    printf("     fast smooth native motion: %u blends, largest deviation %.3f\n", o.r.blends - blends0, maxerr);
+    CHECK("fast smooth native motion: no blend, no stutter, no lag", o.r.blends == blends0 && maxerr < 0.01f);
+
+    // 3. aim entry with one garbage frame: the garbage frame shows the previous picture exactly
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 10; i++) prev = step(follow_eye, follow_cl, follow_tgt, 0);
+    o = step(bad_eye, follow_cl, bad_tgt, 1);
+    CHECK("aim entry: garbage frame shows the previous picture", dist3(o.eye, prev.eye) < 0.01f && dist3(o.tgt, prev.tgt) < 0.01f);
+    float maxstep = 0, off_in = 0, off_out = 0; prev = o;
+    for (int i = 0; i < 40; i++) {
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        maxstep = fmaxf(maxstep, dist3(o.eye, prev.eye));
+        off_in = fmaxf(off_in, off_axis(o.eye, o.tgt, follow_cl));
+        prev = o;
+    }
+    printf("     aim entry: largest per-frame eye step %.1f (cut %.0f), Leon at most %.0f deg off axis\n",
+           maxstep, dist3(aim_eye, follow_eye), off_in);
+    CHECK("aim entry: Leon stays on screen throughout", off_in < 35.0f);
+    CHECK("aim entry: largest step under 15% of the cut (smooth start and end)", maxstep < dist3(aim_eye, follow_eye) * 0.15f);
+    CHECK("aim entry: settled on the aim pose", dist3(o.eye, aim_eye) < 1.0f && dist3(o.tgt, aim_tgt) < 1.0f);
+    for (int i = 0; i < 50; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        off_out = fmaxf(off_out, off_axis(o.eye, o.tgt, follow_cl));
+    }
+    printf("     aim exit: Leon at most %.0f deg off axis\n", off_out);
+    CHECK("aim exit: Leon stays on screen throughout", off_out < 35.0f);
+    CHECK("aim exit: back on the follow pose", dist3(o.eye, follow_eye) < 1.0f);
+
+    // 4-5. following against walls is the native camera again (v8.1): the picture is exactly the
+    //      native collided eye, whatever the walls do
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 10; i++) prev = step(follow_eye, follow_cl, follow_tgt, 0);
+    float worst_native = 0, ew[3];
+    for (int i = 0; i < 200; i++) {
+        wall_z = i < 120 ? -3000.0f - 2700.0f + 12.0f * i : -1e9f;   // approaches, then vanishes
+        float co[3];
+        native(follow_eye, follow_cl, co);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        worst_native = fmaxf(worst_native, dist3(o.eye, co));
+    }
+    printf("     following with a wall coming and going: largest difference from native %.3f\n", worst_native);
+    CHECK("following: native collision passes through exactly", worst_native < 0.01f);
+
+    // 6. teleport: no blending across it
+    M[3] += 20000.0f;
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    CHECK("teleport: snaps to the new pose", dist3(o.eye, follow_eye) < 0.01f);
+
+    // 7. pause longer than reset_dt: starts fresh
+    tick += 19200000;
+    o = step(aim_eye, aim_cl, aim_tgt, 1);
+    CHECK("after a pause: no blend from the old pose", dist3(o.eye, aim_eye) < 0.01f);
+
+    // 8. aiming next to a right wall (56 cm: not close enough for the left shoulder): the camera
+    //    looks at the native picture's look-at point (P4R1 aims there), camera store synced
+    crm_camera_reset(); reset_world(); wall_x = 5000.0f - 560.0f;
+    for (int i = 0; i < 60; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    float co8[3], look8[3];
+    native(aim_eye, aim_cl, co8);
+    for (int k = 0; k < 3; k++) look8[k] = aim_tgt[k] + co8[k] - aim_eye[k];
+    CHECK("aim at right wall: right shoulder kept", o.r.left == 0);
+    CHECK("aim at right wall: looks at the native look-at point", dist3(o.tgt, look8) < 0.5f);
+    CHECK("aim at right wall: camera store holds the final x", fabsf(store[0] - o.eye[0]) < 0.01f && fabsf(store[3] - o.tgt[0]) < 0.01f);
+
+    // 10. aim entry while the base swings 150 degrees (the base rotates at aim toggles)
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 10; i++) prev = step(follow_eye, follow_cl, follow_tgt, 0);
+    float pw[3], tw[3], prev_w[3], leon_w[3];
+    world(prev.eye, prev_w);
+    world(follow_cl, leon_w);
+    float closest = 1e9f, biggest_w = 0, last_step = 0, jerk = 0, worst_off = 0;
+    set_yaw(150);
+    for (int i = 0; i < 60; i++) {
+        o = step(i == 0 ? bad_eye : aim_eye, aim_cl, i == 0 ? bad_tgt : aim_tgt, 1);
+        world(o.eye, ew);
+        world(o.tgt, tw);
+        worst_off = fmaxf(worst_off, off_axis(ew, tw, leon_w));
+        world(aim_cl, pw);
+        closest = fminf(closest, dist3(ew, pw));
+        float s = dist3(ew, prev_w);
+        biggest_w = fmaxf(biggest_w, s);
+        jerk = fmaxf(jerk, fabsf(s - last_step));
+        last_step = s;
+        memcpy(prev_w, ew, 12);
+    }
+    float aim_r = dist3(aim_eye, aim_cl), follow_r = dist3(follow_eye, follow_cl);
+    printf("     150 deg swing: closest to pivot %.0f (radii %.0f / %.0f), largest world step %.0f, largest step change %.0f, Leon %.0f deg off\n",
+           closest, follow_r, aim_r, biggest_w, jerk, worst_off);
+    // the look-at point stays on the native aim point while aiming (P4R1 aims there), so during
+    // a full turn Leon passes near the edge of the picture rather than the middle
+    CHECK("150 deg swing: Leon stays on screen throughout (within 45 deg of the view)", worst_off < 45.0f);
+    CHECK("150 deg swing: never cuts through the player", closest > 0.9f * fminf(aim_r, follow_r));
+    CHECK("150 deg swing: orbit speed capped", biggest_w < 0.26f * follow_r);
+    CHECK("150 deg swing: speed changes smoothly (no jolt)", jerk < 0.06f * follow_r);
+    CHECK("150 deg swing: lands on the aim pose", dist3(o.eye, aim_eye) < 1.0f && dist3(o.tgt, aim_tgt) < 1.0f);
+
+    // 11. the orbit path crosses a wall native collision never saw: stay in front of it
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 10; i++) step(follow_eye, follow_cl, follow_tgt, 0);
+    wall_x = 5000.0f + 700.0f;
+    float worst_x = -1e9f;
+    set_yaw(150);
+    for (int i = 0; i < 40; i++) {
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        world(o.eye, ew);
+        worst_x = fmaxf(worst_x, ew[0]);
+    }
+    printf("     wall on the swing path at x=%.0f: furthest eye x %.0f\n", wall_x, worst_x);
+    CHECK("orbit through a wall: eye stays in front of it", worst_x < wall_x);
+
+    // 12. aiming while a wall closes in on Leon's right (1 m -> 30 cm): left shoulder, the eye
+    //     never touches the wall or Leon's head, still looking at the native look-at point
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 20; i++) step(aim_eye, aim_cl, aim_tgt, 1);
+    float min_x = 1e9f, max_step = 0, min_head = 1e9f, pe2[3], hw[3], look_err = 0;
+    world(aim_eye, pe2);
+    for (int i = 0; i < 100; i++) {
+        wall_x = 5000.0f - fmaxf(1000.0f - 14.0f * i, 300.0f);   // 1 m -> 30 cm, then stays
+        float co12[3], look12[3];
+        native(aim_eye, aim_cl, co12);
+        for (int k = 0; k < 3; k++) look12[k] = aim_tgt[k] + co12[k] - aim_eye[k];
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        world(o.eye, ew); world(head, hw);
+        if (o.r.blend == 0.0f) look_err = fmaxf(look_err, dist3(o.tgt, look12));
+        min_x = fminf(min_x, ew[0] - wall_x);
+        min_head = fminf(min_head, dist3(ew, hw));
+        max_step = fmaxf(max_step, dist3(ew, pe2));
+        memcpy(pe2, ew, 12);
+    }
+    printf("     right wall at aim: left %d, eye (%.0f, %.0f, %.0f), closest to the wall %.0f, to the head %.0f, largest step %.0f, look-at error %.2f\n",
+           o.r.left, o.eye[0], o.eye[1], o.eye[2], min_x, min_head, max_step, look_err);
+    CHECK("right wall at aim: left shoulder", o.r.left == 1 && o.eye[0] > 300.0f);
+    CHECK("right wall at aim: never behind the wall", min_x > 0.0f);
+    CHECK("right wall at aim: eye stays clear of Leon's head", min_head > 450.0f);
+    CHECK("right wall at aim: looks at the native look-at point throughout", look_err < 0.5f);
+    CHECK("right wall at aim: shoulder change is an orbit, no jump", max_step < 200.0f);
+    wall_x = 1e9f;
+    int back = -1;
+    float back_step = 0;
+    world(o.eye, pe2);
+    for (int i = 0; i < 150; i++) {
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        world(o.eye, ew);
+        back_step = fmaxf(back_step, dist3(ew, pe2));
+        memcpy(pe2, ew, 12);
+        if (back < 0 && o.r.left == 0 && o.r.blend == 0.0f) back = i;
+    }
+    printf("     wall gone: right shoulder again after %d frames, largest step %.0f\n", back, back_step);
+    CHECK("wall gone: back to the right shoulder after a short wait, smoothly",
+          back > 20 && back < 80 && back_step < 200.0f && dist3(o.eye, aim_eye) < 2.0f);
+
+    // 12b. following with Leon's right side against a wall (30 cm): left shoulder, mirrored framing
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 20; i++) step(follow_eye, follow_cl, follow_tgt, 0);
+    wall_x = 5000.0f - 300.0f;
+    float min_x12 = 1e9f;
+    for (int i = 0; i < 60; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        world(o.eye, ew);
+        if (o.r.left && o.r.blend == 0.0f)      // (the native pivot itself is inside this wall)
+            min_x12 = fminf(min_x12, ew[0] - wall_x);
+    }
+    float mir_eye[3] = {-follow_eye[0], follow_eye[1], follow_eye[2]}, mir_tgt[3] = {-follow_tgt[0], follow_tgt[1], follow_tgt[2]};
+    printf("     following, right wall at 30 cm: left %d, eye (%.0f, %.0f, %.0f), closest to the wall %.0f\n",
+           o.r.left, o.eye[0], o.eye[1], o.eye[2], min_x12);
+    CHECK("following, right wall: left shoulder with the mirrored framing", o.r.left == 1 && dist3(o.eye, mir_eye) < 1.0f && dist3(o.tgt, mir_tgt) < 1.0f);
+    CHECK("following, right wall: never behind it", min_x12 > 0.0f);
+    // a wall on the LEFT only never moves the camera off the native right shoulder
+    crm_camera_reset(); reset_world(); wall_xl = 5000.0f + 300.0f;
+    float worst12 = 0;
+    for (int i = 0; i < 60; i++) {
+        float co[3];
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        native(follow_eye, follow_cl, co);
+        worst12 = fmaxf(worst12, dist3(o.eye, co));
+    }
+    CHECK("following, left wall only: right shoulder, native picture", o.r.left == 0 && worst12 < 0.01f);
+
+    // 13. narrow corridor: walls 35 cm either side of Leon, aim tapped repeatedly
+    crm_camera_reset(); reset_world();
+    wall_x = 5000.0f - 350.0f; wall_xl = 5000.0f + 350.0f;
+    for (int i = 0; i < 30; i++) prev = step(follow_eye, follow_cl, follow_tgt, 0);
+    float worst_entry = 0, worst_any = 0, last_dx = 0; int reversals = 0;
+    world(prev.eye, pe2);
+    silent_fails = 0;
+    for (int cycle = 0; cycle < 4; cycle++) {
+        for (int i = 0; i < 45; i++) {
+            int aiming = i < 25;
+            o = aiming ? step(i == 0 ? bad_eye : aim_eye, aim_cl, i == 0 ? bad_tgt : aim_tgt, 1)
+                       : step(follow_eye, follow_cl, follow_tgt, 0);
+            world(o.eye, ew);
+            float s = dist3(ew, pe2), dx = ew[0] - pe2[0];
+            if (aiming && i < 2) worst_entry = fmaxf(worst_entry, s);
+            worst_any = fmaxf(worst_any, s);
+            if (aiming && i > 3 && fabsf(dx) > 2.0f) {
+                if (last_dx != 0 && (dx > 0) != (last_dx > 0)) reversals++;
+                last_dx = dx;
+            }
+            if (getenv("CAM_DEBUG") && cycle == 1)
+                printf("       i%2d aim=%d x=%7.1f y=%7.1f z=%7.1f lift=%.0f blend=%.2f\n", i, aiming, ew[0] - 5000.0f, ew[1] - 100.0f,
+                       ew[2] + 3000.0f, o.r.lift * 57.3f, o.r.blend);
+            memcpy(pe2, ew, 12);
+            CHECK_SILENT(ew[0] > wall_x && ew[0] < wall_xl);
+        }
+    }
+    printf("     corridor: first two aim frames move %.1f, largest step %.0f, sideways reversals while aiming %d, outside walls %d\n",
+           worst_entry, worst_any, reversals, silent_fails);
+    CHECK("corridor: aim entry starts from the picture on screen", worst_entry < 10.0f);
+    CHECK("corridor: no left/right hunting", reversals <= 8);
+    CHECK("corridor: never outside the walls", silent_fails == 0);
+
+    // 14. the reproduction: corner with 25 cm behind Leon and a ceiling at 2.6 m. Aiming: the eye
+    //     is above/behind the head, clear of it and of the walls, steady, and the line of sight
+    //     passes over the head instead of through it.
+    crm_camera_reset(); reset_world();
+    wall_z = -3000.0f - 250.0f; wall_x = 5000.0f - 600.0f; wall_y = 100.0f + 2600.0f;
+    for (int i = 0; i < 30; i++) prev = step(follow_eye, follow_cl, follow_tgt, 0);
+    float jitter = 0, cmin_head = 1e9f, cmin_wall = 1e9f, gap = 1e9f;
+    for (int i = 0; i < 90; i++) {
+        o = step(i == 0 ? bad_eye : aim_eye, aim_cl, i == 0 ? bad_tgt : aim_tgt, 1);
+        world(o.eye, ew); world(head, hw); world(o.tgt, tw);
+        if (i >= 45) {
+            jitter = fmaxf(jitter, dist3(ew, pe2));
+            cmin_head = fminf(cmin_head, dist3(ew, hw));
+            gap = fminf(gap, sight_gap(ew, tw, hw));
+        }
+        if (i >= 1)
+            cmin_wall = fminf(cmin_wall, fminf(fminf(ew[2] - wall_z, ew[0] - wall_x), wall_y - ew[1]));
+        memcpy(pe2, ew, 12);
+    }
+    printf("     corner, aiming: eye (%.0f, %.0f, %.0f), %.0f from the head, sight line %.0f from the head, lift %.0f deg, wall margin %.0f, jitter %.2f\n",
+           o.eye[0], o.eye[1], o.eye[2], cmin_head, gap, o.r.lift * 57.3f, cmin_wall, jitter);
+    CHECK("corner, aiming: eye clear of Leon's head (> 0.45 m)", cmin_head > 450.0f);
+    CHECK("corner, aiming: line of sight passes over the head (> 0.2 m)", gap > 200.0f);
+    CHECK("corner, aiming: never in a wall or the ceiling", cmin_wall > 0.0f);
+    CHECK("corner, aiming: steady once settled", jitter < 0.5f);
+
+    // 15. gyro flick while aiming in the open: the base yaws 15 deg per frame for 6 frames.
+    //     It is the player's own aim: followed exactly, no blend.
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 30; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    blends0 = o.r.blends;
+    float gyro_err = 0;
+    for (int i = 1; i <= 6; i++) {
+        set_yaw(15.0f * i);
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        gyro_err = fmaxf(gyro_err, fmaxf(dist3(o.eye, aim_eye), dist3(o.tgt, aim_tgt)));
+    }
+    for (int i = 0; i < 10; i++) {
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        gyro_err = fmaxf(gyro_err, fmaxf(dist3(o.eye, aim_eye), dist3(o.tgt, aim_tgt)));
+    }
+    printf("     gyro flick (90 deg in 6 frames): %u blends, largest deviation from the aim pose %.3f\n", o.r.blends - blends0, gyro_err);
+    CHECK("gyro flick: followed exactly, no blend", o.r.blends == blends0 && gyro_err < 0.01f);
+
+    // 16. aim exit and re-entry in the corner, then walking out: no snaps, back to native
+    crm_camera_reset(); reset_world();
+    wall_z = -3000.0f - 250.0f; wall_y = 100.0f + 2600.0f;
+    for (int i = 0; i < 40; i++) prev = step(aim_eye, aim_cl, aim_tgt, 1);
+    world(prev.eye, pe2);
+    float worst16 = 0;
+    for (int i = 0; i < 60; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        world(o.eye, ew);
+        worst16 = fmaxf(worst16, dist3(ew, pe2));
+        memcpy(pe2, ew, 12);
+    }
+    for (int i = 0; i < 60; i++) {
+        o = step(i == 0 ? bad_eye : aim_eye, aim_cl, i == 0 ? bad_tgt : aim_tgt, 1);
+        world(o.eye, ew);
+        worst16 = fmaxf(worst16, dist3(ew, pe2));
+        memcpy(pe2, ew, 12);
+    }
+    for (int i = 0; i < 160; i++) {                  // walk forward out of the corner, 8/frame
+        M[11] += 8.0f;
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        world(o.eye, ew);
+        float lw[3] = {pe2[0], pe2[1], pe2[2] + 8.0f};
+        worst16 = fmaxf(worst16, dist3(ew, lw));
+        memcpy(pe2, ew, 12);
+    }
+    printf("     corner exit/re-entry/walk out: largest step %.0f, final lift %.1f deg\n", worst16, o.r.lift * 57.3f);
+    // (following in between is the native camera with its own pull-in against the wall behind)
+    CHECK("corner: aim toggles and walking out without snaps", worst16 < 180.0f);
+    CHECK("corner: back to the native aim pose in the open", dist3(o.eye, aim_eye) < 2.0f);
+
+    // 17. aim exit in the corner (measured): the native follow camera returns from the aim pose
+    //     over 35 frames along a short boom beside Leon's head. The picture must stay clear of it.
+    crm_camera_reset(); reset_world();
+    wall_z = -3000.0f - 250.0f; wall_x = 5000.0f - 600.0f; wall_y = 100.0f + 2600.0f;
+    for (int i = 0; i < 40; i++) step(i == 0 ? bad_eye : aim_eye, aim_cl, i == 0 ? bad_tgt : aim_tgt, 1);
+    float exit_from[3] = {-302, 2093, -278}, head_f[3] = {0, 1650, 63}, min17 = 1e9f;
+    for (int i = 0; i < 80; i++) {
+        float u = fminf(i / 35.0f, 1.0f), e[3];
+        for (int k = 0; k < 3; k++) e[k] = exit_from[k] + (follow_eye[k] - exit_from[k]) * u * u;
+        o = step(e, follow_cl, follow_tgt, 0);
+        world(o.eye, ew); world(head_f, hw);
+        min17 = fminf(min17, dist3(ew, hw));
+    }
+    printf("     corner aim exit (native 35-frame return): closest to the head %.0f (following is native now)\n", min17);
+
+    // 18. native framing switch while following (measured at frame 4230 of the roam): boom
+    //     1885 -> 2562 and target offset from the pivot 16 cm -> 0 in one frame. Eased, not cut.
+    crm_camera_reset(); reset_world();
+    float sw_eye[3] = {-517, 2111, -1697}, sw_tgt[3] = {-109, 1450, 37}, sw_cl[3] = {-243, 1450, 47};
+    float new_eye[3] = {-691, 2347, -2311}, new_cl[3] = {-249, 1450, 48};
+    for (int i = 0; i < 50; i++) prev = step(sw_eye, sw_cl, sw_tgt, 0);
+    uint32_t sw0 = prev.r.switches, bl0 = prev.r.blends;
+    float jump = dist3(new_eye, sw_eye), worst18 = 0, ew18[3], pw18[3];
+    world(prev.eye, pw18);
+    for (int i = 0; i < 30; i++) {
+        o = step(new_eye, new_cl, new_cl, 0);
+        world(o.eye, ew18);
+        worst18 = fmaxf(worst18, dist3(ew18, pw18));
+        memcpy(pw18, ew18, 12);
+    }
+    printf("     native framing switch (jump %.0f): %u eased, %u blends, largest step %.0f, settled %.2f\n",
+           jump, o.r.switches - sw0, o.r.blends - bl0, worst18, dist3(o.eye, new_eye));
+    CHECK("framing switch: eased (largest step under 20% of the jump), no orbit blend",
+          o.r.switches - sw0 == 1 && o.r.blends == bl0 && worst18 < 0.2f * jump);
+    CHECK("framing switch: settled on the new framing", dist3(o.eye, new_eye) < 0.5f);
+    // a stick swing round the player keeps boom length and target: must not count as a switch
+    for (int i = 1; i <= 30; i++) { set_yaw(5.0f * i); o = step(new_eye, new_cl, new_cl, 0); }
+    set_yaw(0);
+    CHECK("framing switch: a fast stick swing is not one", o.r.switches - sw0 == 1);
+
+    // 20. what P4R1 reads back from the picture while aiming: the look-at point (it aims there)
+    //     and, on leaving aim, the view pitch (it sets the follow pitch from it). Both must be the
+    //     native ones, in the open and on the left shoulder against a right wall.
+    for (int pass = 0; pass < 2; pass++) {
+        crm_camera_reset(); reset_world();
+        if (pass) wall_x = 5000.0f - 300.0f;
+        for (int i = 0; i < 80; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+        float co20[3], look20[3];
+        native(aim_eye, aim_cl, co20);
+        for (int k = 0; k < 3; k++) look20[k] = aim_tgt[k] + co20[k] - aim_eye[k];
+        float pn = atan2f(aim_tgt[1] - aim_eye[1], hypotf(aim_tgt[0] - aim_eye[0], aim_tgt[2] - aim_eye[2])) * 57.2958f;
+        float ps = atan2f(o.tgt[1] - o.eye[1], hypotf(o.tgt[0] - o.eye[0], o.tgt[2] - o.eye[2])) * 57.2958f;
+        printf("     aiming %s: left %d, view pitch %.2f (native %.2f), look-at off by %.2f\n", pass ? "against a right wall" : "in the open",
+               o.r.left, ps, pn, dist3(o.tgt, look20));
+        CHECK(pass ? "right wall aim: native look-at point and native view pitch" : "open aim: native look-at point and native view pitch",
+              dist3(o.tgt, look20) < 0.5f && fabsf(ps - pn) < 0.2f && o.r.left == pass);
+    }
+
+    // 21. display mode: the picture is flagged native exactly when it is the native one, and a
+    //     blend starts from what was actually shown (the native filter's output)
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 20; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    int nat_follow = o.r.native;
+    float shown_e[3], shown_t[3], le[3] = {follow_eye[0] + 30.0f, follow_eye[1] - 10.0f, follow_eye[2]}, lt[3] = {follow_tgt[0] + 30.0f, follow_tgt[1], follow_tgt[2]};
+    world(le, shown_e); world(lt, shown_t);
+    crm_camera_shown(shown_e, shown_t);
+    o = step(bad_eye, follow_cl, bad_tgt, 1);
+    int nat_aim = o.r.native;
+    CHECK("display: native flag set for the right-shoulder follow picture only", nat_follow == 1 && nat_aim == 0);
+    CHECK("display: aim entry starts from the picture really shown", dist3(o.eye, le) < 0.01f && dist3(o.tgt, lt) < 0.01f);
+    for (int i = 0; i < 60; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    CHECK("display: back to native (flag) once the exit blend is over", o.r.native == 1);
+
+    // 22. the native return from aim (short boom at the head, back to the follow boom in 35
+    //     frames, the last few growing fast: 90 .. 620 a frame, measured) glides out without a
+    //     jolt; a teleport right after does not glide
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 20; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    o = step(bad_eye, follow_cl, bad_tgt, 1);
+    for (int i = 0; i < 30; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    float near_head[3] = {-304, 1640, -63}, path22[36][3];
+    float grow[8] = {0.02f, 0.035f, 0.05f, 0.08f, 0.12f, 0.19f, 0.30f, 0.20f};   // share of the boom per late frame
+    for (int i = 0; i < 36; i++) {
+        float u;
+        if (i < 28) u = 0.012f * (float)i;                              // slow start: 0 .. 0.32
+        else { u = 0.012f * 27.0f; for (int k = 0; k <= i - 28; k++) u += grow[k] * (1.0f - 0.324f) / 1.0f; }
+        if (u > 1.0f) u = 1.0f;
+        for (int k = 0; k < 3; k++) path22[i][k] = near_head[k] + (follow_eye[k] - near_head[k]) * u;
+    }
+    float worst22 = 0, nat_worst = 0; prev = o;
+    float pw22[3], qw22[3];
+    for (int i = 0; i < 90; i++) {
+        const float *e = i < 36 ? path22[i] : follow_eye;
+        o = step(e, follow_cl, follow_tgt, 0);
+        world(o.eye, pw22); world(prev.eye, qw22);
+        if (i > 0) worst22 = fmaxf(worst22, dist3(pw22, qw22));
+        if (i > 0 && i < 36) nat_worst = fmaxf(nat_worst, dist3(path22[i], path22[i - 1]));
+        prev = o;
+    }
+    printf("     native return from aim: native largest step %.0f, ours %.0f\n", nat_worst, worst22);
+    CHECK("return from aim: the fast end of the native return is glided (step < 45% of native)", worst22 < 0.45f * nat_worst);
+    CHECK("return from aim: settled on the follow pose", dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+    M[3] += 7000.0f;                                                     // teleport
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    CHECK("teleport after aiming: no glide, native at once", dist3(o.eye, follow_eye) < 0.01f);
+    M[3] -= 7000.0f;
+
+    // 9. garbage input is refused, frame left alone
+    float nanv = nanf("");
+    setv(0x28, nanv, 0, 0);
+    struct cam_env env = {ray, store, tick, 19200000, 0};
+    float before[3]; getv(0x08, before);
+    int r = crm_camera_frame(frame, &env, NULL);
+    float after[3]; getv(0x08, after);
+    CHECK("NaN input: refused and untouched", r == 0 && memcmp(before, after, 12) == 0);
+
+    printf("RESULT %s\n", fails ? "FAIL" : "ALL PASS");
+    return fails != 0;
+}

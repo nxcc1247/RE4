@@ -1,0 +1,30 @@
+PASS main: only the hook exits differ from P4R3
+PASS sdk: only the hook exits differ from P4R3
+PASS subsdk0: only the hook exits differ from P4R3
+PASS rtld: only the hook exits differ from P4R3
+PASS packaged subsdk1 is the built module
+PASS module magic at +0x30
+PASS no collision: untouched, probe saw the native frame
+PASS no collision: registers, stack and s1 intact after the C call
+PASS right wall via module: depth and height kept, slid to collided x
+PASS right wall via module: view direction unchanged
+PASS right wall via module: camera store synced
+PASS right wall via module: registers, stack, s1
+PASS corner via module: inside both walls
+PASS not aiming via module: native result kept
+PASS subsdk0 pointer missing: module returns to native with s1
+PASS handled: module result kept, no subsdk0 slide ran
+PASS handled: back at native with s1 from the frame, registers and stack intact
+PASS handled: hook saw the native frame, owner and main base
+PASS module absent: native result, no probe, registers intact
+PASS module absent: s1 still the collided eye x
+PASS display 0xfe20: module copies the CAMERA into G, then its hook sees (G, CAMERA, 0xF8)
+PASS display 0xfe20: back after the bl with registers, stack and x0 intact
+PASS display 0xfe20, module absent: the native memcpy runs, nothing else
+PASS display 0x1209c: module copies the CAMERA into G, then its hook sees (G, CAMERA, 0xF8)
+PASS display 0x1209c: back after the bl with registers, stack and x0 intact
+PASS display 0x1209c, module absent: the native memcpy runs, nothing else
+PASS display 0x25fb70: module copies the CAMERA into G, then its hook sees (G, CAMERA, 0xF8)
+PASS display 0x25fb70: back after the bl with registers, stack and x0 intact
+PASS display 0x25fb70, module absent: the native memcpy runs, nothing else
+RESULT ALL PASS

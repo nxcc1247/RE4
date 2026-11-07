@@ -905,3 +905,19 @@ animation-assets/
 !/work/codex/crm-p4-r17-external/*.md
 !/work/codex/crm-p4-r17-external/*.json
 !/work/codex/crm-p4-r17-external/*.txt
+
+# P4R18 camera development: source and curated input patches.
+!/work/codex/crm-p4-r18/
+!/work/codex/crm-p4-r18/**/
+!/work/codex/crm-p4-r18/**/*.py
+!/work/codex/crm-p4-r18/**/*.c
+!/work/codex/crm-p4-r18/**/*.h
+!/work/codex/crm-p4-r18/**/*.S
+!/work/codex/crm-p4-r18/**/*.ld
+!/work/codex/crm-p4-r18/**/*.md
+!/work/codex/crm-p4-r18/**/*.sh
+!/work/codex/crm-p4-r18/**/*.json
+!/work/codex/crm-p4-r18/**/*.txt
+!/work/codex/crm-p4-r18/p4r3-test/out/*.ips
+/work/codex/crm-p4-r18/module/out*/
+/work/codex/crm-p4-r18/**/__pycache__/

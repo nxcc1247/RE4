@@ -1,0 +1,97 @@
+{
+ "id": "RE4-CRM-P4R3-Test",
+ "base": "RE4-CRM-P4-DS4",
+ "base_sha256": {
+  "main": "7de99a89998996c2cb712a3880c853a85519c46ee8b15d906ae5ea93381d659d",
+  "sdk": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+  "subsdk0": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+  "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+ },
+ "hook": {
+  "flat": "0x290b1c",
+  "to": "0x655fd8"
+ },
+ "caves": {
+  "main": {
+   "at": "0x655fd8",
+   "added_bytes": 20,
+   "free_after": 20
+  },
+  "subsdk0": {
+   "at": "0x341f54",
+   "added_bytes": 168,
+   "free_after": 4
+  },
+  "sdk": {
+   "at": "0x4e7f58",
+   "added_bytes": 168,
+   "free_after": 0
+  }
+ },
+ "inherited_from_p4r2": [
+  {
+   "flat": "0x5d95a4",
+   "instruction": "mov w8, #0xcccd",
+   "why": "eye x scale low half"
+  },
+  {
+   "flat": "0x5d95a8",
+   "instruction": "movk w8, #0x3f8c, lsl #16",
+   "why": "eye x scale high half"
+  },
+  {
+   "flat": "0x5d6358",
+   "instruction": "mov w8, #0",
+   "why": "head height scale floor 0.8 -> 1.0"
+  },
+  {
+   "flat": "0x5d7114",
+   "instruction": "movk w8, #0x3f80, lsl #16",
+   "why": "head height scale floor"
+  },
+  {
+   "flat": "0x5d7198",
+   "instruction": "mov w8, #0",
+   "why": "head height scale ceiling 1.12 -> 1.0"
+  },
+  {
+   "flat": "0x5d7284",
+   "instruction": "movk w8, #0x3f80, lsl #16",
+   "why": "head height scale ceiling"
+  },
+  {
+   "flat": "0x4eb218",
+   "instruction": "cbz w0, 0x4fa8d8",
+   "why": "aim solver failure keeps the correction instead of clearing it"
+  },
+  {
+   "flat": "0x530564",
+   "instruction": "bl 0x655fb0",
+   "why": "fire frame fallback"
+  }
+ ],
+ "camera_global": "0x1132a30",
+ "sha256": {
+  "main": "f3d07f53addd1fd2e1ea3ba456a7e9ef227ab0be96c5cab6f830c458de93dbf3",
+  "sdk": "92a9c49286d38900a8c97365719bce5a8813a99d70cfef91f01378a53f3911fa",
+  "subsdk0": "8d9b1383190c7bfe5780ac50c889eec63ffe412569c35a70e8cecb845d97b148",
+  "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+ },
+ "symbols": {
+  "main": {
+   "r5_fire_wrap": 6643632,
+   "r5_fire_done": 6643664,
+   "r5_wall_tail": 6643672
+  },
+  "subsdk0": {
+   "r5_wall": 3415892,
+   "r5_out_a": 3416028,
+   "r5_ret_a": 3416036,
+   "r5_mv": 3416044
+  },
+  "sdk": {
+   "r5_wall_b": 5144408,
+   "r5_nohit": 5144508
+  }
+ }
+}

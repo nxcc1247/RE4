@@ -1,0 +1,35 @@
+# RE4-CRM P4R17（Switch 1.0.2 镜头模块）
+
+生化危机 4（Switch，TID 010099A00BC1E000，必须是 1.0.2 更新）的镜头改进。在 DS4（P4R1 + DS 系列 + P4R2 改动）的基础上，新增代码模块 `subsdk1`，做了以下改动：
+
+- 人物右侧贴墙时换成左肩视角，跟随和开镜都是；离墙后换回。
+- 开镜画面看向枪口的瞄准点；开镜和关镜有平滑过渡。
+- 游戏内部的相机保持原生，只替换显示出来的画面，所以 P4R1 的瞄准和关镜逻辑不受影响。
+- 修复：开镜瞬间如果还在拨右摇杆，身体会多转 40~60°，导致镜头和枪口错开。
+
+## 包
+
+| 目录 | 说明 |
+|---|---|
+| `release/RE4-CRM-P4R17-NoGyro` | 推荐。关掉体感瞄准（体感开镜有已知跳变，见交接文档） |
+| `release/RE4-CRM-P4R17` | 保留 P4R1/DS4 的体感瞄准 |
+| `p4r17-test/out`、`p4r17-test/nogyro` | 调试版，带逐帧日志（svcOutputDebugString），只用于 Eden，不要装到真机 |
+
+每个 release 包都有两种目录：`atmosphere/` 给大气层真机用，`eden/` 给 Eden 模拟器用。
+
+## 安装
+
+先移除其他 RE4 的 exefs 补丁和模组。改文件夹名不算禁用。
+
+- **大气层**：把包里的 `atmosphere` 文件夹合并到 SD 卡根目录。
+  - 4 个 `.ips` 放在 `atmosphere/exefs_patches/<包名>/`。
+  - `subsdk1` 放在 `atmosphere/contents/010099A00BC1E000/exefs/`。
+- **Eden**：把包里 `eden/<包名>` 整个文件夹放到 `<Eden user>/load/010099A00BC1E000/` 下。
+
+## 状态
+
+- 只在 PC 的 Eden 0.2.1 上验证过，没上过真机。
+- 模块按 Eden 实测的加载位置工作（main + 0x23B8000）；位置不对时，主程序会退回原生行为，不会进入模块。
+- release 版就是调试版去掉日志输出后的同一份代码，但 release 版本身没在 Eden 里跑过。
+
+开发、构建、测试方法和已查清的游戏机制，见 [docs/HANDOFF.md](docs/HANDOFF.md)。

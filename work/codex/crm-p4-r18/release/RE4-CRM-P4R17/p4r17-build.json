@@ -1,0 +1,30 @@
+{
+ "id": "RE4-CRM-P4R17",
+ "base": "RE4-CRM-P4R3-Test (+ P4R4 hook exit)",
+ "main_tail": {
+  "at": "0x655fd8",
+  "bytes": 40,
+  "free_after": 0
+ },
+ "display_hook": {
+  "at": [
+   "0xfe20",
+   "0x1209c",
+   "0x25fb70"
+  ],
+  "tail": "0x655fec"
+ },
+ "module_delta": "0x23b8000",
+ "magic": {
+  "offset": "0x30",
+  "value": "0xc3000"
+ },
+ "sha256": {
+  "main": "553678ff16022921edde2a253725c42ff7e8ceb38a539566d911d728664a308f",
+  "sdk": "92a9c49286d38900a8c97365719bce5a8813a99d70cfef91f01378a53f3911fa",
+  "subsdk0": "8d9b1383190c7bfe5780ac50c889eec63ffe412569c35a70e8cecb845d97b148",
+  "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f",
+  "subsdk1": "90cc4f7e463abdd3b845ccda2ab0a4d8b53cb3cc21cf4db149fd32d2453f762e"
+ },
+ "module": "v10.3 release (no debug output): display-only camera with left-shoulder framing against a right wall; aiming looks where P4R1's displayed view ray hits; glide after the native return from aim; clears the native raise's deferred turn on the aim press"
+}
