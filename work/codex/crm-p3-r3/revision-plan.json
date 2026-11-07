@@ -1,0 +1,27 @@
+{
+  "id": "RE4-CRM-P3R3",
+  "status": "investigation and implementation; not deployed",
+  "created_at": "2026-11-05T23:55:04.400709+08:00",
+  "baseline_transaction": "e11a065d656044a3924e478eaeb35306",
+  "requirements": [
+    "贴墙和上斜坡时视角转动受限、不平滑",
+    "镜头太矮，希望抬高为接近越肩但非完全越肩",
+    "希望不举枪也能边走边换弹，目前需要举枪才能触发",
+    "移动瞄准动作僵硬，像平移，希望优化",
+    "斜坡或楼梯时脚穿进场景，用户截图圈出腿脚区域"
+  ],
+  "hardware": "R2 remains installed; integrate before next deployment",
+  "unknowns": [
+    "Native lower-body clip resources and bone routing",
+    "Scene collision proxy versus rendered stair geometry; no hardware memory capture"
+  ],
+  "screenshot": {
+    "file": "feedback/user-feet-stairs.jpg",
+    "sha256": "e5fa999d39b3c5c809cbf6373537881ad8c2a3ce2a3bb6432fd4f67879a25ce8"
+  },
+  "clarifications": {
+    "feet": "普通走路、跑步及原地站立均会穿模",
+    "controls": "用户指定B换弹、L3跑步；已说明采用L3按一下启动、左杆回中停止"
+  },
+  "updated_at": "2026-11-06T00:05:09.010399+08:00"
+}

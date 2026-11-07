@@ -1,0 +1,142 @@
+R1 pre-collision positional follow — independent implementation / evidence
+
+Scope and result
+---------------
+follow-subsdk.S is a module-independent, 356-byte AAPCS64 helper. It adds bounded
+horizontal positional following before the original 18990 camera collision.
+It does not change the frozen P3 source, deployment, player movement, aim camera,
+camera yaw/pitch, the actual base matrix, or the collision's inner anchor E1.
+Root owns linking, bridge/register preservation, gate integration and state.
+
+Source identity: main_102_flat.bin SHA256
+c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3.
+All source locations below are flat offsets; IPS offsets add 0x100.
+Helper SHA256: 241a6588795bfab364364fda28109d87de41bbbc70632a0d88a6e8b978c59977.
+
+Existing camera chain — facts from original instructions
+--------------------------------------------------------
+311828..31183C passes P+18 matrix and P+140 floor-normal pointer to 17F00.
+17F00 copies the actual player matrix to QFPS+1E0 with 279710 and stores the
+floor pointer at +210. 19B48 calls 17F40 to build this frame's base at outerSP+58.
+The normal 1800C path copies +1E0 directly. +1C8 is a consumed one-shot local
+position adjustment, not a persistent world follow filter. 181DC..1821C uses
+0.9/0.1 to smooth the floor-normal/orientation calculation, not translation.
+
+19CCC, bytes 15 fa ff 97, calls 18520 to produce local points at outerSP+28:
+E0=+0 (outer eye), E1=+C (inner eye / collision origin), Target=+18, roll=+24,
+FOV=+28. Existing P3 wrapper already intercepts this call. 19CDC, bytes
+2d fb ff 97, calls 18990 with that frame's base and local points.
+
+189C8..189D4 transforms E1 through the current base into world coordinates;
+189D8..189E4 does the same for E0. At 18BA4..18BBC those exact world vectors
+are passed as s0..2=start, s3..5=end to 10940, the first collision query.
+Additional frustum-offset rays are constructed by 18990. Thus replacing the
+base translation with a delayed player anchor would also delay the collision
+origin; this implementation deliberately leaves base/E1 current.
+
+There ARE existing positional smoothers, but all inspected ones are later:
+* 19D0C..19D44 blends only the collision-resolved local eye/target X coordinates
+  with new*0.4 + old*0.6. QFPS+222 bypasses this on initialization.
+* 13770 blends the global camera against a transition cache with alpha=1/count;
+  its +20 transition counter decays by G+A4. This is a countdown transition.
+* 138B0 global CameraSmooth reads +FC; at 139A0 it calls powf(keep, G+A4) through
+  PLT 654080 / imported GOT B24EF8. 139A4 onward blends eye/target, then roll/FOV.
+  The ordinary initialization at 19A98..19AA4 sets QFPS+21C and Smooth+FC to 0.8.
+  11F38 sets Smooth+FC to zero on the aim path. This smoothing is postcollision.
+Changing those global constants is not a substitute for safe pre-collision
+following. They are retained, so the new filter cascades with vanilla smoothing.
+
+Integration / ABI — exact contract
+----------------------------------
+Call only after final R1 pose/pitch has produced all local points, before return
+from the existing 19CCC wrapper and therefore before native 19CDC->18990.
+No new original instruction patch is required for this helper.
+
+Input x0 = actual base 3x4 (row-major, translation offsets C/1C/2C).
+      x1 = local E0/E1/Target/roll/FOV object.
+      x2 = 64-byte private state (root allocated B2C820..B2C860).
+      x3 = relocated original main+2797A0, full affine inverse function.
+      x4 = current player identity.
+      w5 = stable scene identity. CURRENTLY PASS ZERO: no guessed G offset.
+      w6 = nonzero to force immediate reset (QFPS+222, stale/uninitialized
+           source state, or another proven transition indicator).
+      s0 = original dt (G+A4).
+Output return register values unspecified; caller must treat them AAPCS-clobbered.
+
+Preserved: x18, x19..x29, SP, all q8..q15 (stronger than AAPCS's low halves),
+FPCR. Caller-saved GPR/FP registers and NZCV may change. FPSR arithmetic flags may
+change as for ordinary native AAPCS FP calls. Stack use = 0x60 plus native
+inverse's 0x30. No absolute module addresses, branch-range assumptions or globals.
+
+Private state, exactly 64 bytes:
+  +00 u64 player identity
+  +08 u32 scene identity
+  +0C u32 valid
+  +10 float previous raw world X
+  +14 float previous raw world Z
+  +18 float previous raw world Y
+  +1C reserved
+  +20 float filtered world X
+  +24 float filtered world Z
+  +28..3F reserved
+Only these documented fields are touched. Root's input invalidation MUST clear
+state+0C when the normal-chase gate rejects; otherwise an aim/menu interval that
+never calls this camera hook could retain historical position. Root has agreed
+to clear B2C82C alongside pitch invalidation. Validity and reset assumptions must
+also be maintained if a camera invocation overlaps a producer on another thread;
+this helper itself does not implement a lock or cross-thread epoch protocol.
+
+Behavior / tunable choices
+-------------------------
+Only world XZ translation is buffered; vertical height, right-stick yaw/pitch,
+and pose geometry are immediate. Let A=current base translation, F=prior filtered
+position, dt valid in (0,3]. Then each horizontal component is:
+  D = clamp((F-A) * 3/(3+dt), -192, +192)
+  F = A + D
+The maximum horizontal lag norm is 192*sqrt(2)=271.529 units. At dt=1 the
+unclamped retention is 0.75 (about 8 frame units to remove 90% of an error).
+These are NEW conservative feel parameters, not recovered vanilla parameters or
+a claim of exact RE4 remake behavior. No world-unit-to-meter conversion asserted.
+
+The original full affine inverse 2797A0 is used, including scale, tilt and shear;
+no transpose/orthogonality assumption. Inverse translation is intentionally
+ignored: localD = inverseRotation * (Dx,0,Dz). Add localD equally to E0/Target.
+This preserves their desired world view vector. E1 and base remain byte-identical,
+so collision rays originate from the current player-relative inner point.
+State is updated from RAW base A, not from the final collision-adjusted camera,
+to avoid feeding wall correction back into a persistent follow trajectory.
+
+Immediate zero-lag reset: first valid call, player/scene change, force_reset,
+raw movement exceeding 1024 units on any axis since the preceding call, dt<=0,
+dt>3 or non-finite dt. Each reset captures current A and leaves points untouched.
+Non-finite raw translation clears valid and leaves points unchanged. A singular
+native inverse likewise clears valid and leaves points unchanged. Caller must
+provide a finite base rotation; this is already required by the vanilla camera.
+
+Scene limitation: with w5=0, resets rely on the proven QFPS initialization flag,
+player changes, gate invalidation and large raw anchor jumps. A hypothetical room
+change retaining the same player, no rejected gate, no QFPS initialization and
+nearby coordinates is NOT independently detected. Do not label G+5028 as a room
+field from an unverified port mapping. Root can later supply a proven scene tag.
+
+Validation / remaining evidence boundary
+----------------------------------------
+follow-test.py: 3586 cases passed, two ASLR placements; 32 continuous 90-frame
+series over yaw/tilt, nonuniform scale, shear and negative determinant matrices;
+reset transitions, raw/dt NaN/Inf, singular inverse; x18/callee/SP/q8..15/FPCR
+preservation, base/E1/roll/FOV unchanged, desired direction preserved. Original
+2797A0 and 279A30 actually execute. Largest world-vector error <0.000719 unit.
+
+96 cases additionally execute original 18990 and its real vector helpers up to
+the first original 10940 query. Its start equals unshifted current world E1 and
+its endpoint equals shifted world E0. Only imported sinf/cosf are emulated by
+host math. No room mesh, real hit response, multi-thread scheduling or hardware
+visual feel is claimed. Source evidence and exact bytes are in follow-evidence.*;
+machine-readable test results are in follow-results.json.
+
+Required final integration checks: bridge provides correct args/force reset and
+preserves its caller-live registers; input rejection clears follow valid; helper
+is inside the original collision ordering; whole R1 normal/aim regression and
+frozen P3 rollback artifacts remain intact. Then one consolidated hardware pass
+should cover start/stop/turn, stairs, close walls/corners, aim/release, pause/menu,
+room transition and same-player teleport. Tuning follows that observation.

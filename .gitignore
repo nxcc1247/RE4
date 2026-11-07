@@ -895,3 +895,6 @@ animation-assets/
 !/mods/crm-p4-ds4/manifest.json
 !/mods/crm-p4-ds4/layout.json
 !/mods/crm-p4-ds4/.gitattributes
+
+# GitHub repository documentation.
+!/README.md

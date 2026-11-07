@@ -1,0 +1,189 @@
+R2 ordinary-gun moving reload / native aim camera audit
+======================================================
+Source main_102_flat.bin SHA256:
+c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3
+All addresses flat/module-relative; IPS=flat+0x100. No P3/R1 source or device edit.
+
+Result
+------
+Admit exact main0/move6/handler31CC60 reload phase4/sub0..3, including after
+held-aim bit4 is released while native reload has not exited. Retain the old
+ready1:{0,1,4}/fire2:{0,1} movement allowlist and pointer-only raise0:{0,1,2,3}.
+Permit BOTH cameraA and11 for ordinary gun movement. Keep every other existing
+collision, weapon, identity, epoch, event, STOP and UI condition. Local diff is
+only+36 bytes, in reload-gate-diff.txt; executable candidate is separate.
+
+Important R1 omission: camera11-only movement is not justified
+------------------------------------------------------------
+CameraControl stateA dispatch at12210 calls19B20 (QFPS). Inside19B20,19BD4 calls
+original317630(P). For P+115=6 it returns true for phase1/2 and normally phase4
+and the active raise substates.19BDC..19BEC then calls original33CB00, stores
+weapon aim pitch into QFPS+270 and clears QFPS+274 before18520. This is native
+gun aiming implemented INSIDE ordinary third-person QFPS modeA. Thus requiring
+camera11 can block real ordinary moving aim even though synthetic old gate tests
+passed with camera11 fixtures. R2's frame geometry remains protected separately:
+crm_gate rejects move6, so ordinary aim does not receive chase framing/pitch pin.
+
+Mode11 assignment at123DC belongs to12320's attached-model/attached-camera path
+(CamCtrl+20/+28/+30, saved attached model+38), not a unique ordinary-aim enum.
+Keep existing11 allowance for already-supported cases, but do not label it the
+only aim camera. The exact runtime camera sequence per weapon still needs the
+consolidated hardware test; modeA's native weapon-aim branch is proved offline.
+
+317630's phase4 exception: global main+1265A51 nonzero returns false, allowing
+QFPS's other look-input path.316B00 clears this flag. Do not force it from the
+patch. This is not a reason to deny movement; published camera direction remains
+the movement basis in either native path.
+
+State map and identification of reload
+-------------------------------------
+31CC60 loads the phase byteP+116 and indirect-calls tableB09758:
+  0 ->31CCC0 (raise/entry)
+  1 ->31CE30 (ready/control)
+  2 ->31CFE0 (firing/control)
+  3 ->NULL: never admit
+  4 ->31D020 (reload and its recovery)
+
+Raise tableB09780 sub0/1/2/3 ->31D440/31D7C0/31D980/31DA10.
+Ready tableB097A0 sub0/1/4 ->31DBB0/31DC50/31DC60; sub2/3 NULL.
+Fire tableB097C8 sub0/1 ->31DDD0/31E060.
+
+Reload uses exact four-way relative jump tables. Mode0 tableA0AF18:
+  sub0 31D0E0 initializes the reload animation;
+  sub1 31D1B8 waits/advances the reload clip, handles release and vertical state;
+  sub2 31D250 initializes the return-to-ready layered motion;
+  sub3 31D2B0 incrementsP+504 and returns to ready after old counter>=8.
+Mode1 tableA0AF28:
+  sub0 31D0E0 same reload initialization;
+  sub1 31D068 checks reload duration before returning/lowering;
+  sub2 31D110 initializes return layered motion;
+  sub3 31D168 handles recovery/vertical state and held release.
+Substates>3 branch to a plain return at31D358: not audited valid action states.
+
+Reload identification has multiple native links rather than an animation-name
+guess:31D310..31D354 chooses motion offsetsB4/B8/BC usingG+503E (reload upgrade
+level), starts it with2B7080, advances2B6400, setsP+117=1, and writes weapon+402=5.
+2E8590 maps weapon state5 to vtable+68. Example original vtableB04FB0+68 points
+to2D5AD0, which chooses a reload weapon clip from the same upgrade level and
+on its animation event calls299310 to update ammunition/inventory. This event
+and all native reload progress are left intact by the patch.
+
+Held release and exact exit boundary
+-----------------------------------
+For the ordinary gun class, vtableB04FB0+A8 ->2D5F40 reads final input+18 bit4.
+338230 reaches that real virtual function. Both control-mode fixtures execute
+the unmodified chain and observe the actual held bit, not a guessed raw axis.
+316B00, the reload request predicate, also requires held4 and a mode-specific
+pressed mask. A reload can therefore start while held, then continue after
+release; changing its REQUEST predicate is unnecessary.
+
+Sub0 always starts the chosen native reload, sets sub1 and weapon state5.
+In sub1, releasing aim does NOT necessarily immediately leave reload. Before
+P+254 reaches the per-weapon/per-upgrade threshold tableA0A7CC, the native path
+still checks whether the clip is already complete(P+2FC >= P+300-1); completed
+clips return directly to ready. An unfinished clip continues. Example row1
+is36/32/18 frame units; these are native values, not patch timing constants.
+At/after the threshold, released aim withP+544 bit6 clear invokes31DCB0 and
+then writes sub1.31DCB0 changes main/move to0/0, selects phase2/sub0 or phase0/
+sub1 depending on315E10; its caller's final sub1 store leaves the tested lower
+route at bytes00/00/02/01. It also sets weapon+402=4 and turns off WEAPON-model
+collision bit9. These writes target the weapon object, not player collision flags.
+The patch's movement consumer rejects this lower state immediately.
+
+With held aim, some neutral mode0 reload paths return directly to ready after
+animation end(P+2FC >= P+300-1); other paths use sub2/sub3. Sub3's oldP+504>=8
+returns00/06/01/00. If aim is released by then, the unheld-reload exception ends
+at that native ready boundary, not after an arbitrary patch timeout. Mode1's
+nonneutral recovery can invoke lower sooner on released aim. Bit6 ofP+544 can
+select move17 instead; that special state remains rejected by the new gate.
+
+Thus the feature allows motion THROUGH the native reload interval after release,
+but does not prolong/cancel native lowering or treat all unheld weapon states
+as movement states. A one-frame transition into ready/lower follows the native
+state machine; no claim of custom lower-body transition blending is made.
+
+Input, movement, collision and anchor behavior
+---------------------------------------------
+Mode1 reload recovery calls33E6D0 at31D418. The right-stick pointer replacement
+must admit the same reload interval even without held4; otherwise left movement
+also steers the weapon during that call. Producer must publish the filtered
+physical axes during exact unheld reload. Current R1 producer's unmodified
+held-only common gate would erase the snapshot on release, so widening only
+the movement consumer is insufficient. The compact common exception fixes both
+publication and consumption without changing normal rising-edge yaw alignment.
+
+Keep displacement at311778 after native2B5760 fix-foot compensation and before
+native2B6DB0, object/scene collision, final sync and camera-base propagation.
+31D020's complete direct body has no P+A4/A8/AC store and no direct camera-mode
+setter. It changes animation/phase/weapon fields and advances native motion.
+2B7080 and318F50 contain no direct call to the identified fixed-anchor capture/
+compensation helpers. The earlier P3 actual2B56C0/2B5760/2B6DB0 multi-frame test
+proved anchors are recaptured from shifted parts and do not cancel accumulated
+post-compensation movement. That mechanism is not conditioned on reload phase.
+
+Do NOT extend movement to all raise substates:31DA10 (phase0/sub3) explicitly
+interpolates P+A4/AC toward a fixed world target at31DAA4..31DAD4 using0.6/0.4,
+and also redirects body yaw. Existing pointer-only redirection may remain there,
+but movement would be pulled back on following frames. This is a concrete unsafe
+case, not a speculative reason to disable all transitions.
+
+Independent actual-instruction tests and limits
+----------------------------------------------
+reload-native-test.py and reload-native-results.json:
+*525464 candidate gate executions, twoASLR bases. For each base, all65536
+ phase/sub combinations with held released run through producer, movement and
+ pointer entries. Exactly phase4/sub0..3 passes. All65536 main/move combinations
+ are additionally checked, and only00/06 passes. Held allowlists, both camera
+ modes, forbidden modes, STOP/UI/weapon/radius/collision failures and pure-GPR
+ ABI preservation pass. Candidate452B with the current shared MAIN expander,
+ SHA2565c3c52c41a957b77da2e59d014c0bea2086c18f819d91a8c3da38110748e4028.
+ The earlier460B build used the prior MAIN expansion; candidate source and the
+ three local integration changes (+36B) are unchanged.
+*128 actual31D020 reload transition cases over mode/sub/held/frame/vertical
+ combinations. Actual31DCB0 and338230->2D5F40 run. Below/at-threshold release,
+ sub0 weapon-state5 assignment and sub3 counter exit are asserted.16 additional
+ completion-boundary cases cover below/at threshold, finished clip despite a
+ lower threshold counter, and sub3 recovery-counter completion. No direct
+ root position writes occur in these cases.
+*52 cases execute the actual19BCC..19CC4 QFPS branch with actual317630 and
+ 33CB00. Ordinary gun phase1/2/4 produces weapon pitch inQFPS270 and zero274.
+ This tests the relevant original branch, not the full19B20 renderer/update.
+
+Explicit boundaries: animation asset setup2B7080 and layer setup318F50 are
+stubs; actual2B6400/2B7C60 takes its nativeG+86FF frozen early-out, with clip
+times supplied by fixtures.31DCB0's lower-animation chooser315E10 is controlled;
+318EF0 and33E6D0 are boundary stubs (root owns full aim-consumer replay). No
+actual clip/root-motion assets, inventory mutation, room mesh, complete collision
+response, renderer, concurrency scheduler or physical-device feel is claimed.
+The existing stationary aim/reload clips may still slide feet while translating;
+no eight-way lower-body animation blend was added by this gate change.
+
+Frozen root integration differential
+------------------------------------
+reload-integrated-test.py reads the root's frozen code/symbols without rebuilding
+or editing shared sources. It asserts binary hashes remain unchanged during run.
+*2359296 candidate/root paired predicates execute in an AArch64 loop: the full
+ phase256 x sub256 x held2 x camera(A/11/10)3 x role(producer/move/pointer)3 x
+ twoASLR product. All4718592 actual gate executions compare equal.
+*2538 additional paired predicates cover nullP/G/weapon, player mismatch,
+ wrong handler, every individual status-mask bit, radius NaN/Inf/zero/sign and
+ collision flags. Current root compact masks preserve candidate semantics.
+*144 native31D020->actual root producer->actual root moving_aim cases pass,
+ including original2B86A0/279AB0/28B570.128 state transitions plus16 native
+ clip/recovery completion endpoints verify only remaining reload or held ready/
+ fire states move. Both held and released completion paths return00/06/01/00;
+ held moves30 units, released moves0 immediately. Each repeats the consumer
+ without a new epoch and adds0 displacement. Body yaw remains unchanged.
+The native animation-stub boundaries above still apply. This test executes the
+actual vector/native displacement helpers, not a room-mesh collision response.
+
+Frozen layout: main1912/1968, SDK1696/1696, subSDK1820/1848 bytes.
+main SHA2566b7aba399b0f073fcc58738abfc3e98160a42cdb81b95168a1b368485549e33e
+SDK SHA256d59413c6261bf235108a008e46cca7038c9ad120fd611a85a06d037765cb70a3
+subSDK SHA256d34bbb8b2612f3c6c3a6d0da22188a4dac0e0940d631771d87a8b7152a0834d0
+
+Root has integrated the compact diff. Root's separate full native aim-consumer,
+camera/collision pipeline and ordinary P2 fallback checks remain the collective
+release requirements. Then conduct the user's one consolidated device test,
+including held reload, release during reload, final lowering, fire recovery,
+wall/stair movement, right stick and gyro isolation.

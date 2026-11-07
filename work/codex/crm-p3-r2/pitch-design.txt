@@ -1,0 +1,129 @@
+R1 pitch: implemented candidate and real native-consumer validation
+
+Only new R1 files are written. P3 frozen source and device are untouched.
+Root explicitly allocated main+B2C800..B2C818 (24B); P2 reserved is untouched.
+
+NATIVE EVIDENCE (flat/module addresses)
+19C14..19C24 selects signed final-input Y: input+9 normally, input+C1 in mode1.
+19C34 sign-extends; 19C38 converts to float; 19C44 divides by 59.0 (6E8A24).
+19C4C..19C64 reads config via GOT B25DA0 -> slot B1AE10 -> save object; when
+the config word is signed negative (bit31), it reverses Y. 19C68..19C98 clamps
+the result to [-1,1] and stores QFPS+270.
+19CA8..19CB4 multiplies +270 by 0.8999999762 (6E8900) on zero input. This is
+the centering to bypass. The original 19CCC BL18520 follows all these writes.
+18520 reads +270 at187D0. Zero selects the middle pose record. Positive values
+blend row0 (up) with row1; negative blend row2 (down) with row1. Three vectors
+are preserved: eye0, eye1/collision anchor, target. The value is a pose blend,
+not radians. Existing yaw +274 is a separate Y-rotation after these blends.
+18990 collision/constraint solving follows the returned local offset.
+
+INTEGRATION POINT AND ABI
+Replace both camera wrapper BL crm_calc_offset calls with a main-local bridge.
+Keep the original 19CCC hook and the outer camera frame/base unchanged.
+Main bridge passes x0=QFPS, x1=offset, x2=main base, x3=private pitch state,
+tail-jumps to a new SDK routine via validated/cached SDK pointer at B2C7A0.
+If the cached SDK pointer is absent, a small ABI shim calls original18520.
+The SDK wrapper saves ABI state, performs the gated integration, temporarily
+overrides QFPS+270, calls main+18520 exactly once, restores original +270 and
+returns normally. Every SDK or missing-SDK route returns s0=the exact +270
+blend supplied to that invocation of original18520. The token is saved on
+the stack through the native call, independently of state-valid transitions.
+Existing outer +274 temporary override remains intact.
+This changes pose BEFORE collision and BEFORE final publication. Do not write
+final global Campos/Target or use a post-collision correction.
+
+STATE (24 bytes, root allocation confirmed)
+  +00 heldBlend f32
+  +04 valid u32
+  +08 player identity u64
+  +10 lastInputEpoch u32
+  +14 staleCount u32
+Assigned region is B2C800..B2C817. Root's audit_camera_state.py and
+camera-state-scan.json reviewed original symbols/relocations/pointers/ADRP.
+One camera update producer owns pitch state. Existing P2 lock should not be
+held through original18520. A pitch helper must not inherit horizontal pin's
+busy/valid failure as a forced one-frame native-centered pose.
+
+Use common normal-Chase gate independently of horizontal pin. Clear pitch
+valid on failed eligibility, player change, QFPS initialization flag+222,
+and stale input producer. To detect aim/menu intervals when QFPS never runs,
+root is adding a pitch-valid clear on its existing input invalidation path.
+That reset protocol must be shared with aim-entry/scene handling, not inferred
+from the absence of camera calls. No gyro delta is fed into chase pitch.
+
+INPUT AND BEHAVIOR
+Read the native selected signed RY byte, preserving config bit31 reversal.
+Clamp to[-63,63], deadzone abs<=12. Proposed starting velocity is a squared
+response: deltaBlend = raw*abs(raw) * (0.035/(63*63)) * clamp(dt,0,3).
+Clamp heldBlend to[-1,1]. Centered input produces exactly zero delta, so it
+holds indefinitely; raw native0.9 writes no longer affect the pose consumer.
+Rate is a tuning parameter measured in blend/frame, not degrees/second.
+Finite dt and state checks are required. Native table bounds remain intact.
+
+On fresh activation after reset, initialize heldBlend to neutral0 before
+integrating the current sample. Capturing the already-produced native +270
+while RY is held would incorrectly turn the first velocity input into a full
+absolute look jump. Fresh activation therefore has an explicit neutral-reset
+policy. This does not seed weapon pitch on aim entry; aim/gyro stays original.
+
+SPACE / COMPOSITION
+Main bridge assembled56B (two existing BL sites retargeted, no extra sites).
+SDK pitch wrapper assembled484B including literals/gates/original-call ABI.
+The unused frame-pointer assignment was removed; x29 still saves/restores.
+Final root integration is main1956/1968,SDK1696/1696,subsdk1836/1848:
+SDK also includes follow bridge and reset fixes; there is no final SDK slack.
+Bridge main_crm_gate literal and pitch_sdk_delta need final layout binding.
+No additional state beyond the requested24B is needed for pitch itself.
+
+The full-body framing worker must retain native vertical interpolation.
+Replacing target.Y with a neutral constant after18520 would defeat pitch.
+Apply consistent affine geometry adjustments, or preserve each point's delta
+from its neutral pose while changing neutral framing. Position-follow should
+operate before the original collision solve and remain independently stateful.
+
+TESTS COMPLETED
+pitch-local-check.py:32 cases,1048 real18520 calls,164764 native instructions.
+Runs original18520/2A5850/vector helpers and279DA0/279AB0 from originalflat;
+API-only stubs:memcpy(realcopy),roomID0,sinf,cosf. Two relocated main/SDK bases.
+Up/down integration;240centerframes with native+270decay injected; opposite
+direction,bounds,deadzone,config inversion,mode1,dt0/negative/NaN/Inf,
+player/aim/menu/init/stale resets;x18/callee GPR/Dregs,SP/LR;original18520 once;
++270 restored,+274 unchanged,roll/FOV match native table;private24B canaries.
+Every call checks s0 bit-identical to its actual native-consumer +270 value.
+Additional cases clear valid at native epilogue (simulated input race), and
+run missing-SDK fallback with stale valid1 and three distinct native blends.
+This does not emulate18990 collision/rendering,stage-transition bit2 table
+interpolation or concurrent camera/input threads. Hardware speed/direction,
+extreme-pitch walls and final framing/follow composition remain to verify.
+
+FRAMING CONTRACT
+Wrapper restores native+270 before camera_return. Framing must use returned
+s0 as its actual-used vertical blend, not reread state or restored native+270.
+The intervening crm_gate is GPR-only; any other calls before framing must
+preserve the s0 token explicitly. Root owns framing/position-follow merging.
+An absolute target.Y replacement must explicitly preserve the held vertical
+effect. Both smoothing and pose shaping still precede native18990 collision.
+
+CONCURRENCY / TRANSITION LIMITS
+SDK helper owns pitch state on the camera producer; input may clear valid.
+There is no additional spinlock. A concurrent invalidate after the initial
+gate can leave at most a transitional frame using the prior sample and can
+race initial capture; game thread ordering remains unproven. Existing init
+flag and epoch guard reduce stale state but cannot detect every interval in
+which BOTH hooks stop and later resume with the same P and no init flag.
+Missing SDK cache branch calls original18520 and does not clear pitch state;
+its s0 token still returns the actual native blend, so stale valid cannot
+confuse framing. Restored cache normally has new input epoch/reset from input.
+The prototype does not seed weapon pitch on aim entry. Existing gyro and aim
+camera mode11 remain separate and gate rejection uses the original consumer.
+
+FINAL INTEGRATION REVIEW
+Root input gate failure clears pitch+4/follow+C before attempting the P2 lock,
+so a busy lock or failed STXR cannot skip those independent validity resets.
+Original input_invalidate also retains both clears for corrupt state/identity.
+SDK follow bridge force-reset combines QFPS initbyte and (pitch-valid==0),
+covering the pitch helper's eight-stale-input-frame timeout.
+p token passes through integer-only crm_gate to framing before follow replaces
+s0 with dt. x21+60/+68 resolve SDK/subsdk cache; followstate=x21+E0=B2C820;
+inverse entry=x21-8B2FA0=main+2797A0. Callee x20/P,x22/base,x23/out,x24/QFPS,
+x25/G survive original18520, pitch wrapper and native inverse by ABI.

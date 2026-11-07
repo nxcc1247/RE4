@@ -1,0 +1,174 @@
+{
+  "id": "RE4-CRM-P3R1",
+  "status": "Installed P3R1: controls normal, camera adjustment requested; awaiting specific feedback",
+  "previous_transaction": "d924cfe983274f51997b9c79ef7ce03a",
+  "requirements": [
+    "full-body neutral running frame including shoes",
+    "right-stick vertical movement accumulates and stays after release",
+    "bounded pre-collision position following"
+  ],
+  "new_state": {
+    "pitch": "0xb2c800..0xb2c818",
+    "follow": "0xb2c820..0xb2c860",
+    "audit": "camera-state-scan.json"
+  },
+  "upgrade": "Same DBI connection: frozen P3 Rollback/readback -> R1 Install/readback. Failure leaves or restores validated P2 baseline.",
+  "preserve": [
+    "frozen P3 code/package/receipt",
+    "P2 ordinary movement",
+    "P3 gyro/moving-aim implementation; hardware tests still pending"
+  ],
+  "reference": {
+    "official_gameplay": "https://blog.playstation.com/2023/02/23/resident-evil-4-trailer-debuts-new-action-gameplay-announces-mercenaries-mode-demo/",
+    "scope": "Remake is a feel reference; internal damping constants are not provided by this primary source"
+  },
+  "release": {
+    "status": "Camera revision candidate; offline verified; hardware pending",
+    "archive": "C:\\Users\\Administrator\\Documents\\Codex\\2026-11-05\\new-chat\\outputs\\RE4-CRM-P3R1-offline-verified.zip",
+    "zip_bytes": 183780,
+    "zip_sha256": "08a2e7de242e6eda14528dca9b2376ac941f8523b1cd61b59c504606b1c18736",
+    "manifest_sha256": "39a20e3e318f44558cfe70a99801e467aa20624aeadb0afd23896a940da1a6b7",
+    "installer_sha256": "df3f3ae1086855cf2187c653bab2bfe6d42b133628967295179cbde1bbe78f13",
+    "modules": [
+      {
+        "name": "main",
+        "module_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+        "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+        "patch_size": 2978,
+        "patch_sha256": "36d01d860da61f121eefd41960ee258354633675eeffbd8e00f7ed209e07dfa0",
+        "source_flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+        "source_nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc",
+        "code_sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29",
+        "code_start": "0x655850",
+        "code_end": "0x655ff4",
+        "changes": [
+          {
+            "flat": "0x655850",
+            "bytes": 1956,
+            "original_sha256": "2f21312ae4024029104bb7ce92ddb1c556ca0e6625cfe38af51cb8fb4b811126",
+            "new_sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29"
+          },
+          {
+            "flat": "0x260164",
+            "bytes": 4,
+            "original_sha256": "a68aeb18e475a5c59bf8dd74978888ef3816d267480ea0e9cc312f114d1644d2",
+            "new_sha256": "2e068098f08de04df1407fe1c8190e61dc6b5d5581853078f64041ea12dfacec"
+          },
+          {
+            "flat": "0x260a9c",
+            "bytes": 4,
+            "original_sha256": "14094103e9916b7010fdfdfc71d8aa91a573bf7ecdd9fa6ab68cbf681cbccec6",
+            "new_sha256": "700af4e165fd8cb4b17c192082e508be32072e2b1402f527d910750115196402"
+          },
+          {
+            "flat": "0x19ccc",
+            "bytes": 4,
+            "original_sha256": "1e5e775b4f0c912a04e83fcc0d1ea3c9edcaf541be7204cff9940eb56ea9cbb4",
+            "new_sha256": "386e1d2691ca559cd8aa4fff75dce92e873b71fe5724d2747b6c4ed08c0e532a"
+          },
+          {
+            "flat": "0x311778",
+            "bytes": 4,
+            "original_sha256": "ef4a7ceac56e5c8d5a7f9c192ee4a8b52e649b36067b66ac3367a1d1a5389f17",
+            "new_sha256": "1b84e566be666350f0898fe4b4845d2c6e4c93dd38a26618be1642ce53d924a9"
+          },
+          {
+            "flat": "0x33e0f8",
+            "bytes": 4,
+            "original_sha256": "c8636989b8584f7a8be3a65db7052b5a09f54210a9e5a7d830174d28c60ecd00",
+            "new_sha256": "8bb120accbb66ad623ababb68b8254c1b8c488a90cfc6d39b481ebfcfd7c9f44"
+          },
+          {
+            "flat": "0x33e7b8",
+            "bytes": 4,
+            "original_sha256": "2520c7bcdce3d2cbcd87e0c6f594fbf4cac528ee787b5ba158760b96497eebb2",
+            "new_sha256": "84bf0b41bb491bbef37e4f29c6ff5cb8d9bd27ccd7be047afefa8cc21e6f116c"
+          },
+          {
+            "flat": "0x25fb78",
+            "bytes": 4,
+            "original_sha256": "91aa70fbd1932790f4d818d176428a1a04fe69f46a5672e2d407302f6e243929",
+            "new_sha256": "9504e32017da2e9a71a6b9282bfe4e4ed1277f6bc1f2ff5756190905729323a4"
+          },
+          {
+            "flat": "0x33e304",
+            "bytes": 4,
+            "original_sha256": "d04a08240efc2dc79fbbff9226d08b03e81435e18823fbffd974719625255ec8",
+            "new_sha256": "2c69534fafa53caaa6b25d88bd95f20090c8dfcccf2a8d77477c0689edd0ea16"
+          },
+          {
+            "flat": "0x33e3c0",
+            "bytes": 4,
+            "original_sha256": "bfa2f048219d05d5d8fa700e04adc8040365592ecd6bc3650ed73d2723bcc550",
+            "new_sha256": "4a0a49f7fb4846a5b087bc7fd8e10f9816b91d29a0fde44b19abf309c0da29cb"
+          },
+          {
+            "flat": "0x33e3d8",
+            "bytes": 4,
+            "original_sha256": "dedb4700d7ae53387eeeea1109c6d71d13e67a02d53ca3421e755e45b6d6dfdb",
+            "new_sha256": "9cd730e72a0e447c7e078a318e322feb2dc38cb0544df8419b6bbf7a2fca4424"
+          },
+          {
+            "flat": "0x33e888",
+            "bytes": 4,
+            "original_sha256": "1af25c716c66059b7a6bd7e579f2148353c0f4a036426a3d9c3f7afb560d01f1",
+            "new_sha256": "362267c3b1768561cac6db25a809bea762c3c048a807f308a9116367b5dd3cce"
+          },
+          {
+            "flat": "0x33e918",
+            "bytes": 4,
+            "original_sha256": "a6e8e688e54d127c4c8d9dc4389dc13b49c24eddc13b4b881c58e5e0fdcaffe4",
+            "new_sha256": "4ca269537c1585e49c54d0676a0d829e210f4b61ac2c7df350e2f52f3753a807"
+          }
+        ]
+      },
+      {
+        "name": "sdk",
+        "module_id": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+        "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+        "patch_size": 2557,
+        "patch_sha256": "1e420a1bf63b712bc2368f117ca3597b6ffe2fd7352d44b115ebfc973a6f9438",
+        "source_flat_sha256": "b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052",
+        "source_nso_sha256": "d8f03d26e72dc2368d3b8bba386967af315326da7719c8c6e636b41add4a80ea",
+        "code_sha256": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df",
+        "code_start": "0x4e7960",
+        "code_end": "0x4e8000",
+        "changes": [
+          {
+            "flat": "0x4e7960",
+            "bytes": 1696,
+            "original_sha256": "bf75520ae2a2df40c3d8b29b71564bac7a99659315d2e1c83b750c96807a078d",
+            "new_sha256": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df"
+          }
+        ]
+      },
+      {
+        "name": "subsdk0",
+        "module_id": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+        "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+        "patch_size": 2576,
+        "patch_sha256": "a9f97256d0bdb3ef4c5ffa341bd3e7b1659a275cf0abee1ffee6afb1b6f3ac54",
+        "source_flat_sha256": "b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a",
+        "source_nso_sha256": "1153adef03a336f5c7a35bff5940dc4f4f50f56d9cda4d2f4f263093dbefaedb",
+        "code_sha256": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485",
+        "code_start": "0x3418c8",
+        "code_end": "0x341ff4",
+        "changes": [
+          {
+            "flat": "0x3418c8",
+            "bytes": 1836,
+            "original_sha256": "2b1677a1e2e7af682bb225824537c7495a77670ae56e69e8bd967ce11edb2f23",
+            "new_sha256": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485"
+          }
+        ]
+      }
+    ],
+    "offline_verified": true,
+    "hardware_verified": false,
+    "upgrade_report_sha256": "87767ce3a836827d23574aea879a0684457fa5a87a864bba79947bbe80eabd16"
+  },
+  "device_detected": true,
+  "receipt": "D:\\RE4\\work\\codex\\crm-p3-r1\\deployments\\20261105-221455-1c23f400\\receipt.json",
+  "transaction": "573b200f42954232bafaad7cc2ce0053",
+  "hardware_verified": false
+}

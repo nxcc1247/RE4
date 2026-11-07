@@ -1,0 +1,115 @@
+R3: independent B reload, L3 press-to-sprint
+=========================================
+Original flat SHA256 c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3.
+All addresses below are main flat; IPS adds100. R2 source/package untouched.
+User binding supersedes the initial R3-click proposal: B reload, L3 sprint;
+preserve normal menu B return/cancel and existing aimed reload.
+
+Physical buttons and conflict: established from original instructions
+--------------------------------------------------------------------
+The existing reload request316B00 requires held KEY_KAMAE bit4. In mode!=1,
+it additionally checks pressed bit18, named KEY_B by original name map at
+6CC3FF onward. Mode1 instead tests pressed highword1000F: KEY_LL/LR/LD/LU
+plus KEY_KNIFE; removing held4 from that path would introduce directional
+triggers. Independent B must not reuse that mask.
+
+reload-r3-keymaps.py executes original361030 default-map initializer; only the
+std::map insert primitive363AC0 is replaced by node allocation/recording. Actual
+native stores populate values. All three initialized layouts0/1/2 map BOTH
+KEY_RUN(bit6) and KEY_B(bit18) to middle raw100. This is a real shared-button
+conflict. No default mapping contains raw4000 or8000 (R3/L3 click).
+
+Actual2210A8..221188 and25FC8C..25FD30 execution establishes:
+ buttons bit1 -> compatibility1000 -> middle raw0100 (B)
+ buttons bit4 -> compatibility0040 -> middle raw8000 (L3)
+ buttons bit5 -> compatibility0080 -> middle raw4000 (R3)
+25FD40 saves prior mid+14;25FDDC writes prior/current to mid+10/+14.
+L3 pressed is (mid[14]&~mid[10]) bit15. P2 axes/low-direction-bit rewriting
+does not touch those raw words. Physical click is independent of axis swapping.
+Default mappings are observed; arbitrary user external remaps are not measured.
+
+Safe existing reload entrance
+----------------------------
+315E80 is called by normal idle/forward/back/run handlers at30D67C,30D808,
+30D9A8,30DA9C,30DC34,30DD1C (also30DF4C outside allowed move0..3).
+Its original315FD0..316068 already supports direct reload without going through
+raise: held check, pressed check, weapon+A0 predicate, then native state writes.
+315F0C calls338230 before ordinary aim/knife/turn handling. New hook replaces
+that BL with BL reload_r3_entry, preserving preceding315EF0..315F08 setup of
+x25 and G5090|=02000000. Do not use the older315EF0 hook proposal: it skipped
+that original status write on successful reload.
+
+Independent candidate reload-r3-entry-candidate.S is104B, no private RW.
+Use root main_crm_gate: same current-player identity/main0/move<=3/ChaseA,
+held-aim-clear, event/STOP/menu masks as ordinary P2. Compare returned P to
+native x19, require pressed KEY_B bit18, ordinary handler1265A28==31CC60,
+nonnull P938/weapon38, then call original weapon vtable+A0.
+Default vtableB04FB0+A0=B05050 ->2E8EE0 ->299110 is native reload eligibility.
+299110/299120 calls actual298B40 item resolution and293C90 capacity tables,
+rejects no-equipped/unsupported/full magazine/no compatible spare ammo, and
+does not consume ammunition. Native reload animation event later performs it.
+Successful candidate clears1265A51 exactly as the original request path and
+branches316054. Original316054..316068 writes00/06/04/00, P504=1, returns1.
+Original31D020 next initializes reload sub1 and weapon+402=5 without held aim.
+Existing R2 unheld phase4 movement then applies unchanged; native ending/lower
+transitions remain authoritative. Nothing sets artificial aim/fire bits.
+
+On failure, restore helper frame and tail B338230 with the original LR315F10.
+The complete old aim/knife/interaction/reload path remains reachable. In a
+valid held-aim normal state this executes original338230 and gives its original
+result. Aimed move6 bypasses this normal-state hook and retains old handling.
+Native x19=P,x20=final pad are live; original315E80 already saved its LR and
+callee state. Candidate calls use AAPCS and preserve x18/x19..29. Native315E80
+epilogue restores d8/d9 and clears Q8/Q9 upper halves as original code does;
+no new FP arithmetic or caller-state expectation is introduced here.
+
+Sprint latch and exact input integration contract
+-------------------------------------------------
+reload-r3-sprint-candidate.S is64B as standalone test function; inline body is
+approximately60B plus final held store. No new private RW is needed.
+Run after crm_gate result is known and BEFORE any P2 middle-axis rewrite or
+camera lock attempt. Always run, even lockbusy/invalid camera state.
+1. Remove current KEY_RUN bit6 (otherwise B still starts running).
+2. If crm_gate valid AND original physical-left signed axes magnitude²>900:
+   setrun when L3 newly pressed OR prior finalinput+10 has bit6 with bit18 clear.
+3. Write modified current held to BOTH x28 and [x24+18]; original260AA0 onward
+   writes previous/pressed/released/repeat from this same modified held word.
+4. If invalid/deadzone keep bit6 clear. Subsequent native previous automatically
+   drops the latch. Aim/menu/event/death/noP therefore cancel it. dt has no role.
+Original bounded filtered axes are[-63,+63], making integer squares safe.
+Do not use already-forced mid(0,63) after P2 remap to decide stick release.
+
+Old bit18 guard prevents firstactivation inheriting an old original B->RUN
+frame before the SDK input shim became available. It also deliberately means
+B cancels an existing sprint by the next input frame even if no spare ammo or
+full clip causes reload refusal; another L3 press restarts. This is documented
+rather than disguising an init ambiguity as persistent private state.
+When already sprinting, first B frame may still carry latched run6. The native
+successful reload return1 makes its normal handler exit, and next frame move6
+fails chase gate and drops run. Holding B produces no second pressed edge.
+All other bits, including KEY_B/KEY_CANCEL/KEY_OK, remain exactly unchanged;
+normal menu B return is therefore preserved at the input-word level.
+
+Independent tests passed
+------------------------
+reload-r3-native-test.py / reload-r3-native-results.json, two ASLR bases:
+32 actual original native ammo predicates (empty/partial/full/overfull magazine,
+spare/no-spare, equipped/no-equipped); no eligibility function is stubbed.
+512 native315E80+candidate entry cases over modes0/1, moves0..3, B/none/legacy
+direction/knife pressed bits, held/nonheld, full/nonfull, spare/no-spare. Success
+continues native316054 and31D020 to weaponstate5; no fake heldaim is asserted.
+56 gate critical failure cases plus58 entry ABI cases. Deliberately null player/
+weapon fixtures stop at exact original fallback338230, because original338230
+itself assumes those objects valid. Valid512 cases execute that original call.
+18 physical button producer cases use actual mapping instructions.
+1792 sprint cases execute the real full260AA0..260D70 continuation, including
+original repeat/getter routines: held/previous/pressed/released exact, no other
+bits altered, x18 and all SIMD preserved by the pure integer sprint helper.
+4 connected sprint->B->reload/refusal->heldB sequences verify latch cancellation
+and absence of repeated B trigger, with8 additional real continuations.
+
+Limits: native clip setup2B7080 and layer318F50 retain explicit R2 asset boundary
+stubs; actual2B6400/2B7C60 takes its original frozen earlyout. Clip assets, ammo
+mutation at the animation event, room collision, rendering and device feel were
+not executed. The candidate changes entry/binding only, not animation blending.
+Root must integrate/freeze and rerun the complete combined suite before device.
