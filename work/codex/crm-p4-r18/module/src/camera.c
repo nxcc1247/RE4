@@ -147,7 +147,7 @@ static struct {
     uint64_t tick;
     v3 fin_eye_w, fin_tgt_w;// previous final pose (world)
     v3 disp_pivot;          // pivot used for the picture last frame (world)
-    int was_aim, aim_frames, pending;
+    int was_aim, aim_frames, pending, follow_guard;
     float pull, pull_v;     // smoothed pull-in from the wanted length, and its release velocity
     float lift, lift_goal;  // boom tilt above the native elevation (radians), and its goal
     int lift_hold, lift_snap;
@@ -273,20 +273,38 @@ static float smooth_len(float L0, float hard, int snap, int aim, float *d_smooth
 
 int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_report *rep)
 {
+    if (!frame || !env || !env->ray || !env->tick_hz) {
+        S.valid = 0;
+        return 0;
+    }
     const float *m = (const float *)(frame + 0x58);
     v3 wi = ld(frame + 0x28), co = ld(frame + 0x08), cl = ld(frame + 0x34), ti = ld(frame + 0x40);
-    if (!finite3(wi) || !finite3(co) || !finite3(cl) || !finite3(ti) || !finite3(ld(frame + 0x14)))
+    if (!finite3(wi) || !finite3(co) || !finite3(cl) || !finite3(ti) || !finite3(ld(frame + 0x14))) {
+        S.valid = 0;
         return 0;
+    }
+    for (int row = 0; row < 4; row++) {
+        if (!finite3(mk(m[row * 3], m[row * 3 + 1], m[row * 3 + 2]))) {
+            S.valid = 0;
+            return 0;
+        }
+    }
     int aim = env->aiming;
     uint64_t now = env->tick;
     float dt = S.valid ? (float)(now - S.tick) / (float)env->tick_hz : 1e9f;
     struct cam_tune *T = &crm_cam_tune;
     float scale = len(mk(m[0], m[4], m[8]));                   // local -> world length
-    if (!(scale > 1e-6f))
+    if (!(scale > 1e-6f) || scale - scale != 0.0f) {
+        S.valid = 0;
         return 0;
+    }
 
     // ---- 0. events ----
     v3 w_eye = xf(m, wi), w_tgt = xf(m, ti);
+    if (!finite3(w_eye) || !finite3(w_tgt)) {
+        S.valid = 0;
+        return 0;
+    }
     int reset = !S.valid || dt > T->reset_dt || len(sub(w_eye, S.fin_eye_w)) > T->reset_jump;
     int toggle = !reset && aim != S.was_aim;
     if (aim)
@@ -352,7 +370,16 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // Fixed right shoulder. Obstructions only adjust boom clearance; never mirror the view.
     v3 piv, piv_w, eye_l, tgt_l;
     float Ln, L0, hard, d_smooth, d_fin;
+    // Native collision can leave the follow eye inside Leon after aim release.
+    // Only engage for a collision-compressed boom, not a short animation pose.
+    float native_room = len(sub(co, mk(0.0f, cl.y + T->head_up, cl.z)));
+    int compressed = len(sub(wi, co)) > 150.0f;
+    if (reset || aim) S.follow_guard = 0;
     if (!aim) {
+        if (compressed && native_room < 650.0f) S.follow_guard = 1;
+        else if (!compressed || native_room > 950.0f) S.follow_guard = 0;
+    }
+    if (!aim && !S.follow_guard) {
         piv = cl;
         piv_w = xf(m, piv);
         Ln = len(sub(wi, cl));
@@ -504,6 +531,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
                 tgt_l = add(eye_l, mul(to, dl / tl));
         }
     }
+    if (!aim) tgt_l = cl;
     }
     v3 eye_w = xf(m, eye_l), tgt_w = xf(m, tgt_l);
 
@@ -674,7 +702,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         rep->blends = S.blends; rep->resets = S.resets; rep->switches = S.switches; rep->aim = aim;
         rep->lift = S.lift; rep->lift_goal = S.lift_goal;
         rep->left = 0; rep->d_left = 0.0f; rep->d_right = 0.0f;
-        rep->native = !aim && !(S.blend > 0.0f) && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
+        rep->native = !aim && !S.follow_guard && !(S.blend > 0.0f) && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
         rep->hold = 0;
         rep->eye[0] = fe_l.x; rep->eye[1] = fe_l.y; rep->eye[2] = fe_l.z;
         rep->tgt[0] = ft_l.x; rep->tgt[1] = ft_l.y; rep->tgt[2] = ft_l.z;

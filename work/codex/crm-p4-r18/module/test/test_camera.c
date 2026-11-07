@@ -14,6 +14,7 @@ static int fails, silent_fails;
 // world: optional planes z = wall_z (behind), x = wall_x (right of Leon), x = wall_xl (left of
 // Leon) and y = wall_y (ceiling)
 static float wall_z = -1e9f, wall_x = 1e9f, wall_xl = -1e9f, wall_y = 1e9f;
+static float floor_y = -1e9f;
 
 static float hit_t(float o, float t, float w)
 {
@@ -26,6 +27,7 @@ static float hit_t(float o, float t, float w)
 static uint32_t ray(float *hit, float *n, float fx, float fy, float fz, float tx, float ty, float tz)
 {
     float k = fminf(fminf(hit_t(fz, tz, wall_z), hit_t(fx, tx, wall_x)), fminf(hit_t(fx, tx, wall_xl), hit_t(fy, ty, wall_y)));
+    k = fminf(k, hit_t(fy, ty, floor_y));
     (void)n;
     if (k > 1.0f) return 0;
     hit[0] = fx + (tx - fx) * k; hit[1] = fy + (ty - fy) * k; hit[2] = fz + (tz - fz) * k;
@@ -144,6 +146,7 @@ static void math_tests(void)
 static void reset_world(void)
 {
     wall_z = -1e9f; wall_x = 1e9f; wall_xl = -1e9f; wall_y = 1e9f;
+    floor_y = -1e9f;
     set_yaw(0); M[3] = 5000; M[7] = 100; M[11] = -3000;
 }
 
@@ -344,18 +347,16 @@ int main(void)
     CHECK("wall gone: remains on right shoulder and releases smoothly",
           back == 0 && back_step < 200.0f && dist3(o.eye, aim_eye) < 2.0f);
 
-    // Following must keep the native picture on both sides, without a shoulder switch.
+    // Very close right walls must not squeeze the follow camera into Leon.
     crm_camera_reset(); reset_world();
     wall_x = 5000.0f - 300.0f;
-    float right_native_error = 0.0f;
+    float right_head_distance = 1e9f;
     for (int i = 0; i < 60; i++) {
-        float co[3];
-        native(follow_eye, follow_cl, co);
         o = step(follow_eye, follow_cl, follow_tgt, 0);
-        right_native_error = fmaxf(right_native_error, dist3(o.eye, co));
+        right_head_distance = fminf(right_head_distance, dist3(o.eye, head));
         CHECK_SILENT(o.r.left == 0);
     }
-    CHECK("following, right wall: preserves native camera", right_native_error < 0.01f);
+    CHECK("following, right wall: remains right and clears the head", right_head_distance > 450.0f && !o.r.left && !o.r.native);
     // a wall on the LEFT only never moves the camera off the native right shoulder
     crm_camera_reset(); reset_world(); wall_xl = 5000.0f + 300.0f;
     float worst12 = 0;
@@ -488,7 +489,8 @@ int main(void)
         world(o.eye, ew); world(head_f, hw);
         min17 = fminf(min17, dist3(ew, hw));
     }
-    printf("     corner aim exit (native 35-frame return): closest to the head %.0f (following is native now)\n", min17);
+    printf("     corner aim exit (native 35-frame return): closest to the head %.0f\n", min17);
+    CHECK("corner aim exit: camera never enters Leon's head", min17 > 450.0f && !o.r.native);
 
     // 18. native framing switch while following (measured at frame 4230 of the roam): boom
     //     1885 -> 2562 and target offset from the pivot 16 cm -> 0 in one frame. Eased, not cut.
@@ -590,6 +592,18 @@ int main(void)
     int r = crm_camera_frame(frame, &env, NULL);
     float after[3]; getv(0x08, after);
     CHECK("NaN input: refused and untouched", r == 0 && memcmp(before, after, 12) == 0);
+
+    step(follow_eye, follow_cl, follow_tgt, 0);
+    ((float *)(frame + 0x58))[3] = INFINITY;
+    uint8_t saved_frame[sizeof frame]; memcpy(saved_frame, frame, sizeof frame);
+    r = crm_camera_frame(frame, &env, NULL);
+    CHECK("invalid world transform: refused without modifying frame", r == 0 && memcmp(saved_frame, frame, sizeof frame) == 0);
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    CHECK("recovery from invalid transform: fresh native picture", o.r.native && dist3(o.eye, follow_eye) < 0.01f);
+    env.tick_hz = 0;
+    memcpy(saved_frame, frame, sizeof frame);
+    r = crm_camera_frame(frame, &env, NULL);
+    CHECK("invalid timer: refused without modifying frame", r == 0 && memcmp(saved_frame, frame, sizeof frame) == 0);
 
     printf("RESULT %s\n", fails ? "FAIL" : "ALL PASS");
     return fails != 0;

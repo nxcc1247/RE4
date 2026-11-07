@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tools'))
 import elf2nso
 
-BUILD_ID = b'CRM-P4R18-RIGHT-V1'
+BUILD_ID = b'CRM-P4R18-RIGHT-V2'
 MAGIC_OFF, MAGIC = 0x30, 0x000C3000
 CFLAGS = ['-target', 'aarch64-linux-gnu', '-O2', '-fPIC', '-ffreestanding', '-nostdlib', '-fno-builtin',
           '-fvisibility=hidden', '-fno-stack-protector', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables',

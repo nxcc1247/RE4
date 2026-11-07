@@ -39,13 +39,17 @@ def main():
     run('compile-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror',
                          '-o', str(exe), 'module/test/test_camera.c', 'module/src/camera.c', '-lm'])
     run('camera-tests', [str(exe)])
+    safety = out / 'test_camera_safety.exe'
+    run('compile-safety-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror',
+                                '-o', str(safety), 'module/test/test_camera_safety.c', 'module/src/camera.c', '-lm'])
+    run('camera-safety-tests', [str(safety)])
     os.environ['CRM_DEFINES'] = f'-DCRM_TELEMETRY={int(args.telemetry)}'
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
     run('package-base', [sys.executable, 'p4r5-test/build_p4r5.py', 'p4r3-test/out', str(module),
                          str(base), 'RE4-CRM-P4R18', 'Fixed right shoulder; compressed side clearance'])
     run('module-path-tests', [sys.executable, 'p4r4-test/test_p4r4.py', 'p4r3-test/out', str(base),
-                              str(module / 'subsdk1.elf'), 'CRM-P4R18-RIGHT-V1'])
+                              str(module / 'subsdk1.elf'), 'CRM-P4R18-RIGHT-V2'])
     run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), 'RE4-CRM-P4R18-NoGyro'])
     import patchdiff as pd
     before, after = pd.apply('main', base), pd.apply('main', package)
