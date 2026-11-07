@@ -1,10 +1,12 @@
 # RE4-CRM P4R18（Switch 1.0.2 右肩镜头模块）
 
-当前为开发分支，验收进度见 [P4R18-STATUS.md](P4R18-STATUS.md)。
+V6 已完成本轮模拟器回归。实际覆盖范围及限制见 [VALIDATION.md](VALIDATION.md)，安装和回退见 [INSTALL-P4R18.txt](INSTALL-P4R18.txt)，迭代过程见 [P4R18-STATUS.md](P4R18-STATUS.md)。
 
-P4R18 删除自动左肩切换，关闭体感采样和体感瞄准消费者。右侧空间不足时先压缩横向偏移；背墙时寻找同侧上方空间。收枪后的近墙保护防止镜头被挤进人物，并保持向前的注视点。
+P4R18 删除自动左肩切换，关闭体感采样和体感瞄准消费者。右侧空间不足时先压缩横向偏移；极近后墙采用随俯仰变化的紧凑右肩机位，斜墙限制时沿该方向收近。收枪后的近墙保护防止镜头被挤进人物，并保持向前的注视点。
 
 使用 `python tools/build_right.py <D盘输出目录>` 构建正式包；加 `--telemetry` 构建模拟器诊断包。需要 Zig、Python 的 lz4/capstone/unicorn，以及 `CRM_NSO_DIR` 指向本人导出的 1.0.2 ExeFS。缓存和临时目录请放 D 盘。
+
+完成实际验证后使用 `python tools/package_right.py <构建目录> <新的D盘交付目录>` 打包；脚本校验载荷哈希、两个平台目录及 ZIP 内容，不打包游戏或模拟器凭据。
 
 下方为导入的 P4R17 历史说明；其中左肩和体感版不属于当前版本。历史 `release/` 目录保留用于回退。
 
