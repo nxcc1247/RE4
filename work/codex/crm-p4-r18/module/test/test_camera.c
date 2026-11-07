@@ -491,6 +491,12 @@ int main(void)
     }
     printf("     corner aim exit (native 35-frame return): closest to the head %.0f\n", min17);
     CHECK("corner aim exit: camera never enters Leon's head", min17 > 450.0f && !o.r.native);
+    float native_follow_co[3], native_follow_target[3];
+    native(follow_eye, follow_cl, native_follow_co);
+    for (int k = 0; k < 3; k++) native_follow_target[k] = follow_tgt[k] + native_follow_co[k] - follow_eye[k];
+    CHECK("corner follow: keeps the native forward look-at point", dist3(o.tgt, native_follow_target) < 1.0f);
+    float guarded_pitch = atan2f(o.tgt[1] - o.eye[1], hypotf(o.tgt[0] - o.eye[0], o.tgt[2] - o.eye[2])) * 57.2958f;
+    CHECK("corner follow: does not look straight down at Leon", guarded_pitch > -45.0f);
 
     // 18. native framing switch while following (measured at frame 4230 of the roam): boom
     //     1885 -> 2562 and target offset from the pivot 16 cm -> 0 in one frame. Eased, not cut.

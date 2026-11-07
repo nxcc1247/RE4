@@ -374,10 +374,15 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // Only engage for a collision-compressed boom, not a short animation pose.
     float native_room = len(sub(co, mk(0.0f, cl.y + T->head_up, cl.z)));
     int compressed = len(sub(wi, co)) > 150.0f;
+    int old_guard = S.follow_guard;
     if (reset || aim) S.follow_guard = 0;
     if (!aim) {
         if (compressed && native_room < 650.0f) S.follow_guard = 1;
         else if (!compressed || native_room > 950.0f) S.follow_guard = 0;
+    }
+    if (!reset && !aim && old_guard != S.follow_guard) {
+        cut = 1;
+        S.lift_snap = 1;
     }
     if (!aim && !S.follow_guard) {
         piv = cl;
@@ -531,7 +536,9 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
                 tgt_l = add(eye_l, mul(to, dl / tl));
         }
     }
-    if (!aim) tgt_l = cl;
+    // Preserve the forward native look-at point after collision, rather than
+    // pointing a raised follow camera straight down at Leon's waist.
+    if (!aim) tgt_l = add(ti, sub(co, wi));
     }
     v3 eye_w = xf(m, eye_l), tgt_w = xf(m, tgt_l);
 
