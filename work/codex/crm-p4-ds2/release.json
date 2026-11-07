@@ -1,0 +1,11 @@
+{
+  "id": "RE4-CRM-P4-DS2",
+  "status": "ready-for-hardware-test",
+  "hardware_tested": false,
+  "installed": false,
+  "current_device": "RE4-CRM-P4-DS1",
+  "bundle": "D:\\RE4\\mods\\crm-p4-ds2",
+  "main_sha256": "934319dc2d3eda524c73feb7d83163cb2e3d6e5ecf4bc67e693db5d7dff66968",
+  "acceptance": "acceptance.json",
+  "baseline_transaction": "ac1d04bf3db942d498286e904019d2e5"
+}

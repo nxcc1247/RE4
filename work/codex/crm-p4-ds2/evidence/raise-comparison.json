@@ -1,0 +1,100 @@
+{
+  "passed": true,
+  "pairs": [
+    {
+      "before": "raise-ds1-up.json",
+      "after": "raise-final-up.json",
+      "window": [
+        14,
+        23
+      ],
+      "metrics": [
+        {
+          "joint": "right_hand",
+          "ds1_peak": 131.78842900194005,
+          "ds2_peak": 12.857751414219036
+        },
+        {
+          "joint": "left_hand",
+          "ds1_peak": 125.05034753288797,
+          "ds2_peak": 13.174380551896343
+        },
+        {
+          "joint": "right_elbow",
+          "ds1_peak": 133.015168880395,
+          "ds2_peak": 10.821809777072797
+        },
+        {
+          "joint": "left_elbow",
+          "ds1_peak": 92.18207679108022,
+          "ds2_peak": 8.57747947300008
+        }
+      ],
+      "native_scalar_sequence_equal": true
+    },
+    {
+      "before": "raise-ds1-down.json",
+      "after": "raise-final-down.json",
+      "window": [
+        14,
+        23
+      ],
+      "metrics": [
+        {
+          "joint": "right_hand",
+          "ds1_peak": 100.05383271776853,
+          "ds2_peak": 55.1122891935136
+        },
+        {
+          "joint": "left_hand",
+          "ds1_peak": 95.54858415894849,
+          "ds2_peak": 55.32369742937257
+        },
+        {
+          "joint": "right_elbow",
+          "ds1_peak": 102.16298886092008,
+          "ds2_peak": 44.73323555097513
+        },
+        {
+          "joint": "left_elbow",
+          "ds1_peak": 69.00190011913921,
+          "ds2_peak": 36.273604050554226
+        }
+      ],
+      "native_scalar_sequence_equal": true
+    },
+    {
+      "before": "raise-ds1-f2.json",
+      "after": "raise-final-right.json",
+      "window": [
+        14,
+        23
+      ],
+      "metrics": [
+        {
+          "joint": "right_hand",
+          "ds1_peak": 131.78842900194005,
+          "ds2_peak": 12.857751414219036
+        },
+        {
+          "joint": "left_hand",
+          "ds1_peak": 125.05034753288797,
+          "ds2_peak": 13.174380551896343
+        },
+        {
+          "joint": "right_elbow",
+          "ds1_peak": 133.015168880395,
+          "ds2_peak": 10.821809777072797
+        },
+        {
+          "joint": "left_elbow",
+          "ds1_peak": 92.18207679108022,
+          "ds2_peak": 8.57747947300008
+        }
+      ],
+      "native_scalar_sequence_equal": true
+    }
+  ],
+  "units": "world units per frame squared; vector acceleration, not speed difference",
+  "scope": "Controlled mapped input, original ARM64 firearm/pose execution; not hardware feedback."
+}

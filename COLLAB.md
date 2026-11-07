@@ -51,6 +51,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 · DEEPSEEK / CODEX · DS1反馈收敛，DS2候选待上机
+
+- 用户明确：朝地开枪正常；只有手枪在 ZR 举枪过程中上下动右杆，举枪结束朝推动方向抖一下。手枪左右及散弹枪/冲锋枪四向正常；贴墙瞄准异常平移仍未修复。
+- DeepSeek 经 Aider 实际编写候选；Codex 复核纠正错误的字段/分支/地址和断言。DS2 对匹配 Leon 普通手枪票据的早期手动输入保留首次姿态校准，其他枪种保留原分支。近墙路径改为保留原生碰撞 Eye，只重组显示 Target；不再拼接 X/YZ 或额外改写 Eye。不改输入捕获、映射或选择器。
+- 最终清单 SHA256 `580a896922a59c873eeb2041a794860df99d77289ece59f2f704261f23735666`；main `934319dc2d3eda524c73feb7d83163cb2e3d6e5ecf4bc67e693db5d7dff66968`。450 帧普通控制、62 墙面/ABI、60 手枪限定/寄存器、112 受控相机帧、3 组举枪对照、2 朝地射击及6类隔离安装/回退测试通过。证据 `work/codex/crm-p4-ds2/acceptance.json`。这些不是实机结论。
+- 本轮没有设备操作，设备仍以 DS1 事务 `ac1d04bf3db942d498286e904019d2e5` 为准。下一次具体设备动作：用户完全关闭 RE4 并连好 DBI 后，运行新 `work/codex/crm-p4-ds2/deploy-ds2.ps1 -Action Install`，核对恰好四件 DS1、备份、切换并最终四件回读，完成立即通知退出 DBI；失败则同事务恢复 DS1。回退用该新入口 `-Action Rollback`。候选仅待实机测试，不能登记为问题已解决。
+
+
 ### 2026-11-07 14:00 · DEEPSEEK · DS1已安装并完成四件回读
 
 - 用户请求的DS1安装已提交，事务`ac1d04bf3db942d498286e904019d2e5`，收据`work/codex/crm-p4-ds1/deployments/20261107-135940-d9fd9013/receipt.json`。设备最终只有四件DS1启用，main/sdk/subsdk0/rtld的名称、长度与SHA256全部与候选清单一致；本机四件回读文件再次核验通过。
