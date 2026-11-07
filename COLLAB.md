@@ -51,6 +51,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 · Codex · 整理 RE4 完整交接包，后续交由 DEEPSEEK 聊天
+
+- 用户明确要求打包相关材料，交给 Codex 中名为 `DEEPSEEK` 的聊天接入 DeepSeek 继续修改。已找到该聊天 `01a1b0e7-f0dd-71c1-b8fb-de8d84a57f28`，其历史记录显示已通过 Aider 完成 DeepSeek 的真实试跑，交接要求复用现有配置。
+- 交接包 `outputs/RE4-DEEPSEEK-Handoff-20261107.zip`，58,972,885 字节，SHA-256 `4f4ffa3563667bf3eee7b53751fbaf1c6502485b258241ad67b38bd9b37d6314`。外层 704 个逐件校验条目，包含原 3,101 项的 P4R1 无游戏开发包、Test/Fix/Fix2 源码与报告、诊断和部署回读、6 段用户录像及脚部照片。外部 agent 截图原文件已不在原路径，其改动仍可从原 Test 包说明复核；媒体索引记录了缺失。
+- 入口文档 `handoff/DEEPSEEK-HANDOFF.md` 和包内 `START-HERE.md` 说明当前正式 P4R1、未解决的右杆问题及正确实机时间线。明确白点与冲刺自动回正已取消，Ada 延期、脚部暂不继续，不能把模拟通过当作实机通过。原始游戏与密钥未打包。
+- 已展开的交接目录 `D:\CodexWork\RE4DS`，只读校验器确认 704 项全部一致。此轮未连接或修改 Switch，设备状态仍以 03:11 的 P4R1 回滚记录为准。后续游戏代码由 DEEPSEEK 聊天接手，本聊天只整理交接。
+
 ### 2026-11-07 03:11 · Codex · 已回滚到正式 P4R1
 
 - 同一次 DBI 连接中依次恢复 Fix2、Fix、Test 的事务基线，三个收据均已提交为 `baseline-restored`。现在与此游戏匹配的四个启用补丁全部位于 `RE4-CRM-P4R1`，main、sdk、subsdk0 和 rtld 的文件名、长度和 SHA-256 与 P4R1 正式清单逐项相符。

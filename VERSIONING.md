@@ -42,3 +42,5 @@ P4R2-Test 的实机反馈确认它改善了朝地开枪和贴墙视角，但读�
 P4R2-Fix 已经由用户确认恢复掌机左杆。2026-11-07 03:02 升级至 `P4R2-Fix2`，普通镜头从本帧已确认的摇杆报告取值。正式清单 `d0681a1790fc13207087b8546094e13c0c67525d364af4b661094f3ce0b3b121`，四个启用模块已从 Switch 读回核对，实机事务 `bdf7e44411994ae99fcbb86b897007c0`。安装包在 `outputs/RE4-CRM-P4R2-Fix2-SD.zip`，回退入口及验证见 `work/codex/crm-p4-r2-fix2/`，同一存档的右杆复测见协作日志。
 
 2026-11-07 03:11 按用户要求退回正式 `P4R1`。Fix2、Fix、Test 的三笔安装事务已依次还原，最终四个启用模块均与原清单 `5179cb63de947adbf4988f2dec6a9145789bd95729d71088f164e4690250af4f` 一致。最终设备回读见 `work/codex/crm-p4-r2-test/deployments/20261107-031118-ac81a7b8/p4r1-final-readback.json`。
+
+2026-11-07 按用户要求制作完整 DEEPSEEK 交接包。保存打包脚本、最终需求、右杆证据时间线和交接说明，发布身份在 `handoff/deepseek-release.json`。原 P4R1 无本体工程保持原 ZIP 哈希，并补充后来的 Test/Fix/Fix2、源码、回读和用户录像；此次只整理交接，不改动游戏代码或设备补丁。接手聊天应使用其已有 Aider/DeepSeek 接入，从正式 P4R1 继续分析与修改。
