@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "release": "RE4-CRM-P4R17",
+  "payloads": [
+    {
+      "name": "main",
+      "source": "D:\\CodexWork\\RE4-P4R17-review-20261108\\incoming\\re4-crm-p4r17\\release\\RE4-CRM-P4R17\\atmosphere\\exefs_patches\\RE4-CRM-P4R17\\82C2A04A21D3E0B850F273D4149C9003.ips",
+      "filename": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "sd_dir": "atmosphere/exefs_patches/RE4-CRM-P4R17",
+      "sha256": "553678ff16022921edde2a253725c42ff7e8ceb38a539566d911d728664a308f",
+      "bytes": 88858
+    },
+    {
+      "name": "sdk",
+      "source": "D:\\CodexWork\\RE4-P4R17-review-20261108\\incoming\\re4-crm-p4r17\\release\\RE4-CRM-P4R17\\atmosphere\\exefs_patches\\RE4-CRM-P4R17\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "filename": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "sd_dir": "atmosphere/exefs_patches/RE4-CRM-P4R17",
+      "sha256": "92a9c49286d38900a8c97365719bce5a8813a99d70cfef91f01378a53f3911fa",
+      "bytes": 2449
+    },
+    {
+      "name": "subsdk0",
+      "source": "D:\\CodexWork\\RE4-P4R17-review-20261108\\incoming\\re4-crm-p4r17\\release\\RE4-CRM-P4R17\\atmosphere\\exefs_patches\\RE4-CRM-P4R17\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "filename": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "sd_dir": "atmosphere/exefs_patches/RE4-CRM-P4R17",
+      "sha256": "8d9b1383190c7bfe5780ac50c889eec63ffe412569c35a70e8cecb845d97b148",
+      "bytes": 2774
+    },
+    {
+      "name": "rtld",
+      "source": "D:\\CodexWork\\RE4-P4R17-review-20261108\\incoming\\re4-crm-p4r17\\release\\RE4-CRM-P4R17\\atmosphere\\exefs_patches\\RE4-CRM-P4R17\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "filename": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "sd_dir": "atmosphere/exefs_patches/RE4-CRM-P4R17",
+      "sha256": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f",
+      "bytes": 2335
+    },
+    {
+      "name": "subsdk1",
+      "source": "D:\\CodexWork\\RE4-P4R17-review-20261108\\incoming\\re4-crm-p4r17\\release\\RE4-CRM-P4R17\\atmosphere\\contents\\010099A00BC1E000\\exefs\\subsdk1",
+      "filename": "subsdk1",
+      "sd_dir": "atmosphere/contents/010099A00BC1E000/exefs",
+      "sha256": "90cc4f7e463abdd3b845ccda2ab0a4d8b53cb3cc21cf4db149fd32d2453f762e",
+      "bytes": 16592
+    }
+  ],
+  "static_checks": 19170,
+  "path_passes": 29,
+  "limitations": [
+    "No C source recompilation: Zig download timed out",
+    "Trampoline path tests stub the C camera and native functions",
+    "No hardware gameplay test yet",
+    "Module absolute relative location validated only by upstream Eden; hardware remains untested"
+  ]
+}

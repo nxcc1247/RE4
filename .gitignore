@@ -898,3 +898,10 @@ animation-assets/
 
 # GitHub repository documentation.
 !/README.md
+
+# External P4R17 install evidence.
+!/work/codex/crm-p4-r17-external/
+/work/codex/crm-p4-r17-external/*
+!/work/codex/crm-p4-r17-external/*.md
+!/work/codex/crm-p4-r17-external/*.json
+!/work/codex/crm-p4-r17-external/*.txt
