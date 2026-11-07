@@ -373,7 +373,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // Native collision can leave the follow eye inside Leon after aim release.
     // Only engage for a collision-compressed boom, not a short animation pose.
     float head_y = cl.y + T->head_up + (aim ? 0.0f : 150.0f);
-    float native_room = len(sub(co, mk(0.0f, head_y, cl.z)));
+    float native_room = len(sub(co, mk(0.0f, head_y, 0.0f)));
     int compressed = len(sub(wi, co)) > 150.0f;
     int old_guard = S.follow_guard;
     if (reset || aim) S.follow_guard = 0;
@@ -403,7 +403,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.shoulder_scale = 1.0f;
     } else {
     // ---- 1. boom: pivot, native direction, and how far it must tilt up to have room ----
-    piv = mk(0.0f, head_y, cl.z);
+    // The native collision pivot moves fore/aft with pitch; Leon's head does not.
+    piv = mk(0.0f, head_y, 0.0f);
     v3 boom = sub(wi, piv);
     // A side wall should compress the right shoulder offset before pushing the eye overhead.
     // Keep the native rear distance and the sign of the shoulder, so no left/right orbit occurs.
@@ -506,23 +507,28 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     d_fin = smooth_len(L0, hard, reset || cut, 1, &d_smooth);
     eye_l = add(piv, mul(dir_l, d_fin));
     // A very close back wall needs a compact shoulder view, not an overhead view.
-    // Native collision already supplies a legal rear position. Lift that position
-    // just far enough to clear the head, and limit the side/rear ratio so Leon
-    // remains in the horizontal field of view. Side walls alone retain the wider
+    // Native collision already supplies a legal rear position. Place the camera
+    // around the real head using the view pitch, and limit the side/rear ratio so
+    // Leon remains in the horizontal field of view. Side walls alone retain the wider
     // shoulder-compression solution above.
     if (compressed && native_room < 850.0f) {
         float back_room = free_len(env, m, piv_w, mk(0, 0, -1), 900.0f * scale, scale);
         if (back_room < 850.0f) {
-            float z = minf(-80.0f, (co.z - piv.z) * 0.85f);
-            float x = maxf(co.x * 0.85f, -maxf(-z, 120.0f));
+            float z = minf(co.z * 0.85f, -maxf(80.0f, (back_room - T->clear - 10.0f) * 0.9f));
+            float x = maxf(co.x * 0.85f, -maxf(-z * 0.8f, 120.0f));
             float h2 = x * x + z * z;
-            float height = __builtin_sqrtf(maxf(360.0f * 360.0f - h2, 0.0f));
-            v3 compact = mk(x, maxf(co.y, piv.y + maxf(height, 220.0f)), piv.z + z);
+            v3 native_view = sub(ti, wi);
+            float pitch = crm_atan2f(native_view.y, __builtin_sqrtf(native_view.x * native_view.x + native_view.z * native_view.z));
+            // Keep the head below the sightline even when aiming upward. A fixed
+            // upward lift points the view at the sky with Leon entirely offscreen.
+            float head_pitch = clampf(pitch - 0.35f, -1.15f, 1.0f);
+            float height = -__builtin_sqrtf(h2) * crm_sinf(head_pitch) / crm_cosf(head_pitch);
+            v3 compact = mk(x, piv.y + height, z);
             v3 rel = sub(compact, piv);
             float distance = len(rel);
             float available = free_len(env, m, piv_w, mul(rel, 1.0f / distance),
                                        (distance + T->clear) * scale, scale);
-            if (available > distance + T->clear && compact.y < eye_l.y) {
+            if (distance > 220.0f && available > distance + T->clear && compact.y < eye_l.y) {
                 float weight = clampf((850.0f - native_room) / 300.0f, 0.0f, 1.0f);
                 v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
                 v3 mixed_rel = sub(mixed, piv);

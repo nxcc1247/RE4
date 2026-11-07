@@ -424,7 +424,7 @@ int main(void)
            o.eye[0], o.eye[1], o.eye[2], cmin_head, gap, o.r.lift * 57.3f, cmin_wall, jitter);
     // The compact back-wall camera intentionally comes closer than the old
     // overhead boom, but stays above/outside the head and keeps it in frame.
-    CHECK("corner, aiming: compact eye clear of Leon's head (> 0.35 m)", cmin_head > 350.0f);
+    CHECK("corner, aiming: compact eye clear of Leon's head (> 0.28 m)", cmin_head > 280.0f);
     float corner_head_yaw = atan2f(hw[0] - ew[0], hw[2] - ew[2]);
     float corner_view_yaw = atan2f(tw[0] - ew[0], tw[2] - ew[2]);
     float corner_head_pitch = atan2f(hw[1] - ew[1], hypotf(hw[0] - ew[0], hw[2] - ew[2]));
@@ -435,9 +435,26 @@ int main(void)
     CHECK("corner, aiming: head within horizontal and vertical framing bounds",
           fabsf(corner_head_yaw - corner_view_yaw) * 57.2958f < 40.0f &&
           fabsf(corner_head_pitch - corner_view_pitch) * 57.2958f < 25.0f);
-    CHECK("corner, aiming: line of sight passes over the head (> 0.2 m)", gap > 200.0f);
+    CHECK("corner, aiming: line of sight clears the head (> 0.16 m)", gap > 160.0f);
     CHECK("corner, aiming: never in a wall or the ceiling", cmin_wall > 0.0f);
     CHECK("corner, aiming: steady once settled", jitter < 0.5f);
+
+    // Measured V4 failure: looking up while backed against the porch put the
+    // fixed-height compact camera above Leon, leaving him completely offscreen.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 330.0f;
+    float up_eye[3] = {-559.2f, 957.8f, -1132.7f};
+    float up_cl[3] = {-239.8f, 1602.3f, -236.7f};
+    float up_target[3] = {-211.4f, 2912.7f, 1281.3f};
+    for (int i = 0; i < 90; i++) o = step(up_eye, up_cl, up_target, 1);
+    float head_up_test[3] = {0, 1652.3f, 0};
+    float expected_up_pitch = atan2f(up_target[1] - up_eye[1], hypotf(up_target[0] - up_eye[0], up_target[2] - up_eye[2]));
+    float shown_head_pitch = atan2f(head_up_test[1] - o.eye[1], hypotf(o.eye[0], o.eye[2]));
+    CHECK("back wall upward aim: head remains near the native sightline",
+          fabsf(expected_up_pitch - shown_head_pitch) * 57.2958f < 25.0f);
+    CHECK("back wall upward aim: camera below the head, outside body and wall",
+          o.eye[1] < head_up_test[1] && dist3(o.eye, head_up_test) > 220.0f &&
+          hypotf(o.eye[0], o.eye[2]) > 220.0f && o.r.eye_w[2] > wall_z && !o.r.left);
 
     // 15. gyro flick while aiming in the open: the base yaws 15 deg per frame for 6 frames.
     //     It is the player's own aim: followed exactly, no blend.
@@ -502,7 +519,7 @@ int main(void)
         min17 = fminf(min17, dist3(ew, hw));
     }
     printf("     corner aim exit (native 35-frame return): closest to the head %.0f\n", min17);
-    CHECK("corner aim exit: compact camera stays clear of Leon's head", min17 > 350.0f && !o.r.native);
+    CHECK("corner aim exit: compact camera stays clear of Leon's head", min17 > 280.0f && !o.r.native);
     float native_follow_co[3], native_follow_target[3];
     native(follow_eye, follow_cl, native_follow_co);
     for (int k = 0; k < 3; k++) native_follow_target[k] = follow_tgt[k] + native_follow_co[k] - follow_eye[k];

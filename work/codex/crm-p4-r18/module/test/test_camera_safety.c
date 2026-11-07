@@ -21,7 +21,7 @@ int main(void)
             // Simulate a doorway/overhang and rapidly changing side clearance.
             wall_y = M[7] + (float)ceiling - (f >= 100 && f < 150 ? 180.0f : 0.0f);
             wall_x = M[3] - (float)side - (f < 100 ? 400.0f : 0.0f);
-            float pitch = 0.65f * sinf(f * 0.035f), c = cosf(pitch), s = sinf(pitch);
+            float pitch = 0.95f * sinf(f * 0.035f), c = cosf(pitch), s = sinf(pitch);
             float eye[3], target[3];
             const float *input[2] = {base_eye, base_target};
             float *output[2] = {eye, target};
