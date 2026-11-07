@@ -6,10 +6,10 @@
 Eden dumps the NSO before patching: 0x100 header + flat image, so flat = file[0x100:].
 IPS offsets are flat + 0x100.
 """
-import argparse, sys
+import argparse, hashlib, os, struct, sys
 from pathlib import Path
 
-DUMP = Path('E:/NS1-GAMES/dump/010099A00BC1E000/nso')
+DUMP = Path(os.environ.get('CRM_NSO_DIR', 'E:/NS1-GAMES/dump/010099A00BC1E000/nso'))
 MODULES = {
     'main': '82C2A04A21D3E0B850F273D4149C9003',
     'sdk': 'F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C',
@@ -20,6 +20,28 @@ TEXT_END = {'main': 0x655850, 'sdk': 0x4E7960, 'subsdk0': 0x3418C8, 'rtld': 0x19
 
 
 def flat(module, dump=DUMP):
+    # Accept the user's original compressed ExeFS as well as Eden's flat dumps.
+    original = Path(dump) / module
+    if original.is_file():
+        b = original.read_bytes()
+        if b[:4] != b'NSO0' or b[0x40:0x60].hex().upper() != MODULES[module].ljust(64, '0'):
+            raise ValueError(f'{module}: expected RE4 1.0.2 NSO build ID')
+        flags = struct.unpack_from('<I', b, 12)[0]
+        segments = []
+        for k in range(3):
+            off, va, size = struct.unpack_from('<III', b, 0x10 + k * 16)
+            stored = struct.unpack_from('<I', b, 0x60 + k * 4)[0]
+            data = b[off:off + stored]
+            if flags & (1 << k):
+                import lz4.block
+                data = lz4.block.decompress(data, uncompressed_size=size)
+            if len(data) != size or hashlib.sha256(data).digest() != b[0xa0 + k * 32:0xc0 + k * 32]:
+                raise ValueError(f'{module}: invalid segment {k}')
+            segments.append((va, data))
+        result = bytearray(max(va + len(data) for va, data in segments))
+        for va, data in segments:
+            result[va:va + len(data)] = data
+        return result
     p = next(Path(dump).glob(f'{module}-*.nso'))
     return bytearray(p.read_bytes()[0x100:])
 
@@ -49,6 +71,8 @@ def apply(module, patch_dir, dump=DUMP):
     if str(patch_dir) == 'orig':
         return img
     for off, data in records(Path(patch_dir) / f'{MODULES[module]}.ips'):
+        if off < 0 or off + len(data) > len(img):
+            raise ValueError(f'{module}: IPS record outside module image')
         img[off:off + len(data)] = data
     return img
 

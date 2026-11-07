@@ -19,7 +19,6 @@ struct cam_tune {
     float k_in, out_omega, out_decay, aim_out_omega, aim_out_decay;
     float head_up, room_aim, room_follow, len_min_aim, len_min_follow, lift_step, lift_max, lift_up, lift_down, lift_hold;
     float probe_extra, probe_side, clear, aim_ray;
-    float head_follow, side_probe, side_near, side_margin, side_far, side_hold, side_frames;
     float pitch_head, pitch_rate;
     float ret_window, ret_w;
 };
@@ -31,7 +30,7 @@ struct cam_report {
     float lift, lift_goal;    // boom tilt above the native elevation (radians) and its goal
     uint32_t blends, resets, switches;
     int aim;
-    int left;                 // left-shoulder framing
+    int left;                 // telemetry compatibility: always zero (fixed right shoulder)
     int native;               // the picture is the native one (right-shoulder follow, no blend or ease)
     int hold;                 // first aim frame: the previous picture is shown again
     float d_left, d_right;    // level free distances from the head to Leon's left and right

@@ -165,9 +165,7 @@ static struct {
     float ease, ease_t;
     v3 ease_e, ease_g;
     float free0;
-    // shoulder side: 1 = left (Leon's right side against a wall), with the probe distances
-    int left, side_hold, blend_side;
-    float d_left, d_right;
+    float shoulder_scale;   // compress right offset near a side wall without crossing shoulders
     float pm;               // aiming: height offset applied for the native view pitch
     v3 ret_rel, ret_trel;   // after aiming: glided eye/target relative to the pivot (world)
     int ret_on, ret_armed;
@@ -209,13 +207,6 @@ struct cam_tune crm_cam_tune = {
     .probe_side = 70.0f,      // two side rays this far left/right of the centre ray (soft goal)
     .clear = 60.0f,           // stay this far in front of a hit
     .aim_ray = 30000.0f,      // aiming: how far the native view ray is followed to find the aim point
-    .head_follow = 200.0f,    // following: Leon's head, this far above the native pivot, on x = 0
-    .side_probe = 900.0f,     // shoulder side: level rays this long to Leon's right and left
-    .side_near = 450.0f,      // a wall this close on the right...
-    .side_margin = 300.0f,    // ...with the left this much freer: left shoulder
-    .side_far = 700.0f,       // back to the right once the right is this free (or no freer than left)...
-    .side_hold = 20.0f,       // ...for this many frames
-    .side_frames = 18.0f,     // shoulder change: orbit behind the head in 0.3 s
     .pitch_head = 450.0f,     // aiming: native-pitch eye height only when this far from the head...
     .pitch_rate = 40.0f,      // ...its height offset changing by at most this much per frame
     .ret_window = 60.0f,      // after aiming, glide after the native return from aim for 1 s...
@@ -325,7 +316,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
             rep->d_want = rep->d_native = rep->d_probe = rep->d_smooth = rep->d_final = 0.0f;
             rep->blend = 1.0f; rep->blends = S.blends; rep->resets = S.resets; rep->switches = S.switches; rep->aim = aim;
             rep->lift = S.lift; rep->lift_goal = S.lift_goal;
-            rep->left = S.left; rep->d_left = S.d_left; rep->d_right = S.d_right;
+            rep->left = 0; rep->d_left = 0.0f; rep->d_right = 0.0f;
             rep->native = 0;
             rep->hold = 1;
             rep->eye[0] = fe_l.x; rep->eye[1] = fe_l.y; rep->eye[2] = fe_l.z;
@@ -358,71 +349,10 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     if (reset || cut)
         S.lift_snap = 1;
 
-    // ---- 0b. shoulder side: the left shoulder while Leon's right side is against a wall ----
-    // Two level rays from the head, to Leon's right (local -x) and left (+x). Switch to the left
-    // when the right is close and the left clearly freer; back once the right has been free for
-    // a while. Not decided on the first aim frames (their pose is garbage).
-    v3 wi_n = wi, ti_n = ti, cl_n = cl;                        // native (right shoulder) pose
-    int side_switch = 0;
-    if (reset) {                                               // fresh start: decide again below
-        S.left = 0;
-        S.side_hold = 0;
-    }
-    if (!(aim && S.aim_frames <= 2)) {
-        v3 head = mk(0.0f, cl.y + (aim ? T->head_up : T->head_follow), cl.z);
-        v3 hw = xf(m, head), lx = mul(rot(m, mk(1.0f, 0.0f, 0.0f)), 1.0f / scale);
-        float probe = T->side_probe * scale;
-        S.d_left = minf(cast(env, hw, add(hw, mul(lx, probe))), probe) / scale;
-        S.d_right = minf(cast(env, hw, sub(hw, mul(lx, probe))), probe) / scale;
-        if (!S.left) {
-            if (S.d_right < T->side_near && S.d_left > S.d_right + T->side_margin) {
-                S.left = 1;
-                S.side_hold = 0;
-                side_switch = !reset;
-            }
-        } else if (S.d_right > T->side_far || S.d_left + 0.5f * T->side_margin < S.d_right) {
-            if (++S.side_hold > (int)T->side_hold) {
-                S.left = 0;
-                S.side_hold = 0;
-                side_switch = !reset;
-            }
-        } else {
-            S.side_hold = 0;
-        }
-    }
-    if (side_switch)
-        S.lift_snap = 1;
-    if (S.left) {                                              // the native framing, mirrored
-        wi = mk(-wi.x, wi.y, wi.z);
-        ti = mk(-ti.x, ti.y, ti.z);
-        cl = mk(-cl.x, cl.y, cl.z);
-    }
-
-    // ---- 1-2. the picture. Following on the right shoulder is the native camera with its own
-    // collision (v8.1); on the left shoulder it is the mirrored framing with our own ray.
-    // Aiming uses the boom below on either shoulder.
+    // Fixed right shoulder. Obstructions only adjust boom clearance; never mirror the view.
     v3 piv, piv_w, eye_l, tgt_l;
     float Ln, L0, hard, d_smooth, d_fin;
-    if (!aim && S.left) {
-        piv = cl;
-        piv_w = xf(m, piv);
-        v3 boom = sub(wi, piv);
-        Ln = len(boom);
-        if (Ln < 1.0f)
-            return 0;
-        L0 = Ln;
-        v3 dir_l = mul(boom, 1.0f / Ln), dir_w = rot(m, dir_l);
-        dir_w = mul(dir_w, 1.0f / len(dir_w));
-        float hc = cast(env, piv_w, add(piv_w, mul(dir_w, (L0 + T->probe_extra) * scale))) / scale;
-        hard = minf(hc > 2.0f * T->clear ? hc - T->clear : hc * 0.5f, L0);
-        S.free0 = hard;
-        d_fin = smooth_len(L0, hard, reset || cut || side_switch, 0, &d_smooth);
-        eye_l = add(piv, mul(dir_l, d_fin));
-        tgt_l = ti;
-        S.lift = S.lift_goal = 0.0f;
-        S.lift_hold = 0;
-        S.lift_snap = 1;
-    } else if (!aim) {
+    if (!aim) {
         piv = cl;
         piv_w = xf(m, piv);
         Ln = len(sub(wi, cl));
@@ -437,10 +367,41 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.lift_hold = 0;
         S.lift_snap = 1;                                       // aiming starts its tilt fresh
         S.pull = S.pull_v = 0.0f;
+        S.shoulder_scale = 1.0f;
     } else {
     // ---- 1. boom: pivot, native direction, and how far it must tilt up to have room ----
     piv = mk(0.0f, cl.y + T->head_up, cl.z);
     v3 boom = sub(wi, piv);
+    // A side wall should compress the right shoulder offset before pushing the eye overhead.
+    // Keep the native rear distance and the sign of the shoulder, so no left/right orbit occurs.
+    // A back wall still uses the vertical clearance search below.
+    piv_w = xf(m, piv);
+    float original_len = len(boom), shoulder_goal = 1.0f;
+    if (original_len < 1.0f)
+        return 0;
+    float shoulder_room = minf(original_len, T->room_aim);
+    float original_free = free_len(env, m, piv_w, mul(boom, 1.0f / original_len),
+                                   (original_len + T->probe_extra) * scale, scale) - T->clear;
+    if (original_free < shoulder_room && boom.z < -100.0f) {
+        for (int k = 1; k <= 10; k++) {
+            float factor = 1.0f - 0.065f * (float)k;
+            v3 candidate = mk(boom.x * factor, boom.y, boom.z);
+            float candidate_len = len(candidate);
+            float free = free_len(env, m, piv_w, mul(candidate, 1.0f / candidate_len),
+                                  (candidate_len + T->probe_extra) * scale, scale) - T->clear;
+            if (free >= minf(candidate_len, shoulder_room)) {
+                shoulder_goal = factor;
+                break;
+            }
+        }
+    }
+    if (reset || cut)
+        S.shoulder_scale = shoulder_goal;
+    else {
+        float rate = shoulder_goal < S.shoulder_scale ? 0.30f : 0.08f;
+        S.shoulder_scale += (shoulder_goal - S.shoulder_scale) * (1.0f - crm_expneg(rate * dt * 60.0f));
+    }
+    boom.x *= S.shoulder_scale;
     Ln = len(boom);
     if (Ln < 1.0f)
         return 0;
@@ -509,7 +470,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     float hc = cast(env, piv_w, add(piv_w, mul(dir_w, reach2))) / scale;
     hard = hc > 2.0f * T->clear ? hc - T->clear : hc * 0.5f;
     hard = minf(hard, L0);
-    d_fin = smooth_len(L0, hard, reset || cut || side_switch, 1, &d_smooth);
+    d_fin = smooth_len(L0, hard, reset || cut, 1, &d_smooth);
     eye_l = add(piv, mul(dir_l, d_fin));
     // Look at the point the native view ray would hit. P4R1 aims the gun at where the camera's
     // centre ray lands, so a camera moved parallel (same direction, raised eye) dragged the aim
@@ -521,16 +482,16 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // point keeps the aim pitch where the native picture keeps it (-20 deg, steady); a parallel
     // camera drifted -13 -> +21 deg and looking at the native ray's far hit still crept up 1 deg a
     // toggle. So P4R1 aims at the camera's look-at point: always show the native one, from
-    // whichever eye position (raised, or the left shoulder).
+    // whichever collision-safe eye position is displayed.
 #ifndef CRM_AIM_TARGET
 #define CRM_AIM_TARGET 2    // 0: parallel, 1: native ray hit, 2: native look-at point itself
 #endif
     {
-        v3 dv = sub(ti_n, wi_n);
+        v3 dv = sub(ti, wi);
         float dl = len(dv);
-        tgt_l = add(ti_n, sub(eye_l, wi_n));
+        tgt_l = add(ti, sub(eye_l, wi));
         if (CRM_AIM_TARGET == 2)
-            tgt_l = add(ti_n, sub(co, wi_n));                   // the native picture's look-at point
+            tgt_l = add(ti, sub(co, wi));                   // the native picture's look-at point
         else if (CRM_AIM_TARGET == 1 && dl > 1.0f) {
             v3 dn = mul(dv, 1.0f / dl);
             v3 o_w = xf(m, co), d_w = mul(rot(m, dn), 1.0f / scale);
@@ -548,13 +509,13 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
 
     // following: a one-frame switch of the native framing (boom length or target offset from
     // the pivot) is eased out from the picture on screen. Stick turns keep both, so they pass.
-    v3 toff = sub(ti_n, cl_n);
+    v3 toff = sub(ti, cl);
     if (aim || reset)
         S.since_aim = 0;
     else if (S.since_aim < 1000)
         S.since_aim++;
     // the native return from the aim pose (about 35 frames) is covered by the exit blend
-    int framing_switch = !aim && !reset && !cut && !side_switch && S.have_last && S.since_aim > (int)T->switch_hold
+    int framing_switch = !aim && !reset && !cut && S.have_last && S.since_aim > (int)T->switch_hold
                       && ((Ln - S.last_ln > T->switch_len || S.last_ln - Ln > T->switch_len)
                           || len(sub(toff, S.last_toff)) > T->switch_off);
     S.last_ln = Ln;
@@ -566,7 +527,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.ease = 1.0f;
         S.ease_t = 0.0f;
         S.switches++;
-    } else if (aim || reset || cut || side_switch) {
+    } else if (aim || reset || cut) {
         S.ease = 0.0f;
     } else if (S.ease > 0.0f) {
         S.ease_t += dt * 60.0f;
@@ -605,7 +566,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     if (reset) {
         S.blend = 0.0f;
         S.resets++;
-    } else if (cut || side_switch) {
+    } else if (cut) {
         S.from_pivot = S.disp_pivot;                           // start from exactly what was shown
         S.from_rel = sub(S.fin_eye_w, S.from_pivot);
         S.from_trel = sub(S.fin_tgt_w, S.from_pivot);
@@ -615,10 +576,9 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         float ye = wrap_pi(b.yaw - a.yaw), pe = b.pitch - a.pitch;
         float ang = (ye < 0 ? -ye : ye) + (pe < 0 ? -pe : pe);
         int entering = aim && S.aim_frames <= 2, leaving = toggle && !aim;
-        float base = entering ? T->enter_frames : leaving ? T->exit_frames : cut ? T->blend_frames : T->side_frames;
+        float base = entering ? T->enter_frames : leaving ? T->exit_frames : T->blend_frames;
         float dur = maxf(base, ang / T->avg_turn);
         S.dur = minf(dur, entering ? T->enter_max : T->max_frames);
-        S.blend_side = !cut;
         S.blends++;
     } else if (S.blend > 0.0f) {
         // smootherstep: zero speed and zero acceleration at both ends
@@ -664,7 +624,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // from the last displayed G point and eases 18 frames; aim-view.S anchors the first sight
     // point on aim entry. Quick taps still creep; see findings.)
     if (aim && CRM_AIM_TARGET == 2) {
-        v3 dv = sub(ti_n, wi_n);
+        v3 dv = sub(ti, wi);
         float hn = __builtin_sqrtf(dv.x * dv.x + dv.z * dv.z);
         float hx = ft_l.x - fe_l.x, hz = ft_l.z - fe_l.z, h = __builtin_sqrtf(hx * hx + hz * hz);
         int ok = 0;
@@ -696,9 +656,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // ---- 4. write back ----
     st(frame + 0x08, fe_l);
     st(frame + 0x14, ft_l);
-    // native x smoothing must not undo our picture where it is ours (aiming, left shoulder and
-    // the change of shoulder); the right-shoulder follow camera keeps the native behaviour
-    if (env->cam_store && (aim || S.left || (S.blend > 0.0f && S.blend_side))) {
+    // Follow retains native smoothing; aiming owns the horizontal cache when not display-only.
+    if (env->cam_store && aim) {
         env->cam_store[0] = fe_l.x;
         env->cam_store[3] = ft_l.x;
     }
@@ -714,8 +673,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         rep->blend = S.blend > S.ease ? S.blend : S.ease;
         rep->blends = S.blends; rep->resets = S.resets; rep->switches = S.switches; rep->aim = aim;
         rep->lift = S.lift; rep->lift_goal = S.lift_goal;
-        rep->left = S.left; rep->d_left = S.d_left; rep->d_right = S.d_right;
-        rep->native = !aim && !S.left && !(S.blend > 0.0f) && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
+        rep->left = 0; rep->d_left = 0.0f; rep->d_right = 0.0f;
+        rep->native = !aim && !(S.blend > 0.0f) && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
         rep->hold = 0;
         rep->eye[0] = fe_l.x; rep->eye[1] = fe_l.y; rep->eye[2] = fe_l.z;
         rep->tgt[0] = ft_l.x; rep->tgt[1] = ft_l.y; rep->tgt[2] = ft_l.z;

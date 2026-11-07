@@ -324,11 +324,11 @@ int main(void)
     }
     printf("     right wall at aim: left %d, eye (%.0f, %.0f, %.0f), closest to the wall %.0f, to the head %.0f, largest step %.0f, look-at error %.2f\n",
            o.r.left, o.eye[0], o.eye[1], o.eye[2], min_x, min_head, max_step, look_err);
-    CHECK("right wall at aim: left shoulder", o.r.left == 1 && o.eye[0] > 300.0f);
+    CHECK("right wall at aim: never switches shoulders", o.r.left == 0 && o.eye[0] <= 0.0f);
     CHECK("right wall at aim: never behind the wall", min_x > 0.0f);
     CHECK("right wall at aim: eye stays clear of Leon's head", min_head > 450.0f);
     CHECK("right wall at aim: looks at the native look-at point throughout", look_err < 0.5f);
-    CHECK("right wall at aim: shoulder change is an orbit, no jump", max_step < 200.0f);
+    CHECK("right wall at aim: collision correction has no jump", max_step < 200.0f);
     wall_x = 1e9f;
     int back = -1;
     float back_step = 0;
@@ -341,25 +341,21 @@ int main(void)
         if (back < 0 && o.r.left == 0 && o.r.blend == 0.0f) back = i;
     }
     printf("     wall gone: right shoulder again after %d frames, largest step %.0f\n", back, back_step);
-    CHECK("wall gone: back to the right shoulder after a short wait, smoothly",
-          back > 20 && back < 80 && back_step < 200.0f && dist3(o.eye, aim_eye) < 2.0f);
+    CHECK("wall gone: remains on right shoulder and releases smoothly",
+          back == 0 && back_step < 200.0f && dist3(o.eye, aim_eye) < 2.0f);
 
-    // 12b. following with Leon's right side against a wall (30 cm): left shoulder, mirrored framing
+    // Following must keep the native picture on both sides, without a shoulder switch.
     crm_camera_reset(); reset_world();
-    for (int i = 0; i < 20; i++) step(follow_eye, follow_cl, follow_tgt, 0);
     wall_x = 5000.0f - 300.0f;
-    float min_x12 = 1e9f;
+    float right_native_error = 0.0f;
     for (int i = 0; i < 60; i++) {
+        float co[3];
+        native(follow_eye, follow_cl, co);
         o = step(follow_eye, follow_cl, follow_tgt, 0);
-        world(o.eye, ew);
-        if (o.r.left && o.r.blend == 0.0f)      // (the native pivot itself is inside this wall)
-            min_x12 = fminf(min_x12, ew[0] - wall_x);
+        right_native_error = fmaxf(right_native_error, dist3(o.eye, co));
+        CHECK_SILENT(o.r.left == 0);
     }
-    float mir_eye[3] = {-follow_eye[0], follow_eye[1], follow_eye[2]}, mir_tgt[3] = {-follow_tgt[0], follow_tgt[1], follow_tgt[2]};
-    printf("     following, right wall at 30 cm: left %d, eye (%.0f, %.0f, %.0f), closest to the wall %.0f\n",
-           o.r.left, o.eye[0], o.eye[1], o.eye[2], min_x12);
-    CHECK("following, right wall: left shoulder with the mirrored framing", o.r.left == 1 && dist3(o.eye, mir_eye) < 1.0f && dist3(o.tgt, mir_tgt) < 1.0f);
-    CHECK("following, right wall: never behind it", min_x12 > 0.0f);
+    CHECK("following, right wall: preserves native camera", right_native_error < 0.01f);
     // a wall on the LEFT only never moves the camera off the native right shoulder
     crm_camera_reset(); reset_world(); wall_xl = 5000.0f + 300.0f;
     float worst12 = 0;
@@ -534,7 +530,7 @@ int main(void)
         printf("     aiming %s: left %d, view pitch %.2f (native %.2f), look-at off by %.2f\n", pass ? "against a right wall" : "in the open",
                o.r.left, ps, pn, dist3(o.tgt, look20));
         CHECK(pass ? "right wall aim: native look-at point and native view pitch" : "open aim: native look-at point and native view pitch",
-              dist3(o.tgt, look20) < 0.5f && fabsf(ps - pn) < 0.2f && o.r.left == pass);
+              dist3(o.tgt, look20) < 0.5f && fabsf(ps - pn) < 0.2f && o.r.left == 0);
     }
 
     // 21. display mode: the picture is flagged native exactly when it is the native one, and a
