@@ -2,7 +2,7 @@
   "id": "RE4-CRM-P4-DS1",
   "baseline": "RE4-CRM-P4R1",
   "hardware_tested": false,
-  "status": "ready-for-device-install",
+  "status": "installed-and-readback-verified",
   "files": {
     "mods\\crm-p4-ds1\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
     "mods\\crm-p4-ds1\\82C2A04A21D3E0B850F273D4149C9003.ips": "249a05ce9cc984e784e276f8daa3f612698e2d93d944750b3e09629f49c94154",
@@ -16,5 +16,6 @@
     "work\\codex\\crm-p4-ds1\\manage-ds1.ps1": "c4048f771baf98c29566f2c65e6ad3a6b605c896466a0e43d8aed600bd059d61",
     "work\\codex\\crm-p4-ds1\\acceptance.json": "f171f8131f1789ba6ea2a32306f4d72ae2469d530d693602fe4c71f656659557",
     "work\\codex\\crm-p4-ds1\\deployment-binding.json": "6f8d86beaabbc931ac269000793d355829bb3d669a8cc47740ea7cfed5803a15"
-  }
+  },
+  "installation": "work/codex/crm-p4-ds1/installation.json"
 }

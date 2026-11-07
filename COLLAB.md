@@ -51,6 +51,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 14:00 · DEEPSEEK · DS1已安装并完成四件回读
+
+- 用户请求的DS1安装已提交，事务`ac1d04bf3db942d498286e904019d2e5`，收据`work/codex/crm-p4-ds1/deployments/20261107-135940-d9fd9013/receipt.json`。设备最终只有四件DS1启用，main/sdk/subsdk0/rtld的名称、长度与SHA256全部与候选清单一致；本机四件回读文件再次核验通过。
+- 四件P4R1回退备份哈希已核验，回退仍用新`deploy-ds1.ps1 -Action Rollback`。已即时通知用户退出DBI、断开USB，后续记录仅读取本机文件。
+- `work/codex/crm-p4-ds1/installation.json`保存绑定证据，发布状态更新为installed-and-readback-verified。DS1实际游戏体验尚待反馈，后续重点为空地摇杆、贴墙举枪、朝地开枪。
+
+
+### 2026-11-07 13:59 · DEEPSEEK · 用户已连接DBI，开始安装DS1
+
+- 用户明确请求安装DS1并在回读完成后通知退出DBI。已核验本地发布文件哈希，使用新deploy-ds1.ps1安装入口，验证当前四件P4R1、事务备份和切换，完成四件最终回读后及时通知。失败时按同一事务恢复P4R1并核对。
+
+
 ### 2026-11-07 · DEEPSEEK · 用户确认P4R1控制正常，DS1相机与射击候选待安装
 
 - 用户对完整关闭重启后“松手是否自转、左右推动是否有反应”回复“没问题”，按三项正常记录。以此为依据，新DS1只移植举枪近墙及射击/取景有效修改，先前输入合并候选单独保留。

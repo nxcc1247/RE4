@@ -1,0 +1,56 @@
+{
+  "state": "installed-and-readback-verified",
+  "installed_at": "2026-11-07T13:59:55.8396375+08:00",
+  "transaction": "ac1d04bf3db942d498286e904019d2e5",
+  "receipt": "D:\\RE4\\work\\codex\\crm-p4-ds1\\deployments\\20261107-135940-d9fd9013\\receipt.json",
+  "receipt_sha256": "8f49d4e58a87c5c5c189660cb14cce38d3b211837c04e333acf611e0826c3599",
+  "final_inventory_sha256": "b2e8005486a74ff82be398d81f84b0588f052a46e6b1fb38f2b81b662ea8da5f",
+  "active_modules": [
+    {
+      "Module": "rtld",
+      "Folder": "RE4-CRM-P4-DS1",
+      "DisplayName": "E701850BDB94823AFB3C0F133137832BF0E8D666",
+      "ActualName": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+      "SHA256": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f",
+      "Bytes": 2335,
+      "Kind": "CRM-P4-DS1",
+      "Active": true,
+      "Backup": "D:\\RE4\\work\\codex\\crm-p4-ds1\\deployments\\20261107-135940-d9fd9013\\readback-0a4a732a20a74fbaa304e574d74cd0bc\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips"
+    },
+    {
+      "Module": "sdk",
+      "Folder": "RE4-CRM-P4-DS1",
+      "DisplayName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C",
+      "ActualName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "SHA256": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+      "Bytes": 2266,
+      "Kind": "CRM-P4-DS1",
+      "Active": true,
+      "Backup": "D:\\RE4\\work\\codex\\crm-p4-ds1\\deployments\\20261107-135940-d9fd9013\\readback-12e4f91e347f440c8181c42773b546bc\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips"
+    },
+    {
+      "Module": "subsdk0",
+      "Folder": "RE4-CRM-P4-DS1",
+      "DisplayName": "2E8D3A967B3539EB77F50D1647380378CD481ACF",
+      "ActualName": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "SHA256": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+      "Bytes": 2548,
+      "Kind": "CRM-P4-DS1",
+      "Active": true,
+      "Backup": "D:\\RE4\\work\\codex\\crm-p4-ds1\\deployments\\20261107-135940-d9fd9013\\readback-051a7a87056a4dfe87c404d0028a666f\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips"
+    },
+    {
+      "Module": "main",
+      "Folder": "RE4-CRM-P4-DS1",
+      "DisplayName": "82C2A04A21D3E0B850F273D4149C9003",
+      "ActualName": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "SHA256": "249a05ce9cc984e784e276f8daa3f612698e2d93d944750b3e09629f49c94154",
+      "Bytes": 85738,
+      "Kind": "CRM-P4-DS1",
+      "Active": true,
+      "Backup": "D:\\RE4\\work\\codex\\crm-p4-ds1\\deployments\\20261107-135940-d9fd9013\\readback-1d6c9df4ae6a400d83a8db6f32b23f39\\82C2A04A21D3E0B850F273D4149C9003.ips"
+    }
+  ],
+  "baseline_backup_verified": true,
+  "hardware_gameplay_tested": false
+}
