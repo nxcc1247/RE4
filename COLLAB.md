@@ -51,6 +51,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 · DEEPSEEK · 接手、源码基线重建及输入02候选
+
+- 已核验704项交接文件，P4R1四件源码重建与正式哈希逐件一致。DeepSeek Flash通过既有Aider实际完成分析和编辑，并按审查修订发布撤销和符号轴打包。
+- 改动局限于 `work/codex/deepseek-review/edits/omni-r4-main.S` 的捕获函数，选择性处理同输出对象多份Npad报告。其余源哈希与P4R1一致。拒绝缺少原生证据的inputType/selector绕过建议。
+- 候选 `D:\CodexWork\RE4DS\candidate-input-02`，main SHA256 `4e6c9403db5d8201a9433e9bcb4d9db3ea044bdf1728bccecdb85b80e0534ace`。3,360数值、180径向ABI、原生多报告回放及12项新挂点ABI/打包检查通过，证据见 `work/codex/deepseek-review/verification-summary.json` 和关联报告。
+- 构造双报告抵消场景：基线将原生RX=-1替成私有-32767并转镜头，候选保留合并结果且镜头增量为0。SDK样本由模拟提供，真实Joy-Con故障根因仍待证据。
+- 当前Switch仍以03:11正式P4R1回滚为准。此轮没有设备操作，下一步需要完全退出游戏后重新启动P4R1的右杆松手/左推/右推反馈，再决定集中实机候选。墙边/射击移植等输入确认后推进。旧Fix/Fix2收据不复用。
+
+
 ### 2026-11-07 · Codex · 整理 RE4 完整交接包，后续交由 DEEPSEEK 聊天
 
 - 用户明确要求打包相关材料，交给 Codex 中名为 `DEEPSEEK` 的聊天接入 DeepSeek 继续修改。已找到该聊天 `01a1b0e7-f0dd-71c1-b8fb-de8d84a57f28`，其历史记录显示已通过 Aider 完成 DeepSeek 的真实试跑，交接要求复用现有配置。

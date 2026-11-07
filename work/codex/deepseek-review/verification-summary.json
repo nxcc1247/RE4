@@ -1,0 +1,20 @@
+{
+  "candidate": "D:\\CodexWork\\RE4DS\\candidate-input-02",
+  "modified_sources": [
+    "omni-r4-main.S"
+  ],
+  "native_poll_cases": {
+    "baseline": 216,
+    "candidate": 216
+  },
+  "baseline_rebuilt_byte_identical": true,
+  "hardware_tested": false,
+  "device_current": "P4R1 restored; no new feedback",
+  "build_report_sha256": "0b7feac921ac1814c3817df9f5c78463ddad21525176b7dee4e5c4f5492264f4",
+  "deepseek_rounds": [
+    "analysis",
+    "edit",
+    "review-correction"
+  ],
+  "native_game_bytes_sent_to_model": false
+}
