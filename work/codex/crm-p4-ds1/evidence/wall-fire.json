@@ -1,0 +1,4275 @@
+{
+  "modules": {
+    "main": "249a05ce9cc984e784e276f8daa3f612698e2d93d944750b3e09629f49c94154",
+    "sdk": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+    "subsdk0": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+    "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+  },
+  "scope": "Unicorn actual ARM64, native matrix transform, original final caller. Actor classification and room ray are controlled. Real rooms need Switch.",
+  "wall_cases": {
+    "0x100000000": [
+      {
+        "test": "open-aim",
+        "mode": "held",
+        "eye": [
+          -583.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -583.0,
+          1889.0,
+          -835.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "side-wall-aim",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "fourth-lane-nan",
+        "mode": "held",
+        "eye": [
+          -330.36838,
+          1750.54517,
+          -458.12497
+        ],
+        "native": [
+          -411.19149,
+          1751.23404,
+          -460.0
+        ],
+        "target": [
+          187.63162,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--510",
+        "mode": "held",
+        "eye": [
+          -470.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -470.0,
+          1798.39009,
+          -588.35913
+        ],
+        "target": [
+          48.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--465",
+        "mode": "held",
+        "eye": [
+          -425.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -425.0,
+          1762.3065,
+          -490.13932
+        ],
+        "target": [
+          93.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--420",
+        "mode": "held",
+        "eye": [
+          -380.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -380.0,
+          1726.22291,
+          -391.9195
+        ],
+        "target": [
+          138.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--375",
+        "mode": "held",
+        "eye": [
+          -335.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -335.0,
+          1690.13932,
+          -293.69969
+        ],
+        "target": [
+          183.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--335",
+        "mode": "held",
+        "eye": [
+          -295.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -295.0,
+          1658.06502,
+          -206.39319
+        ],
+        "target": [
+          223.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "back-wall-aim",
+        "mode": "held",
+        "eye": [
+          -330.36838,
+          1750.54517,
+          -458.12497
+        ],
+        "native": [
+          -411.19149,
+          1751.23404,
+          -460.0
+        ],
+        "target": [
+          187.63162,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "two-walls-aim",
+        "mode": "held",
+        "eye": [
+          -306.54254,
+          1750.54517,
+          -458.125
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          211.45746,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "pure-depth-collision",
+        "mode": "held",
+        "eye": [
+          0.0,
+          351.78571,
+          -287.5
+        ],
+        "native": [
+          0.0,
+          340.0,
+          -260.0
+        ],
+        "target": [
+          -65.0,
+          1291.78564,
+          1592.5
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "normal-walking-wall",
+        "mode": "free",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "vault-wall",
+        "mode": "vault",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-held",
+        "mode": "actual-held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-swapped",
+        "mode": "actual-foreign",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-walking",
+        "mode": "actual-free",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "protected-action-wall",
+        "mode": "none",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "wrong-player-wall",
+        "mode": "foreign",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "missing-submodule",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "missing-sdk-only",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "coincident-endpoint-hit",
+        "mode": "held",
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "native": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "subnormal-length",
+        "mode": "held",
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "native": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "nonfinite-ray-hit",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "out-of-range-hit-near",
+        "mode": "held",
+        "eye": [
+          -260.0,
+          1630.0,
+          -130.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          258.0,
+          1081.0,
+          2185.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "out-of-range-hit-far",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      }
+    ],
+    "0x7100000000": [
+      {
+        "test": "open-aim",
+        "mode": "held",
+        "eye": [
+          -583.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -583.0,
+          1889.0,
+          -835.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "side-wall-aim",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "fourth-lane-nan",
+        "mode": "held",
+        "eye": [
+          -330.36838,
+          1750.54517,
+          -458.12497
+        ],
+        "native": [
+          -411.19149,
+          1751.23404,
+          -460.0
+        ],
+        "target": [
+          187.63162,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--510",
+        "mode": "held",
+        "eye": [
+          -470.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -470.0,
+          1798.39009,
+          -588.35913
+        ],
+        "target": [
+          48.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--465",
+        "mode": "held",
+        "eye": [
+          -425.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -425.0,
+          1762.3065,
+          -490.13932
+        ],
+        "target": [
+          93.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--420",
+        "mode": "held",
+        "eye": [
+          -380.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -380.0,
+          1726.22291,
+          -391.9195
+        ],
+        "target": [
+          138.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--375",
+        "mode": "held",
+        "eye": [
+          -335.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -335.0,
+          1690.13932,
+          -293.69969
+        ],
+        "target": [
+          183.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "sliding-wall-depth--335",
+        "mode": "held",
+        "eye": [
+          -295.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -295.0,
+          1658.06502,
+          -206.39319
+        ],
+        "target": [
+          223.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "back-wall-aim",
+        "mode": "held",
+        "eye": [
+          -330.36838,
+          1750.54517,
+          -458.12497
+        ],
+        "native": [
+          -411.19149,
+          1751.23404,
+          -460.0
+        ],
+        "target": [
+          187.63162,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "two-walls-aim",
+        "mode": "held",
+        "eye": [
+          -306.54254,
+          1750.54517,
+          -458.125
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          211.45746,
+          1201.54517,
+          1856.875
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "pure-depth-collision",
+        "mode": "held",
+        "eye": [
+          0.0,
+          351.78571,
+          -287.5
+        ],
+        "native": [
+          0.0,
+          340.0,
+          -260.0
+        ],
+        "target": [
+          -65.0,
+          1291.78564,
+          1592.5
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "normal-walking-wall",
+        "mode": "free",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "vault-wall",
+        "mode": "vault",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-held",
+        "mode": "actual-held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-swapped",
+        "mode": "actual-foreign",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "native-owner-walking",
+        "mode": "actual-free",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1161.18579,
+          1966.73376
+        ],
+        "calls": [
+          "free"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": false,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": true,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "protected-action-wall",
+        "mode": "none",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "wrong-player-wall",
+        "mode": "foreign",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "missing-submodule",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "missing-sdk-only",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "coincident-endpoint-hit",
+        "mode": "held",
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "native": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "subnormal-length",
+        "mode": "held",
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "native": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "nonfinite-ray-hit",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1710.18579,
+          -348.26627
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          -65.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": false,
+        "eye_is_native": true,
+        "target_is_native": true,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "out-of-range-hit-near",
+        "mode": "held",
+        "eye": [
+          -260.0,
+          1630.0,
+          -130.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          258.0,
+          1081.0,
+          2185.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": false,
+        "replay": true,
+        "failures": []
+      },
+      {
+        "test": "out-of-range-hit-far",
+        "mode": "held",
+        "eye": [
+          -360.0,
+          1889.0,
+          -835.0
+        ],
+        "native": [
+          -360.0,
+          1710.18576,
+          -348.26625
+        ],
+        "target": [
+          158.0,
+          1340.0,
+          1480.0
+        ],
+        "calls": [
+          "free",
+          "vault",
+          "held",
+          "matrix",
+          "matrix",
+          "ray"
+        ],
+        "returned": true,
+        "error": null,
+        "abi": true,
+        "fpsr_restored": true,
+        "finite": true,
+        "keeps_view": true,
+        "eye_is_native": false,
+        "target_is_native": false,
+        "depth_preserved": true,
+        "replay": true,
+        "failures": []
+      }
+    ]
+  },
+  "fire": [
+    {
+      "weapon": "wep01",
+      "downward_pitch": -0.32,
+      "first_laser_frame": 6,
+      "actual_projectile_traces": 1,
+      "actual_damage_queries": 1,
+      "fire_hook_visits": 1,
+      "fired_after_laser": true,
+      "finite_joints": true,
+      "poses": [
+        [
+          1,
+          [
+            -1669.4794921875,
+            1484.0924072265625,
+            -563.8921508789062
+          ],
+          [
+            -74.79206848144531,
+            2187.77197265625,
+            1343.92333984375
+          ]
+        ],
+        [
+          2,
+          [
+            -1281.3533935546875,
+            1464.9552001953125,
+            -162.811279296875
+          ],
+          [
+            -47.73387908935547,
+            1800.640625,
+            1016.8538208007812
+          ]
+        ],
+        [
+          3,
+          [
+            -613.9112548828125,
+            1378.4857177734375,
+            249.78665161132812
+          ],
+          [
+            -81.05087280273438,
+            1373.1263427734375,
+            541.4801635742188
+          ]
+        ],
+        [
+          4,
+          [
+            -171.80686950683594,
+            1187.567138671875,
+            338.9662780761719
+          ],
+          [
+            -86.7243881225586,
+            1191.6160888671875,
+            331.857177734375
+          ]
+        ],
+        [
+          5,
+          [
+            -96.1333236694336,
+            1071.183837890625,
+            407.232421875
+          ],
+          [
+            -8.576918601989746,
+            1074.119873046875,
+            399.6868896484375
+          ]
+        ],
+        [
+          6,
+          [
+            -69.2159652709961,
+            1066.5985107421875,
+            466.97381591796875
+          ],
+          [
+            19.79285430908203,
+            1058.212646484375,
+            463.30157470703125
+          ]
+        ],
+        [
+          7,
+          [
+            -71.66818237304688,
+            1074.7943115234375,
+            470.2914123535156
+          ],
+          [
+            17.747268676757812,
+            1065.7967529296875,
+            466.9162292480469
+          ]
+        ],
+        [
+          8,
+          [
+            -76.46592712402344,
+            1062.97412109375,
+            454.74713134765625
+          ],
+          [
+            26.969881057739258,
+            1059.1890869140625,
+            470.17657470703125
+          ]
+        ],
+        [
+          9,
+          [
+            -76.03544616699219,
+            1362.9244384765625,
+            409.631103515625
+          ],
+          [
+            10.975102424621582,
+            1379.3955078125,
+            415.5654296875
+          ]
+        ],
+        [
+          10,
+          [
+            -91.82896423339844,
+            1341.680419921875,
+            371.6274719238281
+          ],
+          [
+            -4.8027191162109375,
+            1356.648193359375,
+            380.4115295410156
+          ]
+        ],
+        [
+          11,
+          [
+            -70.20455169677734,
+            1313.9130859375,
+            428.8371887207031
+          ],
+          [
+            17.462718963623047,
+            1325.598876953125,
+            436.8023376464844
+          ]
+        ],
+        [
+          12,
+          [
+            -67.5885009765625,
+            1308.1151123046875,
+            490.3706359863281
+          ],
+          [
+            21.31875991821289,
+            1313.2080078125,
+            497.25592041015625
+          ]
+        ],
+        [
+          13,
+          [
+            -84.35552978515625,
+            1330.3492431640625,
+            486.6560974121094
+          ],
+          [
+            5.357847213745117,
+            1332.5849609375,
+            490.7444152832031
+          ]
+        ],
+        [
+          14,
+          [
+            -90.90973663330078,
+            1347.687255859375,
+            494.3351135253906
+          ],
+          [
+            -0.8459558486938477,
+            1348.7532958984375,
+            499.5105895996094
+          ]
+        ],
+        [
+          15,
+          [
+            -100.70995330810547,
+            1347.099365234375,
+            496.8231506347656
+          ],
+          [
+            -10.560640335083008,
+            1348.1341552734375,
+            502.19757080078125
+          ]
+        ],
+        [
+          16,
+          [
+            -103.36390686035156,
+            1346.5135498046875,
+            494.095947265625
+          ],
+          [
+            -13.303960800170898,
+            1350.508544921875,
+            500.3397216796875
+          ]
+        ],
+        [
+          17,
+          [
+            -104.8977279663086,
+            1346.156005859375,
+            489.8771057128906
+          ],
+          [
+            -14.92565631866455,
+            1350.1954345703125,
+            496.3606262207031
+          ]
+        ],
+        [
+          18,
+          [
+            -106.52084350585938,
+            1345.902099609375,
+            486.1009826660156
+          ],
+          [
+            -16.596786499023438,
+            1349.9486083984375,
+            492.8460693359375
+          ]
+        ],
+        [
+          19,
+          [
+            -107.6092300415039,
+            1344.34130859375,
+            483.3451232910156
+          ],
+          [
+            -17.75440216064453,
+            1348.3792724609375,
+            490.30718994140625
+          ]
+        ],
+        [
+          20,
+          [
+            -108.11231231689453,
+            1343.6458740234375,
+            483.0179443359375
+          ],
+          [
+            -18.249614715576172,
+            1347.50439453125,
+            489.9766845703125
+          ]
+        ],
+        [
+          21,
+          [
+            -68.60736083984375,
+            1066.744873046875,
+            466.8783874511719
+          ],
+          [
+            21.203144073486328,
+            1058.51708984375,
+            464.21234130859375
+          ]
+        ],
+        [
+          22,
+          [
+            -68.33946228027344,
+            1066.5849609375,
+            466.90167236328125
+          ],
+          [
+            21.490901947021484,
+            1058.37060546875,
+            464.251708984375
+          ]
+        ],
+        [
+          23,
+          [
+            -68.06517791748047,
+            1066.5361328125,
+            466.9049987792969
+          ],
+          [
+            21.78221893310547,
+            1058.3411865234375,
+            464.27978515625
+          ]
+        ],
+        [
+          24,
+          [
+            -67.80335998535156,
+            1066.6055908203125,
+            466.8677062988281
+          ],
+          [
+            22.06501007080078,
+            1058.449462890625,
+            464.2839660644531
+          ]
+        ],
+        [
+          25,
+          [
+            -67.42371368408203,
+            1066.732421875,
+            466.81243896484375
+          ],
+          [
+            22.477434158325195,
+            1058.614990234375,
+            464.2902526855469
+          ]
+        ],
+        [
+          26,
+          [
+            -67.094482421875,
+            1066.81201171875,
+            466.796875
+          ],
+          [
+            22.828880310058594,
+            1058.7318115234375,
+            464.3183898925781
+          ]
+        ],
+        [
+          27,
+          [
+            -66.91761016845703,
+            1066.779296875,
+            466.8518981933594
+          ],
+          [
+            23.005212783813477,
+            1058.739013671875,
+            464.3834228515625
+          ]
+        ],
+        [
+          28,
+          [
+            -66.7898178100586,
+            1066.6817626953125,
+            466.9155578613281
+          ],
+          [
+            23.112506866455078,
+            1058.693115234375,
+            464.44219970703125
+          ]
+        ],
+        [
+          29,
+          [
+            -67.23362731933594,
+            1067.118408203125,
+            466.9520568847656
+          ],
+          [
+            22.88196563720703,
+            1059.142333984375,
+            464.78607177734375
+          ]
+        ],
+        [
+          30,
+          [
+            -67.86920928955078,
+            1067.6409912109375,
+            467.1388854980469
+          ],
+          [
+            22.523971557617188,
+            1059.707763671875,
+            465.2998962402344
+          ]
+        ],
+        [
+          31,
+          [
+            -68.69789123535156,
+            1036.1654052734375,
+            452.755126953125
+          ],
+          [
+            23.652372360229492,
+            1026.739990234375,
+            452.2375793457031
+          ]
+        ],
+        [
+          32,
+          [
+            -68.24986267089844,
+            1036.3067626953125,
+            453.3323669433594
+          ],
+          [
+            24.101089477539062,
+            1027.0487060546875,
+            452.68890380859375
+          ]
+        ],
+        [
+          33,
+          [
+            -67.75593566894531,
+            1036.455810546875,
+            453.9859924316406
+          ],
+          [
+            24.602130889892578,
+            1027.404541015625,
+            453.3038024902344
+          ]
+        ],
+        [
+          34,
+          [
+            -67.18052673339844,
+            1036.616943359375,
+            454.7066345214844
+          ],
+          [
+            25.18549346923828,
+            1027.852783203125,
+            454.05914306640625
+          ]
+        ],
+        [
+          35,
+          [
+            -66.49696350097656,
+            1036.7984619140625,
+            455.48895263671875
+          ],
+          [
+            25.8812313079834,
+            1028.384765625,
+            454.9320068359375
+          ]
+        ],
+        [
+          36,
+          [
+            -65.67898559570312,
+            1036.9951171875,
+            456.3219909667969
+          ],
+          [
+            26.712007522583008,
+            1028.968505859375,
+            455.8890686035156
+          ]
+        ],
+        [
+          37,
+          [
+            -64.68789672851562,
+            1037.287841796875,
+            457.1848449707031
+          ],
+          [
+            27.71132469177246,
+            1029.634765625,
+            456.8614196777344
+          ]
+        ],
+        [
+          38,
+          [
+            -63.5120964050293,
+            1037.787841796875,
+            458.04833984375
+          ],
+          [
+            28.891265869140625,
+            1030.4677734375,
+            457.78338623046875
+          ]
+        ]
+      ],
+      "events": [
+        [
+          1,
+          "0x4fc914",
+          0
+        ],
+        [
+          2,
+          "0x4fc914",
+          0
+        ],
+        [
+          3,
+          "0x4fc914",
+          0
+        ],
+        [
+          4,
+          "0x4fc914",
+          0
+        ],
+        [
+          5,
+          "0x4fc914",
+          0
+        ],
+        [
+          6,
+          "0x4eb218",
+          0
+        ],
+        [
+          6,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          6,
+          "0x4fc914",
+          0
+        ],
+        [
+          6,
+          "0x4fc914",
+          0
+        ],
+        [
+          7,
+          "0x4eb218",
+          0
+        ],
+        [
+          7,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          7,
+          "0x4fc914",
+          0
+        ],
+        [
+          7,
+          "0x4fc914",
+          0
+        ],
+        [
+          8,
+          "0x530564",
+          0
+        ],
+        [
+          8,
+          "0x54ff34",
+          0
+        ],
+        [
+          8,
+          "0x4fc914",
+          0
+        ],
+        [
+          8,
+          "0x4fc914",
+          2
+        ],
+        [
+          9,
+          "0x4fc914",
+          2
+        ],
+        [
+          10,
+          "0x4fc914",
+          2
+        ],
+        [
+          11,
+          "0x4fc914",
+          2
+        ],
+        [
+          12,
+          "0x4fc914",
+          2
+        ],
+        [
+          13,
+          "0x4fc914",
+          2
+        ],
+        [
+          14,
+          "0x4fc914",
+          2
+        ],
+        [
+          15,
+          "0x4fc914",
+          2
+        ],
+        [
+          16,
+          "0x4fc914",
+          2
+        ],
+        [
+          17,
+          "0x4fc914",
+          2
+        ],
+        [
+          18,
+          "0x4fc914",
+          2
+        ],
+        [
+          19,
+          "0x4fc914",
+          2
+        ],
+        [
+          20,
+          "0x4fc914",
+          2
+        ],
+        [
+          21,
+          "0x4eb218",
+          0
+        ],
+        [
+          21,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          21,
+          "0x4fc914",
+          0
+        ],
+        [
+          21,
+          "0x4fc914",
+          0
+        ],
+        [
+          22,
+          "0x4eb218",
+          0
+        ],
+        [
+          22,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          22,
+          "0x4fc914",
+          0
+        ],
+        [
+          22,
+          "0x4fc914",
+          0
+        ],
+        [
+          23,
+          "0x4eb218",
+          0
+        ],
+        [
+          23,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          23,
+          "0x4fc914",
+          0
+        ],
+        [
+          23,
+          "0x4fc914",
+          0
+        ],
+        [
+          24,
+          "0x4eb218",
+          0
+        ],
+        [
+          24,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          24,
+          "0x4fc914",
+          0
+        ],
+        [
+          24,
+          "0x4fc914",
+          0
+        ],
+        [
+          25,
+          "0x4eb218",
+          0
+        ],
+        [
+          25,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          25,
+          "0x4fc914",
+          0
+        ],
+        [
+          25,
+          "0x4fc914",
+          0
+        ],
+        [
+          26,
+          "0x4eb218",
+          0
+        ],
+        [
+          26,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          26,
+          "0x4fc914",
+          0
+        ],
+        [
+          26,
+          "0x4fc914",
+          0
+        ],
+        [
+          27,
+          "0x4eb218",
+          0
+        ],
+        [
+          27,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          27,
+          "0x4fc914",
+          0
+        ],
+        [
+          27,
+          "0x4fc914",
+          0
+        ],
+        [
+          28,
+          "0x4eb218",
+          0
+        ],
+        [
+          28,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          28,
+          "0x4fc914",
+          0
+        ],
+        [
+          28,
+          "0x4fc914",
+          0
+        ],
+        [
+          29,
+          "0x4eb218",
+          0
+        ],
+        [
+          29,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          29,
+          "0x4fc914",
+          0
+        ],
+        [
+          29,
+          "0x4fc914",
+          0
+        ],
+        [
+          30,
+          "0x4eb218",
+          0
+        ],
+        [
+          30,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          30,
+          "0x4fc914",
+          0
+        ],
+        [
+          30,
+          "0x4fc914",
+          0
+        ],
+        [
+          31,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          31,
+          "0x4fc914",
+          0
+        ],
+        [
+          31,
+          "0x4fc914",
+          0
+        ],
+        [
+          32,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          32,
+          "0x4fc914",
+          0
+        ],
+        [
+          32,
+          "0x4fc914",
+          0
+        ],
+        [
+          33,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          33,
+          "0x4fc914",
+          0
+        ],
+        [
+          33,
+          "0x4fc914",
+          0
+        ],
+        [
+          34,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          34,
+          "0x4fc914",
+          0
+        ],
+        [
+          34,
+          "0x4fc914",
+          0
+        ],
+        [
+          35,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          35,
+          "0x4fc914",
+          0
+        ],
+        [
+          35,
+          "0x4fc914",
+          0
+        ],
+        [
+          36,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          36,
+          "0x4fc914",
+          0
+        ],
+        [
+          36,
+          "0x4fc914",
+          0
+        ],
+        [
+          37,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          37,
+          "0x4fc914",
+          0
+        ],
+        [
+          37,
+          "0x4fc914",
+          0
+        ],
+        [
+          38,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          38,
+          "0x4fc914",
+          0
+        ],
+        [
+          38,
+          "0x4fc914",
+          0
+        ]
+      ]
+    },
+    {
+      "weapon": "wep07",
+      "downward_pitch": -0.32,
+      "first_laser_frame": 12,
+      "actual_projectile_traces": 13,
+      "actual_damage_queries": 13,
+      "fire_hook_visits": 1,
+      "fired_after_laser": true,
+      "finite_joints": true,
+      "poses": [
+        [
+          1,
+          [
+            -1411.0601806640625,
+            1413.2532958984375,
+            196.55548095703125
+          ],
+          [
+            1033.84033203125,
+            995.8621826171875,
+            841.6194458007812
+          ]
+        ],
+        [
+          2,
+          [
+            -1036.7489013671875,
+            1219.7144775390625,
+            165.199951171875
+          ],
+          [
+            805.19775390625,
+            942.4005126953125,
+            529.6463012695312
+          ]
+        ],
+        [
+          3,
+          [
+            -499.52447509765625,
+            1111.8262939453125,
+            67.29168701171875
+          ],
+          [
+            312.3460998535156,
+            948.044677734375,
+            336.0926818847656
+          ]
+        ],
+        [
+          4,
+          [
+            -225.17636108398438,
+            1130.607421875,
+            -17.635147094726562
+          ],
+          [
+            24.227012634277344,
+            1054.933837890625,
+            270.07171630859375
+          ]
+        ],
+        [
+          5,
+          [
+            -240.82839965820312,
+            1196.5069580078125,
+            8.798664093017578
+          ],
+          [
+            -23.734149932861328,
+            1139.060302734375,
+            324.0474853515625
+          ]
+        ],
+        [
+          6,
+          [
+            -239.870849609375,
+            1247.533935546875,
+            62.25883483886719
+          ],
+          [
+            -39.96326446533203,
+            1185.9508056640625,
+            388.0316162109375
+          ]
+        ],
+        [
+          7,
+          [
+            -203.38967895507812,
+            1252.4388427734375,
+            148.76547241210938
+          ],
+          [
+            -49.31988525390625,
+            1130.448486328125,
+            482.452392578125
+          ]
+        ],
+        [
+          8,
+          [
+            -160.1691436767578,
+            1259.9461669921875,
+            204.85948181152344
+          ],
+          [
+            -22.01471519470215,
+            1085.0509033203125,
+            521.6092529296875
+          ]
+        ],
+        [
+          9,
+          [
+            -119.00485229492188,
+            1273.8336181640625,
+            252.945068359375
+          ],
+          [
+            13.320146560668945,
+            1050.649169921875,
+            540.510009765625
+          ]
+        ],
+        [
+          10,
+          [
+            -97.49707794189453,
+            1280.489013671875,
+            279.209716796875
+          ],
+          [
+            37.202171325683594,
+            1033.9061279296875,
+            545.83984375
+          ]
+        ],
+        [
+          11,
+          [
+            -96.46554565429688,
+            1295.423095703125,
+            273.4553527832031
+          ],
+          [
+            38.756614685058594,
+            1039.967529296875,
+            531.2876586914062
+          ]
+        ],
+        [
+          12,
+          [
+            -95.281982421875,
+            1291.3443603515625,
+            279.32379150390625
+          ],
+          [
+            38.0296745300293,
+            1038.355712890625,
+            541.5772705078125
+          ]
+        ],
+        [
+          13,
+          [
+            -92.55332946777344,
+            1281.1583251953125,
+            286.08221435546875
+          ],
+          [
+            41.58909606933594,
+            1034.8978271484375,
+            554.9143676757812
+          ]
+        ],
+        [
+          14,
+          [
+            -90.42265319824219,
+            1274.4942626953125,
+            289.2782897949219
+          ],
+          [
+            45.085567474365234,
+            1032.924560546875,
+            561.6246948242188
+          ]
+        ],
+        [
+          15,
+          [
+            -103.5280990600586,
+            1277.1746826171875,
+            310.11126708984375
+          ],
+          [
+            44.088050842285156,
+            1011.500732421875,
+            566.1292724609375
+          ]
+        ],
+        [
+          16,
+          [
+            -132.09310913085938,
+            1298.1591796875,
+            305.4759216308594
+          ],
+          [
+            5.095367431640625,
+            1058.6295166015625,
+            619.2845458984375
+          ]
+        ],
+        [
+          17,
+          [
+            -156.6560821533203,
+            1320.9354248046875,
+            306.10772705078125
+          ],
+          [
+            -26.570261001586914,
+            1142.0950927734375,
+            681.2635498046875
+          ]
+        ],
+        [
+          18,
+          [
+            -167.87530517578125,
+            1309.2750244140625,
+            292.9844970703125
+          ],
+          [
+            -56.31816101074219,
+            1195.734375,
+            700.3551635742188
+          ]
+        ],
+        [
+          19,
+          [
+            -184.18069458007812,
+            1289.4586181640625,
+            274.967041015625
+          ],
+          [
+            -79.94718170166016,
+            1222.379638671875,
+            695.7379150390625
+          ]
+        ],
+        [
+          20,
+          [
+            -188.626220703125,
+            1271.03759765625,
+            251.48123168945312
+          ],
+          [
+            -83.04522705078125,
+            1223.511474609375,
+            674.8276977539062
+          ]
+        ],
+        [
+          21,
+          [
+            -192.152099609375,
+            1256.7796630859375,
+            228.35025024414062
+          ],
+          [
+            -83.75511932373047,
+            1216.4747314453125,
+            651.5194702148438
+          ]
+        ],
+        [
+          22,
+          [
+            -188.0417938232422,
+            1248.9222412109375,
+            209.29266357421875
+          ],
+          [
+            -76.92335510253906,
+            1210.8138427734375,
+            631.5194702148438
+          ]
+        ],
+        [
+          23,
+          [
+            -183.95994567871094,
+            1242.6912841796875,
+            192.20074462890625
+          ],
+          [
+            -71.98615264892578,
+            1199.6356201171875,
+            613.5050048828125
+          ]
+        ],
+        [
+          24,
+          [
+            -179.54428100585938,
+            1238.4666748046875,
+            180.29209899902344
+          ],
+          [
+            -65.03504943847656,
+            1199.047607421875,
+            600.3160400390625
+          ]
+        ],
+        [
+          25,
+          [
+            -176.6884002685547,
+            1229.7830810546875,
+            172.65435791015625
+          ],
+          [
+            -58.244895935058594,
+            1197.2783203125,
+            592.1290283203125
+          ]
+        ],
+        [
+          26,
+          [
+            -175.50674438476562,
+            1221.0418701171875,
+            169.97201538085938
+          ],
+          [
+            -49.479713439941406,
+            1198.4830322265625,
+            588.08251953125
+          ]
+        ],
+        [
+          27,
+          [
+            -174.18017578125,
+            1212.908203125,
+            170.27915954589844
+          ],
+          [
+            -38.18399429321289,
+            1197.606201171875,
+            585.6080932617188
+          ]
+        ],
+        [
+          28,
+          [
+            -170.8780517578125,
+            1206.2734375,
+            171.47137451171875
+          ],
+          [
+            -21.411376953125,
+            1197.23095703125,
+            582.4485473632812
+          ]
+        ],
+        [
+          29,
+          [
+            -165.99105834960938,
+            1199.3458251953125,
+            173.83450317382812
+          ],
+          [
+            0.7206001281738281,
+            1196.1806640625,
+            577.9860229492188
+          ]
+        ],
+        [
+          30,
+          [
+            -159.73275756835938,
+            1191.4393310546875,
+            178.604736328125
+          ],
+          [
+            28.887676239013672,
+            1192.4171142578125,
+            572.7651977539062
+          ]
+        ],
+        [
+          31,
+          [
+            -149.67214965820312,
+            1184.3438720703125,
+            192.10423278808594
+          ],
+          [
+            63.61161804199219,
+            1185.82373046875,
+            573.0072021484375
+          ]
+        ],
+        [
+          32,
+          [
+            -138.91586303710938,
+            1177.904296875,
+            206.07244873046875
+          ],
+          [
+            100.31678771972656,
+            1174.6627197265625,
+            573.1222534179688
+          ]
+        ],
+        [
+          33,
+          [
+            -131.98849487304688,
+            1168.731201171875,
+            212.4403839111328
+          ],
+          [
+            117.81907653808594,
+            1157.4761962890625,
+            540.6240234375
+          ]
+        ],
+        [
+          34,
+          [
+            -126.97327423095703,
+            1159.5419921875,
+            215.09307861328125
+          ],
+          [
+            113.52566528320312,
+            1132.2265625,
+            489.53485107421875
+          ]
+        ],
+        [
+          35,
+          [
+            -123.69973754882812,
+            1152.5523681640625,
+            209.3784637451172
+          ],
+          [
+            95.81189727783203,
+            1112.2919921875,
+            435.271728515625
+          ]
+        ],
+        [
+          36,
+          [
+            -119.5398178100586,
+            1151.0482177734375,
+            185.0634002685547
+          ],
+          [
+            79.30535888671875,
+            1102.38525390625,
+            379.28021240234375
+          ]
+        ],
+        [
+          37,
+          [
+            -117.61800384521484,
+            1149.5911865234375,
+            162.1231231689453
+          ],
+          [
+            72.18498992919922,
+            1101.8424072265625,
+            344.1764221191406
+          ]
+        ],
+        [
+          38,
+          [
+            -121.86698913574219,
+            1149.5389404296875,
+            163.7481231689453
+          ],
+          [
+            77.19181823730469,
+            1107.266845703125,
+            358.92156982421875
+          ]
+        ]
+      ],
+      "events": [
+        [
+          1,
+          "0x4fc914",
+          0
+        ],
+        [
+          2,
+          "0x4fc914",
+          0
+        ],
+        [
+          3,
+          "0x4fc914",
+          0
+        ],
+        [
+          4,
+          "0x4fc914",
+          0
+        ],
+        [
+          5,
+          "0x4fc914",
+          0
+        ],
+        [
+          6,
+          "0x4fc914",
+          0
+        ],
+        [
+          7,
+          "0x4fc914",
+          0
+        ],
+        [
+          8,
+          "0x4fc914",
+          0
+        ],
+        [
+          9,
+          "0x4fc914",
+          0
+        ],
+        [
+          10,
+          "0x4fc914",
+          0
+        ],
+        [
+          11,
+          "0x4fc914",
+          0
+        ],
+        [
+          12,
+          "0x4eb218",
+          0
+        ],
+        [
+          12,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          12,
+          "0x4fc914",
+          0
+        ],
+        [
+          12,
+          "0x4fc914",
+          0
+        ],
+        [
+          13,
+          "0x4eb218",
+          0
+        ],
+        [
+          13,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          13,
+          "0x4fc914",
+          0
+        ],
+        [
+          13,
+          "0x4fc914",
+          0
+        ],
+        [
+          14,
+          "0x530564",
+          0
+        ],
+        [
+          14,
+          "0x54ff34",
+          0
+        ],
+        [
+          14,
+          "0x4fc914",
+          0
+        ],
+        [
+          14,
+          "0x4fc914",
+          2
+        ],
+        [
+          15,
+          "0x4fc914",
+          2
+        ],
+        [
+          16,
+          "0x4fc914",
+          2
+        ],
+        [
+          17,
+          "0x4fc914",
+          2
+        ],
+        [
+          18,
+          "0x4fc914",
+          2
+        ],
+        [
+          19,
+          "0x4fc914",
+          2
+        ],
+        [
+          20,
+          "0x4fc914",
+          2
+        ],
+        [
+          21,
+          "0x4fc914",
+          2
+        ],
+        [
+          22,
+          "0x4fc914",
+          2
+        ],
+        [
+          23,
+          "0x4fc914",
+          2
+        ],
+        [
+          24,
+          "0x4fc914",
+          2
+        ],
+        [
+          25,
+          "0x4fc914",
+          2
+        ],
+        [
+          26,
+          "0x4fc914",
+          2
+        ],
+        [
+          27,
+          "0x4fc914",
+          2
+        ],
+        [
+          28,
+          "0x4fc914",
+          2
+        ],
+        [
+          29,
+          "0x4fc914",
+          2
+        ],
+        [
+          30,
+          "0x4fc914",
+          2
+        ],
+        [
+          31,
+          "0x4fc914",
+          2
+        ],
+        [
+          32,
+          "0x4fc914",
+          2
+        ],
+        [
+          33,
+          "0x4fc914",
+          2
+        ],
+        [
+          34,
+          "0x4fc914",
+          2
+        ],
+        [
+          35,
+          "0x4fc914",
+          2
+        ],
+        [
+          36,
+          "0x4fc914",
+          2
+        ],
+        [
+          37,
+          "0x4fc914",
+          2
+        ],
+        [
+          38,
+          "0x4fc914",
+          2
+        ]
+      ]
+    },
+    {
+      "weapon": "wep11",
+      "downward_pitch": -0.32,
+      "first_laser_frame": 8,
+      "actual_projectile_traces": 1,
+      "actual_damage_queries": 1,
+      "fire_hook_visits": 1,
+      "fired_after_laser": true,
+      "finite_joints": true,
+      "poses": [
+        [
+          1,
+          [
+            -890.680419921875,
+            1021.0654907226562,
+            -1133.17578125
+          ],
+          [
+            -502.02734375,
+            1799.2569580078125,
+            910.9011840820312
+          ]
+        ],
+        [
+          2,
+          [
+            -1028.3165283203125,
+            939.1809692382812,
+            -958.1075439453125
+          ],
+          [
+            -374.6555480957031,
+            1695.222412109375,
+            1060.60791015625
+          ]
+        ],
+        [
+          3,
+          [
+            -1265.947265625,
+            1056.995361328125,
+            -524.4675903320312
+          ],
+          [
+            -54.09231185913086,
+            1341.497802734375,
+            1254.4993896484375
+          ]
+        ],
+        [
+          4,
+          [
+            -1351.036865234375,
+            1141.2178955078125,
+            128.9345703125
+          ],
+          [
+            447.597900390625,
+            1318.007080078125,
+            1203.63623046875
+          ]
+        ],
+        [
+          5,
+          [
+            -287.5377502441406,
+            598.740966796875,
+            1119.694580078125
+          ],
+          [
+            1093.1422119140625,
+            1931.7935791015625,
+            332.71978759765625
+          ]
+        ],
+        [
+          6,
+          [
+            38.689720153808594,
+            557.1414794921875,
+            1121.3946533203125
+          ],
+          [
+            1023.4539794921875,
+            2101.620849609375,
+            89.8136978149414
+          ]
+        ],
+        [
+          7,
+          [
+            169.95220947265625,
+            554.55712890625,
+            1106.81884765625
+          ],
+          [
+            988.0548706054688,
+            2146.823974609375,
+            8.453207015991211
+          ]
+        ],
+        [
+          8,
+          [
+            174.79681396484375,
+            556.6619262695312,
+            1108.441650390625
+          ],
+          [
+            992.8226318359375,
+            2138.399169921875,
+            8.97657585144043
+          ]
+        ],
+        [
+          9,
+          [
+            181.03147888183594,
+            559.2605590820312,
+            1110.6181640625
+          ],
+          [
+            996.4345092773438,
+            2133.190673828125,
+            18.251712799072266
+          ]
+        ],
+        [
+          10,
+          [
+            -1316.2210693359375,
+            1064.585205078125,
+            288.571044921875
+          ],
+          [
+            531.62646484375,
+            974.01953125,
+            1243.509033203125
+          ]
+        ],
+        [
+          11,
+          [
+            -1316.48974609375,
+            1067.1865234375,
+            209.2342071533203
+          ],
+          [
+            407.12689208984375,
+            944.291748046875,
+            1264.1051025390625
+          ]
+        ],
+        [
+          12,
+          [
+            -1316.250244140625,
+            1073.1944580078125,
+            219.09991455078125
+          ],
+          [
+            446.44183349609375,
+            951.9603881835938,
+            1256.374755859375
+          ]
+        ],
+        [
+          13,
+          [
+            -1313.802490234375,
+            1062.31396484375,
+            265.2801818847656
+          ],
+          [
+            470.299560546875,
+            969.2830200195312,
+            1255.347900390625
+          ]
+        ],
+        [
+          14,
+          [
+            -1308.9154052734375,
+            1049.9024658203125,
+            326.7495422363281
+          ],
+          [
+            500.70294189453125,
+            998.7463989257812,
+            1253.122314453125
+          ]
+        ],
+        [
+          15,
+          [
+            -1305.95458984375,
+            1044.64013671875,
+            357.6633605957031
+          ],
+          [
+            515.872802734375,
+            1015.9209594726562,
+            1251.46337890625
+          ]
+        ],
+        [
+          16,
+          [
+            -1306.2432861328125,
+            1045.085205078125,
+            358.64508056640625
+          ],
+          [
+            516.610595703125,
+            1015.46142578125,
+            1251.0340576171875
+          ]
+        ],
+        [
+          17,
+          [
+            -1306.694580078125,
+            1045.95458984375,
+            360.07110595703125
+          ],
+          [
+            517.3435668945312,
+            1015.089599609375,
+            1250.7178955078125
+          ]
+        ],
+        [
+          18,
+          [
+            -1307.3018798828125,
+            1047.245849609375,
+            361.799560546875
+          ],
+          [
+            517.9994506835938,
+            1014.8602294921875,
+            1250.42236328125
+          ]
+        ],
+        [
+          19,
+          [
+            -1308.037109375,
+            1048.8963623046875,
+            363.680908203125
+          ],
+          [
+            518.563720703125,
+            1014.7802734375,
+            1250.17041015625
+          ]
+        ],
+        [
+          20,
+          [
+            -1308.87060546875,
+            1050.8411865234375,
+            365.566650390625
+          ],
+          [
+            519.0338134765625,
+            1014.8522338867188,
+            1249.979736328125
+          ]
+        ],
+        [
+          21,
+          [
+            -1309.802978515625,
+            1053.079833984375,
+            367.23687744140625
+          ],
+          [
+            519.4164428710938,
+            1015.0850219726562,
+            1249.86572265625
+          ]
+        ],
+        [
+          22,
+          [
+            -1310.706298828125,
+            1055.319580078125,
+            368.48785400390625
+          ],
+          [
+            519.811279296875,
+            1015.2613525390625,
+            1249.70361328125
+          ]
+        ],
+        [
+          23,
+          [
+            -1311.478271484375,
+            1057.3343505859375,
+            369.14825439453125
+          ],
+          [
+            520.2506713867188,
+            1015.01318359375,
+            1249.34912109375
+          ]
+        ],
+        [
+          24,
+          [
+            -1312.270751953125,
+            1059.40576171875,
+            368.9559326171875
+          ],
+          [
+            520.5321044921875,
+            1014.3508911132812,
+            1248.8375244140625
+          ]
+        ],
+        [
+          25,
+          [
+            -1312.9561767578125,
+            1061.3929443359375,
+            368.4988098144531
+          ],
+          [
+            520.7085571289062,
+            1013.5585327148438,
+            1248.256103515625
+          ]
+        ],
+        [
+          26,
+          [
+            -1313.3450927734375,
+            1062.9996337890625,
+            368.50238037109375
+          ],
+          [
+            520.9834594726562,
+            1013.0216674804688,
+            1247.7386474609375
+          ]
+        ],
+        [
+          27,
+          [
+            -1313.2567138671875,
+            1063.699951171875,
+            369.4530029296875
+          ],
+          [
+            521.5798950195312,
+            1013.0679931640625,
+            1247.390625
+          ]
+        ],
+        [
+          28,
+          [
+            -1312.48681640625,
+            1063.048583984375,
+            371.81353759765625
+          ],
+          [
+            522.6924438476562,
+            1013.8988647460938,
+            1247.275634765625
+          ]
+        ],
+        [
+          29,
+          [
+            -1311.24462890625,
+            1061.5269775390625,
+            375.0700988769531
+          ],
+          [
+            524.1121826171875,
+            1014.9371948242188,
+            1247.233642578125
+          ]
+        ],
+        [
+          30,
+          [
+            -1309.9932861328125,
+            1060.20458984375,
+            378.2611083984375
+          ],
+          [
+            525.3764038085938,
+            1015.712890625,
+            1247.183349609375
+          ]
+        ],
+        [
+          31,
+          [
+            -1308.8974609375,
+            1059.3643798828125,
+            381.0612487792969
+          ],
+          [
+            526.4140625,
+            1016.077392578125,
+            1247.09814453125
+          ]
+        ],
+        [
+          32,
+          [
+            -1307.668212890625,
+            1058.4957275390625,
+            384.04925537109375
+          ],
+          [
+            527.4846801757812,
+            1016.0891723632812,
+            1246.9464111328125
+          ]
+        ],
+        [
+          33,
+          [
+            -1306.0936279296875,
+            1057.101318359375,
+            387.6100158691406
+          ],
+          [
+            528.926513671875,
+            1015.9490966796875,
+            1246.53125
+          ]
+        ],
+        [
+          34,
+          [
+            -1304.1595458984375,
+            1055.1156005859375,
+            391.77978515625
+          ],
+          [
+            530.8273315429688,
+            1015.9747314453125,
+            1245.8221435546875
+          ]
+        ],
+        [
+          35,
+          [
+            -1302.102783203125,
+            1052.946533203125,
+            395.9974060058594
+          ],
+          [
+            532.9032592773438,
+            1016.1011352539062,
+            1244.9564208984375
+          ]
+        ],
+        [
+          36,
+          [
+            -1300.2210693359375,
+            1051.135009765625,
+            399.716064453125
+          ],
+          [
+            534.913330078125,
+            1016.10205078125,
+            1243.995849609375
+          ]
+        ],
+        [
+          37,
+          [
+            -1298.774169921875,
+            1050.1883544921875,
+            402.54302978515625
+          ],
+          [
+            536.6048583984375,
+            1015.90771484375,
+            1243.02880859375
+          ]
+        ],
+        [
+          38,
+          [
+            -1297.9859619140625,
+            1050.472900390625,
+            404.1543884277344
+          ],
+          [
+            537.7957763671875,
+            1015.4907836914062,
+            1242.13232421875
+          ]
+        ]
+      ],
+      "events": [
+        [
+          5,
+          "0x4fc914",
+          0
+        ],
+        [
+          6,
+          "0x4fc914",
+          0
+        ],
+        [
+          7,
+          "0x4fc914",
+          0
+        ],
+        [
+          8,
+          "0x4eb218",
+          0
+        ],
+        [
+          8,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          8,
+          "0x4fc914",
+          0
+        ],
+        [
+          8,
+          "0x4fc914",
+          0
+        ],
+        [
+          9,
+          "0x4eb218",
+          0
+        ],
+        [
+          9,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          9,
+          "0x4fc914",
+          0
+        ],
+        [
+          9,
+          "0x4fc914",
+          0
+        ],
+        [
+          10,
+          "0x530564",
+          0
+        ],
+        [
+          10,
+          "0x54ff34",
+          0
+        ],
+        [
+          10,
+          "0x4fc914",
+          0
+        ],
+        [
+          13,
+          "0x4eb218",
+          0
+        ],
+        [
+          13,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          13,
+          "0x4fc914",
+          0
+        ],
+        [
+          14,
+          "0x4eb218",
+          0
+        ],
+        [
+          14,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          14,
+          "0x4fc914",
+          0
+        ],
+        [
+          15,
+          "0x4eb218",
+          0
+        ],
+        [
+          15,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          15,
+          "0x4fc914",
+          0
+        ],
+        [
+          16,
+          "0x4eb218",
+          0
+        ],
+        [
+          16,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          16,
+          "0x4fc914",
+          0
+        ],
+        [
+          17,
+          "0x4eb218",
+          0
+        ],
+        [
+          17,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          17,
+          "0x4fc914",
+          0
+        ],
+        [
+          18,
+          "0x4eb218",
+          0
+        ],
+        [
+          18,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          18,
+          "0x4fc914",
+          0
+        ],
+        [
+          19,
+          "0x4eb218",
+          0
+        ],
+        [
+          19,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          19,
+          "0x4fc914",
+          0
+        ],
+        [
+          20,
+          "0x4eb218",
+          0
+        ],
+        [
+          20,
+          "0x4fa8d8",
+          0
+        ],
+        [
+          20,
+          "0x4fc914",
+          0
+        ]
+      ]
+    }
+  ],
+  "fire_vs_test": [
+    {
+      "weapon": "wep01",
+      "max_hand_world_unit_delta": 0.0,
+      "differences": []
+    },
+    {
+      "weapon": "wep07",
+      "max_hand_world_unit_delta": 0.0,
+      "differences": []
+    },
+    {
+      "weapon": "wep11",
+      "max_hand_world_unit_delta": 0.0,
+      "differences": []
+    }
+  ],
+  "failures": []
+}

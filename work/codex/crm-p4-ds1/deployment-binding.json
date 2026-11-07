@@ -1,0 +1,9 @@
+{
+  "manifest_sha256": "c024db115658171ad28f5d7cd1f769d7a00314163215328e2dda4631b5a21013",
+  "manager_sha256": "c4048f771baf98c29566f2c65e6ad3a6b605c896466a0e43d8aed600bd059d61",
+  "template_sha256": "2cc03f7d38b15f5c4de21df4895ebe8cb1926fbdb517331018f83d7877651875",
+  "baseline_receipt": "D:\\RE4\\work\\codex\\crm-p4-r2-test\\deployments\\20261107-011925-b81678b4\\receipt.json",
+  "baseline_receipt_sha256": "a7f1ab6038bec947097f2a1bdd603b285c542fd81d4d244cfb936e8acbe2dd95",
+  "candidate": "D:\\RE4\\mods\\crm-p4-ds1",
+  "baseline": "RE4-CRM-P4R1"
+}
