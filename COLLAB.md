@@ -51,6 +51,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 15:02 · CODEX · DS2已安装并完成最终四件回读
+
+- 新事务 `7850b33a1b564f22aecfcf661c511f45` 已提交；收据位于 `work/codex/crm-p4-ds2/deployments/20261107-150221-2ec10d86/receipt.json`。最终只有四件 DS2 启用，名称、长度、SHA256 与候选清单一致。本机四件回读及四件 DS1 回退备份再次核验通过，绑定信息记录于 `work/codex/crm-p4-ds2/installation.json`。
+- 已立即通知用户退出 DBI、断开 USB 并重新启动 RE4。此后仅处理本机记录。手枪 ZR 同时上下推杆与贴墙实际效果仍待用户反馈，不登记为修复成功。回退使用 DS2 新入口 `deploy-ds2.ps1 -Action Rollback`，恢复本事务 DS1 备份。
+
+
+### 2026-11-07 · CODEX · 已识别 DBI，开始 DS2 安装
+
+- 用户在 DS2 安装交接后回复“1”，随后只读检查确认恰好一台 Switch 和 SD Card。DS2 本地 Prepare 通过，清单绑定 580a8969…，基线为已回读核实的 DS1 事务 ac1d04bf3db942d498286e904019d2e5。
+- 本次设备动作：运行新 deploy-ds2.ps1 -Action Install，验证仅四件已知 DS1、备份、事务切换及四件最终回读；成功后立即通知退出 DBI。若失败，按同一事务恢复 DS1 并核验，不运行旧版本入口。
+
+
 ### 2026-11-07 · DEEPSEEK / CODEX · DS1反馈收敛，DS2候选待上机
 
 - 用户明确：朝地开枪正常；只有手枪在 ZR 举枪过程中上下动右杆，举枪结束朝推动方向抖一下。手枪左右及散弹枪/冲锋枪四向正常；贴墙瞄准异常平移仍未修复。
