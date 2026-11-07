@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "code_sha256": "271572274bee4748639b17e0c2c2f98a942a2996d77d323c80db2901fb70d51c",
+  "script_sha256": "da649af395b51fbfd19d7eafc69ed4883db2dd8618c26595d9ea1b4209c14f75",
+  "real_device_accessed": false,
+  "checks": [
+    "idle/held/released produce no records",
+    "snapshot layout and exact signed floats",
+    "no memory write opcodes; work registers cleared",
+    "absent pointers, truncation and cross-epoch samples",
+    "install/capture/restore preserves existing bytes and empty original state",
+    "repeated install/removal is idempotent",
+    "existing master and reserved log conflicts refused"
+  ],
+  "limitation": "The physical Switch must still confirm dmnt logging is enabled."
+}

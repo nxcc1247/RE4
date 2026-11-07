@@ -51,6 +51,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 DS3-HAND 本地候选与贴墙只读采集准备
+
+用户确认 Punisher。DeepSeek 提供分析/草稿，Codex 复核原生 FCV 消费顺序并重写汇编。实际 IPS 的竖轴局部突变指标改善，120 项 ABI、8 种射击及 6 种安装回退测试通过；横轴、其他枪和 ready 后输入对照保持不变。代码与证据见 work/codex/ds3-investigation/FINDINGS.md 和 work/codex/crm-p4-ds3-hand/README.md。Windows PowerShell 5 数组枚举与模拟路径长度问题已修正。贴墙方案未通过取景验收，不加入包；只读运行时采集已准备并通过本地 VM/恢复测试。DS3-HAND 尚未安装、尚未实机验证；当前未发现 DBI MTP 设备，最后已核验安装仍为 DS2。下一步连接 DBI 后安装回读，再通知用户退出 DBI 测试与采集。
+
+
 ### 2026-11-07 DS2 录像失败反馈与输入审计
 
 用户实机确认手枪竖轴举枪末尾单次跳动、贴墙取景异常均未改善。已逐帧查看两段视频，复核记录见 work/codex/ds2-video-review/FINDINGS.md。DeepSeek 初始认为旧测试未驱动原生竖轴，但受控重放证实合成输入 (0,63) 被原生消费者读取且 pitch 增量非零，该推论已纠正。旧测试仍缺完整 Npad、角色与相机共同更新覆盖。原生控制角在该重放的 ready 切换附近连续，需检查姿态层交接；不是根因已确定。本轮没有生成或部署新补丁，DS2 安装回读成功不等于行为修复。

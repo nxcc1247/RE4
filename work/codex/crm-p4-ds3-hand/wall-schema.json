@@ -1,0 +1,49 @@
+{
+  "code_sha256": "271572274bee4748639b17e0c2c2f98a942a2996d77d323c80db2901fb70d51c",
+  "script_sha256": "da649af395b51fbfd19d7eafc69ed4883db2dd8618c26595d9ea1b4209c14f75",
+  "dependencies": {
+    "diagnostic.py": "4eb8c44b47aeb8e114610a2a53d99b1f4d69096b3411ad634f49a2741e5d7726",
+    "diag_operator.py": "bb882258671721221788bc7586bdcb5dec4fbf1f62c739b5cf95b672d4fecbab",
+    "sd_transport.py": "c76d08df5ef659d1dec1d71d7f6c809a7d9f95593622b21ab7e502f728224e81"
+  },
+  "manifest_sha256": "621f35827146dc1c7e5fa9980e663cc39356a4eb50d3a72b17df62145018a83c",
+  "fields": [
+    "epoch_start",
+    "player_ptr",
+    "game_ptr",
+    "eye_xy",
+    "eye_z_target_x",
+    "target_yz",
+    "player_xy",
+    "player_z",
+    "player_yaw",
+    "player_state",
+    "epoch_end",
+    "wall_hook",
+    "weight_hook_1",
+    "weight_hook_2",
+    "aim_owner",
+    "aim_phase_ticket",
+    "aim_manual",
+    "hand_ticket_epoch",
+    "hand_blend_ready",
+    "smooth_ticket_clip",
+    "smooth_backlog_age",
+    "held_pitch_valid",
+    "private_right",
+    "secondary_epoch_end"
+  ],
+  "record_lines": 26,
+  "hooks": {
+    "weight_hook_1": 402159315,
+    "weight_hook_2": 402159821,
+    "wall_hook": 402010319
+  },
+  "begin": "5245344433534d31",
+  "end": "5245344433454e31",
+  "read_only": true,
+  "limitations": [
+    "Snapshot while game runs; epoch equality is a consistency check, not an atomic lock.",
+    "Published eye/target and actor position only; no live wall geometry or near-plane capture."
+  ]
+}

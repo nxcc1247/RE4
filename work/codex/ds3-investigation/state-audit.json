@@ -1,0 +1,49 @@
+{
+  "main": {
+    "source_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+    "ranges": {
+      "rx_tail": {
+        "start": "0x655850",
+        "end_exclusive": "0x656000",
+        "size": 1968,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": []
+      },
+      "ds3_hand_consumer": {
+        "start": "0xb2cff0",
+        "end_exclusive": "0xb2d000",
+        "size": 16,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [
+          {
+            "site": "0x20",
+            "value": "0xb2cff8"
+          }
+        ],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": [],
+        "classified_header_hit": {
+          "site": "0x20",
+          "kind": "MOD0-relative runtime-object offset",
+          "raw": "0xb2cff8",
+          "resolved": "0xb2d000",
+          "inside_proposed_range": false
+        },
+        "initialization": "Loader-zeroed final 16 bytes of rounded RW data page, before actual BSS."
+      }
+    }
+  },
+  "passed": true,
+  "limitations": [
+    "24-instruction basic-block ADRP propagation; arbitrary computed aliases not excluded.",
+    "Loader mapping evidence inherited from NSO metadata; no live hardware map.",
+    "Existing P4R1 state ends B2CFF0; DS2 adds RX code only."
+  ],
+  "script_sha256": "775fa147a2cfed4b42c4663a6f3a58756a7500de851e8b54e02b75c7609eee38"
+}

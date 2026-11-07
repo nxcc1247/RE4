@@ -1,0 +1,32 @@
+﻿{
+    "cases":  [
+                  {
+                      "case":  "visible",
+                      "passed":  true
+                  },
+                  {
+                      "case":  "hidden",
+                      "passed":  true
+                  },
+                  {
+                      "case":  "corrupt-upload",
+                      "passed":  true
+                  },
+                  {
+                      "case":  "failed-upload",
+                      "passed":  true
+                  },
+                  {
+                      "case":  "failed-rename",
+                      "passed":  true
+                  },
+                  {
+                      "case":  "after-rename",
+                      "passed":  true
+                  }
+              ],
+    "real_device_accessed":  false,
+    "manager_sha256":  "10b0f0b292296b90ec7a1b943a402433506096b69cdb47909e27270257ef519d",
+    "operator_sha256":  "0aeb2422c46a53560e392dbb74e2f9208c55f47f593cd1ff80475b9a574f99bc",
+    "passed":  true
+}

@@ -1,0 +1,855 @@
+{
+  "passed": true,
+  "count": 120,
+  "bundle": "D:\\CodexWork\\RE4DS\\candidate-ds3-hand-01",
+  "modules": {
+    "patch_sha256": {
+      "main": "60bc9b0f3eb58577cce28cf6bf8268fe4083ddf85cb8679129d81da34faa7060",
+      "sdk": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+      "subsdk0": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+      "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+    }
+  },
+  "rows": [
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "capture-up",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "capture-up",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "capture-down",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "capture-down",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "active-up",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "active-up",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "active-down",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "active-down",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "no-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "no-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "stale-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "stale-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-owner",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-owner",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "wrong-state",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "wrong-state",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-control",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-control",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "no-context",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "no-context",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "quiet",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "quiet",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "new-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "new-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "finished",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "finished",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "reverse",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "reverse",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "nan-input",
+      "flags": "0x0",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7e38",
+      "case": "nan-input",
+      "flags": "0xa0000000",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-up",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-up",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-down",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-down",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "active-up",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "active-up",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "active-down",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "active-down",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "no-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "no-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "stale-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "stale-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-owner",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-owner",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "wrong-state",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "wrong-state",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-control",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-control",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "no-context",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "no-context",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "quiet",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "quiet",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "new-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "new-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "finished",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "finished",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "reverse",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "reverse",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "nan-input",
+      "flags": "0x0",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x100000000",
+      "site": "0x2b7ec4",
+      "case": "nan-input",
+      "flags": "0xa0000000",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "capture-up",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "capture-up",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "capture-down",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "capture-down",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "active-up",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "active-up",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "active-down",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "active-down",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "no-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "no-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "stale-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "stale-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-owner",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-owner",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "wrong-state",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "wrong-state",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-control",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "foreign-control",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "no-context",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "no-context",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "quiet",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "quiet",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "new-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "new-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "finished",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "finished",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "reverse",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "reverse",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "nan-input",
+      "flags": "0x0",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7e38",
+      "case": "nan-input",
+      "flags": "0xa0000000",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-up",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-up",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-down",
+      "flags": "0x0",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "capture-down",
+      "flags": "0xa0000000",
+      "output": "0x0"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "active-up",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "active-up",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "active-down",
+      "flags": "0x0",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "active-down",
+      "flags": "0xa0000000",
+      "output": "0x3d700000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "no-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "no-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "stale-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "stale-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-owner",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-owner",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "wrong-state",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "wrong-state",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-control",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "foreign-control",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "no-context",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "no-context",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "quiet",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "quiet",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "new-ticket",
+      "flags": "0x0",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "new-ticket",
+      "flags": "0xa0000000",
+      "output": "0x3e3d70a4"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "finished",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "finished",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "reverse",
+      "flags": "0x0",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "reverse",
+      "flags": "0xa0000000",
+      "output": "0x3e800000"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "nan-input",
+      "flags": "0x0",
+      "output": "0x7fc12345"
+    },
+    {
+      "base": "0x7100000000",
+      "site": "0x2b7ec4",
+      "case": "nan-input",
+      "flags": "0xa0000000",
+      "output": "0x7fc12345"
+    }
+  ]
+}

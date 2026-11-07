@@ -1,0 +1,190 @@
+// DS3 experimental consumer smoothing. Based on DeepSeek draft, rewritten in
+// review for relocatable ADRP, first-call correction, signed math and exact ABI.
+// NOT RELEASED. Proposed state B2CFF0..B2D000 still requires ownership audit.
+// +0 ticket, +4 previous clip time, +8 signed backlog, +C age (-1=not captured).
+// B2CF64 is borrowed only in manual phase4; original hand-layer freezes there.
+ds3_weight_first:
+    ldr s0,[x1,#0xe4]
+    stp x29,x30,[sp,#-16]!
+    bl ds3_weight_filter
+    ldp x29,x30,[sp],#16
+    b 0x2b7e3c
+ds3_weight_second:
+    ldr s0,[x8,#0xe4]
+    stp x29,x30,[sp,#-16]!
+    bl ds3_weight_filter
+    ldp x29,x30,[sp],#16
+    b 0x2b7ec8
+ds3_weight_filter:
+    sub sp,sp,#0x90
+    stp x8,x9,[sp]
+    stp x10,x11,[sp,#0x10]
+    stp x12,x13,[sp,#0x20]
+    stp x14,x15,[sp,#0x30]
+    stp q1,q2,[sp,#0x40]
+    stp q3,q4,[sp,#0x60]
+    mrs x8,nzcv
+    mrs x9,fpsr
+    stp x8,x9,[sp,#0x80]
+    adrp x8,0xb2c000
+    ldr w12,[x8,#0xf60]
+    cbz w12,ds3_done
+    add x10,x8,#0xd20
+    ldr w13,[x10,#0x1c]
+    cmp w12,w13
+    b.ne ds3_done
+    ldr x13,[x10]
+    cmp x13,x19
+    b.ne ds3_done
+    ldrh w13,[x19,#0x114]
+    cmp w13,#0x600
+    b.ne ds3_done
+    adrp x11,0xb27000
+    ldr x11,[x11,#0xdc0]
+    cbz x11,ds3_done
+    ldr x13,[x11]
+    cmp x13,x19
+    b.ne ds3_done
+    ldr x13,[x19,#0x320]
+    cbz x13,ds3_done
+    fmov w13,s0
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    ldr s1,[x19,#0x2fc]
+    fmov w13,s1
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    add x9,x8,#0xff0
+    ldr w13,[x9]
+    cmp w12,w13
+    b.eq ds3_same_ticket
+    str w12,[x9]
+    str s1,[x9,#4]
+    str wzr,[x9,#8]
+    fmov s2,#-1.0
+    str s2,[x9,#12]
+    b ds3_done
+ds3_same_ticket:
+    ldr s2,[x9,#4]
+    str s1,[x9,#4]
+    fcmp s1,s2
+    cset w14,mi
+    ldr s2,[x9,#12]
+    fmov w13,s2
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    fcmp s2,#0.0
+    b.ge ds3_active
+    cbz w14,ds3_done
+    ldrh w13,[x19,#0x116]
+    cmp w13,#0x401
+    b.ne ds3_done
+    ldr w13,[x10,#0x18]
+    cmp w13,#4
+    b.ne ds3_done
+    ldr w13,[x10,#0x4c]
+    cbz w13,ds3_done
+    ldr s3,[x11,#8]
+    fmov w13,s3
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    str s3,[x9,#8]
+    str wzr,[x9,#12]
+    ldr w13,[x8,#0x7e0]
+    str w13,[x8,#0xf64]
+    fmov s2,wzr
+ds3_active:
+    ldrh w13,[x19,#0x116]
+    cmp w13,#0x401
+    b.eq ds3_epoch
+    cmp w13,#1
+    b.eq ds3_epoch
+    cmp w13,#0x101
+    b.ne ds3_finish
+ds3_epoch:
+    fmov s4,#8.0
+    fcmp s2,s4
+    b.ge ds3_done
+    ldr w13,[x8,#0x7e0]
+    ldr w14,[x8,#0xf64]
+    cmp w13,w14
+    b.eq ds3_apply
+    adrp x15,0xb1a000
+    ldr x15,[x15,#0xe08]
+    cbz x15,ds3_done
+    ldr s3,[x15,#0xa4]
+    fmov w14,s3
+    ubfx w14,w14,#23,#8
+    cmp w14,#255
+    b.eq ds3_done
+    fcmp s3,#0.0
+    b.le ds3_done
+    fadd s2,s2,s3
+    fmin s2,s2,s4
+    str s2,[x9,#12]
+    str w13,[x8,#0xf64]
+ds3_apply:
+    fmov s4,#8.0
+    fcmp s2,s4
+    b.ge ds3_done
+    // Keep the original native scalar and controller untouched. Filter S0 only.
+    ldr s3,[x11,#8]
+    fmov w13,s3
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    fmov w13,s0
+    fmov w14,s3
+    and w13,w13,#0x7fffffff
+    and w14,w14,#0x80000000
+    orr w13,w13,w14
+    fmov s1,w13
+    ldr s3,[x9,#8]
+    fmov w13,s3
+    ubfx w13,w13,#23,#8
+    cmp w13,#255
+    b.eq ds3_done
+    fmul s4,s1,s3
+    fcmp s4,#0.0
+    b.lt ds3_finish
+    // remaining = 1 - smoothstep(age/8)
+    fmov s4,#8.0
+    fdiv s2,s2,s4
+    fadd s4,s2,s2
+    fmov s3,#3.0
+    fsub s3,s3,s4
+    fmul s2,s2,s2
+    fmul s2,s2,s3
+    fmov s4,#1.0
+    fsub s2,s4,s2
+    ldr s3,[x9,#8]
+    fmul s2,s2,s3
+    fsub s2,s1,s2
+    fmul s3,s2,s1
+    fcmp s3,#0.0
+    b.lt ds3_zero
+    fabs s0,s2
+    b ds3_done
+ds3_zero:
+    fmov s0,wzr
+    b ds3_done
+ds3_finish:
+    fmov s2,#8.0
+    str s2,[x9,#12]
+    str wzr,[x9,#8]
+ds3_done:
+    ldp x8,x9,[sp,#0x80]
+    msr nzcv,x8
+    msr fpsr,x9
+    ldp q1,q2,[sp,#0x40]
+    ldp q3,q4,[sp,#0x60]
+    ldp x8,x9,[sp]
+    ldp x10,x11,[sp,#0x10]
+    ldp x12,x13,[sp,#0x20]
+    ldp x14,x15,[sp,#0x30]
+    add sp,sp,#0x90
+    ret
