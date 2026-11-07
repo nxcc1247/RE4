@@ -51,6 +51,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 16:52 · DS3-HAND 已安装并完成回读
+
+事务 a8275b7f7419498389a304e04161aca3 已安装并回读四模块，仅 DS3-HAND 四件启用；最终回读副本和 DS2 回退备份已再次核验。记录见 work/codex/crm-p4-ds3-hand/installation.json。只读贴墙诊断事务 31c0ab5523264fceb9abeb81577d2ada 已安装并校验，会话 D:\CodexWork\RE4DS\wall-capture-01；默认启动条件 !L，未改全局设置，尚未收集日志。已明确通知用户退出 DBI、断开 USB。手枪实际效果待用户测试，贴墙未修复；用户采样后重新连接 DBI，须使用同一诊断会话 Collect 回读并恢复原文件。
+
+
 ### 2026-11-07 DS3-HAND 本地候选与贴墙只读采集准备
 
 用户确认 Punisher。DeepSeek 提供分析/草稿，Codex 复核原生 FCV 消费顺序并重写汇编。实际 IPS 的竖轴局部突变指标改善，120 项 ABI、8 种射击及 6 种安装回退测试通过；横轴、其他枪和 ready 后输入对照保持不变。代码与证据见 work/codex/ds3-investigation/FINDINGS.md 和 work/codex/crm-p4-ds3-hand/README.md。Windows PowerShell 5 数组枚举与模拟路径长度问题已修正。贴墙方案未通过取景验收，不加入包；只读运行时采集已准备并通过本地 VM/恢复测试。DS3-HAND 尚未安装、尚未实机验证；当前未发现 DBI MTP 设备，最后已核验安装仍为 DS2。下一步连接 DBI 后安装回读，再通知用户退出 DBI 测试与采集。

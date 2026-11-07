@@ -1,0 +1,22 @@
+{
+  "state": "installed-and-readback-verified",
+  "installed_at": "2026-11-07T16:52:27.6194390+08:00",
+  "transaction": "a8275b7f7419498389a304e04161aca3",
+  "receipt": "D:\\RE4\\work\\codex\\crm-p4-ds3-hand\\deployments\\20261107-165211-d63ea4f6\\receipt.json",
+  "receipt_sha256": "c25ffc89b9fadce9e908ac5789e5d6193ff8c25278cd84eaa87340b2aba05abe",
+  "inventory_sha256": "d704b893b22009241a1fe7e8e9a6a9109f7565c48fb9a8666a4c52863c957cdd",
+  "manifest_sha256": "621f35827146dc1c7e5fa9980e663cc39356a4eb50d3a72b17df62145018a83c",
+  "four_modules_reverified": true,
+  "baseline_backups_reverified": true,
+  "behavior_verified": false,
+  "wall_fix_included": false,
+  "diagnostic": {
+    "state": "installed",
+    "session": "D:\\CodexWork\\RE4DS\\wall-capture-01",
+    "transaction": "31c0ab5523264fceb9abeb81577d2ada",
+    "code_sha256": "271572274bee4748639b17e0c2c2f98a942a2996d77d323c80db2901fb70d51c",
+    "launch_condition": "!L",
+    "global_settings_modified": false,
+    "collect_pending": true
+  }
+}

@@ -1,9 +1,10 @@
 {
   "id": "RE4-CRM-P4-DS3-HAND",
-  "state": "ready-for-hardware-test",
-  "installed": false,
+  "state": "installed-and-readback-verified",
+  "installed": true,
   "hardware_verified": false,
   "wall_fix_included": false,
   "manifest_sha256": "621f35827146dc1c7e5fa9980e663cc39356a4eb50d3a72b17df62145018a83c",
-  "last_verified_device_version": "RE4-CRM-P4-DS2"
+  "last_verified_device_version": "RE4-CRM-P4-DS3-HAND",
+  "behavior_verified": false
 }
