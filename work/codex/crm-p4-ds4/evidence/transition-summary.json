@@ -1,0 +1,146 @@
+{
+  "passed": true,
+  "manifest_sha256": "3cc66ad53036b0fa8fb484de66d09b27499a7028be67f071b72433d8beb3dd16",
+  "hardware_verified": false,
+  "raw_traces": {
+    "quiet": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\quiet.json",
+      "sha256": "c49d4f353dad3b462ffdae17979cd9d52ff7b58d645378f96c307aaf79b11600",
+      "script_sha256": "c81d05d94aa2b7a3371b2c3ff754a55afb56e7b8ecbeb8be4f008edfc22ef6f9"
+    },
+    "short7": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\short7.json",
+      "sha256": "009b0c2e2a1c1b6fc7614ea67fed99732a3b0ff19b93c1a2b23c5515104daa78",
+      "script_sha256": "c81d05d94aa2b7a3371b2c3ff754a55afb56e7b8ecbeb8be4f008edfc22ef6f9"
+    },
+    "actual-up": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-up.json",
+      "sha256": "fa2f7318db85911a2e3d9fb62c003c9e7a0eff8e20d41e37ca9f8560afcb7bda",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-down": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-down.json",
+      "sha256": "3ac60d5ab17702e1e70b06c66f66438af52a75a2beece8c5599f99573f52bdda",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-right": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-right.json",
+      "sha256": "737f668556a6588879dc504179eed9c15b51feee8cdfd864b2a96476a98e2f6a",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-quiet": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-quiet.json",
+      "sha256": "4cfe6ef077ab98c2ebdc1429a0575d1a39cda1e74ae1004efc44a135f68b5ada",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-dt05": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-dt05.json",
+      "sha256": "39aeedef750b6f43b17a2a03321eeb7c737071aaa306302bf4f9c362e24af261",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-dt2": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-dt2.json",
+      "sha256": "013e70fbe0de9784a77eaa1e827fbf8f3c27403d768f70e89407d988dc180e13",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-wep02": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-wep02.json",
+      "sha256": "b71e5d1e081bf40592871eb816d5c6b805f8b158dc0e34f2b327f784cfd48015",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "actual-wep04": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\actual-wep04.json",
+      "sha256": "0ebea696441d2bf54c2a509c3813f1f73920864c3e99792f326a41e4bf2d40d4",
+      "script_sha256": "621d6a7405ac3f14c24e16ab3e7af682f49af963429f8fb60f11c7e73d15daa6"
+    },
+    "sg-old": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\sg-old.json",
+      "sha256": "9fd420ef2de40a3978ef64a4b38e3ed5523b40f62bb18d205756689199e3730c",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "sg-new": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\sg-new.json",
+      "sha256": "bd7b412d72da865d342cc6ab27b8b64a350341a4753665873249414fad3e0239",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "smg-old": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\smg-old.json",
+      "sha256": "f7aac06e7d0f2cea63884e763940615fcd8295b4819b02f950812ce27256c9d0",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    },
+    "smg-new": {
+      "path": "D:\\CodexWork\\RE4DS\\ds4-traces\\smg-new.json",
+      "sha256": "986eb0c1620a1035f8176f5da51cbd8d76fb0937f212d2a3d91a7bd4c27c9d0c",
+      "script_sha256": "9169fa41ce212a3b3e9180e96ea3ec8482c66b8983f9076b48d9373f51cb5051"
+    }
+  },
+  "cases": {
+    "actual-up": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 9.641409365857054,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-down": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 9.641409365857054,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-right": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 9.641409365857054,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-quiet": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 12.321824706145087,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-dt05": {
+      "ready_frame": 15,
+      "first_beam": 10,
+      "handoff_right_hand_accel_peak": 2.752145430192556,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-dt2": {
+      "ready_frame": 5,
+      "first_beam": 4,
+      "handoff_right_hand_accel_peak": 483.0806389471135,
+      "clock_at_ready": 8.0,
+      "no_input_backlog": true
+    },
+    "actual-wep02": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 9.641728424993055,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    },
+    "actual-wep04": {
+      "ready_frame": 8,
+      "first_beam": 6,
+      "handoff_right_hand_accel_peak": 9.641631440288593,
+      "clock_at_ready": 7.0,
+      "no_input_backlog": true
+    }
+  },
+  "unmodified_weapons": [
+    "sg",
+    "smg"
+  ],
+  "baseline_ready_frame": 16,
+  "limitations": [
+    "Synthetic mapped input with real native functions under Unicorn; physical Npad/rendering still need user test.",
+    "First eight dt=1 frames match the unaccelerated quiet trajectory; the latter tail is deliberately skipped.",
+    "No unconditional no-bug claim; current camera-wall issue remains unresolved.",
+    "DeepSeek drafts required corrections for field addresses, ABI, missing branches and placeholder code."
+  ]
+}

@@ -51,6 +51,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 DS4 原速缩短举枪等待候选准备
+
+用户反馈 DS3 Punisher 上下仍有一点跳动，明确只禁用举枪过渡期右摇杆，并希望缩短末尾停留、保留动作原速。DeepSeek 草稿经 Codex 修正后生成 DS4；实际 IPS 受控执行稳定瞄准从16帧提前到8帧，第9帧恢复当帧右摇杆，前8帧原速轨迹不变。228项ABI、8项射击及重入、dt=0.5/1/2、其他枪械对照和6项安装回退检查通过，证据见 work/codex/crm-p4-ds4/README.md。尚未连接设备或安装；最后已核验实机仍为DS3。下次DBI先回收并恢复 wall-capture-01 旧诊断，再用DS4入口安装回读。贴墙问题仍未修复。
+
+
 ### 2026-11-07 16:52 · DS3-HAND 已安装并完成回读
 
 事务 a8275b7f7419498389a304e04161aca3 已安装并回读四模块，仅 DS3-HAND 四件启用；最终回读副本和 DS2 回退备份已再次核验。记录见 work/codex/crm-p4-ds3-hand/installation.json。只读贴墙诊断事务 31c0ab5523264fceb9abeb81577d2ada 已安装并校验，会话 D:\CodexWork\RE4DS\wall-capture-01；默认启动条件 !L，未改全局设置，尚未收集日志。已明确通知用户退出 DBI、断开 USB。手枪实际效果待用户测试，贴墙未修复；用户采样后重新连接 DBI，须使用同一诊断会话 Collect 回读并恢复原文件。
