@@ -1,4 +1,14 @@
-# RE4-CRM P4R17（Switch 1.0.2 镜头模块）
+# RE4-CRM P4R18（Switch 1.0.2 右肩镜头模块）
+
+当前为开发分支，验收进度见 [P4R18-STATUS.md](P4R18-STATUS.md)。
+
+P4R18 删除自动左肩切换，关闭体感采样和体感瞄准消费者。右侧空间不足时先压缩横向偏移；背墙时寻找同侧上方空间。收枪后的近墙保护防止镜头被挤进人物，并保持向前的注视点。
+
+使用 `python tools/build_right.py <D盘输出目录>` 构建正式包；加 `--telemetry` 构建模拟器诊断包。需要 Zig、Python 的 lz4/capstone/unicorn，以及 `CRM_NSO_DIR` 指向本人导出的 1.0.2 ExeFS。缓存和临时目录请放 D 盘。
+
+下方为导入的 P4R17 历史说明；其中左肩和体感版不属于当前版本。历史 `release/` 目录保留用于回退。
+
+---
 
 生化危机 4（Switch，TID 010099A00BC1E000，必须是 1.0.2 更新）的镜头改进。在 DS4（P4R1 + DS 系列 + P4R2 改动）的基础上，新增代码模块 `subsdk1`，做了以下改动：
 

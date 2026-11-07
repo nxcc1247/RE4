@@ -422,7 +422,19 @@ int main(void)
     }
     printf("     corner, aiming: eye (%.0f, %.0f, %.0f), %.0f from the head, sight line %.0f from the head, lift %.0f deg, wall margin %.0f, jitter %.2f\n",
            o.eye[0], o.eye[1], o.eye[2], cmin_head, gap, o.r.lift * 57.3f, cmin_wall, jitter);
-    CHECK("corner, aiming: eye clear of Leon's head (> 0.45 m)", cmin_head > 450.0f);
+    // The compact back-wall camera intentionally comes closer than the old
+    // overhead boom, but stays above/outside the head and keeps it in frame.
+    CHECK("corner, aiming: compact eye clear of Leon's head (> 0.35 m)", cmin_head > 350.0f);
+    float corner_head_yaw = atan2f(hw[0] - ew[0], hw[2] - ew[2]);
+    float corner_view_yaw = atan2f(tw[0] - ew[0], tw[2] - ew[2]);
+    float corner_head_pitch = atan2f(hw[1] - ew[1], hypotf(hw[0] - ew[0], hw[2] - ew[2]));
+    float corner_view_pitch = atan2f(tw[1] - ew[1], hypotf(tw[0] - ew[0], tw[2] - ew[2]));
+    printf("     compact head framing: horizontal %.1f vertical %.1f deg\n",
+           fabsf(corner_head_yaw - corner_view_yaw) * 57.2958f,
+           fabsf(corner_head_pitch - corner_view_pitch) * 57.2958f);
+    CHECK("corner, aiming: head within horizontal and vertical framing bounds",
+          fabsf(corner_head_yaw - corner_view_yaw) * 57.2958f < 40.0f &&
+          fabsf(corner_head_pitch - corner_view_pitch) * 57.2958f < 25.0f);
     CHECK("corner, aiming: line of sight passes over the head (> 0.2 m)", gap > 200.0f);
     CHECK("corner, aiming: never in a wall or the ceiling", cmin_wall > 0.0f);
     CHECK("corner, aiming: steady once settled", jitter < 0.5f);
@@ -490,7 +502,7 @@ int main(void)
         min17 = fminf(min17, dist3(ew, hw));
     }
     printf("     corner aim exit (native 35-frame return): closest to the head %.0f\n", min17);
-    CHECK("corner aim exit: camera never enters Leon's head", min17 > 450.0f && !o.r.native);
+    CHECK("corner aim exit: compact camera stays clear of Leon's head", min17 > 350.0f && !o.r.native);
     float native_follow_co[3], native_follow_target[3];
     native(follow_eye, follow_cl, native_follow_co);
     for (int k = 0; k < 3; k++) native_follow_target[k] = follow_tgt[k] + native_follow_co[k] - follow_eye[k];

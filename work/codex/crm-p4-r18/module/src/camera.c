@@ -372,7 +372,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     float Ln, L0, hard, d_smooth, d_fin;
     // Native collision can leave the follow eye inside Leon after aim release.
     // Only engage for a collision-compressed boom, not a short animation pose.
-    float native_room = len(sub(co, mk(0.0f, cl.y + T->head_up, cl.z)));
+    float head_y = cl.y + T->head_up + (aim ? 0.0f : 150.0f);
+    float native_room = len(sub(co, mk(0.0f, head_y, cl.z)));
     int compressed = len(sub(wi, co)) > 150.0f;
     int old_guard = S.follow_guard;
     if (reset || aim) S.follow_guard = 0;
@@ -402,7 +403,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.shoulder_scale = 1.0f;
     } else {
     // ---- 1. boom: pivot, native direction, and how far it must tilt up to have room ----
-    piv = mk(0.0f, cl.y + T->head_up, cl.z);
+    piv = mk(0.0f, head_y, cl.z);
     v3 boom = sub(wi, piv);
     // A side wall should compress the right shoulder offset before pushing the eye overhead.
     // Keep the native rear distance and the sign of the shoulder, so no left/right orbit occurs.
@@ -504,6 +505,34 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     hard = minf(hard, L0);
     d_fin = smooth_len(L0, hard, reset || cut, 1, &d_smooth);
     eye_l = add(piv, mul(dir_l, d_fin));
+    // A very close back wall needs a compact shoulder view, not an overhead view.
+    // Native collision already supplies a legal rear position. Lift that position
+    // just far enough to clear the head, and limit the side/rear ratio so Leon
+    // remains in the horizontal field of view. Side walls alone retain the wider
+    // shoulder-compression solution above.
+    if (compressed && native_room < 850.0f) {
+        float back_room = free_len(env, m, piv_w, mk(0, 0, -1), 900.0f * scale, scale);
+        if (back_room < 850.0f) {
+            float z = minf(-80.0f, (co.z - piv.z) * 0.85f);
+            float x = maxf(co.x * 0.85f, -maxf(-z, 120.0f));
+            float h2 = x * x + z * z;
+            float height = __builtin_sqrtf(maxf(360.0f * 360.0f - h2, 0.0f));
+            v3 compact = mk(x, maxf(co.y, piv.y + maxf(height, 220.0f)), piv.z + z);
+            v3 rel = sub(compact, piv);
+            float distance = len(rel);
+            float available = free_len(env, m, piv_w, mul(rel, 1.0f / distance),
+                                       (distance + T->clear) * scale, scale);
+            if (available > distance + T->clear && compact.y < eye_l.y) {
+                float weight = clampf((850.0f - native_room) / 300.0f, 0.0f, 1.0f);
+                v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
+                v3 mixed_rel = sub(mixed, piv);
+                float mixed_len = len(mixed_rel);
+                if (free_len(env, m, piv_w, mul(mixed_rel, 1.0f / mixed_len),
+                             (mixed_len + T->clear) * scale, scale) > mixed_len + T->clear)
+                    eye_l = mixed;
+            }
+        }
+    }
     // Look at the point the native view ray would hit. P4R1 aims the gun at where the camera's
     // centre ray lands, so a camera moved parallel (same direction, raised eye) dragged the aim
     // upward every frame (measured: aim pitch -13 -> +21 deg over eight quick toggles in a
