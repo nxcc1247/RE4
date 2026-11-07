@@ -51,6 +51,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-07 DS2 录像失败反馈与输入审计
+
+用户实机确认手枪竖轴举枪末尾单次跳动、贴墙取景异常均未改善。已逐帧查看两段视频，复核记录见 work/codex/ds2-video-review/FINDINGS.md。DeepSeek 初始认为旧测试未驱动原生竖轴，但受控重放证实合成输入 (0,63) 被原生消费者读取且 pitch 增量非零，该推论已纠正。旧测试仍缺完整 Npad、角色与相机共同更新覆盖。原生控制角在该重放的 ready 切换附近连续，需检查姿态层交接；不是根因已确定。本轮没有生成或部署新补丁，DS2 安装回读成功不等于行为修复。
+
+
 ### 2026-11-07 15:02 · CODEX · DS2已安装并完成最终四件回读
 
 - 新事务 `7850b33a1b564f22aecfcf661c511f45` 已提交；收据位于 `work/codex/crm-p4-ds2/deployments/20261107-150221-2ec10d86/receipt.json`。最终只有四件 DS2 启用，名称、长度、SHA256 与候选清单一致。本机四件回读及四件 DS1 回退备份再次核验通过，绑定信息记录于 `work/codex/crm-p4-ds2/installation.json`。
