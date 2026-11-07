@@ -15,6 +15,7 @@ static int fails, silent_fails;
 // Leon) and y = wall_y (ceiling)
 static float wall_z = -1e9f, wall_x = 1e9f, wall_xl = -1e9f, wall_y = 1e9f;
 static float floor_y = -1e9f;
+static float back_slant;
 
 static float hit_t(float o, float t, float w)
 {
@@ -26,7 +27,7 @@ static float hit_t(float o, float t, float w)
 
 static uint32_t ray(float *hit, float *n, float fx, float fy, float fz, float tx, float ty, float tz)
 {
-    float k = fminf(fminf(hit_t(fz, tz, wall_z), hit_t(fx, tx, wall_x)), fminf(hit_t(fx, tx, wall_xl), hit_t(fy, ty, wall_y)));
+    float k = fminf(fminf(hit_t(fz + back_slant * fx, tz + back_slant * tx, wall_z), hit_t(fx, tx, wall_x)), fminf(hit_t(fx, tx, wall_xl), hit_t(fy, ty, wall_y)));
     k = fminf(k, hit_t(fy, ty, floor_y));
     (void)n;
     if (k > 1.0f) return 0;
@@ -50,7 +51,8 @@ static void native(const float *wi, const float *cl, float *co)
     float k = 1.0f;
     for (int s = -1; s <= 1; s++) {
         float ox = cl[0] + M[3] + 40.0f * s, oz = cl[2] + M[11];
-        float kz = hit_t(oz, oz + d[2], wall_z), kx = hit_t(ox, ox + d[0], wall_x), kl = hit_t(ox, ox + d[0], wall_xl);
+        float kz = hit_t(oz + back_slant * ox, oz + d[2] + back_slant * (ox + d[0]), wall_z);
+        float kx = hit_t(ox, ox + d[0], wall_x), kl = hit_t(ox, ox + d[0], wall_xl);
         float kk = fminf(fminf(kz, kx), kl);
         if (kk <= 1.0f) {
             float L = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
@@ -147,6 +149,7 @@ static void reset_world(void)
 {
     wall_z = -1e9f; wall_x = 1e9f; wall_xl = -1e9f; wall_y = 1e9f;
     floor_y = -1e9f;
+    back_slant = 0.0f;
     set_yaw(0); M[3] = 5000; M[7] = 100; M[11] = -3000;
 }
 
@@ -455,6 +458,22 @@ int main(void)
     CHECK("back wall upward aim: camera below the head, outside body and wall",
           o.eye[1] < head_up_test[1] && dist3(o.eye, head_up_test) > 220.0f &&
           hypotf(o.eye[0], o.eye[2]) > 220.0f && o.r.eye_w[2] > wall_z && !o.r.left);
+
+    // Oblique rear wall: a straight-back probe overestimates clearance for the
+    // diagonal shoulder. V5 rejected the compact pose and showed only the sky.
+    crm_camera_reset(); reset_world();
+    back_slant = 0.3f;
+    wall_z = M[11] + back_slant * M[3] - 330.0f;
+    for (int i = 0; i < 90; i++) o = step(up_eye, up_cl, up_target, 1);
+    shown_head_pitch = atan2f(head_up_test[1] - o.eye[1], hypotf(o.eye[0], o.eye[2]));
+    printf("     oblique eye %.1f %.1f %.1f, head %.1f, pitch error %.1f, wall %.1f\n",
+           o.eye[0], o.eye[1], o.eye[2], dist3(o.eye, head_up_test),
+           fabsf(expected_up_pitch - shown_head_pitch) * 57.2958f,
+           o.r.eye_w[2] + back_slant * o.r.eye_w[0] - wall_z);
+    CHECK("oblique rear wall: compact framing survives diagonal obstruction",
+          fabsf(expected_up_pitch - shown_head_pitch) * 57.2958f < 25.0f &&
+          dist3(o.eye, head_up_test) > 220.0f &&
+          o.r.eye_w[2] + back_slant * o.r.eye_w[0] > wall_z + 40.0f);
 
     // 15. gyro flick while aiming in the open: the base yaws 15 deg per frame for 6 frames.
     //     It is the player's own aim: followed exactly, no blend.

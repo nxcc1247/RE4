@@ -49,7 +49,7 @@ def main():
     run('package-base', [sys.executable, 'p4r5-test/build_p4r5.py', 'p4r3-test/out', str(module),
                          str(base), 'RE4-CRM-P4R18', 'Fixed right shoulder; compressed side clearance'])
     run('module-path-tests', [sys.executable, 'p4r4-test/test_p4r4.py', 'p4r3-test/out', str(base),
-                              str(module / 'subsdk1.elf'), 'CRM-P4R18-RIGHT-V5'])
+                              str(module / 'subsdk1.elf'), 'CRM-P4R18-RIGHT-V6'])
     run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), 'RE4-CRM-P4R18-NoGyro'])
     import patchdiff as pd
     before, after = pd.apply('main', base), pd.apply('main', package)

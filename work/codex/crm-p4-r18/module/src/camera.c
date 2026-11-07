@@ -528,6 +528,15 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
             float distance = len(rel);
             float available = free_len(env, m, piv_w, mul(rel, 1.0f / distance),
                                        (distance + T->clear) * scale, scale);
+            // The diagonal shoulder ray can meet an oblique wall sooner than
+            // the straight-back probe. Shorten this compact orbit while keeping
+            // its framing angle, instead of falling back to the overhead eye.
+            if (available <= distance + T->clear) {
+                float shorter = maxf(0.0f, available - T->clear - 10.0f);
+                rel = mul(rel, shorter / distance);
+                distance = shorter;
+                compact = add(piv, rel);
+            }
             if (distance > 220.0f && available > distance + T->clear && compact.y < eye_l.y) {
                 float weight = clampf((850.0f - native_room) / 300.0f, 0.0f, 1.0f);
                 v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
