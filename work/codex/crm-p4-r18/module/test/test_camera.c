@@ -404,6 +404,34 @@ int main(void)
     CHECK("corridor: no left/right hunting", reversals <= 8);
     CHECK("corridor: never outside the walls", silent_fails == 0);
 
+#if CRM_V11_CAMERA
+    // 13b. v1.1 narrow-room follow: a 74 cm wide, 60 cm deep pocket; rotate the view 360 deg.
+    // The candidate smooths the collision boom; hard collision and wall clearance stay.
+    crm_camera_reset(); reset_world();
+    wall_x = 5000.0f - 370.0f; wall_xl = 5000.0f + 370.0f; wall_z = -3000.0f - 600.0f;
+    float n_prev[3] = {0, 0, 0}, n_prev_boom = 0.0f;
+    float n_max_step = 0.0f, n_max_boom = 0.0f, n_margin = 1e9f;
+    for (int i = 0; i <= 180; i++) {
+        set_yaw(i * 2.0f);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        world(o.eye, ew);
+        float boom = dist3(o.eye, follow_cl);
+        if (i) {
+            n_max_step = fmaxf(n_max_step, dist3(ew, n_prev));
+            n_max_boom = fmaxf(n_max_boom, fabsf(boom - n_prev_boom));
+        }
+        n_margin = fminf(n_margin, fminf(fminf(ew[0] - wall_x, wall_xl - ew[0]), ew[2] - wall_z));
+        memcpy(n_prev, ew, 12);
+        n_prev_boom = boom;
+    }
+    printf("     narrow follow 360: largest step %.1f, largest boom step %.1f, wall margin %.1f\n",
+           n_max_step, n_max_boom, n_margin);
+    CHECK("narrow follow: no per-frame teleport", n_max_step < 220.0f);
+    // Inward collision still applies at once; only outward release is rate-limited.
+    CHECK("narrow follow: outward boom release is bounded", n_max_boom < 150.0f);
+    CHECK("narrow follow: collision keeps the eye inside the pocket", n_margin > 0.0f);
+#endif
+
     // 14. the reproduction: corner with 25 cm behind Leon and a ceiling at 2.6 m. Aiming: the eye
     //     is above/behind the head, clear of it and of the walls, steady, and the line of sight
     //     passes over the head instead of through it.

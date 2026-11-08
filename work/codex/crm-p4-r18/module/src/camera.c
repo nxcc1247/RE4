@@ -18,6 +18,10 @@
 //   +0x28 wanted eye                   +0x34 collision pivot   +0x40 wanted target
 #include "camera.h"
 
+#ifndef CRM_V11_CAMERA
+#define CRM_V11_CAMERA 0    // candidate only: narrow-room stability changes
+#endif
+
 typedef struct { float x, y, z; } v3;
 
 static inline v3 mk(float x, float y, float z) { v3 r = {x, y, z}; return r; }
@@ -148,7 +152,9 @@ static struct {
     v3 fin_eye_w, fin_tgt_w;// previous final pose (world)
     v3 disp_pivot;          // pivot used for the picture last frame (world)
     int was_aim, aim_frames, pending, follow_guard;
-    float pull, pull_v;     // smoothed pull-in from the wanted length, and its release velocity
+    float pull, pull_v;
+    float native_len;         // v1.1: smoothed native follow boom length in a compressed room
+    int native_active;        // v1.1: recovery/hysteresis state until native_len catches up
     float lift, lift_goal;  // boom tilt above the native elevation (radians), and its goal
     int lift_hold, lift_snap;
     // orbit blend of an event: remaining weight (1 at the event, eased to 0 over `dur` frames)
@@ -211,6 +217,10 @@ struct cam_tune crm_cam_tune = {
     .pitch_rate = 40.0f,      // ...its height offset changing by at most this much per frame
     .ret_window = 60.0f,      // after aiming, glide after the native return from aim for 1 s...
     .ret_w = 0.1625f,         // ...at -ln(0.85): 15% of the remaining offset a frame
+    .narrow_room = 900.0f,    // follow: a wall this close is a narrow room (head distance, mm)
+    .lift_up_narrow = 0.14f,  // tilt in more gently there
+    .lift_db = 0.035f,        // ~2 deg of hysteresis on the tilt goal
+    .out_step = 9.0f,         // release at most 9 mm per frame (540 mm/s) in a narrow room
 };
 
 static float cast(const struct cam_env *env, v3 o, v3 to)
@@ -242,10 +252,11 @@ static float free_len(const struct cam_env *env, const float *m, v3 piv_w, v3 di
 // Distance along the boom: the goal is the hard limit itself; moving in is smoothed (k_in), the
 // limit applies at once, letting go is a critically damped spring. Returns the final distance.
 // (Side rays and an early-pull margin were tried: in a corner they dragged the eye into Leon.)
-static float smooth_len(float L0, float hard, int snap, int aim, float *d_smooth_out)
+static float smooth_len(float L0, float hard, int snap, int aim, int narrow, float max_out, float *d_smooth_out)
 {
     struct cam_tune *T = &crm_cam_tune;
     float pull_goal = L0 - clampf(hard, 0.0f, L0);
+    float prev_pull = S.pull;
     if (snap) {
         S.pull = pull_goal;
         S.pull_v = 0.0f;
@@ -258,6 +269,13 @@ static float smooth_len(float L0, float hard, int snap, int aim, float *d_smooth
         x = (x + k) * e;
         S.pull_v = (v - k * w) * e;
         S.pull = pull_goal + x;
+        // In a narrow room the native length changes constantly; cap how fast the camera
+        // backs out so small turns do not read as a near/far pump. Moving in still applies
+        // at once (the hard limit below), and the spring resumes from rest next frame.
+        if (narrow && S.pull < prev_pull - max_out) {
+            S.pull = prev_pull - max_out;
+            S.pull_v = 0.0f;
+        }
     }
     if (S.pull < 0.01f && S.pull_v > -0.01f && S.pull_v < 0.01f)
         S.pull = S.pull_v = 0.0f;
@@ -375,6 +393,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     float head_y = cl.y + T->head_up + (aim ? 0.0f : 150.0f);
     float native_room = len(sub(co, mk(0.0f, head_y, 0.0f)));
     int compressed = len(sub(wi, co)) > 150.0f;
+    int native_smoothed = 0;
     int old_guard = S.follow_guard;
     if (reset || aim) S.follow_guard = 0;
     if (!aim) {
@@ -396,6 +415,44 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         tgt_l = ti;
         hard = d_smooth = d_fin = len(sub(co, cl));
         S.free0 = hard;
+#if CRM_V11_CAMERA
+        // Native follow pass-through ignores the module's boom state. In a compressed
+        // small room that makes the native length pump 945..2562 while panning. Smooth
+        // only the outward release along the already-collided native boom; inward motion
+        // still applies at once, so the eye never goes behind the native clip.
+        int want = compressed && hard < T->room_follow && native_room < T->room_follow && hard > 1.0f;
+        if (reset || cut) {
+            S.native_active = 0;
+            S.native_len = 0.0f;
+        }
+        if (want && !S.native_active) {
+            S.native_active = 1;
+            S.native_len = hard;               // enter at the native clip, no entry jump
+        }
+        if (S.native_active && hard > 1.0f) {
+            float step = T->out_step * dt * 60.0f;
+            if (S.native_len <= 0.0f || S.native_len > hard)
+                S.native_len = hard;           // inward clip is immediate
+            else if (S.native_len < hard)
+                S.native_len = minf(hard, S.native_len + (step > 0.0f ? step : 0.0f));
+            float k = S.native_len / hard;
+            if (k < 0.9999f)
+                native_smoothed = 1;
+            if (k > 0.0f) {
+                eye_l = add(cl, mul(sub(co, cl), k));
+                tgt_l = add(ti, sub(eye_l, co));   // keep the native view direction
+                d_smooth = d_fin = S.native_len;
+            }
+            // Keep releasing across the threshold until caught up; only then drop the
+            // recovery state, so leaving room_follow cannot jump outward in one frame.
+            if (!want && S.native_len >= hard - 0.01f) {
+                S.native_active = 0;
+                S.native_len = 0.0f;
+            }
+        } else if (!S.native_active) {
+            S.native_len = 0.0f;
+        }
+#endif
         S.lift = S.lift_goal = 0.0f;
         S.lift_hold = 0;
         S.lift_snap = 1;                                       // aiming starts its tilt fresh
@@ -471,6 +528,16 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         if (!found)
             goal = best_lift;
     }
+    // Keep the previous tilt target inside a small hysteresis band: the clearance search
+    // quantises its answer in 7.5 degree steps, and re-picking that step every frame makes the
+    // camera breathe in a tight room.
+    if (CRM_V11_CAMERA) {
+        if (goal < 1e-4f)
+            goal = 0.0f;                                 // no obstruction: always return to level
+        else if (!S.lift_snap && !reset && !cut && goal > S.lift_goal - T->lift_db
+                 && goal < S.lift_goal + T->lift_db)
+            goal = S.lift_goal;
+    }
     S.lift_goal = goal;
     // A wall that appears all at once (Leon turns to face away from it) already forces a jump
     // this frame; jump straight to the right tilt instead of climbing through Leon's head.
@@ -485,7 +552,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.lift_hold = 0;
         S.lift_snap = 0;
     } else if (goal > S.lift + 1e-4f) {                        // tighter: tilt up promptly
-        S.lift += (goal - S.lift) * T->lift_up;
+        float up = (CRM_V11_CAMERA && native_room < T->narrow_room) ? T->lift_up_narrow : T->lift_up;
+        S.lift += (goal - S.lift) * up;
         S.lift_hold = 0;
     } else if (goal < S.lift - 1e-4f) {                        // freer: wait, then ease down
         if (++S.lift_hold > (int)T->lift_hold)
@@ -504,7 +572,9 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     float hc = cast(env, piv_w, add(piv_w, mul(dir_w, reach2))) / scale;
     hard = hc > 2.0f * T->clear ? hc - T->clear : hc * 0.5f;
     hard = minf(hard, L0);
-    d_fin = smooth_len(L0, hard, reset || cut, 1, &d_smooth);
+    int narrow = CRM_V11_CAMERA && !aim && native_room < T->narrow_room;
+    float max_out = narrow ? T->out_step * dt * 60.0f / scale : 1e9f;
+    d_fin = smooth_len(L0, hard, reset || cut, 1, narrow, max_out, &d_smooth);
     eye_l = add(piv, mul(dir_l, d_fin));
     // A very close back wall needs a compact shoulder view, not an overhead view.
     // Native collision already supplies a legal rear position. Place the camera
@@ -538,7 +608,11 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
                 compact = add(piv, rel);
             }
             if (distance > 220.0f && available > distance + T->clear && compact.y < eye_l.y) {
+                // Smoothstep, not a linear ramp: the compact blend starts and ends with zero
+                // slope, so a small change in the native room does not swing the eye.
                 float weight = clampf((850.0f - native_room) / 300.0f, 0.0f, 1.0f);
+                if (CRM_V11_CAMERA)
+                    weight = weight * weight * (3.0f - 2.0f * weight);
                 v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
                 v3 mixed_rel = sub(mixed, piv);
                 float mixed_len = len(mixed_rel);
@@ -753,7 +827,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         rep->blends = S.blends; rep->resets = S.resets; rep->switches = S.switches; rep->aim = aim;
         rep->lift = S.lift; rep->lift_goal = S.lift_goal;
         rep->left = 0; rep->d_left = 0.0f; rep->d_right = 0.0f;
-        rep->native = !aim && !S.follow_guard && !(S.blend > 0.0f) && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
+        rep->native = !aim && !S.follow_guard && !native_smoothed && !(S.blend > 0.0f)
+                    && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
         rep->hold = 0;
         rep->eye[0] = fe_l.x; rep->eye[1] = fe_l.y; rep->eye[2] = fe_l.z;
         rep->tgt[0] = ft_l.x; rep->tgt[1] = ft_l.y; rep->tgt[2] = ft_l.z;

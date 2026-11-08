@@ -21,36 +21,85 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--telemetry', action='store_true')
+    parser.add_argument('--candidate-c', action='store_true',
+                        help='candidate C: knife classifier, fire bridge, explicit special seed, camera smoothing')
+    parser.add_argument('--candidate4', action='store_true',
+                        help='candidate C4: knife classifier, native-follow camera smoothing')
+    parser.add_argument('--candidate5', action='store_true',
+                        help='candidate C5: C4 plus native special aim-vector seeding')
+    parser.add_argument('--candidate6', action='store_true',
+                        help='candidate C6: C4 plus special controller init call-boundary seed')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     zig = shutil.which('zig')
     if not zig or not os.environ.get('CRM_NSO_DIR'):
         raise SystemExit('Set zig on PATH and CRM_NSO_DIR before building.')
+    candidate = args.candidate_c or args.candidate4 or args.candidate5 or args.candidate6
+    bridge = args.candidate_c
+    hold = args.candidate4 or args.candidate5 or args.candidate6
+    special = args.candidate5 or args.candidate6
+    diagnostic = args.candidate6
+    version = ('RE4-CRM-P4R23-C6' if diagnostic else
+               ('RE4-CRM-P4R22-C5' if special else
+                ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18'))))
+    build_id = ('CRM-C6' if diagnostic else
+                ('CRM-C5' if special else ('CRM-C4' if hold else
+                 ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6'))))
 
     def run(name, command):
-        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                                encoding='utf-8', errors='replace')
         (out / (name + '.txt')).write_text(result.stdout + result.stderr, encoding='utf-8')
         if result.returncode:
             raise SystemExit(f'{name} failed; see {out / (name + ".txt")}')
         print(name + ': PASS')
 
+    camdef = f'-DCRM_V11_CAMERA={int(candidate)}'
     exe = out / 'test_camera.exe'
-    run('compile-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror',
+    run('compile-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror', camdef,
                          '-o', str(exe), 'module/test/test_camera.c', 'module/src/camera.c', '-lm'])
     run('camera-tests', [str(exe)])
     safety = out / 'test_camera_safety.exe'
-    run('compile-safety-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror',
+    run('compile-safety-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror', camdef,
                                 '-o', str(safety), 'module/test/test_camera_safety.c', 'module/src/camera.c', '-lm'])
     run('camera-safety-tests', [str(safety)])
     os.environ['CRM_DEFINES'] = f'-DCRM_TELEMETRY={int(args.telemetry)}'
+    if args.telemetry:
+        os.environ['CRM_DEFINES'] += ' -DCRM_TELEMETRY_ALL=1'
+    os.environ['CRM_DEFINES'] += f' -DCRM_SPECIAL_SEED={int(special or args.candidate_c)} -DCRM_SPECIAL_POSE={int(diagnostic)} {camdef}'
+    os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
     run('package-base', [sys.executable, 'p4r5-test/build_p4r5.py', 'p4r3-test/out', str(module),
-                         str(base), 'RE4-CRM-P4R18', 'Fixed right shoulder; compressed side clearance'])
+                         str(base), version, 'Fixed right shoulder; compressed side clearance; candidate C'
+                         if candidate else 'Fixed right shoulder; compressed side clearance; baseline B'])
     run('module-path-tests', [sys.executable, 'p4r4-test/test_p4r4.py', 'p4r3-test/out', str(base),
-                              str(module / 'subsdk1.elf'), 'CRM-P4R18-RIGHT-V6'])
-    run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), 'RE4-CRM-P4R18-NoGyro'])
+                              str(module / 'subsdk1.elf'), build_id])
+    if candidate:
+        run('knife-classifier-patches', [sys.executable, 'tools/patch_v11.py', str(base)])
+        run('knife-classifier-check', [sys.executable, 'tools/patch_v11.py', str(base), '--check'])
+    if hold:
+        run('knife-phase0-patch', [sys.executable, 'tools/patch_knife_phase0.py', str(base),
+                                   str(module / 'subsdk1.elf')])
+        run('knife-phase0-check', [sys.executable, 'tools/patch_knife_phase0.py', str(base),
+                                   str(module / 'subsdk1.elf'), '--check'])
+    if diagnostic:
+        run('special-pose-patch', [sys.executable, 'tools/patch_special_pose.py', str(base),
+                                   str(module / 'subsdk1.elf')])
+        run('special-pose-check', [sys.executable, 'tools/patch_special_pose.py', str(base),
+                                   str(module / 'subsdk1.elf'), '--check'])
+    elif special:
+        run('special-aim-patch', [sys.executable, 'tools/patch_special_aim.py', str(base),
+                                  str(module / 'subsdk1.elf')])
+        run('special-aim-check', [sys.executable, 'tools/patch_special_aim.py', str(base),
+                                  str(module / 'subsdk1.elf'), '--check'])
+    if bridge:
+        run('fire-bridge-patch', [sys.executable, 'tools/patch_fire_bridge.py', str(base),
+                                  str(module / 'subsdk1.elf')])
+        run('fire-bridge-check', [sys.executable, 'tools/patch_fire_bridge.py', str(base),
+                                  str(module / 'subsdk1.elf'), '--check'])
+    run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), version + '-NoGyro'])
     import patchdiff as pd
     before, after = pd.apply('main', base), pd.apply('main', package)
     expected = bytearray(before)
@@ -67,7 +116,12 @@ def main():
         start, _, size = struct.unpack_from('<III', module_bytes, 0x10)
         assert all((word[0] & 0xffe0001f) != 0xd4000001 for word in
                    struct.iter_unpack('<I', module_bytes[start:start + size])), 'Release contains SVC'
-    manifest = {'version': 'P4R18', 'shoulder': 'right', 'gyro': False,
+    manifest = {'version': 'C6' if diagnostic else ('C5' if special else ('C4' if hold else ('C3-C' if args.candidate_c else 'P4R18'))),
+                'build_id': build_id,
+                'shoulder': 'right', 'gyro': False, 'knife_classifier_patch': bool(candidate),
+                'fire_bridge': bool(bridge), 'special_aim_seed': bool(args.candidate5),
+                'special_pose_seed': bool(diagnostic), 'special_receiver_probe': False,
+                'camera_smoothing': bool(candidate),
                 'telemetry': args.telemetry, 'runtime_status': 'requires emulator testing',
                 'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in package.iterdir() if p.suffix == '.ips' or p.name == 'subsdk1'}}

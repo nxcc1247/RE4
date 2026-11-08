@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'tools'))
 import elf2nso
 
-BUILD_ID = b'CRM-P4R18-RIGHT-V6'
+BUILD_ID = os.environ.get('CRM_BUILD_ID', 'CRM-P4R18-RIGHT-V6').encode()
 MAGIC_OFF, MAGIC = 0x30, 0x000C3000
 CFLAGS = ['-target', 'aarch64-linux-gnu', '-O2', '-fPIC', '-ffreestanding', '-nostdlib', '-fno-builtin',
           '-fvisibility=hidden', '-fno-stack-protector', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables',
@@ -28,11 +28,13 @@ def build(out):
     assert zig, 'zig not on PATH'
     out.mkdir(parents=True, exist_ok=True)
     elf = out / 'subsdk1.elf'
-    srcs = [str(HERE / 'src' / 'crt0.S'), str(HERE / 'src' / 'crm.c'), str(HERE / 'src' / 'camera.c')]
+    srcs = [str(HERE / 'src' / 'crt0.S'),
+            str(HERE / 'src' / 'crm.c'), str(HERE / 'src' / 'camera.c')]
     extra = os.environ.get('CRM_DEFINES', '').split()        # e.g. CRM_DEFINES=-DCRM_PASSTHROUGH=1 (diagnostic builds)
-    r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)], capture_output=True, text=True)
+    r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:
-        raise SystemExit(r.stderr[:4000])
+        raise SystemExit(((r.stderr or '') + (r.stdout or '') or f'zig failed ({r.returncode})')[:4000])
     nso = elf2nso.pack(elf, BUILD_ID)
     (out / 'subsdk1').write_bytes(nso)
     return elf, nso

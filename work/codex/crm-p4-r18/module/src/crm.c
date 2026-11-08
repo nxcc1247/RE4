@@ -6,6 +6,9 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "camera.h"
+#if !defined(CRM_TELEMETRY) || CRM_TELEMETRY
+#include "pose_probe.h"
+#endif
 
 #ifndef CRM_CAMERA
 #define CRM_CAMERA 1        // 1: smooth camera in this module; 0: P4R2 slide in subsdk0 (P4R4 behaviour)
@@ -24,6 +27,15 @@
 #endif
 #ifndef CRM_TELEMETRY
 #define CRM_TELEMETRY 1     // one log line per camera frame (Eden only: debug output)
+#endif
+#ifndef CRM_SPECIAL_POSE
+#define CRM_SPECIAL_POSE 0  // C6 special controller call-boundary seed (candidate only)
+#endif
+#ifndef CRM_TELEMETRY_ALL
+#define CRM_TELEMETRY_ALL 0 // diagnostic: log every camera frame, not only interesting ones
+#endif
+#ifndef CRM_SPECIAL_SEED
+#define CRM_SPECIAL_SEED 0  // candidate only: explicit rifle/grenade aim-entry seeding
 #endif
 
 #define NNMAIN_OFFSET  0x4F8300u        // nnMain in RE4 1.0.2 main
@@ -53,6 +65,25 @@
 #endif
 #define AIM_VERT       0x1265A08u
 #define AIM_VERT2      0x12661C4u
+#define GUN_CTL        0x1265A28u   // current gun controller (P4R1 r6_weapon_intent uses the same)
+// P4R1's aim gate and view identity only know these controllers. Other armed states
+// (rifle, throwable) are handled below from the native player state instead.
+#define GUN_HANDGUN    0x31CC60u
+#define GUN_SHOTGUN    0x3351A0u
+#define GUN_MACHINE    0x3270F0u
+#define STATE_GUN      0x600
+#define STATE_KNIFE    0xB00
+#define AIM_MODE_CHASE 0x0Au
+#define AIM_MODE_SCOPE 0x11u
+#define GUN_GRENADE    0x31B9F0u   // raw-grenade gc 0x805919f0 with main 0x80276000
+#define GUN_RIFLE_A    0x332CC0u
+#define GUN_RIFLE_B    0x333DF0u
+#define R8_STATE       0xB2CD20u   // R8 capture: +AC fire epoch, +6C fire pose ran, +50 chest part, +58 quat
+#define INPUT_EPOCH    0xB2C7E0u
+#define FIRE_EPOCH_OFF 0xACu
+#define FIRE_RAN_OFF   0x6Cu
+#define CHEST_PART_OFF 0x50u
+#define CHEST_QUAT_OFF 0x58u
 
 // The compiler may emit these for struct copies; keep them local (hidden) to this module.
 void *memcpy(void *d, const void *s, size_t n) { uint8_t *a = d; const uint8_t *b = s; while (n--) *a++ = *b++; return d; }
@@ -150,6 +181,19 @@ static size_t put_vec(char *b, size_t i, const char *tag, const float *v)
     }
     return i;
 }
+
+// Raw integer fields (state bytes, flags, seed count) are printed unscaled so a log
+// reader cannot confuse them with the tenths convention of put_vec.
+static size_t put_ints(char *b, size_t i, const char *tag, const int32_t *v, int n)
+{
+    i = put_str(b, i, tag);
+    for (int k = 0; k < n; k++) {
+        if (k)
+            b[i++] = ',';
+        i = put_dec(b, i, v[k]);
+    }
+    return i;
+}
 #endif
 
 #define CAM_STORE 0x1132A30u    // native camera cache: eye +0, target +0xC (local space)
@@ -166,12 +210,223 @@ static float g_va[3], g_vp[3];                // last copy: view yaw/pitch (deg)
 static float g_raise_cleared;                 // last deferred raise turn cleared on an aim press (rad)
 static uint32_t g_raise_count;
 
+// Native aim intent (diagnostic). P4R1's r8_view_identity is the
+// authority while its supported gun session is alive; it can drop for a frame when the gun
+// switches to a fire FCV, which used to end the aim camera and snap the picture back.
+static uintptr_t g_owner, g_gun_ctl, g_weapon;
+static uint32_t g_state4[4], g_held_now, g_held_prev, g_cam_mode;
+static uint32_t g_native_aim, g_intent;
+__attribute__((unused)) static uint32_t g_seed_count;
+static float g_body, g_pos[3];
+__attribute__((unused)) static int g_special_armed;                   // C6 special aim session
+__attribute__((unused)) static uintptr_t g_special_owner, g_special_ctl;
+
 static void view_angles(const float *e, const float *t, float *yaw, float *pitch)
 {
     float dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2];
     *yaw = crm_atan2f(dx, dz) * 57.29578f;
     *pitch = crm_atan2f(dy, __builtin_sqrtf(dx * dx + dz * dz)) * 57.29578f;
 }
+// Knife-only phase-0 trampoline. Entered from subsdk0+0x34191c with aim_gate's original
+// ABI (w0 mode, x1 main, x2 player). x17 is preserved; it branches back to the real
+// phase_ok/fail path so every common gate check still runs. See patch_knife_phase0.py.
+__attribute__((naked, used, noinline))
+static void crm_phase0_bridge(void)
+{
+    __asm__ volatile(
+        "str x17, [sp, #-16]!\n\t"
+        "cmp w0, #2\n\t"
+        "b.ne 1f\n\t"
+        "ldrb w10, [x2, #0x117]\n\t"
+        "cmp w10, #3\n\t"
+        "b.hi 2f\n\t"
+        "b 3f\n"
+        "1:\n\t"
+        "ldrb w10, [x2, #0x115]\n\t"
+        "cmp w10, #0x0B\n\t"
+        "b.ne 2f\n\t"
+        "ldrb w10, [x2, #0x117]\n\t"
+        "cmp w10, #4\n\t"
+        "b.hi 2f\n"
+        "3:\n\t"
+        "movz x16, #0x1CC, lsl #16\n\t"
+        "add x16, x1, x16\n\t"
+        "movz x17, #0x34, lsl #16\n\t"
+        "movk x17, #0x19BC\n\t"
+        "add x16, x16, x17\n\t"
+        "ldr x17, [sp], #16\n\t"
+        "br x16\n"
+        "2:\n\t"
+        "movz x16, #0x1CC, lsl #16\n\t"
+        "add x16, x1, x16\n\t"
+        "movz x17, #0x34, lsl #16\n\t"
+        "movk x17, #0x1AAC\n\t"
+        "add x16, x16, x17\n\t"
+        "ldr x17, [sp], #16\n\t"
+        "br x16\n");
+}
+
+// C6 special call-boundary seed. 31BFD4 calls native 318F50 with x1=P. The wrapper
+// captures the real pre-native camera view, runs the complete original 318F50 call,
+// then seeds AIM_VERT/AIM_VERT2 and body/relative yaw once per aim session.
+#if CRM_SPECIAL_POSE
+static int g_special_pending;
+static uint32_t g_probe_count, g_probe_isplayer;
+static uintptr_t g_probe_receiver;
+__attribute__((unused)) static uint32_t g_probe_raw[4];
+static uintptr_t g_special_seed_owner, g_special_seed_ctl;
+static float g_special_seed_pitch, g_special_seed_yaw;
+
+// Always-running display/pad callback (main+25FB74) calls this every frame.
+// It clears a scope session even when the camera callback is skipped in scope.
+__attribute__((used, noinline))
+static void crm_special_session_tick(void)
+{
+    if (!g_main_ok)
+        return;
+    uint64_t keys = *(const volatile uint64_t *)(g_main_base + 0x124EC50);
+    uintptr_t gc = *(const volatile uintptr_t *)(g_main_base + GUN_CTL);
+    uintptr_t owner = *(const volatile uintptr_t *)(g_main_base + 0x113B398);
+    int special = gc == g_main_base + GUN_GRENADE || gc == g_main_base + GUN_RIFLE_A
+               || gc == g_main_base + GUN_RIFLE_B;
+    if (!(keys & 0x10) || !special
+        || (owner && g_special_armed && owner != g_special_owner)) {
+        g_special_armed = 0;
+        g_special_pending = 0;
+    }
+}
+
+static int crm_special_ok(uintptr_t P, uintptr_t *gc_out)
+{
+    if (!P || !g_main_ok)
+        return 0;
+    uintptr_t gc = *(const volatile uintptr_t *)(g_main_base + GUN_CTL);
+    *gc_out = gc;
+    if (gc != g_main_base + GUN_GRENADE && gc != g_main_base + GUN_RIFLE_A
+        && gc != g_main_base + GUN_RIFLE_B)
+        return 0;
+    if (*(const volatile uint8_t *)(P + 0x115) != 6)
+        return 0;
+    if (!(*(const volatile uint64_t *)(g_main_base + 0x124EC50) & 0x10))
+        return 0;
+    if (*(const volatile uintptr_t *)(g_main_base + 0x113B398) != P)
+        return 0;
+    return 1;
+}
+
+__attribute__((used, noinline))
+static void crm_special_before(uintptr_t P)
+{
+    uintptr_t gc;
+    g_probe_count++;
+    g_probe_receiver = P;
+    g_probe_isplayer = (P && g_main_ok
+                        && *(const volatile uintptr_t *)(g_main_base + 0x113B398) == P);
+    if (!crm_special_ok(P, &gc)) {
+        g_special_pending = 0;
+        g_special_armed = 0;   // release/controller change even if camera callback is absent
+        return;
+    }
+    if (g_special_armed && (g_special_owner != P || g_special_ctl != gc)) {
+        g_special_armed = 0;
+        g_special_pending = 0;
+    }
+    if (g_special_armed) {
+        g_special_pending = 0;
+        return;
+    }
+    uintptr_t G = *(const volatile uintptr_t *)(g_main_base + 0xB1AE08);
+    if (!G) {
+        g_special_pending = 0;
+        return;
+    }
+    const float *e = (const float *)(G + 0x14C), *t = (const float *)(G + 0x158);
+    float dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2];
+    float h = __builtin_sqrtf(dx * dx + dz * dz);
+    if (!(dx == dx && dy == dy && dz == dz) || h < 1.0f) {
+        g_special_pending = 0;
+        return;
+    }
+    // Native AIM_VERT is normalized by r8_norm_scale = 2/pi (0x3f22f983),
+    // not radians. P+0xB4/0x524 remain radians.
+    g_special_seed_pitch = crm_atan2f(dy, h) * 0.63661977f;
+    g_special_seed_yaw = crm_atan2f(dx, dz);
+    g_special_seed_owner = P;
+    g_special_seed_ctl = gc;
+    g_special_pending = 1;
+}
+
+__attribute__((used, noinline))
+static void crm_special_after(uintptr_t P)
+{
+    uintptr_t gc;
+    if (!g_special_pending || !crm_special_ok(P, &gc)
+        || gc != g_special_seed_ctl || P != g_special_seed_owner) {
+        g_special_pending = 0;
+        return;
+    }
+    *(volatile float *)(g_main_base + AIM_VERT) = g_special_seed_pitch;
+    *(volatile float *)(g_main_base + AIM_VERT + 4) = g_special_seed_pitch;
+    *(volatile float *)(g_main_base + AIM_VERT2) = g_special_seed_pitch;
+    *(volatile float *)(P + BODY_YAW) = g_special_seed_yaw;
+    *(volatile float *)(P + AIM_REL_YAW) = 0.0f;
+    g_special_armed = 1;
+    g_special_owner = P;
+    g_special_ctl = gc;
+    g_special_pending = 0;
+    g_seed_count++;
+}
+
+// CALL-boundary wrapper. It uses a per-call stack frame, saves x0..x8/d0..d3/x30,
+// and copies the caller's 32-byte stack-argument window to the native call SP.
+// It always calls native 318F50, even when hook initialization failed; seed
+// helpers fail closed on their own.
+__attribute__((naked, used, noinline))
+static uintptr_t crm_special_318f50(void)
+{
+    __asm__ volatile(
+        // Per-call frame. Copy the caller's stack-argument window (32 bytes) to the
+        // native call SP; save x0..x8, x30, d0..d3 and the P/result slots.
+        "sub sp, sp, #0x100\n\t"
+        "ldp x9, x10, [sp, #0x100]\n\t"
+        "ldp x11, x12, [sp, #0x110]\n\t"
+        "stp x9, x10, [sp, #0x00]\n\t"
+        "stp x11, x12, [sp, #0x10]\n\t"
+        "stp x0, x1, [sp, #0x20]\n\t"
+        "stp x2, x3, [sp, #0x30]\n\t"
+        "stp x4, x5, [sp, #0x40]\n\t"
+        "stp x6, x7, [sp, #0x50]\n\t"
+        "stp x8, x30, [sp, #0x60]\n\t"
+        "stp d0, d1, [sp, #0x70]\n\t"
+        "stp d2, d3, [sp, #0x80]\n\t"
+        "str x1, [sp, #0x90]\n\t"
+        "mov x0, x1\n\t"
+        "bl crm_special_before\n\t"
+        "ldp x0, x1, [sp, #0x20]\n\t"
+        "ldp x2, x3, [sp, #0x30]\n\t"
+        "ldp x4, x5, [sp, #0x40]\n\t"
+        "ldp x6, x7, [sp, #0x50]\n\t"
+        "ldr x8, [sp, #0x60]\n\t"
+        "ldr x30, [sp, #0x68]\n\t"
+        "ldp d0, d1, [sp, #0x70]\n\t"
+        "ldp d2, d3, [sp, #0x80]\n\t"
+        "adrp x16, g_main_base\n\t"
+        "ldr x16, [x16, #:lo12:g_main_base]\n\t"
+        "movz x17, #0x31, lsl #16\n\t"
+        "movk x17, #0x8F50\n\t"
+        "add x16, x16, x17\n\t"
+        "blr x16\n\t"
+        "str x0, [sp, #0x98]\n\t"
+        "ldr x0, [sp, #0x90]\n\t"
+        "bl crm_special_after\n\t"
+        "ldr x0, [sp, #0x98]\n\t"
+        "ldr x30, [sp, #0x68]\n\t"
+        "add sp, sp, #0x100\n\t"
+        "ret\n");
+}
+
+#endif /* CRM_SPECIAL_POSE */
+
 static uint32_t g_disp_count, g_disp_set;     // copies so far; copy count when the state was set
 
 static void xf3(const float *m, const float *l, float *w)
@@ -220,6 +475,9 @@ static uint32_t g_frame_starts;
 
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 {
+#if CRM_SPECIAL_POSE
+    crm_special_session_tick();   // always-running pad/display path
+#endif
     uintptr_t main_base = g_main_base;
     if ((ret & 0xFFF) == 0xB74) {
         g_frame_starts++;
@@ -310,8 +568,66 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
     restore_native();                 // G's Eye/Target native again before P4R1 reads them
 #endif
     float *cam = (float *)(main_base + CAM_STORE);
+
+    // Native aim intent. P4R1's r8_view_identity (GATE_OFFSET) is the authority for the guns
+    // it supports; aim/body/camera stayed continuous through all 840 baseline fire frames.
+    const uint8_t *g = 0;
+    const uint8_t *pl = (const uint8_t *)owner;
+    uint16_t state16 = 0;
+    uint32_t held = 0, held_prev = 0;
+    uint8_t mode = 0;
+    uintptr_t gun_ctl = 0, weapon = 0;
+    if (g_main_ok) {
+        g = *(const uint8_t *const volatile *)(main_base + G_PTR);
+        held = *(const volatile uint32_t *)(main_base + HELD_NOW);
+        held_prev = *(const volatile uint32_t *)(main_base + HELD_PREV);
+        mode = *(const volatile uint8_t *)(main_base + CAM_MODE);
+        gun_ctl = *(const volatile uintptr_t *)(main_base + GUN_CTL);
+    }
+    (void)g;   // release builds do not compile the telemetry-only view read
+    if (owner && g_main_ok) {
+        for (int k = 0; k < 4; k++)
+            g_state4[k] = pl[0x114 + k];
+        state16 = (uint16_t)(g_state4[0] | (g_state4[1] << 8));
+        weapon = *(const volatile uintptr_t *)(owner + 0x938);
+        if (weapon)
+            weapon = *(const volatile uintptr_t *)(weapon + 0x38);
+        g_body = *(const volatile float *)(owner + BODY_YAW);
+        g_pos[0] = *(const volatile float *)(owner + 0xA4);
+        g_pos[1] = *(const volatile float *)(owner + 0xA8);
+        g_pos[2] = *(const volatile float *)(owner + 0xAC);
+    }
+    uintptr_t gate_player = 0;
+#if CRM_CAMERA
+    uintptr_t (*gate)(void) = (uintptr_t (*)(void))(main_base + GATE_OFFSET);
+    if (owner && g_main_ok)
+        gate_player = gate();
+#endif
+    int native_aim = owner && gate_player == owner;
+    int held_aim = (held & 0x10) != 0;
+    int state_aim = state16 == STATE_GUN || state16 == STATE_KNIFE;
+    int mode_aim = mode == AIM_MODE_CHASE || mode == AIM_MODE_SCOPE;
+    int intent = owner && held_aim && state_aim && mode_aim;
+#if CRM_SPECIAL_POSE
+    // Session lifetime: release/controller/owner changes clear the one-shot special seed,
+    // even if the native raise path bypasses the helper on that frame.
+    if (!held_aim || !mode_aim || owner != g_special_owner || gun_ctl != g_special_ctl)
+        g_special_armed = 0;
+#endif
+    // The aim camera remains exactly P4R1's r8_view_identity result. The fire-grace idea
+    // was disproved by the 840-frame baseline (aim never dropped on fire).
+    int aim_cam = native_aim;
+    g_native_aim = native_aim ? 1u : 0u;
+    g_intent = intent ? 1u : 0u;
+    g_owner = owner;
+    g_gun_ctl = gun_ctl;
+    g_weapon = weapon;
+    g_held_now = held;
+    g_held_prev = held_prev;
+    g_cam_mode = mode;
+
 #if CRM_TELEMETRY
-    char b[1024];
+    char b[4096];
     size_t i = put_str(b, 0, "[CRM] cam ");
     i = put_dec(b, i, (int32_t)n);
     i = put_vec(b, i, " wi=", (const float *)(frame + 0x28));     // wanted eye (P4R1 framing)
@@ -324,13 +640,12 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
 #endif
     int handled = 0;
 #if CRM_CAMERA
-    uintptr_t (*gate)(void) = (uintptr_t (*)(void))(main_base + GATE_OFFSET);
     struct cam_env env = {
         .ray = (cam_ray_fn)(main_base + RAY_OFFSET),
         .cam_store = CRM_STORE_SYNC ? cam : 0,
         .tick = ticks(),
         .tick_hz = 19200000,
-        .aiming = owner && gate() == owner,
+        .aiming = aim_cam,
     };
     struct cam_report rep;
 #if CRM_RAISE_FIX && !CRM_PASSTHROUGH
@@ -391,25 +706,75 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         float k[3] = {(float)rep.aim, (float)rep.blends, (float)rep.resets};
         float lf[3] = {rep.lift * 57.29578f, rep.lift_goal * 57.29578f, (float)rep.switches};
         // gyro deltas this frame (milliradians) and active flag; aim/body yaw (milliradians)
-        const volatile float *g = (const volatile float *)(main_base + GYRO_STATE);
-        float gy[3] = {g[0] * 1000.0f, g[1] * 1000.0f, (float)*(const volatile uint32_t *)(main_base + GYRO_STATE + 0x14)};
+        const volatile float *gyro = (const volatile float *)(main_base + GYRO_STATE);
+        float gy[3] = {gyro[0] * 1000.0f, gyro[1] * 1000.0f, (float)*(const volatile uint32_t *)(main_base + GYRO_STATE + 0x14)};
         float yw[3] = {0.0f, 0.0f, 0.0f};
-        // aim-entry state that decides whether P4R1 turns the body to the camera (aim_produce):
+        // Aim-entry state that decides whether P4R1 turns the body to the camera (aim_produce):
         // camera mode byte (0xA chase), player state bytes +114..+117, held / previous buttons,
-        // native raise's deferred relative angle (+51C) and its pending copy (main+1131C34)
-        float st[3] = {0.0f, 0.0f, 0.0f}, st2[3] = {0.0f, 0.0f, 0.0f}, dr[3] = {0.0f, 0.0f, 0.0f};
-        st2[1] = (float)(*(const volatile uint32_t *)(main_base + HELD_NOW) & 0xFFu);
-        st2[2] = (float)(*(const volatile uint32_t *)(main_base + HELD_PREV) & 0xFFu);
-        dr[2] = (float)*(const volatile uint8_t *)(main_base + CAM_MODE);
-        if (env.aiming) {
-            const volatile uint8_t *p = (const volatile uint8_t *)owner;
+        // native raise's deferred relative angle (+51C) and its pending copy (main+1131C34).
+        // These are read on every camera frame, also when the gate rejected the player.
+        float st[3] = {(float)g_state4[0], (float)g_state4[1], (float)g_state4[2]};
+        float st2[3] = {(float)g_state4[3], (float)(g_held_now & 0xFFFFu), (float)(g_held_prev & 0xFFFFu)};
+        float dr[3] = {0.0f, 0.0f, (float)g_cam_mode};
+        if (owner && g_main_ok) {
             yw[0] = *(const volatile float *)(owner + AIM_REL_YAW) * 1000.0f;
             yw[1] = *(const volatile float *)(owner + BODY_YAW) * 1000.0f;
-            st[0] = (float)p[0x114]; st[1] = (float)p[0x115]; st[2] = (float)p[0x116];
-            st2[0] = (float)p[0x117];
             dr[0] = *(const volatile float *)(owner + 0x51C) * 1000.0f;
             dr[1] = *(const volatile float *)(main_base + RAISE_PENDING) * 1000.0f;
         }
+        const volatile uint32_t *r8 = (const volatile uint32_t *)(main_base + R8_STATE);
+        uint32_t capture_phase = r8[0x18 / 4];
+        int32_t ai[4] = {(int32_t)g_native_aim, (int32_t)g_intent, (int32_t)g_cam_mode, (int32_t)capture_phase};
+        int32_t raw[4] = {(int32_t)g_state4[0], (int32_t)g_state4[1], (int32_t)g_state4[2], (int32_t)g_state4[3]};
+        int32_t sbraw[3] = {(int32_t)g_state4[3], (int32_t)(g_held_now & 0xFFFFu),
+                            (int32_t)(g_held_prev & 0xFFFFu)};
+        float yb[3] = {g_body * 57.29578f, 0.0f, 0.0f};
+        if (g) {
+            const float *e = (const float *)(g + 0x14C), *t = (const float *)(g + 0x158);
+            float vy, vp;
+            view_angles(e, t, &vy, &vp);
+            yb[1] = vy;
+            yb[2] = vp;
+        }
+        i = put_ints(b, i, " ai=", ai, 4);
+        i = put_str(b, i, " cm=");
+        i = put_dec(b, i, (int32_t)g_cam_mode);
+        i = put_str(b, i, " keys=");
+        i = put_hex(b, i, (uint64_t)g_held_now);
+        i = put_str(b, i, " p=");
+        i = put_hex(b, i, (uint64_t)g_owner);
+        i = put_str(b, i, " gc=");
+        i = put_hex(b, i, (uint64_t)g_gun_ctl);
+        i = put_str(b, i, " wc=");
+        i = put_hex(b, i, (uint64_t)g_weapon);
+        i = put_ints(b, i, " raw=", raw, 4);
+        i = put_ints(b, i, " sbraw=", sbraw, 3);
+        i = put_ints(b, i, " st4=", raw, 4);          // compatibility aliases for the raw bytes
+        i = put_ints(b, i, " sb4=", sbraw, 3);
+        i = put_vec(b, i, " yb=", yb);
+        i = put_vec(b, i, " pos=", g_pos);
+        i = put_str(b, i, " gz=");
+        i = put_dec(b, i, (int32_t)g_seed_count);
+        float fx[3] = {(float)r8[FIRE_EPOCH_OFF / 4], (float)r8[FIRE_RAN_OFF / 4], (float)capture_phase};
+        i = put_vec(b, i, " fx=", fx);
+        uintptr_t chest = *(const volatile uintptr_t *)(main_base + R8_STATE + CHEST_PART_OFF);
+        i = put_str(b, i, " cp=");
+        i = put_hex(b, i, (uint64_t)chest);
+        const volatile float *q = (const volatile float *)(main_base + R8_STATE + CHEST_QUAT_OFF);
+        float cq[3] = {q[0] * 1000.0f, q[1] * 1000.0f, q[2] * 1000.0f};
+        i = put_vec(b, i, " cq=", cq);
+        i = put_str(b, i, " cqw=");
+        i = put_dec(b, i, (int32_t)(q[3] * 1000.0f));
+        float cw[3] = {0.0f, 0.0f, 0.0f};
+        if (chest) {
+            const volatile float *m = (const volatile float *)(chest + 0x18);
+            cw[0] = m[0] * 1000.0f;
+            cw[1] = m[1] * 1000.0f;
+            cw[2] = m[2] * 1000.0f;
+        }
+        i = put_vec(b, i, " cw=", cw);
+        i = (size_t)crm_pose_probe(b, (int)i, (int)sizeof b,
+                                   (const volatile void *)main_base, g_owner, g_weapon);
         i = put_vec(b, i, " fe=", rep.eye);
         i = put_vec(b, i, " ft=", rep.tgt);
         i = put_vec(b, i, " fw=", rep.eye_w);                     // final eye in world space
@@ -430,6 +795,33 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
                        *(const volatile float *)(main_base + AIM_VERT) * 1000.0f,
                        *(const volatile float *)(main_base + AIM_VERT2) * 1000.0f};
         i = put_vec(b, i, " qp=", qp);
+        i = put_vec(b, i, " qfps=", qp);                     // explicit alias for the raw-state reader
+        float sp[3] = {0.0f, 0.0f, 0.0f};
+        if (owner) {
+            sp[0] = *(const volatile float *)(owner + 0x524) * 1000.0f;
+            sp[1] = *(const volatile float *)(owner + 0x528) * 1000.0f;
+            sp[2] = *(const volatile float *)(owner + 0x52C) * 1000.0f;
+        }
+        i = put_vec(b, i, " sp=", sp);
+        i = put_str(b, i, " ip=");
+        i = put_dec(b, i, (int32_t)*(const volatile uint32_t *)(main_base + 0xB2C7E0));
+#if CRM_SPECIAL_POSE
+        i = put_str(b, i, " rc=");
+        i = put_dec(b, i, (int32_t)g_probe_count);
+        i = put_str(b, i, " rv=");
+        i = put_hex(b, i, (uintptr_t)g_probe_receiver);
+        i = put_str(b, i, " rp=");
+        i = put_dec(b, i, (int32_t)g_probe_isplayer);
+        i = put_str(b, i, " rr=");
+        for (int z = 0; z < 4; z++) {
+            i = put_hex(b, i, g_probe_raw[z]);
+            if (z != 3) i = put_str(b, i, ",");
+        }
+#endif
+        float ap[3] = {*(const volatile float *)(main_base + AIM_VERT) * 1000.0f,
+                       *(const volatile float *)(main_base + AIM_VERT2) * 1000.0f,
+                       yb[2]};                                // aim vertical 1/2 (mrad), G view pitch (deg)
+        i = put_vec(b, i, " ap=", ap);
         // previous display copy: state (0 none, 1 native, 2 ours), native display vs native frame
         // eye and target distance (the filter between them); copies so far
         float dv[3] = {g_disp_dev[0], g_disp_dev[1], g_disp_dev[2]};
@@ -451,7 +843,8 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
     // anything moving the camera away from native, transitions, and one frame in 30 otherwise.
     static uint32_t last_blends;
     static int last_aim;
-    int interesting = (n % 30) == 0;
+    int interesting = CRM_TELEMETRY_ALL || (n % 30) == 0;
+    interesting |= held_aim || g_intent || g_native_aim;
 #if CRM_CAMERA
     if (done) {
         interesting |= rep.aim || rep.blend > 0.0f || rep.blends != last_blends || rep.aim != last_aim

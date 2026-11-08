@@ -21,6 +21,12 @@ struct cam_tune {
     float probe_extra, probe_side, clear, aim_ray;
     float pitch_head, pitch_rate;
     float ret_window, ret_w;
+    // v1.1 narrow-room stability: keep the follow camera from pumping in and out when a
+    // nearby wall makes the collision length change every few frames.
+    float narrow_room;        // native head distance below this is a narrow room (mm)
+    float lift_up_narrow;     // slower tilt-in rate there
+    float lift_db;            // tilt goal hysteresis (radians)
+    float out_step;           // maximum outward release (mm per 60 Hz frame)
 };
 
 struct cam_report {

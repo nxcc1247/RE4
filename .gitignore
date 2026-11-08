@@ -921,3 +921,12 @@ animation-assets/
 !/work/codex/crm-p4-r18/p4r3-test/out/*.ips
 /work/codex/crm-p4-r18/module/out*/
 /work/codex/crm-p4-r18/**/__pycache__/
+
+# V1.1 development checkpoint (exact allow-list entries only)
+!/docs/
+!/docs/V1.1-CHECKPOINT.md
+!/tools/experimental/
+!/tools/experimental/fire-a/
+!/tools/experimental/fire-a/fire_fix_a.py
+!/tools/experimental/fire-a/selftest_fire_a.py
+!/tools/experimental/fire-a/README.md
