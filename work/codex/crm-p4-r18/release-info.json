@@ -1,0 +1,11 @@
+{
+  "display_name": "生化危机4 原版：现代操作 MOD",
+  "english_name": "RE4 Modern Controls",
+  "version": "1.0",
+  "channel": "stable",
+  "release_date": "2026-11-08",
+  "package_name": "RE4-Modern-Controls-v1.0",
+  "internal_build": "CRM-P4R18-RIGHT-V6",
+  "payload_source_commit": "dad08982acc36e653e4c5189f5e13e0287237ab4",
+  "module_sha256": "b5903a5eb25ef17ff886bb7a5a92747e52907a8c0d9a23a372b01bdb91a8471e"
+}

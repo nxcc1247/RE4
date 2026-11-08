@@ -1,4 +1,4 @@
-"""Package a verified P4R18 release without game files or emulator credentials.
+"""Package RE4 Modern Controls without game files or emulator credentials.
 Usage: python tools/package_right.py <build directory> <new destination directory>
 """
 import hashlib
@@ -15,7 +15,9 @@ source = build / 'package'
 manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
 assert manifest['shoulder'] == 'right' and not manifest['gyro'] and not manifest['telemetry']
 assert len(manifest['sha256']) == 5
-name = 'RE4-CRM-P4R18-Right-NoGyro'
+release = json.loads((root / 'release-info.json').read_text(encoding='utf-8'))
+assert manifest['sha256']['subsdk1'] == release['module_sha256'], 'Unexpected release module'
+name = release['package_name']
 stage = destination / name
 stage.mkdir(parents=True, exist_ok=False)
 eden = stage / 'eden' / name / 'exefs'
@@ -32,10 +34,17 @@ for filename, expected in manifest['sha256'].items():
         assert hashlib.sha256((folder / filename).read_bytes()).hexdigest() == expected
 manifest['source_commit'] = subprocess.check_output(
     ['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+manifest['internal_version'] = manifest['version']
+manifest.update({key: release[key] for key in (
+    'display_name', 'english_name', 'version', 'channel', 'release_date',
+    'package_name', 'internal_build', 'payload_source_commit')})
 manifest['runtime_status'] = 'See VALIDATION.md for measured coverage and limitations'
 (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-for filename in ('INSTALL-P4R18.txt', 'VALIDATION.md'):
-    shutil.copy2(root / filename, stage / filename)
+for source_name, output_name in (
+        ('INSTALL-P4R18.txt', 'INSTALL.txt'),
+        ('VALIDATION.md', 'VALIDATION.md'),
+        ('RELEASE-NOTES.txt', 'RELEASE-NOTES.txt')):
+    shutil.copy2(root / source_name, stage / output_name)
 archive = destination / (name + '.zip')
 with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED) as z:
     for path in sorted(stage.rglob('*')):

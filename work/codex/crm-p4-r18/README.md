@@ -1,8 +1,14 @@
-# RE4-CRM P4R18（Switch 1.0.2 右肩镜头模块）
+# 生化危机4 原版：现代操作 MOD
 
-V6 已完成本轮模拟器回归。实际覆盖范围及限制见 [VALIDATION.md](VALIDATION.md)，安装和回退见 [INSTALL-P4R18.txt](INSTALL-P4R18.txt)，迭代过程见 [P4R18-STATUS.md](P4R18-STATUS.md)。
+**RE4 Modern Controls v1.0 正式版** · Switch 原版 1.0.2 · 2026-11-08
 
-P4R18 删除自动左肩切换，关闭体感采样和体感瞄准消费者。右侧空间不足时先压缩横向偏移；极近后墙采用随俯仰变化的紧凑右肩机位，斜墙限制时沿该方向收近。收枪后的近墙保护防止镜头被挤进人物，并保持向前的注视点。
+为原版加入全向移动、自由视角、移动瞄准射击和移动换弹，优化右肩取景、贴墙镜头及动作衔接。功能说明与视频简介见 [RELEASE-NOTES.txt](RELEASE-NOTES.txt)。
+
+发布包为 `RE4-Modern-Controls-v1.0.zip`。已安装 P4R18 V6 的用户无需重新安装：v1.0 是同一套游戏载荷的正式名称，内部构建编号保留用于追溯。发布元数据统一维护在 `release-info.json`。
+
+本版已完成本轮模拟器回归，并已安装到 Switch、回读校验通过。实际覆盖范围及限制见 [VALIDATION.md](VALIDATION.md)，安装和回退见 [INSTALL-P4R18.txt](INSTALL-P4R18.txt)（发布包中名为 `INSTALL.txt`），迭代过程见 [P4R18-STATUS.md](P4R18-STATUS.md)。
+
+当前版本固定右肩，关闭体感瞄准。右侧空间不足时先压缩横向偏移；极近后墙采用随俯仰变化的紧凑右肩机位，斜墙限制时沿该方向收近。收枪后的近墙保护防止镜头被挤进人物，并保持向前的注视点。
 
 使用 `python tools/build_right.py <D盘输出目录>` 构建正式包；加 `--telemetry` 构建模拟器诊断包。需要 Zig、Python 的 lz4/capstone/unicorn，以及 `CRM_NSO_DIR` 指向本人导出的 1.0.2 ExeFS。缓存和临时目录请放 D 盘。
 
