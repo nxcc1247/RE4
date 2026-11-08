@@ -1,0 +1,14 @@
+生化危机4 原版：现代操作 MOD v1.0 正式版
+适用环境：Nintendo Switch 原版《生化危机4》1.0.2，使用 Atmosphère 加载 MOD。
+
+安装
+1. 完全退出游戏，解压分享包。
+2. 如果 SD 卡已装有《生化危机4》的操作或镜头补丁，把对应的补丁文件夹移到 atmosphere/exefs_patches 之外备份。仅改名仍会加载其中的 IPS。如果下方位置已存在 subsdk1，也先将该文件备份到游戏目录之外：
+   atmosphere/contents/010099A00BC1E000/exefs/subsdk1
+3. 将解压得到的 atmosphere 文件夹复制到 SD 卡根目录，与现有同名文件夹合并。确认下方目录有四个 .ips 文件，并且第 2 步所列位置有一个 subsdk1：
+   atmosphere/exefs_patches/RE4-Modern-Controls-v1.0/
+4. 安全结束文件传输后启动游戏。左摇杆控制移动，右摇杆控制视角和瞄准。
+
+卸载
+1. 完全退出游戏，将 RE4-Modern-Controls-v1.0 文件夹移出 atmosphere/exefs_patches。
+2. 移走第 2 步所列位置的 subsdk1。如有安装前的备份，可将原来的文件恢复到原处。
