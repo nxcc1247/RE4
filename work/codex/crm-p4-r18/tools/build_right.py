@@ -2,7 +2,7 @@
 
 Requires zig on PATH, CRM_NSO_DIR pointing at the user's RE4 1.0.2 ExeFS,
 and lz4/capstone/unicorn. Set Zig caches and TEMP to the desired work drive.
-Usage: python tools/build_right.py <output directory> [--telemetry]
+Usage: python tools/build_right.py <output directory> [--telemetry] [--fire-a]
 """
 import argparse
 import hashlib
@@ -33,6 +33,8 @@ def main():
                         help='candidate C7: C6 plus confirmed post-clear one-shot restore')
     parser.add_argument('--candidate8', action='store_true',
                         help='candidate C8: C7 plus one-shot native weapon+0x28 control init')
+    parser.add_argument('--fire-a', action='store_true',
+                        help='FireA build preparation: one exact NOP at main+0x5597A4 after NoGyro')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -141,15 +143,21 @@ def main():
         start, _, size = struct.unpack_from('<III', module_bytes, 0x10)
         assert all((word[0] & 0xffe0001f) != 0xd4000001 for word in
                    struct.iter_unpack('<I', module_bytes[start:start + size])), 'Release contains SVC'
+    if args.fire_a:
+        run('fire-a-patch', [sys.executable, 'tools/patch_fire_a.py', str(package)])
+        run('fire-a-check', [sys.executable, 'tools/patch_fire_a.py', str(package), '--check'])
     manifest = {'version': 'C8' if c8 else ('C7' if c7 else ('C6' if diagnostic else ('C5' if special else ('C4' if hold else ('C3-C' if args.candidate_c else 'P4R18'))))),
                 'build_id': build_id,
                 'shoulder': 'right', 'gyro': False, 'knife_classifier_patch': bool(candidate),
-                'fire_bridge': bool(bridge), 'special_aim_seed': bool(args.candidate5),
+                'fire_a': bool(args.fire_a), 'fire_bridge': bool(bridge),
+                'special_aim_seed': bool(args.candidate5),
                 'special_pose_seed': bool(diagnostic), 'special_clear': bool(c7),
                 'special_control_seed': bool(c8),
                 'special_receiver_probe': False,
                 'camera_smoothing': bool(candidate),
-                'telemetry': args.telemetry, 'runtime_status': 'requires emulator testing',
+                'telemetry': args.telemetry,
+                'runtime_status': ('FireA build preparation only; requires emulator testing'
+                                   if args.fire_a else 'requires emulator testing'),
                 'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in package.iterdir() if p.suffix == '.ips' or p.name == 'subsdk1'}}
     (package / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
