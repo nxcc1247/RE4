@@ -430,6 +430,113 @@ int main(void)
     // Inward collision still applies at once; only outward release is rate-limited.
     CHECK("narrow follow: outward boom release is bounded", n_max_boom < 150.0f);
     CHECK("narrow follow: collision keeps the eye inside the pocket", n_margin > 0.0f);
+
+    // 13c. Native-compressed follow must not carry its capped boom through aim or the
+    // follow guard and reuse it when native follow resumes. Exercise the actual camera
+    // output while changing the native hard limit across the mode transition.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 800.0f;
+    for (int i = 0; i < 11; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    for (int i = 1; i <= 8; i++) {
+        wall_z = M[11] - (800.0f + 30.0f * i);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+    }
+    float co13[3];
+    native(follow_eye, follow_cl, co13);
+    float hard13 = dist3(co13, follow_cl);
+    float stale13 = o.r.d_final;
+    CHECK("transition fixture: native cap is lagging before aim",
+          hard13 - stale13 > 100.0f && !o.r.native);
+
+    o = step(bad_eye, follow_cl, bad_tgt, 1);
+    for (int i = 0; i < 12; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    wall_z = M[11] - 1050.0f;                    // narrow follow, different native hard
+    float aim_last[3];
+    world(o.eye, aim_last);
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    native(follow_eye, follow_cl, co13);
+    float hard13b = dist3(co13, follow_cl);
+    float reentry13 = o.r.d_final;
+    float first_step13 = dist3(o.r.eye_w, aim_last);
+    float worst13 = 0, ew13[3], prev13[3];
+    memcpy(prev13, o.r.eye_w, 12);
+    for (int i = 0; i < 100; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        world(o.eye, ew13);
+        worst13 = fmaxf(worst13, dist3(o.r.eye_w, prev13));
+        memcpy(prev13, o.r.eye_w, 12);
+    }
+    native(follow_eye, follow_cl, co13);
+    float settle13 = dist3(o.eye, co13);
+    printf("     transition native->aim->native: capped %.1f, new hard %.1f, reentry d_final %.1f, first step %.1f, largest step %.1f, settled %.2f\n",
+           stale13, hard13b, reentry13, first_step13, worst13, settle13);
+    CHECK("native->aim->native: old capped boom is discarded",
+          fabsf(reentry13 - hard13b) < 0.5f && hard13b > stale13 + 100.0f);
+    CHECK("native->aim->native: reentry does not snap to the old cap", first_step13 < 200.0f);
+    CHECK("native->aim->native: settled native follow has no residual cap",
+          settle13 < 1.0f && o.r.native == 1);
+
+    // Same lifecycle through the follow guard: enter it directly, then leave it with a
+    // different native hard limit. No aim is involved in this pass.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 800.0f;
+    for (int i = 0; i < 11; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    for (int i = 1; i <= 8; i++) {
+        wall_z = M[11] - (800.0f + 30.0f * i);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+    }
+    float stale13g = o.r.d_final;
+    wall_z = M[11] - 300.0f;                    // follow guard engages
+    for (int i = 0; i < 24; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    int guard13 = !o.r.native && o.r.blend < 0.05f;
+    wall_z = M[11] - 950.0f;                    // guard releases, native follow resumes
+    float first13g[3];
+    world(o.eye, first13g);
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    native(follow_eye, follow_cl, co13);
+    float hard13g = dist3(co13, follow_cl);
+    float reentry13g = o.r.d_final;
+    float step13g = dist3(o.r.eye_w, first13g);
+    float worst13g = 0;
+    memcpy(prev13, o.r.eye_w, 12);
+    for (int i = 0; i < 100; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        worst13g = fmaxf(worst13g, dist3(o.r.eye_w, prev13));
+        memcpy(prev13, o.r.eye_w, 12);
+    }
+    native(follow_eye, follow_cl, co13);
+    float settle13g = dist3(o.eye, co13);
+    printf("     transition native->guard->native: guard=%d capped %.1f, new hard %.1f, reentry d_final %.1f, first step %.1f, largest step %.1f, settled %.2f\n",
+           guard13, stale13g, hard13g, reentry13g, step13g, worst13g, settle13g);
+    CHECK("transition fixture: follow guard really engaged", guard13);
+    CHECK("native->guard->native: old capped boom is discarded",
+          fabsf(reentry13g - hard13g) < 0.5f && hard13g > stale13g + 50.0f);
+    CHECK("native->guard->native: reentry does not snap to the old cap", step13g < 200.0f);
+    CHECK("native->guard->native: settled native follow has no residual cap",
+          settle13g < 1.0f && o.r.native == 1);
+
+    // Aim out of the compressed room into the open: the recovery flag must not keep
+    // smoothing an already-open follow camera after the mode change.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 800.0f;
+    for (int i = 0; i < 11; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    for (int i = 1; i <= 8; i++) {
+        wall_z = M[11] - (800.0f + 30.0f * i);
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+    }
+    o = step(bad_eye, follow_cl, bad_tgt, 1);
+    for (int i = 0; i < 12; i++) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    wall_z = -1e9f;                              // open follow on return
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    float open13;
+    for (int i = 0; i < 100; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        if (i == 0) open13 = o.r.d_final;
+    }
+    printf("     transition native->aim->open: reentry d_final %.1f, settled %.2f, native flag %d\n",
+           open13, dist3(o.eye, follow_eye), o.r.native);
+    CHECK("native->aim->open: no compressed-room recovery leaks into the open",
+          dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
 #endif
 
     // 14. the reproduction: corner with 25 cm behind Leon and a ceiling at 2.6 m. Aiming: the eye
