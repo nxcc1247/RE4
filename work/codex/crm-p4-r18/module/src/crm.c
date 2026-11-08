@@ -34,6 +34,9 @@
 #ifndef CRM_C7_CLEAR
 #define CRM_C7_CLEAR 0      // C7 post-clear one-shot restore (candidate only)
 #endif
+#ifndef CRM_C8_CONTROL
+#define CRM_C8_CONTROL 0    // C8 one-shot native weapon+0x28 control seed (candidate only)
+#endif
 #ifndef CRM_TELEMETRY_ALL
 #define CRM_TELEMETRY_ALL 0 // diagnostic: log every camera frame, not only interesting ones
 #endif
@@ -81,6 +84,13 @@
 #define GUN_GRENADE    0x31B9F0u   // raw-grenade gc 0x805919f0 with main 0x80276000
 #define GUN_RIFLE_A    0x332CC0u
 #define GUN_RIFLE_B    0x333DF0u
+#define WEAPON_STATE   0x938u      // P+0x938: native weapon/state object (wstate)
+#define WEAPON_OBJECT  0x38u       // wstate+0x38: heap gun object
+#define WEAPON_OWNER   0x3F8u      // gun+0x3F8: native owner player
+#define WEAPON_CONTROL 0x28u       // wstate+0x28: native control accumulator (radians)
+#define TORSO_HEIGHT   1450.0f     // ordinary-gun target torso offset (r8_torso_height)
+#define CONTROL_GAIN   1.34f       // ordinary-gun inverse neutral pose gain
+#define CONTROL_LIMIT  1.5707964f  // original normalized +/-1 maps to +/-pi/2
 #define R8_STATE       0xB2CD20u   // R8 capture: +AC fire epoch, +6C fire pose ran, +50 chest part, +58 quat
 #define INPUT_EPOCH    0xB2C7E0u
 #define FIRE_EPOCH_OFF 0xACu
@@ -280,10 +290,92 @@ static uintptr_t g_probe_receiver;
 __attribute__((unused)) static uint32_t g_probe_raw[4];
 static uintptr_t g_special_seed_owner, g_special_seed_ctl;
 static float g_special_seed_pitch, g_special_seed_yaw;
+#if CRM_C8_CONTROL
+static int g_c8_pending;
+static uintptr_t g_c8_wstate, g_c8_gun;
+static float g_c8_control;
+static volatile uint32_t g_c8_count;
+#endif
 #if CRM_C7_CLEAR
 static int g_c7_pending, g_c7_site;   // site 1=grenade 31BFD4, 2=rifle 33448C
 static uintptr_t g_c7_owner, g_c7_ctl;
 static float g_c7_pitch;
+#endif
+
+#if CRM_C8_CONTROL
+static void crm_c8_cancel(void)
+{
+    g_c8_pending = 0;
+    g_c8_wstate = 0;
+    g_c8_gun = 0;
+}
+
+// Mirror the ordinary-gun r8_pose_init_seed. The object chain is:
+//   P+0x938 -> wstate; wstate+0x38 -> heap gun; gun+0x3F8 -> P.
+// The controller CODE function (main+1265A28, e.g. main+31B9F0) is checked
+// separately by crm_special_ok; it is never this heap gun pointer.
+// Return the same angle in both native units: weapon+0x28 is radians after
+// gain/clamp; AIM_VERT is that value times 2/pi.
+static int crm_c8_prepare(uintptr_t P, float tx, float ty, float tz,
+                          float *aim_normalized)
+{
+    g_c8_pending = 0;
+    g_c8_wstate = g_c8_gun = 0;
+    if (!P || !g_main_ok)
+        return 0;
+    uintptr_t wstate = *(const volatile uintptr_t *)(P + WEAPON_STATE);
+    if (!wstate || (wstate & 3u))
+        return 0;
+    uintptr_t gun = *(const volatile uintptr_t *)(wstate + WEAPON_OBJECT);
+    if (!gun || (gun & 3u)
+        || *(const volatile uintptr_t *)(gun + WEAPON_OWNER) != P)
+        return 0;
+    const volatile float *p = (const volatile float *)(P + 0xA4);
+    float px = p[0], py = p[1], pz = p[2];
+    float dx = tx - px, dz = tz - pz;
+    float h = __builtin_sqrtf(dx * dx + dz * dz);
+    if (!(px == px && py == py && pz == pz && tx == tx && ty == ty && tz == tz)
+        || !(h >= 1.0f))
+        return 0;
+    float angle = crm_atan2f(ty - (py + TORSO_HEIGHT), h);
+    if (!(angle == angle))
+        return 0;
+    float control = angle * CONTROL_GAIN;
+    if (control > CONTROL_LIMIT)
+        control = CONTROL_LIMIT;
+    else if (control < -CONTROL_LIMIT)
+        control = -CONTROL_LIMIT;
+    if (!(control == control))
+        return 0;
+    g_c8_wstate = wstate;
+    g_c8_gun = gun;
+    g_c8_control = control;
+    if (aim_normalized)
+        *aim_normalized = control * 0.63661977f;
+    g_c8_pending = 1;
+    return 1;
+}
+
+static int crm_c8_apply(uintptr_t P)
+{
+    if (!g_c8_pending)
+        return 0;
+    uintptr_t wstate = *(const volatile uintptr_t *)(P + WEAPON_STATE);
+    if (!wstate || wstate != g_c8_wstate) {
+        crm_c8_cancel();
+        return 0;
+    }
+    uintptr_t gun = *(const volatile uintptr_t *)(wstate + WEAPON_OBJECT);
+    if (!gun || gun != g_c8_gun
+        || *(const volatile uintptr_t *)(gun + WEAPON_OWNER) != P) {
+        crm_c8_cancel();
+        return 0;
+    }
+    *(volatile float *)(wstate + WEAPON_CONTROL) = g_c8_control;
+    g_c8_count = g_c8_count + 1;
+    g_c8_pending = 0;
+    return 1;
+}
 #endif
 
 // Always-running display/pad callback (main+25FB74) calls this every frame.
@@ -302,6 +394,9 @@ static void crm_special_session_tick(void)
         || (owner && g_special_armed && owner != g_special_owner)) {
         g_special_armed = 0;
         g_special_pending = 0;
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
 #if CRM_C7_CLEAR
         g_c7_pending = 0;
 #endif
@@ -337,6 +432,9 @@ static void crm_special_before(uintptr_t P)
     if (!crm_special_ok(P, &gc)) {
         g_special_pending = 0;
         g_special_armed = 0;   // release/controller change even if camera callback is absent
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
 #if CRM_C7_CLEAR
         g_c7_pending = 0;
 #endif
@@ -348,11 +446,17 @@ static void crm_special_before(uintptr_t P)
     }
     if (g_special_armed) {
         g_special_pending = 0;
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
         return;
     }
     uintptr_t G = *(const volatile uintptr_t *)(g_main_base + 0xB1AE08);
     if (!G) {
         g_special_pending = 0;
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
         return;
     }
     const float *e = (const float *)(G + 0x14C), *t = (const float *)(G + 0x158);
@@ -360,14 +464,31 @@ static void crm_special_before(uintptr_t P)
     float h = __builtin_sqrtf(dx * dx + dz * dz);
     if (!(dx == dx && dy == dy && dz == dz) || h < 1.0f) {
         g_special_pending = 0;
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
         return;
     }
     // Native AIM_VERT is normalized by r8_norm_scale = 2/pi (0x3f22f983),
     // not radians. P+0xB4/0x524 remain radians.
-    g_special_seed_pitch = crm_atan2f(dy, h) * 0.63661977f;
     g_special_seed_yaw = crm_atan2f(dx, dz);
     g_special_seed_owner = P;
     g_special_seed_ctl = gc;
+#if CRM_C8_CONTROL
+    (void)dy;   // C8 uses target-torso geometry, not the pre-entry view pitch
+    // One seed, two units: the native control accumulator gets radians, AIM
+    // gets the same angle times 2/pi. If the live wstate/gun/owner chain is
+    // invalid, do not publish a mismatched C6 AIM seed either.
+    if (!crm_c8_prepare(P, t[0], t[1], t[2], &g_special_seed_pitch)) {
+        g_special_pending = 0;
+#if CRM_C7_CLEAR
+        g_c7_pending = 0;
+#endif
+        return;
+    }
+#else
+    g_special_seed_pitch = crm_atan2f(dy, h) * 0.63661977f;
+#endif
     g_special_pending = 1;
 }
 
@@ -378,11 +499,20 @@ static void crm_special_after(uintptr_t P, uintptr_t lr)
     if (!g_special_pending || !crm_special_ok(P, &gc)
         || gc != g_special_seed_ctl || P != g_special_seed_owner) {
         g_special_pending = 0;
+#if CRM_C8_CONTROL
+        crm_c8_cancel();
+#endif
 #if CRM_C7_CLEAR
         g_c7_pending = 0;
 #endif
         return;
     }
+#if CRM_C8_CONTROL
+    // Validate the same wstate/gun/owner chain after the complete native 318F50
+    // call. A miss publishes neither the native control nor an AIM seed.
+    if (!crm_c8_apply(P))
+        return;
+#endif
     *(volatile float *)(g_main_base + AIM_VERT) = g_special_seed_pitch;
     *(volatile float *)(g_main_base + AIM_VERT + 4) = g_special_seed_pitch;
     *(volatile float *)(g_main_base + AIM_VERT2) = g_special_seed_pitch;
@@ -818,6 +948,10 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         i = put_vec(b, i, " pos=", g_pos);
         i = put_str(b, i, " gz=");
         i = put_dec(b, i, (int32_t)g_seed_count);
+#if CRM_C8_CONTROL
+        i = put_str(b, i, " c8=");
+        i = put_dec(b, i, (int32_t)g_c8_count);
+#endif
         float fx[3] = {(float)r8[FIRE_EPOCH_OFF / 4], (float)r8[FIRE_RAN_OFF / 4], (float)capture_phase};
         i = put_vec(b, i, " fx=", fx);
         uintptr_t chest = *(const volatile uintptr_t *)(main_base + R8_STATE + CHEST_PART_OFF);

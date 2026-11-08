@@ -4,7 +4,6 @@ Covers: exact B decode/target, LR preserved, full FP/flags context, pending
 one-shot restore, original clear on miss/release, non-clear sites creating no
 token, and same-held-session no reseed.
 """
-import math
 import struct
 import sys
 from pathlib import Path
@@ -87,9 +86,12 @@ def main():
               MAIN + site + imm * 4 == want, hex(w))
 
     # Matched grenade: seed then clear restores AIM_VERT/+4, native +8 remains zero.
+    # Read the actual seed so the same test covers C7 (view pitch) and C8 (the
+    # target-torso control angle normalized by 2/pi).
     m = M(base, module); seed(m, 0x31BFD4)
+    seed_pitch = m.rf(AIM)
+    check('grenade seed is finite/nonzero', seed_pitch == seed_pitch and abs(seed_pitch) > 1e-4)
     m.wf(AIM, 0.3); m.wf(AIM + 4, 0.3); m.wf(AIM + 8, 0.7)
-    seed_pitch = math.radians(8.2) * 0.63661977
     run(m, GRENADE_CLEAR, GRENADE_RESUME)
     check('grenade pending restore', abs(m.rf(AIM) - seed_pitch) < 2e-4 and
           abs(m.rf(AIM + 4) - seed_pitch) < 2e-4, str(m.rf(AIM)))
@@ -98,6 +100,8 @@ def main():
     # Matched rifle.
     m = M(base, module); m.wq(MAIN + 0x1265A28, MAIN + RIFLE)
     seed(m, 0x33448C)
+    seed_pitch = m.rf(AIM)
+    check('rifle seed is finite/nonzero', seed_pitch == seed_pitch and abs(seed_pitch) > 1e-4)
     m.wf(AIM, 0.3); m.wf(AIM + 4, 0.3); m.wf(AIM + 8, 0.7)
     run(m, RIFLE_CLEAR, RIFLE_RESUME)
     check('rifle pending restore', abs(m.rf(AIM) - seed_pitch) < 2e-4 and

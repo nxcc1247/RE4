@@ -57,8 +57,13 @@ class M:
         self.ww(MAIN + MODDELTA + self.sym['g_main_ok'], 1)
         self.wq(MAIN + MODDELTA + self.sym['g_main_base'], MAIN)
         self.uc.reg_write(UC_ARM64_REG_SP, STACK + 0x80000)
-        self.wq(P + 0x938, P + 0x8000)
-        self.wq(P + 0x8000 + 0x38, MAIN + GRENADE)
+        # Real chain: wstate at P+938, heap gun at wstate+38, gun owner at +3F8.
+        # The controller code function (main+1265A28) is a separate identity.
+        self.wstate = P + 0x8000
+        self.gun = P + 0x10000
+        self.wq(P + 0x938, self.wstate)
+        self.wq(self.wstate + 0x38, self.gun)
+        self.wq(self.gun + 0x3F8, P)
         self.ww(P + 0x115, 6)
         self.wq(MAIN + 0xB1AE08, G)
         self.wq(MAIN + 0x124EC50, 0x10)
