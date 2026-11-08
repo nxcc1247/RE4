@@ -31,6 +31,9 @@
 #ifndef CRM_SPECIAL_POSE
 #define CRM_SPECIAL_POSE 0  // C6 special controller call-boundary seed (candidate only)
 #endif
+#ifndef CRM_C7_CLEAR
+#define CRM_C7_CLEAR 0      // C7 post-clear one-shot restore (candidate only)
+#endif
 #ifndef CRM_TELEMETRY_ALL
 #define CRM_TELEMETRY_ALL 0 // diagnostic: log every camera frame, not only interesting ones
 #endif
@@ -217,6 +220,7 @@ static uintptr_t g_owner, g_gun_ctl, g_weapon;
 static uint32_t g_state4[4], g_held_now, g_held_prev, g_cam_mode;
 static uint32_t g_native_aim, g_intent;
 __attribute__((unused)) static uint32_t g_seed_count;
+__attribute__((unused)) static uint32_t g_reseed_count;               // C7 post-zero reseeds
 static float g_body, g_pos[3];
 __attribute__((unused)) static int g_special_armed;                   // C6 special aim session
 __attribute__((unused)) static uintptr_t g_special_owner, g_special_ctl;
@@ -276,6 +280,11 @@ static uintptr_t g_probe_receiver;
 __attribute__((unused)) static uint32_t g_probe_raw[4];
 static uintptr_t g_special_seed_owner, g_special_seed_ctl;
 static float g_special_seed_pitch, g_special_seed_yaw;
+#if CRM_C7_CLEAR
+static int g_c7_pending, g_c7_site;   // site 1=grenade 31BFD4, 2=rifle 33448C
+static uintptr_t g_c7_owner, g_c7_ctl;
+static float g_c7_pitch;
+#endif
 
 // Always-running display/pad callback (main+25FB74) calls this every frame.
 // It clears a scope session even when the camera callback is skipped in scope.
@@ -293,6 +302,9 @@ static void crm_special_session_tick(void)
         || (owner && g_special_armed && owner != g_special_owner)) {
         g_special_armed = 0;
         g_special_pending = 0;
+#if CRM_C7_CLEAR
+        g_c7_pending = 0;
+#endif
     }
 }
 
@@ -325,6 +337,9 @@ static void crm_special_before(uintptr_t P)
     if (!crm_special_ok(P, &gc)) {
         g_special_pending = 0;
         g_special_armed = 0;   // release/controller change even if camera callback is absent
+#if CRM_C7_CLEAR
+        g_c7_pending = 0;
+#endif
         return;
     }
     if (g_special_armed && (g_special_owner != P || g_special_ctl != gc)) {
@@ -357,12 +372,15 @@ static void crm_special_before(uintptr_t P)
 }
 
 __attribute__((used, noinline))
-static void crm_special_after(uintptr_t P)
+static void crm_special_after(uintptr_t P, uintptr_t lr)
 {
     uintptr_t gc;
     if (!g_special_pending || !crm_special_ok(P, &gc)
         || gc != g_special_seed_ctl || P != g_special_seed_owner) {
         g_special_pending = 0;
+#if CRM_C7_CLEAR
+        g_c7_pending = 0;
+#endif
         return;
     }
     *(volatile float *)(g_main_base + AIM_VERT) = g_special_seed_pitch;
@@ -375,7 +393,51 @@ static void crm_special_after(uintptr_t P)
     g_special_ctl = gc;
     g_special_pending = 0;
     g_seed_count++;
+#if CRM_C7_CLEAR
+    g_c7_pending = 0;
+    g_c7_site = 0;
+    if (lr == g_main_base + 0x31BFD8u) {
+        g_c7_pending = 1;
+        g_c7_site = 1;
+    } else if (lr == g_main_base + 0x334490u) {
+        g_c7_pending = 1;
+        g_c7_site = 2;
+    }
+    if (g_c7_pending) {
+        g_c7_owner = P;
+        g_c7_ctl = gc;
+        g_c7_pitch = g_special_seed_pitch;
+    }
+#endif
 }
+
+#if CRM_C7_CLEAR
+// Called by the C7 save-all trampoline at the confirmed clear store, before the
+// original store executes. Return 1 means the seed was restored and the original
+// clear must be skipped; return 0 means the trampoline must execute it exactly.
+__attribute__((used, noinline))
+uintptr_t crm_c7_resume(uintptr_t offset)
+{
+    return g_main_base + offset;
+}
+
+uintptr_t crm_c7_clear(uintptr_t ptr, uintptr_t site)
+{
+    uintptr_t gc;
+    if (!g_c7_pending || !g_main_ok)
+        return 0;
+    if ((g_c7_site != 1 && g_c7_site != 2) || site != (uintptr_t)g_c7_site
+        || !crm_special_ok(g_c7_owner, &gc) || gc != g_c7_ctl
+        || ptr != g_main_base + AIM_VERT) {
+        g_c7_pending = 0;
+        return 0;
+    }
+    *(volatile float *)ptr = g_c7_pitch;
+    *(volatile float *)(ptr + 4) = g_c7_pitch;
+    g_c7_pending = 0;   // only the post-clear token; armed remains the held-session one-shot
+    return 1;
+}
+#endif
 
 // CALL-boundary wrapper. It uses a per-call stack frame, saves x0..x8/d0..d3/x30,
 // and copies the caller's 32-byte stack-argument window to the native call SP.
@@ -418,6 +480,7 @@ static uintptr_t crm_special_318f50(void)
         "blr x16\n\t"
         "str x0, [sp, #0x98]\n\t"
         "ldr x0, [sp, #0x90]\n\t"
+        "ldr x1, [sp, #0x68]\n\t"
         "bl crm_special_after\n\t"
         "ldr x0, [sp, #0x98]\n\t"
         "ldr x30, [sp, #0x68]\n\t"

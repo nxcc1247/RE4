@@ -15,6 +15,7 @@ SECTIONS
     . = 0;
     .text : {
         KEEP(*(.text.crt0))
+        KEEP(*(.text.c7_clear))
         *(.text .text.*)
     } :text
 

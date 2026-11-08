@@ -28,9 +28,11 @@ def build(out):
     assert zig, 'zig not on PATH'
     out.mkdir(parents=True, exist_ok=True)
     elf = out / 'subsdk1.elf'
-    srcs = [str(HERE / 'src' / 'crt0.S'),
-            str(HERE / 'src' / 'crm.c'), str(HERE / 'src' / 'camera.c')]
     extra = os.environ.get('CRM_DEFINES', '').split()        # e.g. CRM_DEFINES=-DCRM_PASSTHROUGH=1 (diagnostic builds)
+    srcs = [str(HERE / 'src' / 'crt0.S'), str(HERE / 'src' / 'crm.c'),
+            str(HERE / 'src' / 'camera.c')]
+    if '-DCRM_C7_CLEAR=1' in extra:
+        srcs.insert(1, str(HERE / 'src' / 'c7_clear.S'))
     r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:

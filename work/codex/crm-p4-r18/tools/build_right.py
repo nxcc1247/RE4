@@ -29,23 +29,28 @@ def main():
                         help='candidate C5: C4 plus native special aim-vector seeding')
     parser.add_argument('--candidate6', action='store_true',
                         help='candidate C6: C4 plus special controller init call-boundary seed')
+    parser.add_argument('--candidate7', action='store_true',
+                        help='candidate C7: C6 plus confirmed post-clear one-shot restore')
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     zig = shutil.which('zig')
     if not zig or not os.environ.get('CRM_NSO_DIR'):
         raise SystemExit('Set zig on PATH and CRM_NSO_DIR before building.')
-    candidate = args.candidate_c or args.candidate4 or args.candidate5 or args.candidate6
+    candidate = args.candidate_c or args.candidate4 or args.candidate5 or args.candidate6 or args.candidate7
     bridge = args.candidate_c
-    hold = args.candidate4 or args.candidate5 or args.candidate6
-    special = args.candidate5 or args.candidate6
-    diagnostic = args.candidate6
-    version = ('RE4-CRM-P4R23-C6' if diagnostic else
-               ('RE4-CRM-P4R22-C5' if special else
-                ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18'))))
-    build_id = ('CRM-C6' if diagnostic else
-                ('CRM-C5' if special else ('CRM-C4' if hold else
-                 ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6'))))
+    hold = args.candidate4 or args.candidate5 or args.candidate6 or args.candidate7
+    special = args.candidate5 or args.candidate6 or args.candidate7
+    diagnostic = args.candidate6 or args.candidate7
+    c7 = args.candidate7
+    version = ('RE4-CRM-P4R24-C7' if c7 else
+               ('RE4-CRM-P4R23-C6' if diagnostic else
+                ('RE4-CRM-P4R22-C5' if special else
+                 ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18')))))
+    build_id = ('CRM-C7' if c7 else
+                ('CRM-C6' if diagnostic else
+                 ('CRM-C5' if special else ('CRM-C4' if hold else
+                  ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6')))))
 
     def run(name, command):
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
@@ -67,7 +72,7 @@ def main():
     os.environ['CRM_DEFINES'] = f'-DCRM_TELEMETRY={int(args.telemetry)}'
     if args.telemetry:
         os.environ['CRM_DEFINES'] += ' -DCRM_TELEMETRY_ALL=1'
-    os.environ['CRM_DEFINES'] += f' -DCRM_SPECIAL_SEED={int(special or args.candidate_c)} -DCRM_SPECIAL_POSE={int(diagnostic)} {camdef}'
+    os.environ['CRM_DEFINES'] += f' -DCRM_SPECIAL_SEED={int(special or args.candidate_c)} -DCRM_SPECIAL_POSE={int(diagnostic)} -DCRM_C7_CLEAR={int(c7)} {camdef}'
     os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
@@ -89,6 +94,11 @@ def main():
                                    str(module / 'subsdk1.elf')])
         run('special-pose-check', [sys.executable, 'tools/patch_special_pose.py', str(base),
                                    str(module / 'subsdk1.elf'), '--check'])
+        if c7:
+            run('special-clear-patch', [sys.executable, 'tools/patch_special_clear.py', str(base),
+                                        str(module / 'subsdk1.elf')])
+            run('special-clear-check', [sys.executable, 'tools/patch_special_clear.py', str(base),
+                                        str(module / 'subsdk1.elf'), '--check'])
     elif special:
         run('special-aim-patch', [sys.executable, 'tools/patch_special_aim.py', str(base),
                                   str(module / 'subsdk1.elf')])
@@ -116,11 +126,12 @@ def main():
         start, _, size = struct.unpack_from('<III', module_bytes, 0x10)
         assert all((word[0] & 0xffe0001f) != 0xd4000001 for word in
                    struct.iter_unpack('<I', module_bytes[start:start + size])), 'Release contains SVC'
-    manifest = {'version': 'C6' if diagnostic else ('C5' if special else ('C4' if hold else ('C3-C' if args.candidate_c else 'P4R18'))),
+    manifest = {'version': 'C7' if c7 else ('C6' if diagnostic else ('C5' if special else ('C4' if hold else ('C3-C' if args.candidate_c else 'P4R18')))),
                 'build_id': build_id,
                 'shoulder': 'right', 'gyro': False, 'knife_classifier_patch': bool(candidate),
                 'fire_bridge': bool(bridge), 'special_aim_seed': bool(args.candidate5),
-                'special_pose_seed': bool(diagnostic), 'special_receiver_probe': False,
+                'special_pose_seed': bool(diagnostic), 'special_clear': bool(c7),
+                'special_receiver_probe': False,
                 'camera_smoothing': bool(candidate),
                 'telemetry': args.telemetry, 'runtime_status': 'requires emulator testing',
                 'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
