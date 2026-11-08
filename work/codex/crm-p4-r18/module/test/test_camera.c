@@ -16,6 +16,8 @@ static int fails, silent_fails;
 static float wall_z = -1e9f, wall_x = 1e9f, wall_xl = -1e9f, wall_y = 1e9f;
 static float floor_y = -1e9f;
 static float back_slant;
+static int melee_mode;      // cam_env.melee for step(); state16 == STATE_KNIFE in the game
+static int nan_rays;        // game ray calls with a non-finite coordinate
 
 static float hit_t(float o, float t, float w)
 {
@@ -27,6 +29,10 @@ static float hit_t(float o, float t, float w)
 
 static uint32_t ray(float *hit, float *n, float fx, float fy, float fz, float tx, float ty, float tz)
 {
+    if (!isfinite(fx + fy + fz + tx + ty + tz)) {
+        nan_rays++;             // the real native ray would take these straight into geometry
+        return 0;
+    }
     float k = fminf(fminf(hit_t(fz + back_slant * fx, tz + back_slant * tx, wall_z), hit_t(fx, tx, wall_x)), fminf(hit_t(fx, tx, wall_xl), hit_t(fy, ty, wall_y)));
     k = fminf(k, hit_t(fy, ty, floor_y));
     (void)n;
@@ -73,7 +79,7 @@ static struct out step(const float *wi, const float *cl, const float *ti, int ai
     setv(0x28, wi[0], wi[1], wi[2]); setv(0x34, cl[0], cl[1], cl[2]); setv(0x40, ti[0], ti[1], ti[2]);
     setv(0x08, co[0], co[1], co[2]); setv(0x14, to[0], to[1], to[2]);
     memcpy(frame + 0x58, M, sizeof M);
-    struct cam_env env = {ray, store, tick, 19200000, aim};
+    struct cam_env env = {ray, store, tick, 19200000, aim, melee_mode};
     tick += 320000;   // 1/60 s
     struct out o;
     crm_camera_frame(frame, &env, &o.r);
@@ -537,6 +543,382 @@ int main(void)
            open13, dist3(o.eye, follow_eye), o.r.native);
     CHECK("native->aim->open: no compressed-room recovery leaks into the open",
           dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+#endif
+
+#if CRM_V11_CAMERA
+    // 13d. Continuous compact threshold: the real handoff fixture moves one oblique back
+    // wall 1 mm per frame through 850 mm in both directions. Baseline switched between
+    // compact and lifted eye (131 mm at slant 1.0, 334 mm at slant 2.0). Check final
+    // world eye and final radius, not only the internal native distance.
+    {
+        const float slants[] = {0.8f, 1.0f, 1.1f, 1.2f, 2.0f};
+        float c8_eye_step = 0.0f, c8_rad_step = 0.0f, c8_wall = 1e9f;
+        for (int dir = 0; dir < 2; dir++) {
+            for (int si = 0; si < (int)(sizeof slants / sizeof slants[0]); si++) {
+                crm_camera_reset(); reset_world();
+                back_slant = slants[si];
+                int start = dir ? 900 : 800;
+                wall_z = M[11] + back_slant * M[3] - (float)start;
+                for (int i = 0; i < 90; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+                float prev_eye[3];
+                float prev_rad = dist3(o.eye, follow_cl);
+                world(o.eye, prev_eye);
+                for (int k = 1; k <= 100; k++) {
+                    int d = dir ? start - k : start + k;
+                    wall_z = M[11] + back_slant * M[3] - (float)d;
+                    o = step(follow_eye, follow_cl, follow_tgt, 0);
+                    world(o.eye, ew);
+                    c8_eye_step = fmaxf(c8_eye_step, dist3(ew, prev_eye));
+                    c8_rad_step = fmaxf(c8_rad_step, fabsf(dist3(o.eye, follow_cl) - prev_rad));
+                    c8_wall = fminf(c8_wall, ew[2] + back_slant * ew[0] - wall_z);
+                    memcpy(prev_eye, ew, 12);
+                    prev_rad = dist3(o.eye, follow_cl);
+                }
+            }
+        }
+        printf("     compact threshold 1 mm both ways: eye step %.2f, radius step %.2f, wall clearance %.1f\n",
+               c8_eye_step, c8_rad_step, c8_wall);
+        CHECK("compact threshold: final eye continuous in both directions", c8_eye_step < 10.0f);
+        CHECK("compact threshold: final radius continuous in both directions", c8_rad_step < 10.0f);
+        CHECK("compact threshold: final eye stays clear of the oblique wall", c8_wall > 40.0f);
+
+        // A wall that appears all at once may legitimately move the eye this frame, but it
+        // must stay in front of the wall and settle without a repeated compact/lift toggle.
+        crm_camera_reset(); reset_world();
+        back_slant = 1.0f;
+        wall_z = M[11] + back_slant * M[3] - 900.0f;
+        for (int i = 0; i < 90; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+        wall_z = M[11] + back_slant * M[3] - 700.0f;
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        world(o.eye, ew);
+        float sudden_wall = ew[2] + back_slant * ew[0] - wall_z;
+        for (int i = 0; i < 30; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+        float settle_step = 0.0f, p2[3];
+        for (int i = 0; i < 5; i++) {
+            p2[0] = o.eye[0]; p2[1] = o.eye[1]; p2[2] = o.eye[2];
+            o = step(follow_eye, follow_cl, follow_tgt, 0);
+            settle_step = fmaxf(settle_step, dist3(o.eye, p2));
+        }
+        printf("     compact sudden obstacle: initial wall clearance %.1f, settled step %.3f\n",
+               sudden_wall, settle_step);
+        CHECK("compact sudden obstacle: eye never behind the wall", sudden_wall > 40.0f);
+        CHECK("compact sudden obstacle: settles without toggling", settle_step < 0.5f);
+    }
+
+    // 13e. Knife stance (evidence/c7-knife-high-visual, frames 7087 ready / 7137 attack): in the
+    //      open the native knife camera puts the eye at local y 250 - ankle height - while the
+    //      real view points 65 deg up, so the legs and hips fill the picture. crm.c reports the
+    //      stance explicitly (state16 == STATE_KNIFE). The eye must leave that height and the
+    //      native view vector must be kept exactly, in the open and under a low ceiling.
+    {
+        float k_eye[3] = {-470.0f, 250.0f, -700.0f};
+        float k_atk[3] = {-470.3f, 254.8f, -701.5f};
+        float k_cl[3] = {-247.4f, 1368.2f, -320.0f};
+        float k_tgt[3] = {-385.0f, 3500.0f, 800.0f};
+        float k_head = k_cl[1] + 200.0f;                  // cl.y + head_up + 150 (follow)
+        float nv[3] = {k_tgt[0] - k_eye[0], k_tgt[1] - k_eye[1], k_tgt[2] - k_eye[2]};
+        float nl = sqrtf(nv[0] * nv[0] + nv[1] * nv[1] + nv[2] * nv[2]);
+        float k_cos, k_eye_y, k_up = 0.0f, k_step = 0.0f;
+        // entering the stance mid-session: the native pose is already on screen, so the lift has
+        // to climb at its capped speed instead of jumping (a teleport may snap, this may not)
+        melee_mode = 0;
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 20; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        melee_mode = 1;
+        k_eye_y = o.eye[1];
+        for (int i = 0; i < 60; i++) {
+            o = step(k_eye, k_cl, k_tgt, 0);
+            k_step = fmaxf(k_step, fabsf(o.eye[1] - k_eye_y));
+            k_eye_y = o.eye[1];
+        }
+        world(o.eye, ew); world(o.tgt, tw);
+        float dv[3] = {tw[0] - ew[0], tw[1] - ew[1], tw[2] - ew[2]};
+        float dl = sqrtf(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]);
+        k_cos = (dv[0] * nv[0] + dv[1] * nv[1] + dv[2] * nv[2]) / (dl * nl);
+        k_up = o.eye[1] - k_eye[1];
+        printf("     knife ready: eye y %.1f (native 250, hips %.1f), lift %.1f, entry step %.1f, view off %.4f deg, native flag %d\n",
+               o.eye[1], k_head * crm_cam_tune.knife_eye_frac, k_up, k_step,
+               acosf(fminf(k_cos, 1.0f)) * 57.2958f, o.r.native);
+        // The lift is solved from the body, not a fixed number: here 862.5 - 250 = 612.5.
+        CHECK("knife stance: the eye leaves the leg height", o.eye[1] > 800.0f && o.eye[1] <= k_head);
+        CHECK("knife stance: lift comes from the body height, not a magic constant",
+              fabsf(k_up - (k_head * crm_cam_tune.knife_eye_frac - k_eye[1])) < 1.0f);
+        CHECK("knife stance: view vector exactly the native one", k_cos > 0.999999f);
+        CHECK("knife stance: the picture is ours, not the native one", o.r.native == 0);
+        CHECK("knife stance: entering is smooth (capped speed)", k_step <= crm_cam_tune.knife_up + 0.1f);
+
+        // the attack frame (7137) shows the same low eye: same treatment, same view
+        crm_camera_reset(); reset_world();
+        float atk_y = 0.0f;
+        for (int i = 0; i < 40; i++) o = step(k_atk, k_cl, k_tgt, 0);
+        atk_y = o.eye[1];
+        world(o.eye, ew); world(o.tgt, tw);
+        CHECK("knife attack: same raised eye, view still native",
+              fabsf(atk_y - k_eye_y) < 1.0f && o.r.native == 0);
+
+        // a low ceiling caps the lift: the eye never crosses it and the view stays native
+        crm_camera_reset(); reset_world();
+        wall_y = M[7] + 600.0f;
+        for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        world(o.eye, ew); world(o.tgt, tw);
+        dv[0] = tw[0] - ew[0]; dv[1] = tw[1] - ew[1]; dv[2] = tw[2] - ew[2];
+        dl = sqrtf(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]);
+        k_cos = (dv[0] * nv[0] + dv[1] * nv[1] + dv[2] * nv[2]) / (dl * nl);
+        printf("     knife under a 600 mm ceiling: eye y %.1f, view off %.4f deg\n",
+               o.eye[1], acosf(fminf(k_cos, 1.0f)) * 57.2958f);
+        CHECK("knife stance under a ceiling: the eye stays under it", o.eye[1] < 600.0f - 40.0f);
+        CHECK("knife stance under a ceiling: the view vector survives the cap", k_cos > 0.999999f);
+
+        // the knife still drives the camera: move the world 8 mm a frame
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        float km_p[3] = {o.r.eye_w[0], o.r.eye_w[1], o.r.eye_w[2]}, km_lo = 1e9f, km_hi = 0.0f;
+        for (int i = 0; i < 20; i++) {
+            M[11] += 8.0f;
+            o = step(k_eye, k_cl, k_tgt, 0);
+            float d = dist3(o.r.eye_w, km_p);
+            km_lo = fminf(km_lo, d);
+            km_hi = fmaxf(km_hi, d);
+            memcpy(km_p, o.r.eye_w, 12);
+        }
+        printf("     knife moving: world eye step %.2f..%.2f a frame (native 8)\n", km_lo, km_hi);
+        CHECK("knife stance: the camera still follows the knife (not frozen)",
+              km_lo > 7.5f && km_hi < 8.5f);
+
+        // release: the stance ends (or the native pose changes) and the lift eases back out
+        melee_mode = 0;
+        float rel_p[3] = {o.eye[0], o.eye[1], o.eye[2]}, rel_worst = 0.0f;
+        for (int i = 0; i < 80; i++) {
+            o = step(k_eye, k_cl, k_tgt, 0);
+            rel_worst = fmaxf(rel_worst, fabsf(o.eye[1] - rel_p[1]));
+            memcpy(rel_p, o.eye, 12);
+        }
+        printf("     knife release: largest eye step %.2f, settled on %.1f (native %.1f), flag %d\n",
+               rel_worst, o.eye[1], k_eye[1], o.r.native);
+        CHECK("knife release: eased out, never a jump", rel_worst <= crm_cam_tune.knife_down + 0.1f);
+        CHECK("knife release: ends exactly on the native pose", fabsf(o.eye[1] - k_eye[1]) < 0.01f);
+        CHECK("knife release: native flag back", o.r.native == 1);
+
+        // and without the stance the very same low pose is untouched: no knife, no lift
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        CHECK("non-knife follow: the low native pose passes through untouched",
+              dist3(o.eye, k_eye) < 0.01f && dist3(o.tgt, k_tgt) < 0.01f && o.r.native == 1);
+        melee_mode = 0;
+    }
+
+    // 13f. No back wall at all: free_len reports its "no hit" value (1e30). The old compact path
+    //      squared it into an infinite height and then handed NaN coordinates to the game's ray.
+    //      The fade has to exit first, and nothing non-finite may reach the ray or the frame.
+    {
+        crm_camera_reset(); reset_world();
+        wall_x = M[3] - 500.0f;                       // side wall only: compressed, no back wall
+        int bad = 0;
+        nan_rays = 0;
+        for (int i = 0; i < 60; i++) {
+            o = step(follow_eye, follow_cl, follow_tgt, 0);
+            if (!isfinite(o.eye[0] + o.eye[1] + o.eye[2] + o.tgt[0] + o.tgt[1] + o.tgt[2]))
+                bad++;
+            if (i == 59) {
+                float co[3];
+                native(follow_eye, follow_cl, co);
+                printf("     no back wall: %d non-finite rays, %d bad frames, eye off native %.2f\n",
+                       nan_rays, bad, dist3(o.eye, co));
+                CHECK("no back wall: no NaN coordinate reaches the game ray", nan_rays == 0);
+                CHECK("no back wall: the frame stays finite", bad == 0);
+                CHECK("no back wall: no compact blend without a back wall",
+                      dist3(o.eye, co) < 0.01f);
+            }
+        }
+    }
+
+    // 13g. The real knife sequence from evidence/c7-knife-high-visual (poses below are the log's
+    //      tenths / 10, state16 == 0xB00 from 6937 to 7276): the stance enters with the ordinary
+    //      high eye, drops to ankle height at 7087/7137, comes back up by 7237, ends at 7276;
+    //      then a gun aim and the follow camera. Nothing may carry a lift across those.
+    {
+        const float seq[6][3][3] = {
+            // wi, cl, ti
+            {{-560.8f, 1829.7f, -879.7f}, {-242.3f, 1606.5f, -27.1f}, {-321.5f, 1056.8f, 1204.2f}},  // 6937
+            {{-470.0f, 250.0f, -700.0f}, {-247.4f, 1368.2f, -320.0f}, {-385.0f, 3500.0f, 800.0f}},   // 7087 ready
+            {{-470.3f, 254.8f, -701.5f}, {-247.4f, 1369.2f, -319.3f}, {-384.9f, 3492.2f, 801.7f}},   // 7137 attack
+            {{-508.4f, 1431.4f, -1234.8f}, {-87.6f, 1583.0f, -251.1f}, {-7.4f, 2120.1f, 1404.3f}},   // 7237
+            {{-557.2f, 1820.9f, -1135.5f}, {-2.4f, 1796.4f, -91.2f}, {-48.4f, 1240.7f, 1497.0f}},    // 7276
+            {{-797.8f, 2201.5f, -1952.6f}, {-326.6f, 1450.0f, 63.1f}, {-186.9f, 1317.9f, 406.8f}},   // 7300 follow
+        };
+        const int frames[6] = {40, 60, 10, 60, 30, 30};
+        float step_y = 0.0f;
+        float ours[256], ref[256];
+        int nf = 0, end[6];
+        // two runs of the same real sequence: with the stance and without it. The difference is
+        // exactly our lift, so its own per-frame change can be checked against its cap.
+        for (int pass = 0; pass < 2; pass++) {
+            crm_camera_reset(); reset_world();
+            nf = 0;
+            for (int k = 0; k < 6; k++) {
+                melee_mode = pass == 0 && k < 5;          // 6937..7276 are the knife stance
+                for (int i = 0; i < frames[k]; i++) {
+                    o = step(seq[k][0], seq[k][1], seq[k][2], 0);
+                    (pass == 0 ? ours : ref)[nf++] = o.eye[1];
+                    if (i == frames[k] - 1)
+                        end[k] = nf - 1;
+                    if (pass)
+                        continue;
+                    if (k == 0 && i == frames[k] - 1) {
+                        printf("     knife 6937 (real): eye y %.1f, native %.1f, flag %d\n",
+                               o.eye[1], seq[k][0][1], o.r.native);
+                        CHECK("knife 6937: the ordinary knife camera passes through untouched",
+                              dist3(o.eye, seq[k][0]) < 0.01f && o.r.native == 1);
+                    }
+                    if (k == 1 && i == frames[k] - 1) {
+                        printf("     knife 7087 (real): eye y %.1f, native %.1f, flag %d\n",
+                               o.eye[1], seq[k][0][1], o.r.native);
+                        CHECK("knife 7087: the real low pose is lifted out of the legs",
+                              o.eye[1] > 800.0f && o.r.native == 0);
+                    }
+                    if (k == 3 && i == frames[k] - 1)
+                        CHECK("knife 7237: as the native eye comes back up the lift releases",
+                              fabsf(o.eye[1] - seq[3][0][1]) < 1.0f && o.r.native == 1);
+                    if (k == 4 && i == frames[k] - 1)
+                        CHECK("knife 7276: stance end is the native pose again",
+                              dist3(o.eye, seq[4][0]) < 0.01f && o.r.native == 1);
+                    if (k == 5 && i == frames[k] - 1)
+                        CHECK("knife -> follow: no lift survives the stance",
+                              dist3(o.eye, seq[5][0]) < 0.01f && o.r.native == 1);
+                }
+            }
+        }
+        float off_lo = 1e9f, off_hi = -1e9f;
+        for (int i = 0; i < nf; i++) {
+            float d = ours[i] - ref[i];
+            off_lo = fminf(off_lo, d);
+            off_hi = fmaxf(off_hi, d);
+            if (i)
+                step_y = fmaxf(step_y, fabsf(d - (ours[i - 1] - ref[i - 1])));
+        }
+        printf("     real knife sequence: lift offset %.1f..%.1f mm, largest change %.1f a frame; "
+               "at 6937 %.1f, at 7087 %.1f, at 7237 %.1f, at 7276 %.1f\n",
+               off_lo, off_hi, step_y, ours[end[0]] - ref[end[0]], ours[end[1]] - ref[end[1]],
+               ours[end[3]] - ref[end[3]], ours[end[4]] - ref[end[4]]);
+        CHECK("real knife sequence: the lift only ever adds its own capped speed",
+              step_y <= crm_cam_tune.knife_up + 0.1f);
+        CHECK("real knife sequence: lift off where the eye is already above the hips, on where "
+              "the native eye is at ankle height", off_lo > -0.5f &&
+              fabsf(ours[end[0]] - ref[end[0]]) < 0.5f &&
+              fabsf(ours[end[1]] - ref[end[1]] - (862.5f - 250.0f)) < 1.0f &&
+              fabsf(ours[end[3]] - ref[end[3]]) < 0.5f &&
+              fabsf(ours[end[4]] - ref[end[4]]) < 0.5f);
+
+        // gun aim and back to follow right after a low-knife frame: the aim camera must not get
+        // the knife's 612 mm, and the follow camera must not get it back when the knife is over.
+        crm_camera_reset(); reset_world();
+        melee_mode = 1;
+        for (int i = 0; i < 40; i++) o = step(seq[1][0], seq[1][1], seq[1][2], 0);
+        float low_y = o.eye[1];
+        melee_mode = 0;
+        o = step(bad_eye, aim_cl, bad_tgt, 1);            // aim entry: the first frame is held
+        printf("     aim entry from the low knife eye %.1f: hold frame shows %.1f (hold %d)\n",
+               low_y, o.eye[1], o.r.hold);
+        CHECK("knife -> gun aim: the entry hold frame keeps the picture on screen",
+              o.r.hold == 1 && fabsf(o.eye[1] - low_y) < 0.5f);
+        for (int i = 0; i < 30; i++) o = step(i == 0 ? bad_eye : aim_eye, aim_cl, aim_tgt, 1);
+        printf("     knife %.0f -> gun aim: eye y %.1f (native %.1f), residual %.1f\n",
+               low_y, o.eye[1], aim_eye[1], fabsf(o.eye[1] - aim_eye[1]));
+        CHECK("knife -> gun aim: no knife lift on the aim camera",
+              dist3(o.eye, aim_eye) < 1.0f && fabsf(o.eye[1] - aim_eye[1]) < 1.0f);
+        for (int i = 0; i < 40; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+        printf("     gun -> follow: eye y %.1f (native %.1f)\n", o.eye[1], follow_eye[1]);
+        CHECK("gun -> follow: no stale knife lift comes back",
+              dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+    }
+
+    // 13h. Our lift is an offset, not part of the picture we keep: a real framing change while
+    //      the knife lift is on has to start from base + one lift, never base + two.
+    {
+        float k_eye[3] = {-470.0f, 250.0f, -700.0f};
+        float k_cl[3] = {-247.4f, 1368.2f, -320.0f};
+        float k_tgt[3] = {-385.0f, 3500.0f, 800.0f};
+        float jump[3] = {-470.0f, 250.0f, -1700.0f};     // 1 m back: a native framing switch,
+                                                        // same eye height, so the lift stays
+        melee_mode = 1;
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 60; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        float on_screen = o.eye[1];
+        o = step(jump, k_cl, k_tgt, 0);                   // framing switch fires this frame
+        printf("     framing switch with the lift on: eye %.1f -> %.1f (double would be %.1f)\n",
+               on_screen, o.eye[1], on_screen + (on_screen - k_eye[1]));
+        CHECK("framing switch in the knife stance starts from the picture on screen",
+              fabsf(o.eye[1] - on_screen) < 60.0f);
+        for (int i = 0; i < 20; i++) o = step(jump, k_cl, k_tgt, 0);
+        printf("     framing switch settled: eye y %.1f z %.1f (native %.1f %.1f, one lift %.1f)\n",
+               o.eye[1], o.eye[2], jump[1], jump[2], on_screen - k_eye[1]);
+        CHECK("framing switch: settles at the new native pose plus exactly one lift",
+              fabsf(o.eye[1] - on_screen) < 2.0f && fabsf(o.eye[2] - jump[2]) < 2.0f);
+
+        // the display hook reports the picture really shown (base + lift): a later native cut
+        // must still start from exactly that picture, not from it plus the lift again
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 60; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        crm_camera_shown(o.r.eye_w, o.r.tgt_w);
+        float shown_y = o.eye[1];
+        float far[3] = {-470.0f, 250.0f, -2700.0f};       // 2000 mm: a native cut
+        o = step(far, k_cl, k_tgt, 0);
+        printf("     cut after shown(lifted): shown %.1f, first cut frame %.1f\n", shown_y, o.eye[1]);
+        CHECK("shown(lifted) + native cut: the lift is not counted twice",
+              fabsf(o.eye[1] - shown_y) < 60.0f);
+        melee_mode = 0;
+    }
+
+    // 13i. Ceiling under the lift: multi-frame gap and step, not only the settled point. The
+    //      first version rayed only to the candidate and then subtracted the clearance, so under
+    //      a 600 mm ceiling (native eye 250) the eye looped 540 -> 562 -> 584 -> 540.
+    {
+        float k_eye[3] = {-470.0f, 250.0f, -700.0f};
+        float k_cl[3] = {-247.4f, 1368.2f, -320.0f};
+        float k_tgt[3] = {-385.0f, 3500.0f, 800.0f};
+        melee_mode = 1;
+        crm_camera_reset(); reset_world();
+        wall_y = M[7] + 600.0f;
+        float lo = 1e9f, hi = -1e9f, gap = 1e9f, p_y = 0.0f, mx = 0.0f;
+        for (int i = 0; i < 120; i++) {
+            o = step(k_eye, k_cl, k_tgt, 0);
+            if (i == 0) p_y = o.eye[1];
+            else {
+                mx = fmaxf(mx, fabsf(o.eye[1] - p_y));
+                p_y = o.eye[1];
+            }
+            gap = fminf(gap, 600.0f - o.eye[1]);
+            if (i >= 60) {
+                lo = fminf(lo, o.eye[1]);
+                hi = fmaxf(hi, o.eye[1]);
+            }
+        }
+        printf("     knife under a 600 ceiling: eye %.1f, last-60 span %.2f, step %.1f, gap %.1f\n",
+               o.eye[1], hi - lo, mx, gap);
+        CHECK("knife under a ceiling: the eye never crosses it", gap > 40.0f);
+        CHECK("knife under a ceiling: no per-frame jump", mx <= crm_cam_tune.knife_up + 0.1f);
+        CHECK("knife under a ceiling: settles instead of looping", hi - lo < 0.5f);
+
+        // the same lift under a range of ceilings and against a back wall: never through either
+        float worst_gap = 1e9f, worst_cap = 0.0f;
+        for (int c = 400; c <= 2400; c += 200) {
+            crm_camera_reset(); reset_world();
+            wall_y = M[7] + (float)c;
+            for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+            worst_gap = fminf(worst_gap, (float)c - o.eye[1]);
+            worst_cap = fmaxf(worst_cap, o.eye[1]);
+        }
+        printf("     knife ceiling sweep 400..2400: smallest gap %.1f, highest eye %.1f\n",
+               worst_gap, worst_cap);
+        CHECK("knife ceiling sweep: the raised eye keeps its clearance under every ceiling",
+              worst_gap > 40.0f && worst_cap <= 862.6f);
+        crm_camera_reset(); reset_world();
+        wall_z = M[11] - 420.0f;
+        for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        CHECK("knife against a back wall: the eye stays in front of it",
+              o.eye[2] > wall_z - M[11] - 0.01f || dist3(o.eye, k_eye) < 0.01f);
+        melee_mode = 0;
+    }
 #endif
 
     // 14. the reproduction: corner with 25 cm behind Leon and a ceiling at 2.6 m. Aiming: the eye
