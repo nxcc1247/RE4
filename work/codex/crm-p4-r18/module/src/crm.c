@@ -91,6 +91,8 @@
 #define TORSO_HEIGHT   1450.0f     // ordinary-gun target torso offset (r8_torso_height)
 #define CONTROL_GAIN   1.34f       // ordinary-gun inverse neutral pose gain
 #define CONTROL_LIMIT  1.5707964f  // original normalized +/-1 maps to +/-pi/2
+#define C8_COORD_LIMIT 1.0e8f      // reject non-finite or implausible game coordinates
+#define C8_DIST_LIMIT  1.0e8f
 #define R8_STATE       0xB2CD20u   // R8 capture: +AC fire epoch, +6C fire pose ran, +50 chest part, +58 quat
 #define INPUT_EPOCH    0xB2C7E0u
 #define FIRE_EPOCH_OFF 0xACu
@@ -303,6 +305,13 @@ static float g_c7_pitch;
 #endif
 
 #if CRM_C8_CONTROL
+static int crm_c8_finite(float v)
+{
+    union { float f; uint32_t u; } x;
+    x.f = v;
+    return (x.u & 0x7F800000u) != 0x7F800000u;
+}
+
 static void crm_c8_cancel(void)
 {
     g_c8_pending = 0;
@@ -321,7 +330,7 @@ static int crm_c8_prepare(uintptr_t P, float tx, float ty, float tz,
 {
     g_c8_pending = 0;
     g_c8_wstate = g_c8_gun = 0;
-    if (!P || !g_main_ok)
+    if (!P || !g_main_ok || !aim_normalized)
         return 0;
     uintptr_t wstate = *(const volatile uintptr_t *)(P + WEAPON_STATE);
     if (!wstate || (wstate & 3u))
@@ -334,24 +343,30 @@ static int crm_c8_prepare(uintptr_t P, float tx, float ty, float tz,
     float px = p[0], py = p[1], pz = p[2];
     float dx = tx - px, dz = tz - pz;
     float h = __builtin_sqrtf(dx * dx + dz * dz);
-    if (!(px == px && py == py && pz == pz && tx == tx && ty == ty && tz == tz)
-        || !(h >= 1.0f))
+    if (!crm_c8_finite(px) || !crm_c8_finite(py) || !crm_c8_finite(pz)
+        || !crm_c8_finite(tx) || !crm_c8_finite(ty) || !crm_c8_finite(tz)
+        || px < -C8_COORD_LIMIT || px > C8_COORD_LIMIT
+        || py < -C8_COORD_LIMIT || py > C8_COORD_LIMIT
+        || pz < -C8_COORD_LIMIT || pz > C8_COORD_LIMIT
+        || tx < -C8_COORD_LIMIT || tx > C8_COORD_LIMIT
+        || ty < -C8_COORD_LIMIT || ty > C8_COORD_LIMIT
+        || tz < -C8_COORD_LIMIT || tz > C8_COORD_LIMIT
+        || !crm_c8_finite(h) || !(h >= 1.0f) || !(h <= C8_DIST_LIMIT))
         return 0;
     float angle = crm_atan2f(ty - (py + TORSO_HEIGHT), h);
-    if (!(angle == angle))
+    if (!crm_c8_finite(angle) || angle < -CONTROL_LIMIT || angle > CONTROL_LIMIT)
         return 0;
     float control = angle * CONTROL_GAIN;
     if (control > CONTROL_LIMIT)
         control = CONTROL_LIMIT;
     else if (control < -CONTROL_LIMIT)
         control = -CONTROL_LIMIT;
-    if (!(control == control))
+    if (!crm_c8_finite(control) || !crm_c8_finite(control * 0.63661977f))
         return 0;
     g_c8_wstate = wstate;
     g_c8_gun = gun;
     g_c8_control = control;
-    if (aim_normalized)
-        *aim_normalized = control * 0.63661977f;
+    *aim_normalized = control * 0.63661977f;
     g_c8_pending = 1;
     return 1;
 }
@@ -360,6 +375,10 @@ static int crm_c8_apply(uintptr_t P)
 {
     if (!g_c8_pending)
         return 0;
+    if (!crm_c8_finite(g_c8_control)) {
+        crm_c8_cancel();
+        return 0;
+    }
     uintptr_t wstate = *(const volatile uintptr_t *)(P + WEAPON_STATE);
     if (!wstate || wstate != g_c8_wstate) {
         crm_c8_cancel();
@@ -509,9 +528,15 @@ static void crm_special_after(uintptr_t P, uintptr_t lr)
     }
 #if CRM_C8_CONTROL
     // Validate the same wstate/gun/owner chain after the complete native 318F50
-    // call. A miss publishes neither the native control nor an AIM seed.
-    if (!crm_c8_apply(P))
+    // call. A miss publishes neither the native control nor an AIM seed, and it
+    // must not leave a stale special/C7 pending token behind.
+    if (!crm_c8_apply(P)) {
+        g_special_pending = 0;
+#if CRM_C7_CLEAR
+        g_c7_pending = 0;
+#endif
         return;
+    }
 #endif
     *(volatile float *)(g_main_base + AIM_VERT) = g_special_seed_pitch;
     *(volatile float *)(g_main_base + AIM_VERT + 4) = g_special_seed_pitch;

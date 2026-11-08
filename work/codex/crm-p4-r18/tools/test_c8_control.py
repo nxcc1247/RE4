@@ -34,6 +34,7 @@ CONTROL = WSTATE + 0x28
 GRENADE_SITES = [0x31BFD4]
 RIFLE_SITES = [0x3331EC, 0x333260, 0x3336FC, 0x333958,
                0x33448C, 0x3347D4, 0x334C64, 0x334E8C]
+RIFLE_B = 0x333DF0
 NORM = 0.63661977
 
 
@@ -69,16 +70,20 @@ def readq(m, a):
     return int.from_bytes(m.uc.mem_read(a, 8), 'little')
 
 
-def one_site(base, module, site, ctl):
+def pending(m, name):
+    return m.uc.mem_read(MAIN + C6.MODDELTA + m.sym[name], 1)[0]
+
+
+def one_site(base, module, site, ctl, label):
     m = M(base, module)
     wire(m, ctl)
     m.wf(CONTROL, 0.375)
     m.call(site)
     want = expected_control(m)
     got = m.rf(CONTROL)
-    check(f'{site:#x} +28 control seed', near(got, want),
+    check(f'{label} {site:#x} +28 control seed', near(got, want),
           f'got {got:.7f} want {want:.7f}')
-    check(f'{site:#x} AIM uses the same seed angle', near(m.rf(AIM), want * NORM),
+    check(f'{label} {site:#x} AIM uses the same seed angle', near(m.rf(AIM), want * NORM),
           f'aim {m.rf(AIM):.7f} want {want * NORM:.7f}')
     return m
 
@@ -181,26 +186,42 @@ def main():
         m = M(base, module); wire(m)
         m.wf(CONTROL, 0.375)
         m.wf(AIM, -0.9)
+        m.ww(MAIN + C6.MODDELTA + m.sym['g_c7_pending'], 1)  # stale token must be cleared
         for i, w in enumerate(words):
             m.ww(MAIN + 0x4BEA24 + 4 * i, w)
         m.call(0x31BFD4)
         check(f'C8 before/after {label} change fails closed',
               near(m.rf(CONTROL), 0.375) and near(m.rf(AIM), -0.9))
+        check(f'C8 before/after {label} change clears pending tokens',
+              pending(m, 'g_special_pending') == 0 and
+              pending(m, 'g_c7_pending') == 0 and
+              pending(m, 'g_c8_pending') == 0)
 
-    # NaN target is rejected before either seed.
-    m = M(base, module); wire(m)
-    m.wf(CONTROL, 0.375)
-    m.wf(AIM, -0.9)
-    m.wf(G + 0x15C, float('nan'))
-    m.call(0x31BFD4)
-    check('C8 NaN target fails closed (both units)',
-          near(m.rf(CONTROL), 0.375) and near(m.rf(AIM), -0.9))
+    # NaN and Inf inputs are rejected before either seed.
+    for label, write in (
+        ('NaN target Y', lambda x: x.wf(G + 0x15C, float('nan'))),
+        ('Inf target Y', lambda x: x.wf(G + 0x15C, float('inf'))),
+        ('Inf player Y', lambda x: x.wf(P + 0xA8, float('inf'))),
+        ('Inf horizontal distance',
+         lambda x: (x.wf(G + 0x158, float('inf')), x.wf(G + 0x160, float('inf')))),
+        ('finite but implausible coordinate',
+         lambda x: x.wf(G + 0x158, 1.0e9)),
+    ):
+        m = M(base, module); wire(m)
+        m.wf(CONTROL, 0.375)
+        m.wf(AIM, -0.9)
+        write(m)
+        m.call(0x31BFD4)
+        check(f'C8 {label} fails closed (both units)',
+              near(m.rf(CONTROL), 0.375) and near(m.rf(AIM), -0.9))
 
-    # Every real special call site.
+    # Every real special call site, covering both rifle controllers
+    # (A=main+0x332CC0, B=main+0x333DF0).
     for site in GRENADE_SITES:
-        one_site(base, module, site, GRENADE)
+        one_site(base, module, site, GRENADE, 'grenade')
     for site in RIFLE_SITES:
-        one_site(base, module, site, RIFLE)
+        one_site(base, module, site, RIFLE, 'rifle-A')
+        one_site(base, module, site, RIFLE_B, 'rifle-B')
 
     # C7 stays intact after C8: clear restores AIM/+4, native +8 clears, +28 stays.
     m = M(base, module); wire(m)
