@@ -930,3 +930,4 @@ animation-assets/
 !/tools/experimental/fire-a/fire_fix_a.py
 !/tools/experimental/fire-a/selftest_fire_a.py
 !/tools/experimental/fire-a/README.md
+!/tools/experimental/fire-a/c7_ab_analyze.py
