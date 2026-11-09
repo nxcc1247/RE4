@@ -1,19 +1,32 @@
-"""FireA: exactly one four-byte NOP in the final main IPS.
+"""FireA: exactly one four-byte NOP appended to the final main IPS.
 
 The held/ready calibration stays active during fire by replacing the
 `state+0x6C=1` publish in r8_fire_pose:
 
     main+0x5597A4  B9006E88  str w8,[x20,#0x6c]  ->  D503201F  nop
 
-The patch is appended to the existing main IPS, so every earlier record and
-every other payload byte stays untouched.  It is intentionally fail-closed:
-patch mode accepts only the exact original word, check mode accepts only the
-exact patched word, and both verify the whole applied image has no other
-difference from the pre-patch image.  F45BC must remain BD052A60.
+Patch mode appends one record to the existing main IPS, so every earlier record
+and every other payload byte stays untouched.  It is fail-closed: it accepts
+only the exact original word and proves the new record set reproduces exactly
+the one-word image before writing.
+
+Check mode parses the IPS32 file strictly and verifies the appended record
+only, relative to the IPS prefix:
+
+  - the last record is the canonical literal record at main+0x5597A4+0x100,
+    length 4, payload D503201F, and it is the only such appended record;
+  - applying only the preceding records to the real module image restores
+    B9006E88 at main+0x5597A4;
+  - prefix-applied and fully applied images differ in exactly those four
+    bytes, and F45BC stays BD052A60 in both.
+
+Check mode does not authenticate the prefix: its earlier records, their origin
+and the module dump are trusted as the baseline.  Missing, duplicate,
+malformed, non-canonical or trailing data is rejected.
 
 Usage:
   patch_fire_a.py <package dir>          apply exactly one appended record
-  patch_fire_a.py <package dir> --check  verify the applied image only
+  patch_fire_a.py <package dir> --check  verify the append relative to the prefix
 """
 import hashlib
 import json
@@ -30,6 +43,8 @@ import patchdiff as pd
 SITE = 0x5597A4
 OLD = 0xB9006E88          # str w8,[x20,#0x6c]
 NEW = 0xD503201F          # nop
+NEW_BYTES = NEW.to_bytes(4, 'little')
+IPS_SITE = SITE + 0x100   # IPS32 offsets carry Eden's 0x100 NSO header
 F45BC = 0xF45BC
 F45BC_WORD = 0xBD052A60   # must remain the original instruction
 MAIN_IPS = pd.MODULES['main'] + '.ips'
@@ -55,6 +70,88 @@ def apply_records(flat, records):
             fail(f'IPS record outside main image: {offset:#x}+{len(data)}')
         image[offset:offset + len(data)] = data
     return image
+
+
+def parse_ips32(raw, path):
+    """Parse IPS32 strictly: complete records, EEOF exactly at end of file.
+
+    Returns (raw offset, flat offset, payload, is rle, record start) tuples.
+    """
+    if raw[:5] != b'IPS32':
+        fail(f'{path.name}: not an IPS32 file')
+    records, i = [], 5
+    while raw[i:i + 4] != b'EEOF':
+        if i + 6 > len(raw):
+            fail(f'{path.name}: truncated or missing EEOF at {i:#x}')
+        offset = int.from_bytes(raw[i:i + 4], 'big')
+        n = int.from_bytes(raw[i + 4:i + 6], 'big')
+        rle = n == 0
+        start, i = i, i + 6
+        if rle:
+            if i + 3 > len(raw):
+                fail(f'{path.name}: truncated RLE record at {start:#x}')
+            n = int.from_bytes(raw[i:i + 2], 'big')
+            if n == 0:
+                fail(f'{path.name}: empty RLE record at {start:#x}')
+            data = bytes([raw[i + 2]]) * n
+            i += 3
+        else:
+            if i + n > len(raw):
+                fail(f'{path.name}: record at {start:#x} length {n} runs past EOF')
+            data = raw[i:i + n]
+            i += n
+        flat = offset - 0x100
+        if flat < 0:
+            fail(f'{path.name}: record offset {offset:#x} is below the image header')
+        records.append((offset, flat, bytes(data), rle, start))
+    i += 4
+    if i != len(raw):
+        fail(f'{path.name}: {len(raw) - i} trailing byte(s) after EEOF at {i:#x}')
+    return records
+
+
+def check_appended_record(records, path):
+    """Verify the appended record relative to the IPS prefix.
+
+    The prefix is applied to the real module image; its provenance and its
+    other records are not authenticated.
+    """
+    if not records:
+        fail(f'{path.name}: no IPS records; the appended fire-a record is missing')
+    prefix, last = records[:-1], records[-1]
+    offset, flat, data, rle, start = last
+    if offset != IPS_SITE:
+        fail(f'{path.name}: last IPS record at {start:#x} targets {offset:#x}, '
+             f'expected {IPS_SITE:#x} (main+{SITE:#x} + 0x100)')
+    if rle or len(data) != 4:
+        fail(f'{path.name}: last IPS record is not a canonical literal 4-byte '
+             f'record (rle={rle}, len={len(data)})')
+    if data != NEW_BYTES:
+        fail(f'{path.name}: last IPS record writes {data.hex()}, '
+             f'expected {NEW_BYTES.hex()}')
+    appended = [r for r in records
+                if r[0] == IPS_SITE and not r[3] and r[2] == NEW_BYTES]
+    if len(appended) != 1:
+        fail(f'{path.name}: expected exactly one appended fire-a record, '
+             f'found {len(appended)}')
+    try:
+        original = pd.flat('main')
+    except (OSError, ValueError) as exc:
+        fail(f'cannot read real main baseline: {exc}')
+    image = apply_records(original, [(r[1], r[2]) for r in prefix])
+    have = word(image, SITE)
+    if have != OLD:
+        fail(f'{path.name}: IPS prefix restores {have:#010x} at main+{SITE:#x}, '
+             f'expected original {OLD:#010x}')
+    verify_f45bc(image)
+    full = apply_records(image, [(flat, data)])
+    changed = [i for i in range(len(image)) if image[i] != full[i]]
+    if changed != list(range(SITE, SITE + 4)):
+        fail(f'{path.name}: IPS prefix to full image changes {len(changed)} byte(s), '
+             f'expected exactly main+{SITE:#x}..+4; got '
+             f'{[hex(i) for i in changed[:16]]}')
+    verify_f45bc(full)
+    return full, changed
 
 
 def write_atomic(path, data):
@@ -105,19 +202,19 @@ def main():
 
     raw = ips.read_bytes()
     check_ips_framing(raw, ips)
-    try:
-        records = pd.records(ips)
-        before = bytearray(pd.apply('main', base))
-    except (OSError, ValueError, StopIteration) as exc:
-        fail(f'cannot read real main baseline: {exc}')
+    records = parse_ips32(raw, ips)
 
-    have = word(before, SITE)
-    verify_f45bc(before)
     if check:
-        if have != NEW:
-            fail(f'main+{SITE:#x} is {have:#010x}, expected patched {NEW:#010x}')
-        after = before
+        after, changed = check_appended_record(records, ips)
+        nprefix = len(records) - 1
     else:
+        try:
+            before = bytearray(pd.apply('main', base))
+        except (OSError, ValueError, StopIteration) as exc:
+            fail(f'cannot read real main baseline: {exc}')
+
+        have = word(before, SITE)
+        verify_f45bc(before)
         if have == NEW:
             fail(f'main+{SITE:#x} is already patched; refusing a duplicate record')
         if have != OLD:
@@ -130,15 +227,17 @@ def main():
             fail(f'instruction edit changes unexpected bytes: {[hex(i) for i in changed[:16]]}')
         verify_f45bc(after)
 
-        record = (SITE + 0x100).to_bytes(4, 'big') + (4).to_bytes(2, 'big') + NEW.to_bytes(4, 'little')
+        record = IPS_SITE.to_bytes(4, 'big') + (4).to_bytes(2, 'big') + NEW_BYTES
         out = raw[:-4] + record + b'EEOF'
         # Prove the new record set reproduces exactly the one-word image before writing.
         try:
-            round_trip = apply_records(pd.flat('main'), records + [(SITE, NEW.to_bytes(4, 'little'))])
+            round_trip = apply_records(pd.flat('main'),
+                                       [(r[1], r[2]) for r in records] + [(SITE, NEW_BYTES)])
         except (OSError, ValueError, StopIteration) as exc:
             fail(f'cannot validate new IPS records: {exc}')
         if round_trip != after:
             fail('new IPS record set does not reproduce the exact one-word image')
+        nprefix = len(records)
         write_atomic(ips, out)
         try:
             after = bytearray(pd.apply('main', base))
@@ -156,11 +255,14 @@ def main():
         'status': 'verified_patched' if check else 'patched',
         'module': 'main',
         'site': hex(SITE),
-        'ips_offset': hex(SITE + 0x100),
+        'ips_offset': hex(IPS_SITE),
         'old': hex(OLD),
         'new': hex(NEW),
         'f45bc': hex(F45BC_WORD),
-        'main_diff_bytes': 4,
+        'diff_scope': 'ips_prefix_to_full_image',
+        'prefix_source_authenticated': False,
+        'prefix_records': nprefix,
+        'prefix_diff_bytes': len(changed),
         'main_image_sha256': hashlib.sha256(after).hexdigest(),
         'main_ips_sha256': hashlib.sha256(ips.read_bytes()).hexdigest(),
     }
