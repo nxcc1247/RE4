@@ -11,6 +11,11 @@ struct cam_env {
     float *cam_store;     // native camera cache: eye xyz, target xyz (local), or NULL
     uint64_t tick, tick_hz;
     int aiming;
+    // Non-zero while the player is in the melee stance (crm.c: state16 == STATE_KNIFE). The
+    // native knife camera can drop the eye to leg height while the real view points steeply up,
+    // so the module raises the eye and the target by the same local Y (the view vector is then
+    // exactly the native one). Old callers leave it zero and get the previous behaviour.
+    int melee;
 };
 
 struct cam_tune {
@@ -27,6 +32,14 @@ struct cam_tune {
     float lift_up_narrow;     // slower tilt-in rate there
     float lift_db;            // tilt goal hysteresis (radians)
     float out_step;           // maximum outward release (mm per 60 Hz frame)
+    // v1.1 knife stance: the native knife camera sometimes puts the eye at ankle height while
+    // the real view points steeply up, so Leon's legs fill the picture. The eye is raised to a
+    // floor derived from Leon's body height, and never through a ceiling.
+    float knife_eye_frac;     // eye floor as a fraction of the head height above the feet (hips)
+    float knife_clear;        // wanted clearance between the sight line and the body (mm)
+    float knife_lift_max;     // never raise the eye more than this (mm)
+    float knife_up;           // mm per 60 Hz frame toward the lift goal
+    float knife_down;         // mm per 60 Hz frame back out (knife release)
 };
 
 struct cam_report {
@@ -46,7 +59,8 @@ extern struct cam_tune crm_cam_tune;
 int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_report *rep);
 void crm_camera_reset(void);
 // The picture actually shown this frame (world), when it was the native one: later blends start
-// from it (the native filter between the camera and the display moves it a little).
+// from it (the native filter between the camera and the display moves it a little). If the
+// picture carries the v1.1 knife offset, this call converts it back to the un-lifted base pose.
 void crm_camera_shown(const float *eye_w, const float *tgt_w);
 // Display copy hook (crm.c), entered from crt0's crm_hook_display.
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret);

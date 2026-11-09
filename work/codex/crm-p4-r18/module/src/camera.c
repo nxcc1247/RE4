@@ -35,6 +35,42 @@ static inline float maxf(float a, float b) { return a > b ? a : b; }
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline int finite3(v3 a) { float s = a.x + a.y + a.z; return s == s && s - s == 0.0f; }
 
+#if CRM_V11_CAMERA
+static inline float smoothstep01(float u)
+{
+    u = clampf(u, 0.0f, 1.0f);
+    return u * u * (3.0f - 2.0f * u);
+}
+
+// 1 below `full`, 0 above `zero`, C1 at both ends. Used for compact-camera gates:
+// a hard Boolean here switches the whole framing when a wall crosses one millimetre.
+static inline float fade_down(float v, float full, float zero)
+{
+    return smoothstep01((zero - v) / (zero - full));
+}
+
+// Smallest distance between the sight line (forward segment) and Leon's vertical body axis, in
+// local units. The body samples run from the hips to the head, on the local origin (x = 0,
+// z = 0) where the aim camera puts Leon's head too. Used by the knife stance below.
+static float body_gap(v3 e, v3 t, float head_y)
+{
+    v3 d = sub(t, e);
+    float dd = dot(d, d);
+    if (!(dd > 1.0f))
+        return 1e30f;
+    float worst = 1e30f;
+    for (int k = 0; k < 4; k++) {
+        v3 p = mk(0.0f, head_y * (0.45f + 0.1833333f * (float)k), 0.0f);
+        v3 v = sub(p, e);
+        float u = clampf(dot(v, d) / dd, 0.0f, 1.0f);
+        float g = len(sub(v, mul(d, u)));
+        if (g < worst)
+            worst = g;
+    }
+    return worst;
+}
+#endif
+
 // ---- small math (no libm in the module) ----
 #define PI_F 3.14159265f
 static float wrap_pi(float a)
@@ -149,7 +185,7 @@ static sph sph_mix(sph a, sph b, float u)
 static struct {
     int valid;
     uint64_t tick;
-    v3 fin_eye_w, fin_tgt_w;// previous final pose (world)
+    v3 fin_eye_w, fin_tgt_w;// previous final pose (world), without the v1.1 knife offset
     v3 disp_pivot;          // pivot used for the picture last frame (world)
     int was_aim, aim_frames, pending, follow_guard;
     float pull, pull_v;
@@ -176,6 +212,8 @@ static struct {
     v3 ret_rel, ret_trel;   // after aiming: glided eye/target relative to the pivot (world)
     int ret_on, ret_armed;
     float ret_dev;          // glided eye's distance from the native one this frame
+    float knife_lift;       // v1.1: local Y added to eye and target in the knife stance
+    v3 knife_off_w;         // v1.1: world vector added to fin_* to make the picture last shown
     uint32_t frames, blends, resets, switches;
 } S;
 
@@ -221,6 +259,14 @@ struct cam_tune crm_cam_tune = {
     .lift_up_narrow = 0.14f,  // tilt in more gently there
     .lift_db = 0.035f,        // ~2 deg of hysteresis on the tilt goal
     .out_step = 9.0f,         // release at most 9 mm per frame (540 mm/s) in a narrow room
+    // Knife stance: Leon's hips sit at about 0.55 of his head height, measured up from the
+    // feet. The eye floor is that line, not a fixed height: the lift follows the body, and a
+    // pose that is already above it (the ordinary knife follow camera) is left untouched.
+    .knife_eye_frac = 0.55f,
+    .knife_clear = 220.0f,    // keep the sight line this far off the body axis
+    .knife_lift_max = 1200.0f,// no lift beyond this, whatever the geometry says
+    .knife_up = 22.0f,        // mm per 60 Hz frame (1.3 m/s): a 600 mm lift takes ~0.5 s
+    .knife_down = 14.0f,      // release a little slower, like the boom tilt
 };
 
 static float cast(const struct cam_env *env, v3 o, v3 to)
@@ -336,8 +382,20 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
 #endif
     if (toggle && aim && !CRM_TOGGLE_CUT) {
         v3 fe_l, ft_l;
-        if (!inv_xf(m, S.fin_eye_w, &fe_l) || !inv_xf(m, S.fin_tgt_w, &ft_l))
+        // The kept pose is the base without the knife offset; the picture on screen is base plus
+        // the world offset stored when that picture was made. Hold the world picture itself. In
+        // particular, do not re-apply the old offset in the *new* basis: when the body turns or
+        // the scale changes on the aim frame, that would move the entry picture.
+        v3 held_eye_w = add(S.fin_eye_w, S.knife_off_w);
+        v3 held_tgt_w = add(S.fin_tgt_w, S.knife_off_w);
+        if (!inv_xf(m, held_eye_w, &fe_l) || !inv_xf(m, held_tgt_w, &ft_l))
             return 0;
+        // From here the aim camera owns the pose. Keep the entry picture as the un-lifted base,
+        // so the following frame's blend starts from exactly what the player saw.
+        S.fin_eye_w = held_eye_w;
+        S.fin_tgt_w = held_tgt_w;
+        S.knife_lift = 0.0f;
+        S.knife_off_w = mk(0.0f, 0.0f, 0.0f);
         st(frame + 0x08, fe_l);
         st(frame + 0x14, ft_l);
         if (env->cam_store) {
@@ -581,9 +639,21 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // around the real head using the view pitch, and limit the side/rear ratio so
     // Leon remains in the horizontal field of view. Side walls alone retain the wider
     // shoulder-compression solution above.
-    if (compressed && native_room < 850.0f) {
-        float back_room = free_len(env, m, piv_w, mk(0, 0, -1), 900.0f * scale, scale);
-        if (back_room < 850.0f) {
+#if CRM_V11_CAMERA
+    // The old hard 850 mm gates switched the whole final eye between the compact and the lifted
+    // pose when a 1 mm wall move crossed them (measured: 360 mm final eye step, while the native
+    // distance stayed smooth). Every gate is a fade now, and the mixed ray keeps the hard
+    // collision check below.
+    if (compressed) {
+        float w_native = fade_down(native_room, 650.0f, 850.0f);
+        // With no back wall at all free_len reports its "no hit" value (1e30). Every coordinate
+        // below is derived from back_room, so the fade runs first and a zero weight leaves
+        // before z, h2 or any direction exists; nothing non-finite can reach the game's ray.
+        float back_room = w_native > 0.0f
+            ? free_len(env, m, piv_w, mk(0, 0, -1), 900.0f * scale, scale)
+            : 1e30f;
+        float w_back = fade_down(back_room, 670.0f, 850.0f);
+        if (w_native > 0.0f && w_back > 0.0f) {
             float z = minf(co.z * 0.85f, -maxf(80.0f, (back_room - T->clear - 10.0f) * 0.9f));
             float x = maxf(co.x * 0.85f, -maxf(-z * 0.8f, 120.0f));
             float h2 = x * x + z * z;
@@ -596,11 +666,75 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
             v3 compact = mk(x, piv.y + height, z);
             v3 rel = sub(compact, piv);
             float distance = len(rel);
+            // Belt and braces on top of the fades: a degenerate pose is dropped, never rayed.
+            if (finite3(compact) && distance > 1.0f) {
+                float available = free_len(env, m, piv_w, mul(rel, 1.0f / distance),
+                                           (distance + T->clear) * scale, scale);
+                // The diagonal shoulder ray can meet an oblique wall sooner than
+                // the straight-back probe. Shorten this compact orbit while keeping
+                // its framing angle, instead of falling back to the overhead eye.
+                if (available <= distance + T->clear) {
+                    float shorter = maxf(0.0f, available - T->clear - 10.0f);
+                    rel = mul(rel, shorter / distance);
+                    distance = shorter;
+                    compact = add(piv, rel);
+                }
+                float weight = w_native * w_back
+                             * smoothstep01((distance - 180.0f) / 60.0f)
+                             * smoothstep01((eye_l.y - compact.y) / 100.0f);
+                if (weight > 1e-4f) {
+                    v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
+                    v3 mixed_rel = sub(mixed, piv);
+                    float mixed_len = len(mixed_rel);
+                    if (mixed_len > 1.0f) {
+                        float allowed = free_len(env, m, piv_w, mul(mixed_rel, 1.0f / mixed_len),
+                                                 (mixed_len + T->clear) * scale, scale);
+                        // If the full blend crosses a wall, use the largest safe fraction on the
+                        // same segment. It still ends at eye_l (the hard-collided point), never
+                        // past the wall and never at a discontinuous zero-weight fallback.
+                        if (allowed <= mixed_len + T->clear) {
+                            float lo = 0.0f, hi = weight;
+                            for (int k = 0; k < 6; k++) {
+                                float mid = (lo + hi) * 0.5f;
+                                v3 q = add(eye_l, mul(sub(compact, eye_l), mid));
+                                v3 qr = sub(q, piv);
+                                float ql = len(qr);
+                                float qa = ql > 1.0f
+                                    ? free_len(env, m, piv_w, mul(qr, 1.0f / ql),
+                                               (ql + T->clear) * scale, scale)
+                                    : 0.0f;
+                                if (qa > ql + T->clear)
+                                    lo = mid;
+                                else
+                                    hi = mid;
+                            }
+                            weight = lo;
+                        }
+                    }
+                    if (weight > 1e-4f) {
+                        mixed = add(eye_l, mul(sub(compact, eye_l), weight));
+                        eye_l = mixed;
+                    }
+                }
+            }
+        }
+    }
+#else
+    if (compressed && native_room < 850.0f) {
+        float back_room = free_len(env, m, piv_w, mk(0, 0, -1), 900.0f * scale, scale);
+        if (back_room < 850.0f) {
+            float z = minf(co.z * 0.85f, -maxf(80.0f, (back_room - T->clear - 10.0f) * 0.9f));
+            float x = maxf(co.x * 0.85f, -maxf(-z * 0.8f, 120.0f));
+            float h2 = x * x + z * z;
+            v3 native_view = sub(ti, wi);
+            float pitch = crm_atan2f(native_view.y, __builtin_sqrtf(native_view.x * native_view.x + native_view.z * native_view.z));
+            float head_pitch = clampf(pitch - 0.35f, -1.15f, 1.0f);
+            float height = -__builtin_sqrtf(h2) * crm_sinf(head_pitch) / crm_cosf(head_pitch);
+            v3 compact = mk(x, piv.y + height, z);
+            v3 rel = sub(compact, piv);
+            float distance = len(rel);
             float available = free_len(env, m, piv_w, mul(rel, 1.0f / distance),
                                        (distance + T->clear) * scale, scale);
-            // The diagonal shoulder ray can meet an oblique wall sooner than
-            // the straight-back probe. Shorten this compact orbit while keeping
-            // its framing angle, instead of falling back to the overhead eye.
             if (available <= distance + T->clear) {
                 float shorter = maxf(0.0f, available - T->clear - 10.0f);
                 rel = mul(rel, shorter / distance);
@@ -608,11 +742,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
                 compact = add(piv, rel);
             }
             if (distance > 220.0f && available > distance + T->clear && compact.y < eye_l.y) {
-                // Smoothstep, not a linear ramp: the compact blend starts and ends with zero
-                // slope, so a small change in the native room does not swing the eye.
+                // Default build: exactly the pre-v1.1 linear ramp (no smoothstep).
                 float weight = clampf((850.0f - native_room) / 300.0f, 0.0f, 1.0f);
-                if (CRM_V11_CAMERA)
-                    weight = weight * weight * (3.0f - 2.0f * weight);
                 v3 mixed = add(eye_l, mul(sub(compact, eye_l), weight));
                 v3 mixed_rel = sub(mixed, piv);
                 float mixed_len = len(mixed_rel);
@@ -622,6 +753,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
             }
         }
     }
+#endif
     // Look at the point the native view ray would hit. P4R1 aims the gun at where the camera's
     // centre ray lands, so a camera moved parallel (same direction, raised eye) dragged the aim
     // upward every frame (measured: aim pitch -13 -> +21 deg over eight quick toggles in a
@@ -806,6 +938,92 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.pm = 0.0f;
     }
 
+    int knife_applied = 0;
+    v3 knife_off_w = mk(0.0f, 0.0f, 0.0f);
+#if CRM_V11_CAMERA
+    // ---- 3c. knife stance: keep the eye out of Leon's legs ----
+    // Measured (evidence/c7-knife-high-visual, frame 7087, raw state 0,11,1,1): the native knife
+    // camera puts the eye at local y 250 - ankle height, while the head is at 1568 and the real
+    // view points 65 deg up - so the legs and hips fill the picture. Nothing is compressed here
+    // (wi == co), the native aim gate is off, and the module passed the native pose through. So
+    // the stance has to come from crm.c (state16 == STATE_KNIFE); no geometry is guessed.
+    // The eye is held at a body-height floor and the target is raised by the same local Y, so
+    // pitch and yaw are exactly the native ones and the knife's own motion still drives x/z.
+    if (aim) {
+        // The aim camera owns the eye. The toggle hold above has already turned the previous
+        // world picture into this frame's entry pose; clearing both offset pieces here keeps
+        // the aim frame and the eventual return from applying the old lift a second time.
+        S.knife_off_w = mk(0.0f, 0.0f, 0.0f);
+        S.knife_lift = 0.0f;
+    } else {
+        float kn_head = cl.y + T->head_up + 150.0f;      // Leon's head, local (see head_y)
+        float kn_floor = kn_head * T->knife_eye_frac;    // hips: the eye must not sit below this
+        float goal = 0.0f;
+        if (env->melee && fe_l.y < kn_floor)
+            goal = kn_floor - fe_l.y;
+        // Where the body can cut the sight line, raise the whole line until it clears: moving
+        // both ends up by d shifts the line by d, and a body point that it passed gains exactly
+        // d*cos(pitch) of clearance, so d = shortfall / cos(pitch) (the factor is floored, and
+        // two passes absorb the points that are not exactly on the line). Faded in by how far
+        // the eye is below the head, so the ordinary knife follow camera is never touched.
+        float fade_body = smoothstep01((kn_head - fe_l.y - 50.0f) / 150.0f);
+        if (env->melee && fade_body > 0.0f) {
+            v3 dv = sub(ft_l, fe_l);
+            float dl = len(dv);
+            float cp = dl > 1.0f
+                ? __builtin_sqrtf(maxf(1.0f - dv.y * dv.y / (dl * dl), 0.09f))
+                : 1.0f;
+            float extra = 0.0f;
+            for (int it = 0; it < 2; it++) {
+                float gap = body_gap(add(fe_l, mk(0.0f, goal + extra, 0.0f)),
+                                     add(ft_l, mk(0.0f, goal + extra, 0.0f)), kn_head);
+                float short_gap = T->knife_clear - gap;
+                if (!(short_gap > 0.0f))
+                    break;
+                extra += short_gap / cp;
+            }
+            goal += extra * fade_body;
+        }
+        if (goal > T->knife_lift_max)
+            goal = T->knife_lift_max;
+        // Smooth in and out at a capped speed (dt keeps it frame-rate independent, so a 30 Hz
+        // frame moves twice as far); a teleport starts at its own pose instead of carrying a
+        // lift across. A capped speed rather than a fraction: the first frame of a 600 mm lift
+        // must not be a 60 mm jump in the picture.
+        if (reset)
+            S.knife_lift = goal;
+        else if (goal > S.knife_lift)
+            S.knife_lift = minf(goal, S.knife_lift + T->knife_up * dt * 60.0f);
+        else
+            S.knife_lift = maxf(goal, S.knife_lift - T->knife_down * dt * 60.0f);
+        if (S.knife_lift < 0.05f || !(S.knife_lift == S.knife_lift))
+            S.knife_lift = 0.0f;
+        // The lift is a vertical move, so ray the segment the eye travels *plus the clearance it
+        // has to keep*. Reaching only to the candidate missed the margin: under a 600 mm ceiling
+        // the eye climbed to 584, the ray then hit, the cap dropped it to 540 and it climbed
+        // again - a 4-frame 540/562/584/540 loop. With the extended ray the fixed point is
+        // exactly `ceiling - clear` and it stays there.
+        if (S.knife_lift > 0.0f) {
+            v3 e0w = xf(m, fe_l);
+            v3 e1w = xf(m, add(fe_l, mk(0.0f, S.knife_lift + T->clear, 0.0f)));
+            float cap = cast(env, e0w, e1w) / scale - T->clear;
+            if (!(cap > 0.0f))
+                cap = 0.0f;
+            if (S.knife_lift > cap)
+                S.knife_lift = cap;
+        }
+        if (S.knife_lift > 0.0f) {
+            v3 off_l = mk(0.0f, S.knife_lift, 0.0f);
+            fe_l = add(fe_l, off_l);
+            ft_l = add(ft_l, off_l);
+            fe_w = xf(m, fe_l);
+            ft_w = xf(m, ft_l);
+            knife_off_w = sub(xf(m, off_l), xf(m, mk(0.0f, 0.0f, 0.0f)));
+            knife_applied = 1;
+        }
+    }
+#endif
+
     // ---- 4. write back ----
     st(frame + 0x08, fe_l);
     st(frame + 0x14, ft_l);
@@ -816,8 +1034,12 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     }
     S.valid = 1;
     S.tick = now;
-    S.fin_eye_w = fe_w;
-    S.fin_tgt_w = ft_w;
+    // State stays in the *base* frame: the knife lift is our own offset, added once above, so
+    // blends, eases and cut starts must not begin from the raised pose (that would apply it
+    // twice: measured 250 + 2*612 after a framing change).
+    S.fin_eye_w = sub(fe_w, knife_off_w);
+    S.fin_tgt_w = sub(ft_w, knife_off_w);
+    S.knife_off_w = knife_off_w;
     S.disp_pivot = shown_piv;
     S.was_aim = aim;
     S.frames++;
@@ -827,8 +1049,10 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         rep->blends = S.blends; rep->resets = S.resets; rep->switches = S.switches; rep->aim = aim;
         rep->lift = S.lift; rep->lift_goal = S.lift_goal;
         rep->left = 0; rep->d_left = 0.0f; rep->d_right = 0.0f;
+        // The knife lift changes the pose on purpose: the picture is ours, not the native one,
+        // so the display hook shows the raised eye.
         rep->native = !aim && !S.follow_guard && !native_smoothed && !(S.blend > 0.0f)
-                    && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f);
+                    && !(S.ease > 0.0f) && !(S.ret_dev > 0.5f) && !knife_applied;
         rep->hold = 0;
         rep->eye[0] = fe_l.x; rep->eye[1] = fe_l.y; rep->eye[2] = fe_l.z;
         rep->tgt[0] = ft_l.x; rep->tgt[1] = ft_l.y; rep->tgt[2] = ft_l.z;
@@ -841,11 +1065,17 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
 void crm_camera_reset(void)
 {
     S.valid = 0;
+    S.knife_lift = 0.0f;
+    S.knife_off_w = mk(0.0f, 0.0f, 0.0f);
 }
 
 void crm_camera_shown(const float *eye_w, const float *tgt_w)
 {
     v3 e = mk(eye_w[0], eye_w[1], eye_w[2]), t = mk(tgt_w[0], tgt_w[1], tgt_w[2]);
+    // The caller reports the picture really shown, which carries the knife offset: store the
+    // base pose, so the next blend starts from it and the offset is not counted twice.
+    e = sub(e, S.knife_off_w);
+    t = sub(t, S.knife_off_w);
     if (S.valid && finite3(e) && finite3(t)) {
         S.fin_eye_w = e;
         S.fin_tgt_w = t;
