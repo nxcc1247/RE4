@@ -185,7 +185,7 @@ static sph sph_mix(sph a, sph b, float u)
 static struct {
     int valid;
     uint64_t tick;
-    v3 fin_eye_w, fin_tgt_w;// previous final pose (world)
+    v3 fin_eye_w, fin_tgt_w;// previous final pose (world), without the v1.1 knife offset
     v3 disp_pivot;          // pivot used for the picture last frame (world)
     int was_aim, aim_frames, pending, follow_guard;
     float pull, pull_v;
@@ -213,7 +213,7 @@ static struct {
     int ret_on, ret_armed;
     float ret_dev;          // glided eye's distance from the native one this frame
     float knife_lift;       // v1.1: local Y added to eye and target in the knife stance
-    v3 knife_off_w;         // v1.1: that lift in world space, last frame (state is kept un-lifted)
+    v3 knife_off_w;         // v1.1: world vector added to fin_* to make the picture last shown
     uint32_t frames, blends, resets, switches;
 } S;
 
@@ -382,15 +382,18 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
 #endif
     if (toggle && aim && !CRM_TOGGLE_CUT) {
         v3 fe_l, ft_l;
-        if (!inv_xf(m, S.fin_eye_w, &fe_l) || !inv_xf(m, S.fin_tgt_w, &ft_l))
+        // The kept pose is the base without the knife offset; the picture on screen is base plus
+        // the world offset stored when that picture was made. Hold the world picture itself. In
+        // particular, do not re-apply the old offset in the *new* basis: when the body turns or
+        // the scale changes on the aim frame, that would move the entry picture.
+        v3 held_eye_w = add(S.fin_eye_w, S.knife_off_w);
+        v3 held_tgt_w = add(S.fin_tgt_w, S.knife_off_w);
+        if (!inv_xf(m, held_eye_w, &fe_l) || !inv_xf(m, held_tgt_w, &ft_l))
             return 0;
-        // The picture on screen carries the knife lift (the state is kept without it). Show and
-        // keep that same picture, and hand the lift over to the pose: while aiming the module
-        // never adds it, so it cannot come back after the aim either.
-        fe_l.y += S.knife_lift;
-        ft_l.y += S.knife_lift;
-        S.fin_eye_w = xf(m, fe_l);
-        S.fin_tgt_w = xf(m, ft_l);
+        // From here the aim camera owns the pose. Keep the entry picture as the un-lifted base,
+        // so the following frame's blend starts from exactly what the player saw.
+        S.fin_eye_w = held_eye_w;
+        S.fin_tgt_w = held_tgt_w;
         S.knife_lift = 0.0f;
         S.knife_off_w = mk(0.0f, 0.0f, 0.0f);
         st(frame + 0x08, fe_l);
@@ -947,12 +950,9 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     // The eye is held at a body-height floor and the target is raised by the same local Y, so
     // pitch and yaw are exactly the native ones and the knife's own motion still drives x/z.
     if (aim) {
-        // The aim camera owns the eye; a lift left over from the knife stance must never be
-        // added back when aiming ends (measured: gun aim then follow reused the old 600 mm).
-        // The picture on screen does carry it, so fold it into the kept pose once: the entry
-        // blend then starts from what the player saw and nothing of it can resurface.
-        S.fin_eye_w = add(S.fin_eye_w, S.knife_off_w);
-        S.fin_tgt_w = add(S.fin_tgt_w, S.knife_off_w);
+        // The aim camera owns the eye. The toggle hold above has already turned the previous
+        // world picture into this frame's entry pose; clearing both offset pieces here keeps
+        // the aim frame and the eventual return from applying the old lift a second time.
         S.knife_off_w = mk(0.0f, 0.0f, 0.0f);
         S.knife_lift = 0.0f;
     } else {

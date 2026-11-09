@@ -59,7 +59,8 @@ extern struct cam_tune crm_cam_tune;
 int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_report *rep);
 void crm_camera_reset(void);
 // The picture actually shown this frame (world), when it was the native one: later blends start
-// from it (the native filter between the camera and the display moves it a little).
+// from it (the native filter between the camera and the display moves it a little). If the
+// picture carries the v1.1 knife offset, this call converts it back to the un-lifted base pose.
 void crm_camera_shown(const float *eye_w, const float *tgt_w);
 // Display copy hook (crm.c), entered from crt0's crm_hook_display.
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret);

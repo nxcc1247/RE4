@@ -552,7 +552,7 @@ int main(void)
     // world eye and final radius, not only the internal native distance.
     {
         const float slants[] = {0.8f, 1.0f, 1.1f, 1.2f, 2.0f};
-        float c8_eye_step = 0.0f, c8_rad_step = 0.0f, c8_wall = 1e9f;
+        float c8_eye_step = 0.0f, c8_tgt_step = 0.0f, c8_rad_step = 0.0f, c8_wall = 1e9f;
         for (int dir = 0; dir < 2; dir++) {
             for (int si = 0; si < (int)(sizeof slants / sizeof slants[0]); si++) {
                 crm_camera_reset(); reset_world();
@@ -560,25 +560,28 @@ int main(void)
                 int start = dir ? 900 : 800;
                 wall_z = M[11] + back_slant * M[3] - (float)start;
                 for (int i = 0; i < 90; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
-                float prev_eye[3];
+                float prev_eye[3], prev_tgt[3];
                 float prev_rad = dist3(o.eye, follow_cl);
                 world(o.eye, prev_eye);
+                world(o.tgt, prev_tgt);
                 for (int k = 1; k <= 100; k++) {
                     int d = dir ? start - k : start + k;
                     wall_z = M[11] + back_slant * M[3] - (float)d;
                     o = step(follow_eye, follow_cl, follow_tgt, 0);
-                    world(o.eye, ew);
+                    world(o.eye, ew); world(o.tgt, tw);
                     c8_eye_step = fmaxf(c8_eye_step, dist3(ew, prev_eye));
+                    c8_tgt_step = fmaxf(c8_tgt_step, dist3(tw, prev_tgt));
                     c8_rad_step = fmaxf(c8_rad_step, fabsf(dist3(o.eye, follow_cl) - prev_rad));
                     c8_wall = fminf(c8_wall, ew[2] + back_slant * ew[0] - wall_z);
-                    memcpy(prev_eye, ew, 12);
+                    memcpy(prev_eye, ew, 12); memcpy(prev_tgt, tw, 12);
                     prev_rad = dist3(o.eye, follow_cl);
                 }
             }
         }
-        printf("     compact threshold 1 mm both ways: eye step %.2f, radius step %.2f, wall clearance %.1f\n",
-               c8_eye_step, c8_rad_step, c8_wall);
+        printf("     compact threshold 1 mm both ways: eye step %.2f, target step %.2f, radius step %.2f, wall clearance %.1f\n",
+               c8_eye_step, c8_tgt_step, c8_rad_step, c8_wall);
         CHECK("compact threshold: final eye continuous in both directions", c8_eye_step < 10.0f);
+        CHECK("compact threshold: final target continuous in both directions", c8_tgt_step < 10.0f);
         CHECK("compact threshold: final radius continuous in both directions", c8_rad_step < 10.0f);
         CHECK("compact threshold: final eye stays clear of the oblique wall", c8_wall > 40.0f);
 
@@ -832,7 +835,73 @@ int main(void)
               dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
     }
 
-    // 13h. Our lift is an offset, not part of the picture we keep: a real framing change while
+    // 13h. Knife -> gun while the basis itself turns and scales on that frame. The hold picture
+    //      must be the previous displayed world pose, not that base re-expressed in the new
+    //      basis plus the old local lift. The next frame and the rest of the entry blend then
+    //      continue from that picture without a jump or a residual lift.
+    {
+        float k_eye[3] = {-470.0f, 250.0f, -700.0f};
+        float k_cl[3] = {-247.4f, 1368.2f, -320.0f};
+        float k_tgt[3] = {-385.0f, 3500.0f, 800.0f};
+        melee_mode = 1;
+        crm_camera_reset(); reset_world();
+        for (int i = 0; i < 40; i++) o = step(k_eye, k_cl, k_tgt, 0);
+        float prev_eye_w[3], prev_tgt_w[3];
+        memcpy(prev_eye_w, o.r.eye_w, 12); memcpy(prev_tgt_w, o.r.tgt_w, 12);
+        float knife_lift = o.eye[1] - k_eye[1];
+        // The body turns and the world scale grows on the aim frame. Translation stays put, so
+        // this is a pure basis change and the old local offset points somewhere else in world.
+        set_yaw(37.0f);
+        const float bs = 1.35f;
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 3; col++)
+                M[row * 4 + col] *= bs;
+        melee_mode = 0;
+        o = step(bad_eye, aim_cl, bad_tgt, 1);
+        int hold_flag = o.r.hold;
+        float hold_eye = dist3(o.r.eye_w, prev_eye_w);
+        float hold_tgt = dist3(o.r.tgt_w, prev_tgt_w);
+        float hold_local_eye[3], hold_local_tgt[3];
+        world(o.eye, hold_local_eye); world(o.tgt, hold_local_tgt);
+        hold_eye = fmaxf(hold_eye, dist3(hold_local_eye, prev_eye_w));
+        hold_tgt = fmaxf(hold_tgt, dist3(hold_local_tgt, prev_tgt_w));
+        prev = o;
+        o = step(aim_eye, aim_cl, aim_tgt, 1);
+        float second_eye = dist3(o.r.eye_w, prev.r.eye_w);
+        float aim_w[3], aim_tw[3];
+        world(aim_eye, aim_w); world(aim_tgt, aim_tw);
+        float second_aim_tgt = dist3(o.r.tgt_w, aim_tw);
+        float travel = dist3(aim_w, prev_eye_w);
+        float worst_eye = 0.0f, worst_tgt = 0.0f;
+        prev = o;
+        for (int i = 0; i < 45; i++) {
+            o = step(aim_eye, aim_cl, aim_tgt, 1);
+            worst_eye = fmaxf(worst_eye, dist3(o.r.eye_w, prev.r.eye_w));
+            worst_tgt = fmaxf(worst_tgt, dist3(o.r.tgt_w, prev.r.tgt_w));
+            prev = o;
+        }
+        printf("     knife -> gun with yaw+scale change: lift %.1f, hold eye/tgt %.3f/%.3f, "
+               "frame 2 eye %.1f, later max eye/tgt %.1f/%.1f, settled %.2f/%.2f\n",
+               knife_lift, hold_eye, hold_tgt, second_eye, worst_eye, worst_tgt,
+               dist3(o.eye, aim_eye), dist3(o.tgt, aim_tgt));
+        CHECK("knife -> gun basis change: hold frame is the previous world picture",
+              hold_flag == 1 && knife_lift > 600.0f && hold_eye < 0.02f && hold_tgt < 0.02f);
+        // The aim target is applied immediately by design (P4R1 reads the look-at point while
+        // aiming); only its last displayed pose must survive the basis change on the hold frame.
+        CHECK("knife -> gun basis change: frame 2 continues the eye blend, target is the aim one",
+              second_eye < 0.25f * travel && second_aim_tgt < 1.0f);
+        CHECK("knife -> gun basis change: the rest of the eye blend is continuous",
+              worst_eye < 0.30f * travel && worst_tgt < 1.0f);
+        CHECK("knife -> gun basis change: settles on the aim pose, no lift survives",
+              dist3(o.eye, aim_eye) < 1.0f && dist3(o.tgt, aim_tgt) < 1.0f);
+        for (int i = 0; i < 60; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+        CHECK("knife -> gun basis change: release returns to native follow",
+              dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+        melee_mode = 0;
+        set_yaw(0); M[3] = 5000.0f; M[7] = 100.0f; M[11] = -3000.0f;
+    }
+
+    // 13i. Our lift is an offset, not part of the picture we keep: a real framing change while
     //      the knife lift is on has to start from base + one lift, never base + two.
     {
         float k_eye[3] = {-470.0f, 250.0f, -700.0f};
@@ -869,7 +938,7 @@ int main(void)
         melee_mode = 0;
     }
 
-    // 13i. Ceiling under the lift: multi-frame gap and step, not only the settled point. The
+    // 13j. Ceiling under the lift: multi-frame gap and step, not only the settled point. The
     //      first version rayed only to the candidate and then subtracted the clearance, so under
     //      a 600 mm ceiling (native eye 250) the eye looped 540 -> 562 -> 584 -> 540.
     {
@@ -1158,7 +1227,7 @@ int main(void)
     // 9. garbage input is refused, frame left alone
     float nanv = nanf("");
     setv(0x28, nanv, 0, 0);
-    struct cam_env env = {ray, store, tick, 19200000, 0};
+    struct cam_env env = {ray, store, tick, 19200000, 0, 0};
     float before[3]; getv(0x08, before);
     int r = crm_camera_frame(frame, &env, NULL);
     float after[3]; getv(0x08, after);
