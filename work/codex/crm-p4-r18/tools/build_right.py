@@ -33,6 +33,8 @@ def main():
                         help='candidate C7: C6 plus confirmed post-clear one-shot restore')
     parser.add_argument('--candidate8', action='store_true',
                         help='candidate C8: C7 plus one-shot native weapon+0x28 control init')
+    parser.add_argument('--candidate9', action='store_true',
+                        help='candidate C9: C8 plus independent special display/body prepress session')
     parser.add_argument('--fire-a', action='store_true',
                         help='FireA build preparation: one exact NOP at main+0x5597A4 after NoGyro')
     args = parser.parse_args()
@@ -42,24 +44,30 @@ def main():
     if not zig or not os.environ.get('CRM_NSO_DIR'):
         raise SystemExit('Set zig on PATH and CRM_NSO_DIR before building.')
     candidate = (args.candidate_c or args.candidate4 or args.candidate5
-                 or args.candidate6 or args.candidate7 or args.candidate8)
+                 or args.candidate6 or args.candidate7 or args.candidate8 or args.candidate9)
     bridge = args.candidate_c
     hold = (args.candidate4 or args.candidate5 or args.candidate6
-            or args.candidate7 or args.candidate8)
-    special = args.candidate5 or args.candidate6 or args.candidate7 or args.candidate8
-    diagnostic = args.candidate6 or args.candidate7 or args.candidate8
-    c7 = args.candidate7 or args.candidate8
-    c8 = args.candidate8
-    version = ('RE4-CRM-P4R25-C8' if c8 else
-               ('RE4-CRM-P4R24-C7' if c7 else
-                ('RE4-CRM-P4R23-C6' if diagnostic else
-                 ('RE4-CRM-P4R22-C5' if special else
-                  ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18'))))))
-    build_id = ('CRM-C8' if c8 else
-                ('CRM-C7' if c7 else
-                 ('CRM-C6' if diagnostic else
-                  ('CRM-C5' if special else ('CRM-C4' if hold else
-                   ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6'))))))
+            or args.candidate7 or args.candidate8 or args.candidate9)
+    special = (args.candidate5 or args.candidate6 or args.candidate7
+               or args.candidate8 or args.candidate9)
+    diagnostic = (args.candidate6 or args.candidate7 or args.candidate8
+                  or args.candidate9)
+    c7 = args.candidate7 or args.candidate8 or args.candidate9
+    c8 = args.candidate8 or args.candidate9
+    special_view = args.candidate9
+    version = ('RE4-CRM-P4R26-C9' if special_view else
+               ('RE4-CRM-P4R25-C8' if c8 else
+                ('RE4-CRM-P4R24-C7' if c7 else
+                 ('RE4-CRM-P4R23-C6' if diagnostic else
+                  ('RE4-CRM-P4R22-C5' if special else
+                   ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18')))))))
+    build_id = ('CRM-C9' if special_view else
+                ('CRM-C8' if c8 else
+                 ('CRM-C7' if c7 else
+                  ('CRM-C6' if diagnostic else
+                   ('CRM-C5' if special else
+                    ('CRM-C4' if hold else
+                     ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6')))))))
 
     def run(name, command):
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
@@ -78,13 +86,21 @@ def main():
     run('compile-safety-tests', [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror', camdef,
                                 '-o', str(safety), 'module/test/test_camera_safety.c', 'module/src/camera.c', '-lm'])
     run('camera-safety-tests', [str(safety)])
+    if special_view:
+        svex = out / 'test_special_view.exe'
+        run('compile-special-view-tests',
+            [zig, 'cc', '-O2', '-std=c11', '-Wall', '-Wextra', '-Werror', camdef,
+             '-o', str(svex), 'module/test/test_special_view.c',
+             'module/src/special_view.c', 'module/src/camera.c', '-lm'])
+        run('special-view-host-tests', [str(svex)])
     os.environ['CRM_DEFINES'] = f'-DCRM_TELEMETRY={int(args.telemetry)}'
     if args.telemetry:
         os.environ['CRM_DEFINES'] += ' -DCRM_TELEMETRY_ALL=1'
     os.environ['CRM_DEFINES'] += (f' -DCRM_SPECIAL_SEED={int(special or args.candidate_c)}'
                                   f' -DCRM_SPECIAL_POSE={int(diagnostic)}'
                                   f' -DCRM_C7_CLEAR={int(c7)}'
-                                  f' -DCRM_C8_CONTROL={int(c8)} {camdef}')
+                                  f' -DCRM_C8_CONTROL={int(c8)}'
+                                  f' -DCRM_SPECIAL_VIEW={int(special_view)} {camdef}')
     os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
@@ -111,11 +127,46 @@ def main():
                                         str(module / 'subsdk1.elf')])
             run('special-clear-check', [sys.executable, 'tools/patch_special_clear.py', str(base),
                                         str(module / 'subsdk1.elf'), '--check'])
-            run('special-clear-tests', [sys.executable, 'tools/test_c7_clear.py', str(base),
-                                        str(module / 'subsdk1.elf')])
+            if not special_view:
+                run('special-clear-tests', [sys.executable, 'tools/test_c7_clear.py', str(base),
+                                            str(module / 'subsdk1.elf')])
             if c8:
-                run('special-control-tests', [sys.executable, 'tools/test_c8_control.py', str(base),
-                                              str(module / 'subsdk1.elf')])
+                if not special_view:
+                    run('special-control-tests', [sys.executable, 'tools/test_c8_control.py', str(base),
+                                                  str(module / 'subsdk1.elf')])
+                if special_view:
+                    run('special-view-wrapper-tests', [sys.executable, 'tools/test_c9_special_view.py',
+                                               str(base), str(module / 'subsdk1.elf')])
+                    # Independent specialview=0 regression: the old C8 tests must
+                    # still pass against a module with no special-view code.
+                    reg = out / 'c9-regression'
+                    reg.mkdir(parents=True, exist_ok=True)
+                    regbase = reg / 'base'
+                    regbase.mkdir(parents=True, exist_ok=True)
+                    shutil.copytree(ROOT / 'p4r3-test' / 'out', regbase, dirs_exist_ok=True)
+                    old_def = os.environ.get('CRM_DEFINES')
+                    old_id = os.environ.get('CRM_BUILD_ID')
+                    os.environ['CRM_DEFINES'] = old_def.replace('-DCRM_SPECIAL_VIEW=1',
+                                                                '-DCRM_SPECIAL_VIEW=0').replace(
+                                                                    '-DCRM_TELEMETRY=1', '-DCRM_TELEMETRY=0').replace(
+                                                                    ' -DCRM_TELEMETRY_ALL=1', '')
+                    os.environ['CRM_BUILD_ID'] = 'CRM-C8-REGRESSION'
+                    run('special-view-off-module-build',
+                        [sys.executable, 'module/build_module.py', str(reg / 'module')])
+                    os.environ['CRM_DEFINES'] = old_def
+                    os.environ['CRM_BUILD_ID'] = old_id
+                    run('special-view-off-pose-patch',
+                        [sys.executable, 'tools/patch_special_pose.py', str(regbase),
+                         str(reg / 'module' / 'subsdk1.elf')])
+                    run('special-view-off-clear-patch',
+                        [sys.executable, 'tools/patch_special_clear.py', str(regbase),
+                         str(reg / 'module' / 'subsdk1.elf')])
+                    run('special-clear-regression',
+                        [sys.executable, 'tools/test_c7_clear.py', str(regbase),
+                         str(reg / 'module' / 'subsdk1.elf')])
+                    run('special-control-regression',
+                        [sys.executable, 'tools/test_c8_control.py', str(regbase),
+                         str(reg / 'module' / 'subsdk1.elf')])
     elif special:
         run('special-aim-patch', [sys.executable, 'tools/patch_special_aim.py', str(base),
                                   str(module / 'subsdk1.elf')])
@@ -146,13 +197,17 @@ def main():
     if args.fire_a:
         run('fire-a-patch', [sys.executable, 'tools/patch_fire_a.py', str(package)])
         run('fire-a-check', [sys.executable, 'tools/patch_fire_a.py', str(package), '--check'])
-    manifest = {'version': 'C8' if c8 else ('C7' if c7 else ('C6' if diagnostic else ('C5' if special else ('C4' if hold else ('C3-C' if args.candidate_c else 'P4R18'))))),
+    manifest = {'version': ('C9' if special_view else
+                            ('C8' if c8 else ('C7' if c7 else ('C6' if diagnostic else
+                             ('C5' if special else ('C4' if hold else
+                              ('C3-C' if args.candidate_c else 'P4R18'))))))),
                 'build_id': build_id,
                 'shoulder': 'right', 'gyro': False, 'knife_classifier_patch': bool(candidate),
                 'fire_a': bool(args.fire_a), 'fire_bridge': bool(bridge),
                 'special_aim_seed': bool(args.candidate5),
                 'special_pose_seed': bool(diagnostic), 'special_clear': bool(c7),
                 'special_control_seed': bool(c8),
+                'special_view': bool(special_view),
                 'special_receiver_probe': False,
                 'camera_smoothing': bool(candidate),
                 'telemetry': args.telemetry,

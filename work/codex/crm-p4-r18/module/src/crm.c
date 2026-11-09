@@ -6,6 +6,9 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "camera.h"
+#if CRM_SPECIAL_VIEW
+#include "special_view.h"
+#endif
 #if !defined(CRM_TELEMETRY) || CRM_TELEMETRY
 #include "pose_probe.h"
 #endif
@@ -42,6 +45,9 @@
 #endif
 #ifndef CRM_SPECIAL_SEED
 #define CRM_SPECIAL_SEED 0  // candidate only: explicit rifle/grenade aim-entry seeding
+#endif
+#ifndef CRM_SPECIAL_VIEW
+#define CRM_SPECIAL_VIEW 0  // candidate only: independent display-only special aim session
 #endif
 
 #define NNMAIN_OFFSET  0x4F8300u        // nnMain in RE4 1.0.2 main
@@ -224,6 +230,21 @@ static float g_disp_dev[3];                   // last copy: state, native displa
 static float g_va[3], g_vp[3];                // last copy: view yaw/pitch (deg) of native frame, P4R1 display, shown
 static float g_raise_cleared;                 // last deferred raise turn cleared on an aim press (rad)
 static uint32_t g_raise_count;
+static uint32_t g_frame_starts;               // frame-start display copies, used for capture freshness
+
+#if CRM_SPECIAL_VIEW
+// Display-only special state, defined before the C6/C8 call boundary so a
+// press-first frame can defer session initialization to the first legal
+// crm_special_before boundary (player state is still 0x000 at the pad copy).
+static struct crm_sv_snapshot g_shown_ray;
+static struct crm_sv_identity g_shown_id;
+static uint32_t g_shown_frame;
+static int g_shown_valid;
+static int g_sv_block, g_sv_was_held, g_sv_press_pending;
+#if CRM_TELEMETRY
+static int g_sv_log_phase;
+#endif
+#endif
 
 // Native aim intent (diagnostic). P4R1's r8_view_identity is the
 // authority while its supported gun session is alive; it can drop for a frame when the gun
@@ -440,6 +461,25 @@ static int crm_special_ok(uintptr_t P, uintptr_t *gc_out)
     return 1;
 }
 
+#if CRM_SPECIAL_VIEW
+static void crm_special_seed_fail(void)
+{
+    g_special_pending = 0;
+#if CRM_C8_CONTROL
+    crm_c8_cancel();
+#endif
+#if CRM_C7_CLEAR
+    g_c7_pending = 0;
+#endif
+}
+#endif
+
+#if CRM_SPECIAL_VIEW
+static int crm_sv_identity_ok(uintptr_t P, uintptr_t G, uintptr_t gc,
+                              struct crm_sv_identity *id);
+static int crm_sv_begin_from_shown(uintptr_t P, uintptr_t G, uintptr_t gc, int held);
+#endif
+
 __attribute__((used, noinline))
 static void crm_special_before(uintptr_t P)
 {
@@ -478,6 +518,63 @@ static void crm_special_before(uintptr_t P)
 #endif
         return;
     }
+    #if CRM_SPECIAL_VIEW
+    // At the pad copy of the press frame the player may still be 0x000; the
+    // state becomes 0x600 later.  This is the first legal boundary where the
+    // deferred press can start from the already-recorded prepress shown ray.
+    if (!crm_sv_active()) {
+        if (!g_sv_press_pending || !crm_sv_begin_from_shown(P, G, gc, 1)) {
+            crm_special_seed_fail();
+            return;
+        }
+        g_sv_press_pending = 0;
+    }
+    struct crm_sv_identity sv_id;
+    if (!crm_sv_identity_ok(P, G, gc, &sv_id)) {
+        crm_special_seed_fail();
+        return;
+    }
+    const volatile float *pp = (const volatile float *)(P + 0xA4);
+    float player[3] = {pp[0], pp[1], pp[2]};
+    float shown_yaw, seed_target[3];
+    if (!crm_sv_seed_for_body(&sv_id, player,
+                              (cam_ray_fn)(g_main_base + RAY_OFFSET),
+                              &shown_yaw, seed_target)) {
+        crm_special_seed_fail();
+        return;
+    }
+    g_special_seed_yaw = shown_yaw;
+    g_special_seed_owner = P;
+    g_special_seed_ctl = gc;
+#if CRM_C8_CONTROL
+    // One seed, two units, from the prepress selected world target.  The live
+    // wstate/gun/owner chain is revalidated after the native call in apply.
+    if (!crm_c8_prepare(P, seed_target[0], seed_target[1], seed_target[2],
+                        &g_special_seed_pitch)) {
+        crm_special_seed_fail();
+        return;
+    }
+#else
+    g_special_seed_pitch = crm_sv_report()->cap_shown_pitch * (0.63661977f / 57.29578f);
+#endif
+    g_special_pending = 1;
+#if CRM_TELEMETRY
+    {
+        const struct crm_sv_report *sr = crm_sv_report();
+        char b[256];
+        size_t i = put_str(b, 0, "[CRM] sv seed e=");
+        i = put_dec(b, i, (int32_t)sr->epoch);
+        i = put_str(b, i, " f=");
+        i = put_dec(b, i, (int32_t)g_frame_starts);
+        float yv[3] = {shown_yaw, 0.0f, 0.0f};
+        i = put_vec(b, i, " y=", yv);
+        i = put_vec(b, i, " t=", seed_target);
+        i = put_str(b, i, " rr=");
+        i = put_hex(b, i, (uint64_t)sr->ray_result);
+        out(b, i);
+    }
+#endif
+#else
     const float *e = (const float *)(G + 0x14C), *t = (const float *)(G + 0x158);
     float dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2];
     float h = __builtin_sqrtf(dx * dx + dz * dz);
@@ -509,6 +606,7 @@ static void crm_special_before(uintptr_t P)
     g_special_seed_pitch = crm_atan2f(dy, h) * 0.63661977f;
 #endif
     g_special_pending = 1;
+#endif
 }
 
 __attribute__((used, noinline))
@@ -645,6 +743,396 @@ static uintptr_t crm_special_318f50(void)
 
 #endif /* CRM_SPECIAL_POSE */
 
+#if CRM_SPECIAL_VIEW
+// Display-only special-weapon aim session.  It is deliberately independent of
+// the ordinary R8/P4R1 optical chain and of camera_r5_classify: no shared
+// action gate is widened and no player/weapon/camera control field is written.
+
+static int crm_sv_finite(float v)
+{
+    union { float f; uint32_t u; } x;
+    x.f = v;
+    return (x.u & 0x7F800000u) != 0x7F800000u;
+}
+
+static int crm_sv_kind(uintptr_t gc)
+{
+    if (!g_main_ok)
+        return CRM_SV_KIND_NONE;
+    if (gc == g_main_base + GUN_GRENADE)
+        return CRM_SV_KIND_GRENADE;
+    if (gc == g_main_base + GUN_RIFLE_A)
+        return CRM_SV_KIND_RIFLE_A;
+    if (gc == g_main_base + GUN_RIFLE_B)
+        return CRM_SV_KIND_RIFLE_B;
+    return CRM_SV_KIND_NONE;
+}
+
+// Narrow equivalent of the safety prerequisites in the CURRENT patched
+// camera_r5_classify (crm-p4-r1/camera-transition-wrappers.S:6-165) and
+// r8_view_identity (crm-p4-r1/aim-view.S:348-394).  It is a separate special
+// whitelist; the shared classifier is never called with a widened gun set.
+//
+// The two identities stay distinct: wstate is P+0x938, gun is wstate+0x38,
+// and ctl is the controller CODE function at main+0x1265A28.  The heap gun is
+// never substituted for the controller code.
+static int crm_sv_scene_ok(uintptr_t P)
+{
+    // P+0x668 is an extra scene pointer, not the room token.  Only when it is
+    // non-zero does r8_view_identity require main+B25DA0 -> ptr -> ptr and
+    // bit5 of ptr+3 clear.
+    uintptr_t scene = *(const volatile uintptr_t *)(P + 0x668);
+    if (!scene)
+        return 1;
+    uintptr_t p = *(const volatile uintptr_t *)(g_main_base + 0xB25DA0u);
+    if (!p)
+        return 0;
+    p = *(const volatile uintptr_t *)p;
+    if (!p)
+        return 0;
+    return (*(const volatile uint8_t *)(p + 3) & 0x20u) == 0;
+}
+
+static int crm_sv_identity_fill(uintptr_t P, uintptr_t G, uintptr_t gc,
+                                struct crm_sv_identity *id)
+{
+    if (!id)
+        return 0;
+    memset(id, 0, sizeof *id);
+    if (!P || !G || !g_main_ok)
+        return 0;
+    if (*(const volatile uint8_t *)(G + 0x28) != 3)
+        return 0;                                  // normal-loop camera only
+    if (*(const volatile uint32_t *)(P + 0x544) & 2u)
+        return 0;                                  // owner/event flag
+    uint32_t w9 = *(const volatile uint32_t *)(G + 0x5090);
+    uint32_t w10 = *(const volatile uint32_t *)(G + 0x5094);
+    uint32_t w13 = *(const volatile uint32_t *)(G + 0x5098);
+    uint32_t w14 = *(const volatile uint32_t *)(G + 0x509Cu);
+    if (w9 & 0x14108060u)
+        return 0;
+    if (w10 & 0x0064A000u)
+        return 0;
+    if (w13 & 0x40008000u)
+        return 0;
+    if (w14 & 0x00000800u)
+        return 0;
+    // The original assembly overwrites w14 with G+0x1A8 after the mask tests.
+    // bit31/bit28 are G+0x1A8, never G+0x509C (which only contributes bit11).
+    uint32_t scene_flags = *(const volatile uint32_t *)(G + 0x1A8u);
+    if (scene_flags & 0x80000000u)                 // event/snapshot
+        return 0;
+    if (scene_flags & 0x10000000u)                 // chase soft bit28
+        return 0;
+    if (w9 & 0x00001000u)                          // chase soft bit12
+        return 0;
+    if (w9 & 0x00040000u)                          // soft bit18
+        return 0;
+    if (w10 & 0x00000002u)                         // soft bit1
+        return 0;
+    uintptr_t wstate = *(const volatile uintptr_t *)(P + WEAPON_STATE);
+    if (!wstate || (wstate & 3u))
+        return 0;
+    uintptr_t gun = *(const volatile uintptr_t *)(wstate + WEAPON_OBJECT);
+    if (!gun || (gun & 3u)
+        || *(const volatile uintptr_t *)(gun + WEAPON_OWNER) != P)
+        return 0;
+    int kind = crm_sv_kind(gc);
+    if (!kind)
+        return 0;
+    if (!crm_sv_scene_ok(P))
+        return 0;
+    id->owner = P;
+    id->wstate = wstate;
+    id->gun = gun;
+    id->ctl = gc;
+    id->scene = *(const volatile uintptr_t *)(P + 0x668);
+    id->room = *(const volatile uint32_t *)(G + 0x5020);       // packed room token
+    id->generation = *(const volatile uint32_t *)(g_main_base + 0xB2CC4Cu); // NOT B2C4C
+    id->input_epoch = *(const volatile uint32_t *)(g_main_base + INPUT_EPOCH);
+    id->kind = kind;
+    return 1;
+}
+
+// Full held-aim eligibility for the current press.  The fill covers the
+// scene/room/weapon prerequisites; this adds the held key, full state word and
+// the grenade/rifle phase range.  Unknown phases suspend the display bias.
+static int crm_sv_identity_ok(uintptr_t P, uintptr_t G, uintptr_t gc,
+                              struct crm_sv_identity *id)
+{
+    if (!crm_sv_identity_fill(P, G, gc, id))
+        return 0;
+    if (!(*(const volatile uint64_t *)(g_main_base + HELD_NOW) & 0x10))
+        return 0;
+    uint16_t st = (uint16_t)(*(const volatile uint8_t *)(P + 0x114)
+                            | (*(const volatile uint8_t *)(P + 0x115) << 8));
+    if (st != 0x600)
+        return 0;
+    uint8_t phase = *(const volatile uint8_t *)(P + 0x116);
+    uint8_t sub = *(const volatile uint8_t *)(P + 0x117);
+    if (phase > 2 || sub > 4)
+        return 0;
+    if (phase == 2 && sub > 2)
+        return 0;
+    return 1;
+}
+
+// A prepress ray is only usable by the same player, wstate/gun/controller,
+// room token and reset generation.  A one-frame reuse across a room reset is
+// therefore rejected, not silently inherited.
+static int crm_sv_shown_matches(const struct crm_sv_identity *id)
+{
+    return id
+        && g_shown_id.owner == id->owner
+        && g_shown_id.wstate == id->wstate
+        && g_shown_id.gun == id->gun
+        && g_shown_id.ctl == id->ctl
+        && g_shown_id.scene == id->scene
+        && g_shown_id.room == id->room
+        && g_shown_id.generation == id->generation
+        && g_shown_id.kind == id->kind;
+}
+
+static int crm_sv_read_snapshot(uintptr_t G, struct crm_sv_snapshot *s)
+{
+    if (!G || !s)
+        return 0;
+    const volatile float *e = (const volatile float *)(G + 0x14C);
+    const volatile float *t = (const volatile float *)(G + 0x158);
+    for (int k = 0; k < 3; k++) {
+        s->eye[k] = e[k];
+        s->tgt[k] = t[k];
+    }
+    for (int k = 0; k < 3; k++)
+        if (!crm_sv_finite(s->eye[k]) || !crm_sv_finite(s->tgt[k]))
+            return 0;
+    return 1;
+}
+
+#if CRM_TELEMETRY
+static void crm_sv_log_begin(int ok);
+#endif
+
+// Start the deferred press from the already-recorded prepress shown ray.  G is
+// only used for identity/report at this boundary; the aim target and body yaw
+// always come from g_shown_ray.  held=1 additionally requires the full held
+// state/phase gate; held=0 is the unheld record-time fill.
+static int crm_sv_begin_from_shown(uintptr_t P, uintptr_t G, uintptr_t gc, int held)
+{
+    struct crm_sv_identity id;
+    int ok = held ? crm_sv_identity_ok(P, G, gc, &id)
+                  : crm_sv_identity_fill(P, G, gc, &id);
+    if (!ok || !g_shown_valid)
+        return 0;
+    if (g_frame_starts - g_shown_frame > 1)
+        return 0;
+    if (!crm_sv_shown_matches(&id))
+        return 0;
+    struct crm_sv_snapshot gsnap;
+    if (!crm_sv_read_snapshot(G, &gsnap))
+        return 0;
+    const volatile float *pp = (const volatile float *)(P + 0xA4);
+    float player[3] = {pp[0], pp[1], pp[2]};
+    float control = *(const volatile float *)(id.wstate + WEAPON_CONTROL);
+    int began = crm_sv_begin(&id, &g_shown_ray, &gsnap, player, control, g_frame_starts);
+#if CRM_TELEMETRY
+    if (began)
+        g_sv_log_phase = CRM_SV_ANCHOR;
+    crm_sv_log_begin(began);
+#endif
+    return began;
+}
+
+// Remember what the display really produced on the last normal frame.  This is
+// the pre-press ray used by a new special session, not the post-press G.
+static void crm_record_shown(const float *eye, const float *tgt)
+{
+    if (crm_sv_active())
+        return;                                  // never overwrite with our own aim view
+    if (!eye || !tgt || !g_main_ok)
+        return;
+    float d[3] = {tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]};
+    float len = __builtin_sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (!crm_sv_finite(eye[0]) || !crm_sv_finite(eye[1]) || !crm_sv_finite(eye[2])
+        || !crm_sv_finite(tgt[0]) || !crm_sv_finite(tgt[1]) || !crm_sv_finite(tgt[2])
+        || !crm_sv_finite(len) || !(len >= 1.0f) || !(len <= 1.0e8f)) {
+        g_shown_valid = 0;
+        return;
+    }
+    uint64_t keys = *(const volatile uint64_t *)(g_main_base + HELD_NOW);
+    if (keys & 0x10) {
+        g_shown_valid = 0;                       // another aim mode owns this ray
+        return;
+    }
+    uint8_t mode = *(const volatile uint8_t *)(g_main_base + CAM_MODE);
+    if (mode != AIM_MODE_CHASE) {
+        g_shown_valid = 0;
+        return;
+    }
+    uintptr_t P = *(const volatile uintptr_t *)(g_main_base + 0x113B398);
+    uintptr_t G = *(const volatile uintptr_t *)(g_main_base + G_PTR);
+    uintptr_t gc = *(const volatile uintptr_t *)(g_main_base + GUN_CTL);
+    struct crm_sv_identity id;
+    if (!crm_sv_identity_fill(P, G, gc, &id)) {
+        g_shown_valid = 0;
+        return;
+    }
+    for (int k = 0; k < 3; k++) {
+        g_shown_ray.eye[k] = eye[k];
+        g_shown_ray.tgt[k] = tgt[k];
+    }
+    g_shown_id = id;
+    g_shown_frame = g_frame_starts;
+    g_shown_valid = 1;
+}
+
+#if CRM_TELEMETRY
+static void crm_sv_log_begin(int ok)
+{
+    const struct crm_sv_report *r = crm_sv_report();
+    char b[320];
+    size_t i = put_str(b, 0, "[CRM] sv begin ");
+    i = put_str(b, i, ok ? "ok" : "FAIL");
+    i = put_str(b, i, " e=");
+    i = put_dec(b, i, (int32_t)r->epoch);
+    i = put_str(b, i, " f=");
+    i = put_dec(b, i, (int32_t)g_frame_starts);
+    i = put_str(b, i, " ip=");
+    i = put_dec(b, i, (int32_t)(*(const volatile uint32_t *)(g_main_base + INPUT_EPOCH)));
+    i = put_str(b, i, " k=");
+    i = put_dec(b, i, r->kind);
+    float cap[3] = {0.0f, 0.0f, 0.0f};
+    cap[0] = r->cap_g_yaw;
+    cap[1] = r->cap_g_pitch;
+    i = put_vec(b, i, " g=", cap);
+    cap[0] = r->cap_shown_yaw;
+    cap[1] = r->cap_shown_pitch;
+    i = put_vec(b, i, " s=", cap);
+    i = put_vec(b, i, " t=", r->target);
+    i = put_str(b, i, " hit=");
+    i = put_dec(b, i, (int32_t)r->hit_kind);
+    i = put_str(b, i, " id=");
+    i = put_hex(b, i, (uint64_t)r->epoch);
+    out(b, i);
+}
+
+static void crm_sv_log_transition(void)
+{
+    const struct crm_sv_report *r = crm_sv_report();
+    if (r->phase == g_sv_log_phase)
+        return;
+    g_sv_log_phase = r->phase;
+    char b[256];
+    size_t i = put_str(b, 0, "[CRM] sv ph=");
+    i = put_dec(b, i, r->phase);
+    i = put_str(b, i, " e=");
+    i = put_dec(b, i, (int32_t)r->epoch);
+    i = put_str(b, i, " f=");
+    i = put_dec(b, i, (int32_t)r->frames);
+    i = put_str(b, i, " r=");
+    i = put_dec(b, i, (int32_t)r->clear_reason);
+    float n[3] = {r->nat_yaw * 57.29578f, r->nat_pitch * 57.29578f, 0.0f};
+    float o[3] = {r->off_yaw * 57.29578f, r->off_pitch * 57.29578f, 0.0f};
+    float u[3] = {r->out_yaw * 57.29578f, r->out_pitch * 57.29578f, 0.0f};
+    i = put_vec(b, i, " n=", n);
+    i = put_vec(b, i, " o=", o);
+    i = put_vec(b, i, " u=", u);
+    out(b, i);
+}
+#endif
+
+// Always-running pad/display lifetime.  It is called from the display copy so
+// release and scope are handled even when the camera callback is skipped.
+static void crm_special_view_tick(void)
+{
+    if (!g_main_ok)
+        return;
+    uint64_t keys = *(const volatile uint64_t *)(g_main_base + HELD_NOW);
+    uintptr_t P = *(const volatile uintptr_t *)(g_main_base + 0x113B398);
+    uintptr_t G = *(const volatile uintptr_t *)(g_main_base + G_PTR);
+    uintptr_t gc = *(const volatile uintptr_t *)(g_main_base + GUN_CTL);
+    uint8_t mode = *(const volatile uint8_t *)(g_main_base + CAM_MODE);
+    int held = (keys & 0x10) != 0;
+    int scope = mode == AIM_MODE_SCOPE;
+    int chase = mode == AIM_MODE_CHASE;
+    struct crm_sv_identity id;
+    int id_ok = crm_sv_identity_ok(P, G, gc, &id);
+
+    if (!held) {
+        g_sv_block = 0;
+        g_sv_was_held = 0;
+        g_sv_press_pending = 0;
+    }
+
+    if (crm_sv_active()) {
+        int eligible = held && id_ok && (chase || scope);
+        if (!eligible) {
+            crm_sv_cancel(8);                    // release / controller / state / scene change
+        } else {
+            (void)crm_sv_tick(&id, scope, g_frame_starts);
+        }
+#if CRM_TELEMETRY
+        crm_sv_log_transition();
+#endif
+        return;
+    }
+
+    // Deferred press: the pad copy can see HELD_NOW before the state becomes
+    // 0x600.  Start only from the stored prepress shown ray at the first legal
+    // boundary where the full held identity is valid.
+    if (g_sv_press_pending && id_ok) {
+        if (scope) {
+            g_sv_press_pending = 0;
+            g_sv_block = 1;
+        } else if (crm_sv_begin_from_shown(P, G, gc, 1)) {
+            g_sv_press_pending = 0;
+        } else {
+            g_sv_press_pending = 0;
+            g_sv_block = 1;
+            crm_sv_cancel(10);
+        }
+        if (crm_sv_active())
+            return;
+    }
+
+    if (!held)
+        return;
+    // A press that starts in scope (or a failed capture) is closed for this
+    // whole hold; exiting scope must not adopt a post-press ray.
+    if (scope) {
+        g_sv_block = 1;
+        g_sv_was_held = 1;
+        g_sv_press_pending = 0;
+        return;
+    }
+    if (!chase || g_sv_block || g_sv_was_held)
+        return;
+
+    g_sv_was_held = 1;
+    struct crm_sv_identity fid;
+    int fok = crm_sv_identity_fill(P, G, gc, &fid);
+    if (!fok || !g_shown_valid || g_frame_starts - g_shown_frame > 1
+        || !crm_sv_shown_matches(&fid)) {
+        g_sv_block = 1;                           // no legal prepress capture
+        return;
+    }
+    g_sv_press_pending = 1;
+    if (id_ok && crm_sv_begin_from_shown(P, G, gc, 1))
+        g_sv_press_pending = 0;
+#if CRM_TELEMETRY
+    crm_sv_log_transition();
+#endif
+}
+#endif /* CRM_SPECIAL_VIEW */
+
+#if !CRM_SPECIAL_VIEW
+static void crm_record_shown(const float *eye, const float *tgt)
+{
+    (void)eye;
+    (void)tgt;
+}
+#endif
+
 static uint32_t g_disp_count, g_disp_set;     // copies so far; copy count when the state was set
 
 static void xf3(const float *m, const float *l, float *w)
@@ -689,19 +1177,23 @@ static void restore_native(void)
 //   logic (P4R1 grabs G's Eye/Target there for its aim exit): put the native values back;
 // main+FE24: the per-frame CAMERA copy into G (dst = G+0xA8), the last one of the frame;
 // main+120A0: the same copy in one camera mode, earlier in the frame.
-static uint32_t g_frame_starts;
 
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 {
+    uintptr_t main_base = g_main_base;
+    int frame_start = (ret & 0xFFF) == 0xB74;
+    if (frame_start) {
+        g_frame_starts++;
+        restore_native();
+    }
 #if CRM_SPECIAL_POSE
     crm_special_session_tick();   // always-running pad/display path
 #endif
-    uintptr_t main_base = g_main_base;
-    if ((ret & 0xFFF) == 0xB74) {
-        g_frame_starts++;
-        restore_native();
+#if CRM_SPECIAL_VIEW
+    crm_special_view_tick();      // independent display-only special lifetime
+#endif
+    if (frame_start)
         return;
-    }
     if (n != CAMERA_SIZE || !g_main_ok)
         return;
     int last = (ret & 0xFFF) == 0xE24;
@@ -719,15 +1211,58 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     view_angles(ne, nt, &g_va[1], &g_vp[1]);
     g_va[2] = g_va[1];
     g_vp[2] = g_vp[1];
-    if (state == 1) {
+
+int sv_apply = 0;
+    float sv_tgt[3] = {0.0f, 0.0f, 0.0f};
+#if CRM_SPECIAL_VIEW
+    if (state != 0 && crm_sv_active()) {
+        uintptr_t P = *(const volatile uintptr_t *)(main_base + 0x113B398);
+        uintptr_t G = *(const volatile uintptr_t *)(main_base + G_PTR);
+        uintptr_t gc = *(const volatile uintptr_t *)(main_base + GUN_CTL);
+        uint8_t mode = *(const volatile uint8_t *)(main_base + CAM_MODE);
+        struct crm_sv_input si;
+        memset(&si, 0, sizeof si);
+        if (crm_sv_identity_ok(P, G, gc, &si.id)) {
+            const volatile float *pp = (const volatile float *)(P + 0xA4);
+            si.player[0] = pp[0];
+            si.player[1] = pp[1];
+            si.player[2] = pp[2];
+            si.control = *(const volatile float *)(si.id.wstate + WEAPON_CONTROL);
+            for (int k = 0; k < 3; k++) {
+                si.g_eye[k] = ne[k];
+                si.g_tgt[k] = nt[k];
+            }
+            si.scope = mode == AIM_MODE_SCOPE;
+            si.camera_tick = last;
+            si.frame = g_frame_starts;
+            float sy, sp;
+            if (crm_sv_direction(&si, (cam_ray_fn)(main_base + RAY_OFFSET), &sy, &sp)
+                && crm_sv_compose(&si, sy, sp, sv_tgt))
+                sv_apply = 1;
+        }
+#if CRM_TELEMETRY
+        crm_sv_log_transition();
+#endif
+    }
+#endif
+
+    float eye[3], tgt[3];
+    if (sv_apply) {
+        for (int k = 0; k < 3; k++) {
+            eye[k] = ne[k];                       // native collision-safe display eye
+            tgt[k] = sv_tgt[k];                   // original display length
+        }
+    } else if (state == 1) {
         crm_camera_shown(ne, nt);                     // blends start from what was really shown
+        crm_record_shown(ne, nt);
+        return;
+    } else if (state == 2) {
+        eye[0] = g_disp_eye[0]; eye[1] = g_disp_eye[1]; eye[2] = g_disp_eye[2];
+        tgt[0] = g_disp_tgt[0]; tgt[1] = g_disp_tgt[1]; tgt[2] = g_disp_tgt[2];
+    } else {
         return;
     }
-    if (state != 2)
-        return;
-    float eye[3] = {g_disp_eye[0], g_disp_eye[1], g_disp_eye[2]};
-    float tgt[3] = {g_disp_tgt[0], g_disp_tgt[1], g_disp_tgt[2]};
-    if (g_disp_aim && !g_disp_hold) {
+    if (!sv_apply && state == 2 && g_disp_aim && !g_disp_hold) {
         // Aiming: P4R1 (aim-view.S) turns the displayed view after the camera (anchored on the
         // point looked at before aiming, then a constant angular offset; up to 2.4 m at the
         // target, measured), and the gun is aligned with that displayed view. Look from our eye
@@ -766,6 +1301,7 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     for (int k = 0; k < 6; k++)
         g_restore_ours[k] = ((const float *)(dst + 0xA4))[k];
     g_restore_cam = dst;
+    crm_record_shown(eye, tgt);
 }
 
 static inline uint64_t ticks(void)
@@ -864,6 +1400,7 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         .tick = ticks(),
         .tick_hz = 19200000,
         .aiming = aim_cam,
+        .melee = (owner && g_main_ok && state16 == STATE_KNIFE),
     };
     struct cam_report rep;
 #if CRM_RAISE_FIX && !CRM_PASSTHROUGH
@@ -976,6 +1513,18 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
 #if CRM_C8_CONTROL
         i = put_str(b, i, " c8=");
         i = put_dec(b, i, (int32_t)g_c8_count);
+#endif
+#if CRM_SPECIAL_VIEW
+        {
+            const struct crm_sv_report *sr = crm_sv_report();
+            if (sr->phase || crm_sv_active()) {
+                float svp[8] = {(float)sr->phase, (float)sr->frames,
+                                (float)(sr->epoch & 0x7FFFFFFFu), (float)sr->kind,
+                                sr->off_yaw * 57.29578f, sr->off_pitch * 57.29578f,
+                                sr->out_yaw * 57.29578f, sr->out_pitch * 57.29578f};
+                i = put_vec(b, i, " sv=", svp);
+            }
+        }
 #endif
         float fx[3] = {(float)r8[FIRE_EPOCH_OFF / 4], (float)r8[FIRE_RAN_OFF / 4], (float)capture_phase};
         i = put_vec(b, i, " fx=", fx);

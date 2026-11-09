@@ -33,6 +33,8 @@ def build(out):
             str(HERE / 'src' / 'camera.c')]
     if '-DCRM_C7_CLEAR=1' in extra:
         srcs.insert(1, str(HERE / 'src' / 'c7_clear.S'))
+    if '-DCRM_SPECIAL_VIEW=1' in extra:
+        srcs.insert(2, str(HERE / 'src' / 'special_view.c'))
     r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:
