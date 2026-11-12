@@ -1,0 +1,20 @@
+﻿{
+    "passed":  true,
+    "tests":  [
+                  "install/idempotence/rollback twice with extension display toggled: True",
+                  "install/idempotence/rollback twice with extension display toggled: False",
+                  "staging upload failure restores baseline",
+                  "rename failure recovery step 1",
+                  "rename failure recovery step 2",
+                  "rename failure recovery step 3",
+                  "two valid module filenames in one folder",
+                  "interrupted receipt retained and recovered",
+                  "rollback blocks foreign active CRM",
+                  "rollback blocks foreign active unknown",
+                  "unknown active patch blocks install before any rename"
+              ],
+    "tested_at":  "2026-11-05T19:14:47.7956834+08:00",
+    "installer_sha256":  "13bd885080f5575902a503541d63871317db9783fa13b2bffa6cd7efe8ab2a0c",
+    "fixture_root":  "D:\\RE4\\work\\codex\\crm-batch\\installer-tests-59647e0a",
+    "limitations":  "Filesystem-backed Shell test double; no real MTP transport or hardware test"
+}

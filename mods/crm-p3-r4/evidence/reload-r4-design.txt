@@ -1,0 +1,182 @@
+R4 unheld moving/sprinting reload — independent deliverable
+
+Scope and ownership
+All implementation candidates/tests here use reload-r4-* or sprint-r4-* names.
+Frozen R3 source/build/device files are read-only. Parent owns final source merge,
+module placement, raw analog capture and staged4096 interface, hooks, package and
+device installation. No intermediate hardware probe or deployment was attempted.
+Original main flat SHA256:
+c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3
+All offsets below are flat main; IPS records add0x100.
+
+Final behavior and implementation
+1. B remains native standard-gun reload through the existing315F0C hook and real
+   2E8EE0 weapon/ammo predicate. B no longer clears the RUN latch. Failed reload
+   (empty reserve/full magazine) also leaves qualified existing RUN intact.
+   reload-r4-entry-candidate.S adds ordinary move0..3 restriction because expanded
+   crm_gate accepts active reload/ready completion; the B entry must not inherit
+   that expansion. Exact native316054 state write and ammo/animation semantics
+   remain unchanged. Entry is116B versus R3's104B.
+
+2. sprint-r4-owner-candidate.S is88B, pureGPR, no FP side effects. It clears RUN6
+   before rebuilding it, accepts fresh physical L3 bit15 or an already processed
+   previous RUN6 belonging to the same player, and requires nonzero canonical
+   left axes. There is no B18 cancellation check. Center clears RUN but retains
+   last-qualified free player in parent-reserved main+B2C768 (8B); invalid gates
+   clear the owner. New player cannot inherit prior player's RUN. Parent must
+   run this outside the P2 lock, including lockbusy, and clear on missing SDK.
+   w6 allows new L3 during ordinary movement and active reload, but not during
+   the exact one-frame completion bridge. No new toggle/latch boolean is used.
+
+3. reload-r4-gate-candidate.S is the full240B free/chase gate, including16B masks
+   (old gate+same masks152B). Original main0/move0..3 accepted as before. New
+   unheld allowances are main0/move6/phase4/sub0..3, plus EXACT00/06/01/00 owned
+   by B2C768. Special reload/bridge also requires handler31CC60 and P938/weapon
+   nonnull. All original STOP/STATUS, P544bit1, G1A8bits31/28, camA, held4-clear
+   protections remain. No raisephase0 or other unheld ready states were enabled.
+
+4. Native forced reload shoulder choice is TWO local decisions, not simply
+   CamCtrl mode11:19B70(b0f60b94) and19BD4(97f60b94), both originally BL317630.
+   First chooses QFPS+26C and Q+1A0 versusQ+1A8 parameter row, storingQ+1B0/1B8.
+   Second obtains native weapon aim pitch33CB00 and clearsQ+274, or takes the
+   ordinary right-stick branch19BF0..19CC0. Redirect both to the36B local wrapper
+   reload-r4-camera-candidate.S. Wrapper returnsfalse only when full expanded
+   crm_gate returns the same originalP; otherwise tail original317630. No global
+   change to317630. Parent's final orbit/filter hooks must share this same gate.
+
+5. Native reload31D020 completion writes00/06/01/00 at31D240..248 or31D2C4..2CC/
+   31D3D8..3E0. On the next frame original31CE30→31DBB0/31DCB0 unheld lower yields
+   00/00/02/00 in the controlled standard-gun fixture. The owner bridge preserves
+   camera/RUN/snapshot through that boundary. aim_common producer AND consumers
+   use the same exact bridge in reload-r4-aim-candidate.S. Motion retains its
+   independent collision flag/radius/weapon/fresh-snapshot gates. Epoch duplicate
+   suppression remains intact; original raise/ready/fire held allowlist unchanged.
+
+6. Original recovery31D404..418 can still call33E6D0 while unheld. Producer keeps
+   publishing canonical left/epoch but writes ZERO synthetic aim-right vector
+   while held4 is clear; this prevents simultaneous ordinary right-stick camera
+   and native weapon aim consumption, while retaining the private input pointer
+   instead of falling back to physical left. Held aim retains actual right axes.
+   reload-r4-gyro-candidate.S adds16B in shared gyro_load_check: original sampler
+   may stay active, but both common/alternate gyro consumers inject only held4.
+   It keeps original scratch bank x16/x17,s29..31 and no stack/LR mutation.
+
+7. moving_aim ABI extends w4=float32 speed bits supplied by ALL callers, x2 points
+   to signed canonical4096 axes with upstream radial deadzone; zero-only local
+   deadzone. R4 dispatcher selects held aim30 (existing feel), unheld walk58,
+   unheld RUN140. Magnitude stays min(hypot(x,y)/4096,1); no 8-way quantization.
+   Helper still calls actual2B86A0/279AB0/28B570, not raw root position writes.
+   Matrix finite/abs<=4, determinant, camera, dt clamp0..3 and pose protections
+   remain. Local-vector finite component bound is512 (was256). Final helper is
+   500B after the optional frozen vector extension described below.
+   Very scaled/singular roots or unsafe local delta still reject movement.
+
+8. reload-r4-layer-candidate.S retains original upper-body/native caches and
+   private lower-body FCV context. Caller w3 is validbit0|intentbit1|qualifiedRUN
+   bit2. Forward RUN uses live P548 table+30, exactly original30DB04..30DB20;
+   walking uses+10 and backward mode retains+40. It never substitutes a fixed
+   archive ID in production. Stride-normalized phase follows actual preceding
+   collision-adjusted world displacement. Finite teleport bound increases256→512
+   so140*dt3=420 does not reset gait. Only20B code growth; final core1348B.
+
+Speed evidence and continuous ordinary movement
+WEP04 original2B7080 resource initialization gives walk arc11 root stride
+1624.8725586/28frames=58.0311628u/frame; run arc15 2934.1171875/21=139.7198661;
+back arc13 1378.3200684/21=65.6342890. This supports rounded58/140 as WEP04-based
+tunable defaults, not a claim all live weapon/character tables share those IDs.
+Original model initializer2B4210..14 setsP304=1.0. Original315D00 chooses native
+locomotion clip pointers. Original2B8F10 readsctxDC and multipliesG+A4; ordinary
+walk/run does not itself multiply native MID magnitude. Root's planned transient
+2B8F38 S1 scaling is validated with actual full2B6400→2B7C60 root/FCV/decoder
+paths: scale.25/.5/1 gives walk14.5078/29.0156/58.0312 and run34.9300/69.8599/
+139.7198 mean units per dt tick, while persistentctxDC remains1. Native root
+motion fluctuates within the cycle; the contract is proportional average, not
+constant displacement every frame. Root owns eligibility/cache gating/placement.
+
+Validation artifacts (all PASS)
+reload-r4-native-results.json:524288 exhaustive free phase/sub cases,288 normal,
+150 critical rejection,2880 sprint+actual260AA0 history,384 original dual-camera
+decisions,8 original reload→ready→lower transitions; two ASLRs.
+reload-r4-dispatch-results.json:269056 producer/consumer predicates,1152 real
+producer→native movement sequences,56 collision/radius gates,24 layer flags,
+144 gyro load/ABI cases; two ASLRs.
+reload-r4-movement-results.json:1628 real native helper cases,30/58/140 speeds,
+dt.5/1/3, tiny canonical input, continuous angles/amplitude, matrix scale/shear,
+finite rejection and AAPCS/x18/FP environment.
+reload-r4-layer-results.json:480 combinations originalFCV/decoder with5 upper
+aim/reload clips,16 directions,3 yaws,WALK/RUN;5280 frames, all upperbone/liveP
+bytes/cache/ABI checks. This initial suite used256 maxdelta; final512 body is
+byte-identical except that literal. reload-r4-layer-limit-results.json proves
+that exact transfer and tests30 extra cases/132 actual frames including420delta,
+512 boundary and nonfinite rejection, actualstride phase progression.
+reload-r4-anchor-results.json:4860 paired cross-frame original capture/fixfoot/
+sync/history cases,30/58/140 anddt.5/1/3, two ASLRs; no native function stubs.
+reload-r4-entry-results.json:512 actual B-entry cases withRUN present/absent,
+32 real ammo/inventory cases,32 active-reload/owned-ready reentry rejects.
+reload-r4-motion-rate-results.json:6 full native motion cycleseries validating
+ordinary analog rate. Original libm is modeled; FCV/root/decoder code is real.
+
+Limits
+There is no live room/world collision or hardware rendered-camera claim here.
+Motion collision qualification is tested and the existing original displacement
+placement/native collision pipeline is retained; final integrated collision/
+ground regression belongs to parent. Reload transitions use the frozenR3 named
+asset/aim-consumer boundary fixtures; lower-body tests separately execute real
+Switch resources and decoder. Only nativePL00/WEP04 assets were exercised for
+animation. Same-coordinate unusual loading without recognized invalidation is
+not newly solved. Root must preserve menu B and missing-module fallback while
+integrating; no private4096 vector should overwrite native MID/menu buffers.
+
+Merge inventory and exact byte deltas are in reload-r4-delivery.json and the
+owned per-source .diff files. Parent must recompute final module hashes/layout
+and run integrated input/camera/ground tests after merging.
+
+Final automatic-recenter + sprint-reload addition
+The optional x5 ABI is now mandatory for all callers:0 uses actual G horizontal
+eye/target vector; nonzero points to8 bytes {float viewX,viewZ}. Helper consumes
+the provided vector before its unchanged finite length/normalization/inverse
+matrix/native motion calculation. This adds12B (488→500).
+Dispatcher always initializes x5=0. Only unheld, already strictly gated reload/
+owned-ready movement may use camera auto state B2CC80 when phase==2, owner==P,
+eligible!=0. Camera publishes sin(referenceYaw)/cos(referenceYaw) at+20/+24
+before release-STLR phase2. Consumer acquire-LDAR reads phase, checks identity
+and eligibility, copies8B to its unused stack+38 slot, rechecks phase/identity/
+eligibility, and passes that local snapshot. Held aim always uses actual G.
+This adds88B to the pre-extension dispatcher. Same-owner reset/reactivate ABA
+is not globally disproved without a generation counter; stable local snapshot
+prevents subsequent live state mutation during the movement helper.
+
+Actual four-module package validation, build2026-11-06T02:49:09.971817+08:00
+All five tests below map original module flats with manifest-verified IPS files,
+including MAIN islands. They do not replace product code with candidate blobs.
+Package manifest SHA256:
+f3323797e0bf4169a2860eac2de901ebc5615c9658f6f35a890404339acbed4b
+Code SHA256:
+main f327ae5330b50ef6c9f24ff148ff6bb96e0025be061afed4820448b952f3e511
+sdk cf26f8f52612452fc9385821529cd6500669d768280b6dc144e1640d7cacd1dc
+subsdk0 e5bd294074849d3dc324612c388d8740a798617c4d71ccee953c1b4036186cd2
+rtld 9d0593ec1034ad6d71c94576282caf5aaf8f6266bf6b01ec20bd86995d4e1af0
+Exact IPS hashes and patched-flat hashes are repeated in each result's
+actual_package field. This report is bound to that payload, not future rebuilds.
+
+reload-r4-auto-actual-results.json:1536 snapshot selector cases,8 invalid-vector
+rejections,6 invalidations during snapshot read,12 actual auto-orbit sequences
+and720 moving-reload frames across two ASLRs/dt.5/1/3. Actual SUB→SDK x5 stack
+snapshot stays fixed while actual MAIN-island auto-orbit rotates approximately
+180degrees. Native displacement remains in the same world direction, including
+phase4→owned-ready0. G publication is a controlled fixture following camera yaw;
+this does not replace the parent's full original camera/collision integration.
+reload-r4-dispatch-actual-results.json:269056 actual predicate cases,1152 producer
+to actual SDK native motion,56 collision/radius gates,144 actual gyro fetches.
+reload-r4-layer-ips-results.json:96 actual SUB→RTLD layer cases,960 original FCV
+frames,3 reload/aim clips,4 angles,2 bodyyaws,58/140 withdt3, all original upper
+bone/P/cache/ABI assertions; native stride drives phase and duplicate/center fade.
+reload-r4-rate-ips-results.json:6 actual full original MotionMove resource series,
+MAIN islands 2B8F38 rate hook and original layer bridge run with actual4IPS. Full
+amplitude keeps original rate; .25/.5 scale proportionate mean motion. Source
+bound standalone actual-hook result additionally records omni-r4-main.S SHA:
+df5e480b85e2eb8fbe4d33edced679113eef2e0922a53ec543e5eb086316fc87
+reload-r4-entry-ips-results.json:512 actual MAIN/island B-entry cases,32 original
+ammo/inventory predicates,32 active-reload/ready reentry rejects. RUN is retained.
+All PASS. Resolver caches in resource fixtures represent already validated module
+identities; parent owns resolver/raw-HID/final camera/ground/package review.

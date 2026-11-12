@@ -1,0 +1,99 @@
+R2 orbit framing candidate: implemented, independently tested, not deployed
+
+Scope and integration
+Replace R1's180B framing block with orbit-framing.S (204B: +24B).
+Root owns shared camera/build integration. This file changes no original hook.
+Entry x23=original18520 output, s0=exact usedBlend returned by pitch wrapper.
+Success branches camera_follow; rejected inputs branch camera_pose_done.
+No stack, persistent state, external calls or imported math. Two scalar FSQRT.
+Clobbers x9/x16/x17,s0..s7,NZCV; preserves x18,callee GPR/FP,LR and SP.
+E1(+C..17),roll(+24),FOV(+28) remain byte-identical. Only E0/T are written.
+
+Problem fixed
+R1 added pitch to Target.Y while camera position still followed native rows.
+That moved the optical direction away from the actor; enough held pitch could
+place the actor outside the image. R2 instead rotates the eye around a torso
+pivot and aims at that pivot. Both eye position and optical direction change.
+The pivot is in the native view's shoulder plane, not a zero-shoulder orbit.
+
+Geometry (local camera offsets, before native world transform/collision)
+  n = normalize((T-E0).XZ)
+  L = E0.XZ - n*dot(E0.XZ,n)
+  P = (L.x,1050,L.z)
+  s = (p>=0 ? 0.65*p : 0.5*p) - 0.35
+  R = 2700/sqrt(1-0.35^2) = float32 2882.306884765625
+  E0'.XZ = L - n*R*sqrt(1-s*s)
+  E0'.Y = 1050 - R*s
+  T' = P
+
+This preserves horizontal view yaw exactly for each native pose, and preserves
+the signed perpendicular shoulder displacement L. The selected original table
+can itself vary n/L continuously with p; this pre-existing behavior is retained.
+The character's local torso point(0,1050,0) differs from P only perpendicular
+to n, so it projects at screen Y0 for every pitch. There is no near-vertical
+singularity: cos(viewPitch)>=sqrt(1-0.85^2)=0.52678 across the full p range.
+
+Tuning and exact meaning of closer/higher
+  p=-1: look down58.212deg,eyeY3499.961
+  p=0 : look down20.487deg,eyeY2058.807,horizontal depth2700
+  p=+1: look up17.458deg,eyeY185.308
+R1's minimum neutral player-axis depth was3000. R2 neutral depth is exactly
+2700 (0.9x) in tested float tolerance. Eye and target move; this is not a zoom.
+Native FOV is unchanged. The normal AE2AB0 neutral eye rises1815->2058.807,
+or+243.807. Its downward view angle increases16.962->20.487deg (+3.526deg).
+Nineteen of20 tested tables have a higher neutral eye. AE2CC0 was
+already an elevated native view (R1 eye2400), so uniform body framing lowers
+it341.193. Every per-table difference is retained in the result JSON.
+The asymmetric slope keeps upward camera endpoint above local ground while
+allowing a useful downward observation range. It deliberately narrows upward
+look vs the native up-pose angle as a chosen compromise for keeping the actor
+visible. There is no clamp plateau inside p[-1,1].
+
+Default AE2AB0 endpoints (local E1 remains native)
+  down: E0(-707.208,3499.961,-1396.911),E1(-200,1550,220)
+        T(-372.871,1050,84.171),E1->E0 length2583.410
+        head center NDC(-.32046,+.50051),feet(-.18336,-.35375)
+  rest: E0(-724.233,2058.807,-2630.030),E1(-260,1630,-125)
+        T(-386.258,1050,48.733),E1->E0 length2583.517
+        head center NDC(-.27272,+.74369),feet(-.21691,-.73069)
+  up:   E0(-865.203,185.308,-2640.917),E1(-250,1500,-350)
+        T(-397.883,1050,68.624),E1->E0 length2712.046
+        head center NDC(-.23302,+.62396),feet(-.28476,-.94191)
+Across20 tables and sampled p, native E1->newE0 length2084.756..2899.074.
+Anchor orientation and its native interpolation are unchanged; the collision
+segment changes endpoint/elevation. 18990 and its collision calls still run
+after this local pose. No post-collision global camera write is introduced.
+Positive local eyeY does not prove terrain clearance on slopes/stairs.
+
+Validation completed
+orbit-framing-test.py executes actual candidate ARM64 under Unicorn.
+39,192 cases:20 original table groups,201 p samples,8 yaw rotations,350-frame
+held/reverse/released trajectory per table,invalid p and degenerate-ray checks.
+Independent high-precision geometry reference,original source hash,ABI,write
+scope,E1/roll/FOV preservation,horizontalyaw,shoulder displacement and constant
+orbit radius are asserted. Releasing pitch holds exactly across repeated frames.
+For dp0.01,the maximum sampled eye movement is29.826 world units; continuous
+formulas and nonzero denominators preclude a pitch-induced lateral jump.
+Torso screen |X|<=.326251 NDC; |Y|<=2.04e-7 NDC. Screen X range[-1,1].
+
+Explicit envelope assumptions and residuals
+The projection uses native FOV and inferred4/3 matrix aspect. Assumed nominal
+body rings:feetY0/radius300;headY1900/radius150. These are not measured meshes.
+Envelope statistics cover all201 pitch samples per table and72 points/ring;
+the compact geometry list retains every0.1pitch. Without lag,all nominal rings
+fit;minimum bottom margin0.583%,top12.113%,left20.611%,right32.113%.
+Neutral bottom margin5.738%.
+Conservative272-unit horizontal follow lag can move feet outside:worst nominal
+bottom margin-5.034%;larger stress rings(-100,1950,350,150)give-11.439%.
+These margins intentionally remain visible in evidence; no universal full-body
+or shoe visibility claim is made. The torso remains visible in the analytic
+model. Walls can shorten the boom and alter final framing after collision.
+Static tables and upright yaw are covered;dynamic stage pose interpolation,
+model animation bounds,base tilt,terrain,occlusion and display cropping require
+integration/hardware checks. This helper does not alter input speed or gyro.
+
+Artifacts
+orbit-framing.S: candidate source only, no shared-file edits.
+orbit-framing.bin/.asm.txt: standalone assembled evidence at test origin.
+orbit-framing-results.json: full source/binary hash,39,192 checks and geometry.
+orbit-framing-evidence.json: compact native-source identity/endpoint evidence.

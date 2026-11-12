@@ -1,0 +1,48 @@
+{
+  "main": {
+    "source_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+    "ranges": {
+      "rx_tail": {
+        "start": "0x655850",
+        "end_exclusive": "0x656000",
+        "size": 1968,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": []
+      },
+      "camera_revision_state": {
+        "start": "0xb2c800",
+        "end_exclusive": "0xb2c880",
+        "size": 128,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": [],
+        "initialization": "Loader-zeroed RW page tail, beyond initialized flat bytes; all_zero field is not physical-file evidence",
+        "layout": {
+          "pitch": [
+            "0xb2c800",
+            24
+          ],
+          "follow": [
+            "0xb2c820",
+            64
+          ],
+          "reserved": [
+            "0xb2c860",
+            32
+          ]
+        },
+        "limits": [
+          "Same NSO mapping/zero-fill proof as P3; no device memory map",
+          "ADRP propagation bounded to24 instructions/control-flow; cannot exclude every computed alias"
+        ]
+      }
+    }
+  }
+}

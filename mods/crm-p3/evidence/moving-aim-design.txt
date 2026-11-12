@@ -1,0 +1,274 @@
+RE4 Switch 1.0.2 P3: moving while aiming, independent research
+All addresses in this report are flat/module-relative. IPS record = flat + 0x100.
+Source SHA256 c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3
+Build ID 82C2A04A21D3E0B850F273D4149C9003
+Scope: read-only binary research and independent design; no P2 edits or deployment.
+
+1. Result and evidence boundary
+
+There is an actionable minimal route: keep the existing weapon state/animation,
+apply a horizontal movement delta through the game's own 2B86A0 helper, and let
+the unchanged common player update perform part synchronization and collision.
+The preferred insertion is 311778, AFTER fix-part compensation 2B5760 and BEFORE
+2B6DB0/B6E0/7760. It does not call a normal-walk state handler or teleport after
+collision. Simultaneously redirect the local input pointer inside the two aim
+consumers so left-stick movement cannot also steer the gun.
+
+This establishes a movement/physics prototype, not finished eight-way aiming
+animation. No suitable aim-strafe/backward lower-body animation blend or clip
+allowlist has been identified. Keeping the aim clip can visually slide the feet.
+The local PC CameraRelativeMovement.cpp explicitly returns early during aiming
+(comment 'Aiming keeps the game's own left stick handling'); it is not evidence
+that this feature already exists. Native collision calls are statically proved;
+wall/stair/ledge behavior after injected displacement still requires hardware.
+
+The user has confirmed ordinary unarmed/normal movement retains P2. Only aimed
+movement uses this path. Body alignment on aim entry belongs to the camera/input
+worker: seed from published live camera yaw once on held-bit-4 rising edge, then
+retain the original aim/gyro updates. Do not force body yaw each frame, and do
+not replace P+524 or weapon/sway state with a guessed camera angle.
+
+2. Preferred movement hook and ABI
+
+flat 311778, IPS 311878, original bytes e00313aa = mov x0,x19.
+Resume at 31177C, original 8d95fe97 = bl 2B6DB0.
+At this point x19 is the current player object in common update 311400.
+Require x19 == *(main+113B398), rather than moving an arbitrary secondary player.
+
+The surrounding sequence is:
+  311768 mov x0,x19; 31176C bl 2B4D70   update model/parts
+  311770 mov x0,x19; 311774 bl 2B5760   fix-part / locked-foot compensation
+  311778 mov x0,x19                    PROPOSED HOOK
+  31177C bl 2B6DB0                     synchronize position delta to matrices/parts
+  311780 ldp s10,s9,[x19,A4]; 311784 ldr s8,[x19,AC]
+  311788 mov x0,x19; 31178C bl B6E0    object collision
+  311790..31179C prepare scene manager, P, [P+8D0]
+  3117A0 bl 7760                       scene collision
+  3117E4 add x0,P,338; 3117E8 bl B4E0  collision bookkeeping
+  3117EC mov x0,P; 3117F0 bl 2B6DB0   synchronize corrected final position
+  3117F4 ldr x0,[P+938]; 3117F8 bl 33CC00 weapon post-update
+  311818 bl 2B5650                     snapshot P+A4/AC into previous-position fields
+  31183C bl 17F00                      camera player-base update when movement flagged
+
+Why not 311768: 2B5760 subtracts the difference between a selected part's world
+position and the fixed-part anchor from P+A4/AC (2B57E4..2B5814). Applying the
+new displacement before that correction may cancel it. The later 311778 avoids
+this problem without bypassing the subsequent collision path.
+
+Insertion can be a BL to a conventional AAPCS64 helper/trampoline, returning
+x0=P, then run original BL 2B6DB0. The preceding instruction is already a BL;
+the following BL takes only x0. The containing function saved its true LR in
+its prologue. Caller-saved GPR/SIMD values are not a live contract at this point.
+Preserve x19..x29 and the low 64 bits of v8..v15 if used, keep SP 16-byte aligned,
+and preserve x18. A full 32-Q transparent input-hook save is unnecessary here.
+A B-based transparent shim is also possible, but costs more code. Preserve
+FPCR/FPSR if strict state-differential equality is required.
+
+Native displacement helper 2B86A0:
+  x0=P; x1 unused by this implementation (native callers pass P+228 motion);
+  x2=pointer to 3-float MODEL-LOCAL displacement;
+  x3=pointer to 3-float angular increment.
+  2B86C8 bl 279AB0: rotate local delta by P+18 matrix, without translation.
+  2B86D8 bl 28B570: add rotated delta into P+A4/A8/AC.
+  2B86E8 bl 28B570: add angular delta into P+B0/B4/B8.
+Use an all-zero angular increment, so movement itself does not change aim yaw.
+There are 26 direct native callers, including player-related 32BAD8 after
+2B8370 extracts a motion delta. See generated JSON for all callers.
+
+Do not feed a world-space vector directly to 2B86A0: it rotates it again.
+Compute desired horizontal world delta from the published aim-view direction,
+then invert the actual root rotation (P+18) to obtain model-local delta. A simple
+transpose is valid only if the matrix is orthonormal. Either validate that
+assumption, or use a finite non-singular inverse; decline singular/corrupt state.
+The desired world Y delta should remain zero; let native scene collision handle
+floor height. A 2x2 X/Z inverse with localY=0 is insufficient if root pitch/roll
+is nonzero. Reject that case or use a full 3x3 inverse.
+
+Use the same stick sign convention already proved by P2:
+  desiredYaw = cameraYaw - atan2(stickX,stickY).
+Equivalently, with normalized camera forward (fx,fz):
+  worldX proportional to fx*stickY - fz*stickX
+  worldZ proportional to fz*stickY + fx*stickX.
+Normalize diagonal magnitude; reject/deadzone X*X+Y*Y <= 900 for the existing
+filtered +/-63 domain. Speed is a new tunable, not a recovered native aiming
+speed: no moving-aim speed exists in the stationary clip. Apply finite dt from
+G+A4 exactly once, clamp its range, and bound per-frame displacement. Do not
+infer a speed from the unverified P+11C field.
+
+3. Native collision evidence and proposed extra gate
+
+B6E0 checks P+353 bit1, i.e. P+352 bit9, and requires P+348 != 0. It iterates
+collision objects and ultimately synchronizes model position. 7760 checks
+P+352 bit8; otherwise it returns without scene collision. Its 7AE0 path invokes
+collision helpers, applies position correction via 81D0, and at 7C08 writes a
+bounded floor result into P+A8. These are ordinary engine collision consumers.
+
+The P3 prototype should require both P+352 bits 8 and 9 already enabled and
+P+348 finite and >0. Do not turn on collision flags to make the gate pass.
+This deliberately declines unusual scripted player states. The exact ground,
+ledge, slope and moving-platform behavior remains a consolidated hardware test.
+
+4. Concrete weapon-state allowlist
+
+P+114 main state 0; P+115 movement state 6 dispatches 30E170.
+30E1AC..30E1BC loads and calls *(main+1265A28), the selected weapon handler.
+GOT B27D90 points to that slot. First implementation should require its value
+to equal main+31CC60, a shared standard gun handler installed by multiple
+weapon initializers (e.g. 33FAF0). This does not prove all gun/character types;
+scope, knife, rocket/bow and special handlers are intentionally outside scope.
+
+31CC60 indexes P+116 through B09758:
+  0 ->31CCC0 raise/entry
+  1 ->31CE30 ready/control
+  2 ->31CFE0 firing/control
+  4 ->31D020 other weapon action (do not allow without separate audit).
+
+Proposed moving-aim allowlist after state dispatch:
+  main=0, movement=6, handler=31CC60, AND
+  ((P+116==1 AND P+117 in {0,1,4}) OR
+   (P+116==2 AND P+117 in {0,1})).
+
+Ready substate table B097A0:
+  0=31DBB0 initializes ready animation, then sets substate1;
+  1=31DC50 tailcalls 2B6400 (normal motion advance);
+  4=31DC60 motion/recovery until it returns to substate0.
+Fire table B097C8:
+  0=31DDD0, runs 2B7C60 and calls 33B770 to create the shot, then sets substate1;
+  1=31E060, advances 2B6400 and returns to main/move/phase/sub =0/6/1/4.
+31CFE0 then tailcalls 33DF80, so the aim-input redirect also covers firing.
+Restricting movement to ready substate1 would stop movement whenever firing;
+the broader finite allowlist above keeps the existing shot/recoil state intact.
+
+Also require P+938 and [P+938+38] non-null, final held bit4 set, current camera
+mode byte main+113176C == 0x11, and the usual finite player/global pointers.
+Retain STOP G+1A8 bits31/28, event P+544 bit1, and the candidate UI/status masks
+from movement-gate-next.md. Those masks remain partly port-name inference;
+the subscreen bit18 and STOP setup have direct static evidence. No claim of
+exhaustive options/transition coverage is made. Re-check state at consumption,
+not only when the earlier input snapshot was produced. On any failed gate,
+both movement injection and aim-input redirect must fall back together.
+
+5. Aim input conflict and exact redirect points
+
+33DF80 is the legacy common aim consumer. It may first call alternate 33E6D0
+when *(main+11C7D68)==1. Both normally read logical primary axes from mid
+main+124E9C8. Therefore only removing low held bits does not decouple movement.
+
+Preferred two pointer loads to replace with gated local-pointer redirection:
+  33E0F8 original 94e246f9 = ldr x20,[x20,#DC0], resume33E0FC.
+  33E7B8 original b5e246f9 = ldr x21,[x21,#DC0], resume33E7BC.
+At both x19=P. Original load resolves GOT B25DC0 -> mid124E9C8.
+On valid P3 aim state, return pointer to a dedicated coherent input snapshot:
+  +0 signed32 rightX; +4 signed32 rightY; +14 button mask with low4 cleared.
+Preserve all other data if copying a complete intermediate input prefix.
+This single-pointer substitution redirects analog aim plus the activity timer.
+Do not temporarily mutate global mid axes and restore them after the call.
+
+Exact axis consumers, if per-load hooks are preferred instead:
+  33E0FC 892a4029 ldp w9,w10,[x20]  activity timer
+  33E2AC 830640bd ldr s3,[x20,4]   Y; next SCVTF interprets signed32 bits
+  33E384 840240bd ldr s4,[x20]     X; then SCVTF
+  33E7BC a92a4029 ldp w9,w10,[x21] activity timer
+  33E810 a00640bd ldr s0,[x21,4]   Y; next SCVTF
+  33E8D0 a50240bd ldr s5,[x21]     X; next SCVTF.
+Legacy reads mid+14 at33E15C for digital aim as well.
+
+There are two earlier digital-activity reads before the pointer hooks:
+  33E0E4 08e146f9 ldr x8,[x8,DC0], then ldrb [x8,14] / tst low4;
+  33E7A4 08e146f9 same.
+These affect whether acceleration timer is considered active, not the analog
+aim delta itself. For strictly complete left/D-pad isolation redirect these
+two loads too, using the same validated snapshot. Original mid low4 originate
+from mapped digital buttons; analog direction bits are generated separately
+in higher bits. Do not let a left movement snapshot drive those aim low4.
+
+The legacy function updates P+524 (horizontal aim offset) and on saturation
+also P+B4. Alternate mode writes P+B4 directly at33E918. Its vertical state
+GOT B27D78 ->12661C4 is distinct from legacy B27D00 ->1265A08. Preserve the
+entire remainder of each function, including 33EC50 weapon/sway corrections,
+so native gyro integrations can operate on the established aim outputs.
+
+6. Physical stick producer, optional logical remapping, and capture choice
+
+Raw first/second pairs are not arbitrary guessed field names:
+  25F75C calls2202F0 ->220140 ->220B40.
+  220BCC calls PLT654550, whose GOT B25160 relocation symbol is
+    nn::hid::GetNpadState(nn::hid::NpadFullKeyState*, unsigned const&).
+  It copies the 0x28-byte state to sp+50 and passes it as x2 to221040.
+  221040 reads that state X/Y pairs at10/14 and18/1C. It normalizes/deadzones
+  each, then at22149C/A0 stores first pair to output+C/E and at2214A4/A8
+  stores second pair to output+10/12. These preserve input pair ordering.
+  25F7B4 advances output pointer by8;25F7E4..F8 copies12bytes into raw+0.
+  Therefore first pair becomes raw signed16 +4/+6; second becomes +8/+A.
+  25F804..25F8B8 and following code normalize first into raw float+C/+10;
+  second goes to raw+14/+18. Normal 25FDF4/25FE04 reads these pairs and stores
+  first to mid signed32+0/+4, second to signed8+8/+9. The first/left naming
+  agrees with the prior physical-left P2 test; second is the other/right pair.
+  Handheld/JoyDual imports654560/654570 use siblings2214E0/221980. The same
+  input/output ordering is also checked: Handheld loads10/14 at221640/2216E0,
+  18/1C at221764/2217E8 and stores+C/E,+10/12 at22193C..221948; JoyDual
+  corresponding loads221AD8/221B78/221BFC/221C80 and stores221DF0..221DFC.
+
+Do not unconditionally call the final mid primary axes physical-left:
+  260164 loads controller selection from *(main+AFF39C), via GOT B27160;
+  if !=2,26016C goes directly2605D4 and preserves primary-left/secondary-right.
+  Otherwise260170..17C requires configuration [*(main+B1AE10)+B]==2;
+  if not, again direct2605D4.
+  Only then a mapped-button search and G+5096 bit7 can enter260248.
+  The 260258 special bit7 path remaps primary from raw second and can zero
+  the secondary axes. The other path checks G+5099 bit7 at260268:
+    bit clear ->260274/28C raw14/18 become primary, rawC/10 secondary;
+    bit set   ->2603B0/3C8 rawC/10 become primary, raw14/18 secondary.
+  Thus the apparent contradiction with P2 was an omitted outer condition:
+  G+5099 bit7 clear does NOT imply all ordinary inputs take the swap branch.
+
+Best capture without reimplementing deadzones: add a small snapshot hook at
+flat260164, original a80240b9 = ldr w8,[x21], resume260168.
+At this point x19=mid and all normal first/second filters have already run,
+but the optional logical swap has not. Capture s32[mid+0/+4] as physical-left
+and SIGN-EXTEND bytes[mid+8/+9] as physical-right. A fresh epoch/player identity
+must accompany this snapshot; the later260A9C input hook can publish it for
+both movement and aim redirection. Do not infer right axes from a 32-bit read
+at+8: it contains two signed bytes and trigger bytes, not two signed words.
+
+260164 has live x0 returned from3635A0 (later mapped-button tree lookup),
+x19 mid, x20 config-pointer slot, x21 controller-type slot, x24 final input,
+x26 raw-pointer slot and the containing function's other callee registers.
+Use a B trampoline that saves every scratch register touched, avoids any BL,
+replays original LDR, and returns. NZCV is replaced by CMP at260168. Do not
+use x0 as disposable scratch. No SIMD is needed to copy/sign-extend axes.
+This approach also avoids reconstructing a left pair that the special mode
+zeroed in final mid. A simple swap flag at260A9C cannot recover that lost pair.
+If no extra capture hook is desired, copy raw and reproduce the exact original
+quantization/deadzones, or gate unsupported remap modes out; document that
+tradeoff. The pre-remap left filter itself can multiply by G+A4 under status
+bit23; normalize/bound input magnitude and avoid accidental double dt scaling.
+
+7. Implementation/test requirements and unresolved items
+
+The next concrete implementation has three independent consumers:
+  - existing input shim publishes coherent physical L/R + identity/epoch and
+    handles aim-entry yaw once; normal walk/run still uses P2;
+  - aim pointer-load shims select right-axis snapshot only inside the same
+    supported gun/main/phase gate;
+  - common update311778 invokes movement helper using the left snapshot and
+    current/published aim view, then original collisions run unchanged.
+Each consumer must reject stale/mismatched snapshots. A partial install that
+redirects aim but never enables movement is not acceptable; builder checks
+all original bytes and installs/rolls back the coherent group together.
+
+Before release: differential emulation of all fallback paths and register
+contracts; direction/diagonal normalization, finite/singular matrix, dt and
+stale-epoch cases; native2B86A0 call with zero angle vector; state transition
+ready0/1/4 and firing0/1; ordinary and swapped input layouts. Hardware batch:
+left move with right/gyro idle (gun direction unchanged), right/gyro aim with
+left idle, eight directions while firing, wall/stair/corner/ledge collision,
+release aim, reload, hit/catch, inventory/options, unsupported weapon/scope,
+and unchanged ordinary P2 running. Native animation blending remains open.
+
+Reproducible evidence files:
+  aim-movement-evidence.py (read-only extractor, source SHA asserted)
+  aim-movement-evidence.json (hook originals, GOT values, state tables, callers)
+  aim-movement-evidence.asm.txt (bounded disassembly, exact bytes)
+Local PC comparison: D:\RE4\ref\crm\CameraRelativeMovement.cpp
+PC headers were used only for tentative names, never to transfer field offsets.

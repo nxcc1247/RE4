@@ -1,0 +1,129 @@
+Independent P3 dispatcher / bridges / SDK-input review
+Coordinates are flat. Original main SHA256:
+c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3
+No root source was modified by this reviewer. The root applied reported fixes.
+
+Result: no remaining blocking defect demonstrated in the reviewed integrated
+instruction paths. This is an offline integration result, not hardware approval.
+
+Fixed findings and exact evidence
+
+1. Raise input must be redirected, although raise displacement remains disabled.
+The standard gun handler 31CCC0 indexes phase0 substate table B09780:
+0=31D440,1=31D7C0,2=31D980,3=31DA10. After the child returns, mode1 calls
+33E6D0 at31CD04. Without pointer redirection in phase0, the left movement stick
+can turn the body during raising. The final pointer gate admits these four
+raise substates plus ready1:{0,1,4}/fire2:{0,1}; it admits camera A or11 and
+does not require collision flags/radius. Movement retains only ready/fire,
+camera11, enabled collision bits and finite-positive radius. The input gate
+still requires main0/move6, supported handler, held4, valid weapon, matching
+player, and common STOP/event/UI exclusions. Unknown weapon states fall back.
+
+2. Live camera yaw seed must not be followed by a second legacy orbit addition.
+14380 reads CamCtrl+51C at14388, clears it at1438C, and returns the angle.
+31D440 calls it at31D4C8 or31D5B8 and stores the angle at weapon-state+30.
+31D7C0 at31D89C..31D8C0 later adds a fraction of that angle to P+B4 and drains
+weapon-state+30. Seeding P+B4 to an already published live camera yaw while
+leaving old +51C would allow a second offset. Root now clears main+1131C34
+(CamCtrl+51C) only on successful seed. Tests verify successful yaw seed clears
+it, failed/degenerate view does not clear it, and held history prevents repeat
+seed. The displaced native camera/sway behavior otherwise stays intact.
+
+3. Radius comparison needed the finite upper bound.
+The original draft subtracted one then compared against7F800000, which admits
+positive infinity. Root changed the comparison bound to7F7FFFFF. Enumerated
+bit-pattern tests now admit finite positive values, including smallest positive
+subnormal/largest finite, while rejecting zero, negatives, NaN and infinities.
+Pointer gate intentionally does not depend on this movement-only collision test.
+
+Pointer-hook ABI/liveness
+
+Actual replaced loads are33E0F8->x20 and33E7B8->x21. Main bridges save incoming
+digital-active w8 into w12, invoke the pure GPR dispatcher, choose original or
+synthetic pointer, and restore w8 (or zero it on successful right-stick routing).
+Before the next native BL, original continuations only consume w8, the selected
+input pointer and FP state. Legacy s1 is live in its zero-input timer branch;
+the all-GPR dispatcher correctly preserves it and all other SIMD state.
+338230/338330 acquire inputs from globals; their argument registers are not
+incoming function parameters. x1/x2/x3/x12/x17 overwritten by the bridges are
+not needed by the bounded original continuation. x19 and the other function
+callee-saved registers remain preserved, except the intentional x20/x21 pointer.
+
+Documentation correction applied by root: aim_pointer uses mov x17,x30 as a
+private LR save, so x17 now appears in its clobber list. This is not an execution bug at
+the actual two hooks because x17 is dead there. Do not reuse the dispatcher as
+a more restrictive generic ABI without acknowledging that clobber.
+
+Movement bridge sits between original BL2B5760 and BL2B6DB0, where ordinary
+caller-saved registers have no retained contract. It preserves its own LR,
+returns x0=P, and preserves original callee state. moving_aim preserves x18,
+callee registers, FPCR/FPSR and SP; it performs a full3x3 inverse and invokes
+actual native2B86A0 with zero angular increment. The enclosing update still
+runs original object/scene collision and weapon-post processing.
+
+Cross-frame foot-anchor concern: resolved for the identified native mechanism
+
+2B6DB0 does NOT advance P+164/168/16C fixed anchor; changing those fields from
+the patch is nevertheless unnecessary. The anchor has a one-correction lifetime:
+  * 2B56C0 selects a part (or root);2B5740..5750 copies current selected part
+    world position +80 into P+164/16C;2B5754..58 writes P160=index+1.
+  * 2B5760 applies the X/Z correction against that anchor, synchronizes parts
+    if needed, then2B581C clears P160. The next call does nothing unless a new
+    capture armed it again.
+  * The proposed hook runs after that correction. Original2B6DB0 adds the new
+    position delta to root and linked-part matrices/world positions;2B5650
+    then stores the updated player/part position histories.
+  * If the next frame needs locking,2B56C0 captures those already shifted part
+    positions. If it does not capture again, dormant old P164 has no effect.
+
+Five direct calls to2B56C0 exist: B2D94,B2FBC,E6C14,E6FBC,3172E0. The player
+call3172E0 occurs before its motion work and captures part index13. A bounded
+unsigned-word-store scan of2B0000..340000 finds the model P160 setter2B5758
+and clearer2B581C; the other apparent32A6A8+160 writer is a distinct global
+base1266000 (established32A3E8), not the player anchor. This bounded scan is
+supporting evidence, not a claim to exhaustively resolve every indirect store.
+
+aim-anchor-test.py executes original2B56C0,2B4D70,2B5760,2B6DB0,2B5650 and
+the injected moving_aim/native2B86A0 without any engine-function stubs. It
+compares injected and noninjected models with identical synthetic ankle motion:
+54 series x120 frames =6480 paired frame cases, two ASLR bases, three root
+yaws, forward/back/diagonal input, and anchor capture every frame/only first
+frame/never. Injected-minus-control displacement accumulates every frame;
+no next-frame cancellation or oscillation replaces the requested movement.
+The fixture has one ordinary linked part and synthetic local animation, not
+actual animation assets or collision geometry. No anchor-field patch is needed.
+
+Independent executable checks
+
+aim-dispatch-test.py privately assembles the final root sources and moving
+helper without changing integrated artifacts. It passed264714 checks:
+262144 exhaustive phase/substate gate cases,2456 independent gate cases,
+68 ABI checks,22 state sequences,24 actual bridge/input-history paths.
+Both ASLR bases execute real dispatcher/bridge/input instructions and actual
+native displacement helpers. Only atan2f is modelled using host math with
+deliberately hostile caller-saved register/SIMD clobbers. No root source changed
+during the successful run. Exact source hashes are in aim-dispatch-results.json.
+
+aim-movement-test.py passed584 math/ABI cases with actual native apply-motion,
+matrix rotation and vector-add code. Current moving_aim is584 bytes and uses a
+new adjustable speed of30 world units/frame at dt1. This is a deliberate tuning
+choice, not demonstrated equivalence to native walking or a known metres/second.
+
+Remaining limits for consolidated hardware validation
+
+- The shared snapshot assumes one ordered game-input producer. Movement epoch
+  consumption prevents repeated stale displacement; pointer selection has no
+  separate timeout beyond state/player/common gating. Thread/order relationships
+  of producer, player update and camera were not dynamically proved.
+- A camera call already past its own gate can theoretically restore a saved
+  old +51C after the input seed clears it. Current camera code saves/restores
+  that field around its native call. Ordinary serial ordering is covered; an
+  overlapping cross-thread camera call has not been ruled out by these tests.
+- Actual collision geometry, animation clips, unsupported guns/characters,
+  menu timing, gyro input and physical controller behavior need final hardware
+  testing. The current retained aim clip may visually slide during translation.
+
+Artifacts: aim-review-evidence.asm.txt / aim-review-evidence.py;
+aim-dispatch-test.py / aim-dispatch-results.json;
+aim-anchor-test.py / aim-anchor-results.json;
+moving-aim.S / aim-movement-test.py / aim-movement-test-results.json.

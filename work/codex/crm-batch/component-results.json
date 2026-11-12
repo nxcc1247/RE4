@@ -1,0 +1,15 @@
+{
+  "observed_passes": {
+    "input_differential_cases": 99,
+    "camera_invocations": 27
+  },
+  "assembly_sha256": {
+    "input.S": "51bde124f3c5d563615bcbf453ecf14757485aeeb42c2c942a3f4a01d95e4a86",
+    "camera.S": "945d836525467152da125b4f66c75962704445d2303c4d8aff9ac59b90861e0d"
+  },
+  "test_scripts_sha256": {
+    "test_input.py": "fd90cc82b2b695b25cef2d45759c75e59f984d6bed6b20c6e60a30d887e4a5dd",
+    "camera-local-check.py": "6fee11df262f5eeb1ea901700aabd747cc9b5c1f4f2a6226b0911c9d02f573ba"
+  },
+  "note": "Both standalone scripts passed on the final 864-byte input and 700-byte camera sources before packaging. Real combined-entry coverage is integration-results.json."
+}

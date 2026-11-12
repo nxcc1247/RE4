@@ -1,0 +1,119 @@
+RTLD R3 extra RX tail and stable runtime anchor
+==============================================
+This is read-only original-artifact analysis plus isolated Unicorn execution.
+No integrated source, package, device, NSO input or existing IPS was modified.
+
+Recommendation
+--------------
+The additional candidate code range is rtld+[19A0,2000),1632 bytes. It has the
+same mapped text-page-padding basis as the already deployed main/SDK/subSDK
+tails. A four-byte new helper/version signature leaves1628 bytes. Root owns
+allocation and final packaging. Do not use rodata2000 or BSS runtime object.
+
+Runtime location is deterministic without cross-module ASLR assumptions:
+  resolver = *(main+B24CE0)
+  rtld_base = resolver -15D4
+  new_header = resolver +3CC       // rtld+19A0
+Check nonzero resolver and expected new helper/version signature before calling
+or caching an entry. Optional first-use identity check: the original20-byte GNU
+build-id is mapped at rtld+2CE8 and equals the NSO id below. The native resolver
+first8 bytes at15D4 are F10340F9 FD0300F9 for an additional bounded signature.
+
+Identity and extents
+-------------------
+Input D:\RE4\game\upd_exefs\rtld
+NSO build-id E701850BDB94823AFB3C0F133137832BF0E8D666
+NSO SHA25659bb3f0c1a8c17fa64f0af785a860756da1a4fb55a60aa66bbe7f11452fae76c
+Flat SHA2560ce91d8496950815e2e0b0b8e7396236fe0976939219ebe94aa4a1a0b30ed4e7
+NSO flags3F; all three segments decompress with LZ4.
+text [0000,19A0), rodata [2000,2CFC), initialized data[3000,3298).
+Header BSS sizeD68 extends total data-page allocation to4000.
+MOD0 at2CBC: dynamic3008, BSS-clear range[32A0,33A0), runtime object32D0.
+The distinction between header BSS allocation and MOD0 explicit-clear extent
+is intentional; neither overlaps the text-tail page.
+
+Loading and continued availability
+---------------------------------
+Official Atmosphere loader source, retrieved2026-11-06:
+https://raw.githubusercontent.com/Atmosphere-NX/Atmosphere/master/stratosphere/loader/source/ldr_process_creation.cpp
+Local snapshot rtld-r3-loader-source.cpp SHA256
+830ffad6f0c42a045038b9a983fab5e06d8d6529b90da2f1bf960c435c8465c4.
+Lines646..661 clear unused segment gaps, check original segment hashes, then
+apply embedded and IPS changes. Lines663..675 page-round text and set RX
+permissions, separately mapping rodata R and data/BSS RW. Lines680..695 use
+the same module-loading routine for rtld and other auto-loaded NSOs. Thus this
+artifact's text remains readable/executable through2000, including its patched
+tail. The loader's temporary mapping cleanup does not unmap target-process code.
+
+The native main PLT still uses rtld's lazy-resolution trampoline at15D4 after
+startup. RTLD has no post-startup self-unmap path in the examined text: its only
+SVC instructions are6,26,27,28. Native rtld explicit BSS initialization addresses
+32A0..33A0. Static architecture and loader evidence support continued residency;
+no physical-device memory-map capture was taken.
+
+Original instruction proof for the anchor
+----------------------------------------
+Main MOD0 at8 -> runtime objectmain+B2D000, DT_PLTGOT main+B24CD0.
+main653C40..653C50 PLT0:
+  stp x16,x30,[sp,#-10]!
+  adrp x16,main+B24000
+  ldr x17,[x16,#CE0]
+  add x16,x16,#CE0
+  br x17
+GOT+8(module object) andGOT+10(resolver) are permanent metadata slots, not
+individual JUMP_SLOT entries. The first function-import slot isGOT+18.
+
+rtld980 initializer parses actual module.dynamic. In9C8 it saves modulebase
+atobject+20. DT_PLTGOT is stored in object+78 atA84..A8C.
+rtldF70 relocation/setup completes at15A0..15B0:
+  ldr x8,[x19,#78]            // object's PLTGOT
+  cbz x8,...
+  adrp x9,rtld+3000
+  ldr x9,[x9,#1B8]          // rtld private GOT pointer to15D4
+  stp x19,x9,[x8,#8]        // write module object and resolver metadata
+That private pointer has original RELATIVE relocation at2070, destination31B8,
+addend15D4. Therefore the actual write ismain[B24CE0]=rtld_base+15D4.
+rtld15D4..164C is the original resolver trampoline; it restores call arguments
+and branches to the resolved export. It updates a function-import slot, not
+GOT[2], so resolving imports does not erase this anchor.
+
+Module-list alternative, unnecessary for the chosen route
+---------------------------------------------------------
+RTLD startup440..55C constructs a circular auto-load list with headrtld+32B0.
+Each module object uses links+0/+8 and modulebase+20;710 symbol lookup follows
++8 and adds symbol value to modulebase. Main's object is known from MOD0.
+This is real native evidence, but traversing a list introduces more pointer and
+termination checks than the dedicated main resolver slot. No guessed module
+ordering or fixed difference between randomized bases is needed here.
+
+Unused-tail audit scope
+-----------------------
+rtld-r3-audit.py/json examines the original, unpatched file. Tail bytes allzero;
+no defined dynamic-symbol overlap, relocation destination/addend, aligned64-bit
+pointer, direct branch/ADR target, or bounded ADRP/ADD/direct-memory reference
+hits the tail. Capstone skipdata is enabled to traverse inline literals rather
+than silently stop at the first noninstruction. ADRP propagation is limited to
+24 instructions and cleared at branch/call boundaries; this is not a formal
+proof against arbitrary computed aliases or independent third-party patches.
+
+Actual instruction tests
+------------------------
+rtld-r3-native-test.py/results.json passes three independent main/rtld ASLR
+layouts, including rtld both above and below main and large64-bit addresses.
+Full original980 consumes the real main dynamic table, setting object+20/+78.
+OriginalF70 runs its real prologue and GOT-install tail. Unrelated symbol-reloc
+counts/sizes are zeroed after980; full external symbol binding is not claimed.
+Actual main PLT0 then branches to the installedrtld+15D4. Overwriting all447
+individual main import slots preserves the anchor. The actual original17CC
+memset over rtld's BSS extent leaves a test signature in the RX tail unchanged.
+A52B position-independent demo resolves new_header+4, rejects missing signature
+and a zero resolver. No OS page-permission syscall or room/gameplay is emulated.
+
+Integration requirement
+-----------------------
+Root can add a build-id-specific fourth module patch at IPS1AA0 (=flat19A0+100),
+with no header/segment resize and no original rtld instruction hook. Functions
+there should accept main addresses/native function pointers through their ABI;
+do not hardcode cross-module BL displacements. Cache only after identity/signature
+validation. Include the new module in the root's existing conflict/install/rollback
+and full integration checks. This audit alone does not claim deployed validation.

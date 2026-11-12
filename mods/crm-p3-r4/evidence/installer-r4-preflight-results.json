@@ -1,0 +1,113 @@
+﻿{
+    "Passed":  true,
+    "ProductionBytesTested":  true,
+    "TestFixtureOnly":  false,
+    "PowerShellVersion":  "5.1.26100.9711",
+    "NativeCommand":  "WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File",
+    "WorkingDirectory":  "C:\\",
+    "InstallerSHA256":  "a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d",
+    "ManifestSHA256":  "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+    "ScriptSHA256":  "453428244ad8fed38e8ec88be0c855ec90cb8a132dcaff8de67fd57a591cb535",
+    "Cases":  [
+                  {
+                      "ExplicitManifest":  false,
+                      "Passed":  true,
+                      "Result":  {
+                                     "Validated":  true,
+                                     "Manifest":  "D:\\RE4\\mods\\crm-p3-r4\\manifest.json",
+                                     "ManifestSHA256":  "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+                                     "Modules":  [
+                                                     {
+                                                         "Name":  "main",
+                                                         "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                         "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                         "SHA256":  "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+                                                         "Bytes":  13957
+                                                     },
+                                                     {
+                                                         "Name":  "sdk",
+                                                         "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                         "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                         "SHA256":  "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d",
+                                                         "Bytes":  2286
+                                                     },
+                                                     {
+                                                         "Name":  "rtld",
+                                                         "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                         "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                         "SHA256":  "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654",
+                                                         "Bytes":  2335
+                                                     },
+                                                     {
+                                                         "Name":  "subsdk0",
+                                                         "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                         "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                         "SHA256":  "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6",
+                                                         "Bytes":  2346
+                                                     }
+                                                 ],
+                                     "InventoryModuleIds":  {
+                                                                "main":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                                "sdk":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                                "subsdk0":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                                "rtld":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000"
+                                                            },
+                                     "TransportOpened":  false
+                                 }
+                  },
+                  {
+                      "ExplicitManifest":  true,
+                      "Passed":  true,
+                      "Result":  {
+                                     "Validated":  true,
+                                     "Manifest":  "D:\\RE4\\mods\\crm-p3-r4\\manifest.json",
+                                     "ManifestSHA256":  "3b02e1d552a6cf73d2885fbb38b0ba76d5d7010bdd696e210733ff23052c4622",
+                                     "Modules":  [
+                                                     {
+                                                         "Name":  "main",
+                                                         "ModuleId":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                         "File":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\82C2A04A21D3E0B850F273D4149C9003.ips",
+                                                         "SHA256":  "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+                                                         "Bytes":  13957
+                                                     },
+                                                     {
+                                                         "Name":  "sdk",
+                                                         "ModuleId":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                         "File":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+                                                         "SHA256":  "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d",
+                                                         "Bytes":  2286
+                                                     },
+                                                     {
+                                                         "Name":  "rtld",
+                                                         "ModuleId":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+                                                         "File":  "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+                                                         "SHA256":  "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654",
+                                                         "Bytes":  2335
+                                                     },
+                                                     {
+                                                         "Name":  "subsdk0",
+                                                         "ModuleId":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                         "File":  "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                         "Path":  "D:\\RE4\\mods\\crm-p3-r4\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+                                                         "SHA256":  "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6",
+                                                         "Bytes":  2346
+                                                     }
+                                                 ],
+                                     "InventoryModuleIds":  {
+                                                                "main":  "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+                                                                "sdk":  "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+                                                                "subsdk0":  "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+                                                                "rtld":  "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000"
+                                                            },
+                                     "TransportOpened":  false
+                                 }
+                  }
+              ]
+}

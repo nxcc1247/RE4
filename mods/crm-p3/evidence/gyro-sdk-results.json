@@ -1,0 +1,288 @@
+{
+  "passed": true,
+  "cases": 68,
+  "results": [
+    {
+      "name": "mode-1-id-0",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-1-id-32",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-2-id-0",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-2-id-32",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-4-id-0",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-4-id-32",
+      "base": "0x100000"
+    },
+    {
+      "name": "fallback-to-other-id",
+      "base": "0x100000"
+    },
+    {
+      "name": "style-transition",
+      "base": "0x100000"
+    },
+    {
+      "name": "disconnect-reconnect",
+      "base": "0x100000"
+    },
+    {
+      "name": "bad-fullkey-handle-count-0",
+      "base": "0x100000"
+    },
+    {
+      "name": "bad-fullkey-handle-count-2",
+      "base": "0x100000"
+    },
+    {
+      "name": "bad-fullkey-handle-count--1",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt-0.0",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt--1.0",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt-5.0",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt-nan",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt-inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-dt--inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-pitch-8.1",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-yaw-8.1",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-pitch--8.1",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-yaw--8.1",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-pitch-nan",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-yaw-nan",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-pitch-inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-yaw-inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-pitch--inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-yaw--inf",
+      "base": "0x100000"
+    },
+    {
+      "name": "invalid-attributes-zero-sample",
+      "base": "0x100000"
+    },
+    {
+      "name": "deadzone",
+      "base": "0x100000"
+    },
+    {
+      "name": "axis-signs",
+      "base": "0x100000"
+    },
+    {
+      "name": "dt-rate-boundary",
+      "base": "0x100000"
+    },
+    {
+      "name": "bad-dt-clears-previous-output",
+      "base": "0x100000"
+    },
+    {
+      "name": "fractional-dt-scales-output",
+      "base": "0x100000"
+    },
+    {
+      "name": "mode-1-id-0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "mode-1-id-32",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "mode-2-id-0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "mode-2-id-32",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "mode-4-id-0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "mode-4-id-32",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "fallback-to-other-id",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "style-transition",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "disconnect-reconnect",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "bad-fullkey-handle-count-0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "bad-fullkey-handle-count-2",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "bad-fullkey-handle-count--1",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt-0.0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt--1.0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt-5.0",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt-nan",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt-inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-dt--inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-pitch-8.1",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-yaw-8.1",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-pitch--8.1",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-yaw--8.1",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-pitch-nan",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-yaw-nan",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-pitch-inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-yaw-inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-pitch--inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-yaw--inf",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "invalid-attributes-zero-sample",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "deadzone",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "axis-signs",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "dt-rate-boundary",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "bad-dt-clears-previous-output",
+      "base": "0x7100000000"
+    },
+    {
+      "name": "fractional-dt-scales-output",
+      "base": "0x7100000000"
+    }
+  ],
+  "code_bytes": 516,
+  "entry": "0x4e7960",
+  "end_exclusive": "0x4e7b64",
+  "source_sha256": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+  "code_sha256": "74de4d02c5e3760be7dff69996196c32db0b56cc04a10019169e11bd1b533750",
+  "limitations": [
+    "Actual helper instructions executed; SDK/HID services stubbed, no sensor hardware or IPC",
+    "Single producer contract; no concurrency proof",
+    "No native main aim consumer or integrated P3 execution tested here"
+  ]
+}

@@ -1,0 +1,40 @@
+"""Release description shared by future builds and metadata-only R4 freezing."""
+FEATURES = [
+    '360-degree camera-relative analog movement from native raw left-stick samples; radial deadzone and proportional movement speed',
+    'Ordinary walk/run faces movement direction; held aim faces the actual view and permits continuous-direction movement',
+    'Manual camera final publication removes duplicate smoothing and preserves native eye/body clearance while keeping view direction coherent',
+    'Walk toward camera never auto-recenters; L3 sprint toward camera for 2.5 seconds starts faster shortest-arc turn behind, with manual right-stick priority',
+    'Auto-recenter freezes the movement reference during the same continuous sprint, including unheld reload, to preserve world movement direction',
+    'B starts native reload without held aim, including sprinting; unheld moving reload and its owned completion bridge retain the ordinary camera',
+    'L3 rising edge starts sprint, left-stick centering and invalid gameplay gates stop sprint; menu B retains native back/cancel',
+    'Tiny white center reference while ordinary idle/walking; during supported aiming the dot projects the actual native laser collision hit',
+    'Reticle hides for sprint, reload, menus/events, unsupported scope states, stale/invalid projection and native too-close laser suppression',
+    'Physical right-stick and gyro aiming retained, with unheld reload excluded from gyro consumers',
+    'R3 raised pivot1450 / horizontal depth2400, body-relative pitch orbit, vertical release-hold and inversion setting retained',
+    'Positional chase smoothing before native collision uses keep=3/(3+2*dt), bounded lag128, with history synchronization',
+    'Leon lower-body native locomotion layer follows actual displacement; walk/back/run clips and upper-body aiming/reload are preserved',
+    'R3 native leg IK mirrored-toe heel support and player-root height behavior retained byte-for-byte',
+]
+LIMITS = [
+    'Offline verification is not hardware, GPU, IPC scheduling or real-room acceptance; device tests pending',
+    'The ordinary center dot is a reference. During aiming the dot follows the real muzzle/laser hit; nearby parallax can move it away from screen center',
+    'Reticle logical dimensions are 1 by 1.5 pixels. Actual panel visibility and gyro response require hardware confirmation',
+    'Original camera collision is retained; walls can bring the camera inward or physically limit its position',
+    'Moving aim/reload is limited to shared standard-gun ready/fire/reload states; scope/knife/special handlers retain native behavior',
+    'Lower-body resource validation covers Leon PL00/WEP04 primary context; other weapons/costumes and secondary blends require hardware checks',
+    'Native reload timing, ammunition and upper-body motion are retained; full gameplay transitions and sprint reload need hardware acceptance',
+    'R3 higher framing can still crop feet at extreme pitch; mirrored-toe heel support is a proxy, not a shoe-mesh ground guarantee',
+    'Static padding/reference and writable-state audits are bounded; unknown computed code/data targets and hardware page attributes are not formally proven',
+    'Follow resets on invalid gameplay, changed player, stale input, bad dt or large anchor jumps; no independent scene identifier is proven',
+    'No claim to reproduce RE4 Remake internal parameters; this implementation targets the requested controls and camera behavior',
+]
+CONTROLS = {
+    'movement': 'Continuous 360-degree left stick with proportional magnitude; ordinary walk/run faces movement direction',
+    'reload': 'B, including walking and sprinting without held aim; ordinary camera retained while aim is not held',
+    'sprint': 'Press L3 while moving; center left stick to stop',
+    'sprint_reset': 'Held aim or invalid gameplay/menu/event gate stops sprint; B alone does not stop sprint',
+    'menu_B': 'Native back/cancel retained',
+    'auto_camera': 'Never during ordinary walking; after 2.5 seconds of L3 sprint toward camera, smooth shortest-arc turn behind',
+    'manual_camera': 'Right stick has priority and cancels automatic turn; vertical angle holds on release',
+    'reticle': 'Tiny center reference at idle/walk, true projected laser hit when aiming, hidden during sprint/reload and invalid states',
+}

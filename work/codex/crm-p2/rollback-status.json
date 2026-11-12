@@ -1,0 +1,44 @@
+[
+    {
+        "Folder":  "_off_re4motion",
+        "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips.ips",
+        "Kind":  "gyro",
+        "Active":  false,
+        "SHA256":  "6fb8ebf8594cbfe678e4660c22f4a0c62e63cee10cee3429cfc04cfd9c5b60b4"
+    },
+    {
+        "Folder":  "re4motion",
+        "ActualName":  "82C2A04A21D3E0B850F273D4149C9003.ips",
+        "Kind":  "gyro",
+        "Active":  true,
+        "SHA256":  "6fb8ebf8594cbfe678e4660c22f4a0c62e63cee10cee3429cfc04cfd9c5b60b4"
+    },
+    {
+        "Folder":  "RE4-C1-ForwardTurnSign",
+        "ActualName":  "_disabled_C1_82C2A04A21D3E0B850F273D4149C9003.ips",
+        "Kind":  "C1",
+        "Active":  false,
+        "SHA256":  "46b5d6dad0dd13c296a7577a5c26ed0ae97bde96bcd5be70d0dde3f287dd95c7"
+    },
+    {
+        "Folder":  "RE4-C2-PlayerPointerGate",
+        "ActualName":  "_disabled_CRM1_e3334523_1_82C2A04A21D3E0B850F273D4149C9003.ips",
+        "Kind":  "C2",
+        "Active":  false,
+        "SHA256":  "46a820ed52e81bf7c4a01176404f06770528e75347b7849fed7e1d216b9e5b5b"
+    },
+    {
+        "Folder":  "RE4-CRM-P1",
+        "ActualName":  "_disabled_CRM1_e3334523_82C2A04A21D3E0B850F273D4149C9003.ips",
+        "Kind":  "unknown",
+        "Active":  false,
+        "SHA256":  "b46d74b43d80d206a4ab7bc47cc8184a8c380cfd38670f3244c6cd8874a4cd9e"
+    },
+    {
+        "Folder":  "RE4-CRM-P2",
+        "ActualName":  "_disabled_CRM2_a69c3346_82C2A04A21D3E0B850F273D4149C9003.ips",
+        "Kind":  "CRM-P2",
+        "Active":  false,
+        "SHA256":  "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e"
+    }
+]

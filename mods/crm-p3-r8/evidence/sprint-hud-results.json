@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "actual_package": {
+    "manifest_sha256": "f21c1f7529304f0bf36b1c5c4425c27c7abbc486d6ce082053b40cf4f2c69dc5",
+    "built_at": "2026-11-06T19:16:41.617419+08:00",
+    "code_sha256": {
+      "main": "d40644dd5a3a58eb2470295a16a7bfa193fd07d7e9edba16c92cfd1379231fe4",
+      "sdk": "ac1dd1949b4cdb8599f9c2d2ad829aea2e197593794e62152327f7f58d2a2a5f",
+      "subsdk0": "af725ddb3ab229857dd77765e631b9fceab9debcc1736ef0f1dd7abc0e9d8050",
+      "rtld": "a154254323dc5a1e57588b748de63c841aabbbaa74c29740ecda5ab2a5713c3a"
+    },
+    "patch_sha256": {
+      "main": "727affe52cf3e06d9bc859951304ed20ae46c9aa36e80942a7fe995d7e622933",
+      "sdk": "3e6c2f05781d0d62e7136e57d9cfd538cfc299b90a4ef6ee2a430c7c97ca854c",
+      "subsdk0": "2714538f9e138dd37d562cac9458adfb80d24af464ffa49151e8e081162f0d05",
+      "rtld": "b0ba66688a135a47c4d0d2963d9500f9e00f3bb201c34063bd696a1ee6f43fb7"
+    },
+    "patched_flat_sha256": {
+      "main": "3cc5e5732ed1a2d26ba3982995eac71028b388e6ad58665d1da4ddeac8ceee16",
+      "sdk": "8770aa3aa3d6cf7e22b3b34c9f02cd90c8098fadb0af455f62e2aa8c389a163c",
+      "subsdk0": "11f5bc6833502d12cd34f847bf1af913cbda4ab5e5524a8a4a094ea3e25afacb",
+      "rtld": "2c7735e7109bc442ca6566f60779ddbce8a96c74da7e1870abea315981723368"
+    }
+  },
+  "baseline": [
+    {
+      "dt": 1.0,
+      "collision_faces": 0,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": 1.0,
+      "max_no_input_view_change_deg": 179.9999908525419,
+      "fixed_stick_body_error_deg": 6.750071302919935e-06,
+      "center_stops_sprint": true
+    }
+  ],
+  "cases": [
+    {
+      "dt": 0.5,
+      "collision_faces": 0,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 7.79180227073861e-06,
+      "fixed_stick_body_error_deg": 6.750071302919935e-06,
+      "center_stops_sprint": true
+    },
+    {
+      "dt": 0.5,
+      "collision_faces": 1,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 7.072935718855784e-06,
+      "fixed_stick_body_error_deg": 6.039869701544663e-06,
+      "center_stops_sprint": true
+    },
+    {
+      "dt": 1.0,
+      "collision_faces": 0,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 7.79180227073861e-06,
+      "fixed_stick_body_error_deg": 6.750071302919935e-06,
+      "center_stops_sprint": true
+    },
+    {
+      "dt": 1.0,
+      "collision_faces": 1,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 7.072935718855784e-06,
+      "fixed_stick_body_error_deg": 6.039869701544663e-06,
+      "center_stops_sprint": true
+    },
+    {
+      "dt": 2.0,
+      "collision_faces": 0,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 6.202498383294879e-06,
+      "fixed_stick_body_error_deg": 6.750071302919935e-06,
+      "center_stops_sprint": true
+    },
+    {
+      "dt": 2.0,
+      "collision_faces": 1,
+      "held_seconds": 5.0,
+      "auto_trigger_seconds": null,
+      "max_no_input_view_change_deg": 7.072935718855784e-06,
+      "fixed_stick_body_error_deg": 7.620508638480839e-06,
+      "center_stops_sprint": true
+    }
+  ],
+  "hud_original_bl": "cecaf797",
+  "runner_sha256": "7ec9d921d5adf955501da49c781bda0e1eb7f56bba4c68c1f1a3f43042e4ecb2",
+  "limits": [
+    "Npad packets, analytic collision surfaces and a moving camera anchor are controlled. Button latching, analog movement direction and final camera publication execute the actual IPS."
+  ]
+}

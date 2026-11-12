@@ -1,0 +1,113 @@
+{
+  "Passed": true,
+  "ProductionBytesTested": true,
+  "TestFixtureOnly": false,
+  "PowerShellVersion": "7.6.9",
+  "NativeCommand": "WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File",
+  "WorkingDirectory": "C:\\",
+  "InstallerSHA256": "42a82287466c5cd09ff1bcdc1d4d453bf3d9d8ece0b276807e7925e7bc4284e1",
+  "ManifestSHA256": "8e4462f91bc89950f0f69f3a942cb75bfba1cea226d625547a6cc8bbbf1f1544",
+  "ScriptSHA256": "c35b924d07bb17091de1f6251edf103bbb2a9ca9183874a5e4a6900674c80eb7",
+  "Cases": [
+    {
+      "ExplicitManifest": false,
+      "Passed": true,
+      "Result": {
+        "Validated": true,
+        "Manifest": "D:\\RE4\\mods\\crm-p3-r3\\manifest.json",
+        "ManifestSHA256": "8e4462f91bc89950f0f69f3a942cb75bfba1cea226d625547a6cc8bbbf1f1544",
+        "Modules": [
+          {
+            "Name": "main",
+            "ModuleId": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+            "File": "82C2A04A21D3E0B850F273D4149C9003.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\82C2A04A21D3E0B850F273D4149C9003.ips",
+            "SHA256": "88ed3c670644a8713b939c944da3898d18ea2090f5759b384a396eb1a9359da6",
+            "Bytes": 4019
+          },
+          {
+            "Name": "sdk",
+            "ModuleId": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+            "File": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+            "SHA256": "86e7d4e96bccb3bfa19e4c860e6fc17ca2ee94f054fa97aeb1141d22a724c838",
+            "Bytes": 2560
+          },
+          {
+            "Name": "rtld",
+            "ModuleId": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+            "File": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+            "SHA256": "989eea8781d59f1520c370f12c6e93712d8313decb771cc79a5af502bcbf301c",
+            "Bytes": 2402
+          },
+          {
+            "Name": "subsdk0",
+            "ModuleId": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+            "File": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+            "SHA256": "787af8499224b96d58c297dcf67b9be19244a54eef0b4c5d090c555abaa2041d",
+            "Bytes": 2608
+          }
+        ],
+        "InventoryModuleIds": {
+          "main": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+          "sdk": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+          "subsdk0": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+          "rtld": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000"
+        },
+        "TransportOpened": false
+      }
+    },
+    {
+      "ExplicitManifest": true,
+      "Passed": true,
+      "Result": {
+        "Validated": true,
+        "Manifest": "D:\\RE4\\mods\\crm-p3-r3\\manifest.json",
+        "ManifestSHA256": "8e4462f91bc89950f0f69f3a942cb75bfba1cea226d625547a6cc8bbbf1f1544",
+        "Modules": [
+          {
+            "Name": "main",
+            "ModuleId": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+            "File": "82C2A04A21D3E0B850F273D4149C9003.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\82C2A04A21D3E0B850F273D4149C9003.ips",
+            "SHA256": "88ed3c670644a8713b939c944da3898d18ea2090f5759b384a396eb1a9359da6",
+            "Bytes": 4019
+          },
+          {
+            "Name": "sdk",
+            "ModuleId": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+            "File": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+            "SHA256": "86e7d4e96bccb3bfa19e4c860e6fc17ca2ee94f054fa97aeb1141d22a724c838",
+            "Bytes": 2560
+          },
+          {
+            "Name": "rtld",
+            "ModuleId": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+            "File": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+            "SHA256": "989eea8781d59f1520c370f12c6e93712d8313decb771cc79a5af502bcbf301c",
+            "Bytes": 2402
+          },
+          {
+            "Name": "subsdk0",
+            "ModuleId": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+            "File": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+            "Path": "D:\\RE4\\mods\\crm-p3-r3\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+            "SHA256": "787af8499224b96d58c297dcf67b9be19244a54eef0b4c5d090c555abaa2041d",
+            "Bytes": 2608
+          }
+        ],
+        "InventoryModuleIds": {
+          "main": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+          "sdk": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+          "subsdk0": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+          "rtld": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000"
+        },
+        "TransportOpened": false
+      }
+    }
+  ]
+}

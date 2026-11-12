@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "counts": {
+    "native_hid_pairs": 4320,
+    "normalize": 10216,
+    "commit": 6,
+    "snapshot": 6,
+    "forward": 32,
+    "disconnected": 6,
+    "native_motion": 228,
+    "rate_abi": 76
+  },
+  "original_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+  "source_sha256": "df5e480b85e2eb8fbe4d33edced679113eef2e0922a53ec543e5eb086316fc87",
+  "code_bytes": 680,
+  "symbols": {
+    "omni_hid_capture": 6641744,
+    "omni_raw_commit": 6641784,
+    "omni_commit_done": 6641856,
+    "omni_physical_snapshot": 6641876,
+    "omni_snapshot_done": 6641960,
+    "omni_normalize": 6641980,
+    "omni_normalize_fallback": 6642016,
+    "omni_normalize_pair": 6642032,
+    "omni_normalize_zero": 6642136,
+    "omni_forward": 6642144,
+    "omni_motion_rate": 6642248,
+    "omni_rate_done": 6642368,
+    "omni_deadzone_raw": 6642400,
+    "omni_full_raw": 6642404,
+    "omni_full_native": 6642408,
+    "omni_full_private": 6642412,
+    "omni_native_scale": 6642416,
+    "omni_private_scale": 6642420
+  },
+  "unique_fullscale_directions_0p1_degree": 3600,
+  "maximum_angle_error_degrees": 0.031042670678085058,
+  "radial_examples": {
+    "5900": [
+      0,
+      0
+    ],
+    "8192": [
+      0,
+      350
+    ],
+    "16384": [
+      0,
+      1599
+    ],
+    "24576": [
+      0,
+      2847
+    ],
+    "32767": [
+      0,
+      4096
+    ]
+  },
+  "limits": [
+    "Executes native FullKey/Handheld/JoyDual normalizers and hook ABIs; no nn HID service or physical device.",
+    "Native ordinary animation-frame progression verified; full FCV root/collision and combined package tested separately."
+  ]
+}

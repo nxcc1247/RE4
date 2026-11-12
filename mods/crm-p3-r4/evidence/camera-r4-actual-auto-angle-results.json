@@ -1,0 +1,1700 @@
+{
+  "passed": true,
+  "cases": 168,
+  "rows": [
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 2.2351741790771484e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.4901161193847656e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 1.4901161193847656e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 4.470348358154297e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.9802322387695312e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.11999988555908203,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": -1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 0.0,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.35999998450279236,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.35999998450279236,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 1.0,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 4.76837158203125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 7.152557373046875e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 2.0,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 3.5762786865234375e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 2.384185791015625e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": -2.1,
+      "dt": 3.0,
+      "max_step": 0.3599998950958252,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 0.5,
+      "max_step": 0.059999942779541016,
+      "final_error": 1.7881393432617188e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 1.1920928955078125e-07,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 2.4,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 0.0,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.1,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 0.5,
+      "max_step": 0.06000000238418579,
+      "final_error": 8.940696716308594e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 1.0,
+      "max_step": 0.12000000476837158,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    },
+    {
+      "published_yaw": 3.141592653589793,
+      "left_angle": 3.141592653589793,
+      "dt": 3.0,
+      "max_step": 0.36000001430511475,
+      "final_error": 5.960464477539063e-08,
+      "reference_preserves_world_heading": true,
+      "native_sincos_vector_correct": true,
+      "ABI_preserved": true
+    }
+  ],
+  "manifest_sha256": "957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c",
+  "module_patch_sha256": {
+    "main": "3a3e65a0476dd6bd8665758473646c0f3c45235154325912f9cbd930a6851ee6",
+    "sdk": "23d96d1f93415c6bcca17b0c0063fde125a052e7d1e6b507529ceeb370bdfc5d",
+    "subsdk0": "013b851ad394952b54e4edf600fb25de7832f65ec7deabc0a9737a50be0ca0f6",
+    "rtld": "2c59e4896207d3ea49bbd1f7757b7d724a0a6856ec3e3e1f3f26cb9b8cbe9654"
+  },
+  "auto_source_sha256": "b1927941dcd6447f0e3c009e05f7c3633830d06f40fb7d72c498fa2c44513d6b",
+  "islands_sha256": "89b34c6ebf86f8a1e88131c7fcd699507f394fbbeb7e35f2ca4ac170ad5de9f6",
+  "script_sha256": "f1d7cca6863e70dbfdc7249f1e4ae7c1775a97fd10cc661b1ee20ed5adb61d5f",
+  "limits": [
+    "Actual IPS islands and original libm API boundary execute; direct helper geometry is a math contract, not complete gameplay or room simulation.",
+    "Timer is seeded one dt before activation here. Separate actual-camera test covers full2.5seconds at30/60Hz."
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "Module": "rtld",
+    "Folder": "RE4-CRM-P4R2-Fix2",
+    "DisplayName": "E701850BDB94823AFB3C0F133137832BF0E8D666",
+    "ActualName": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+    "SHA256": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f",
+    "Bytes": 2335,
+    "Kind": "CRM-P4R2-Fix2",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix2\\deployments\\20261107-030051-3d2965f1\\readback-88294933a62e4fe29ae2298eac107a10\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips"
+  },
+  {
+    "Module": "sdk",
+    "Folder": "RE4-CRM-P4R2-Fix2",
+    "DisplayName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C",
+    "ActualName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+    "SHA256": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+    "Bytes": 2266,
+    "Kind": "CRM-P4R2-Fix2",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix2\\deployments\\20261107-030051-3d2965f1\\readback-c3b229f94fcf4b1e90bf3662e715e476\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips"
+  },
+  {
+    "Module": "subsdk0",
+    "Folder": "RE4-CRM-P4R2-Fix2",
+    "DisplayName": "2E8D3A967B3539EB77F50D1647380378CD481ACF",
+    "ActualName": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+    "SHA256": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+    "Bytes": 2548,
+    "Kind": "CRM-P4R2-Fix2",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix2\\deployments\\20261107-030051-3d2965f1\\readback-b276e61b79b64910a8ac130730752b87\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips"
+  },
+  {
+    "Module": "main",
+    "Folder": "RE4-CRM-P4R2-Fix2",
+    "DisplayName": "82C2A04A21D3E0B850F273D4149C9003",
+    "ActualName": "82C2A04A21D3E0B850F273D4149C9003.ips",
+    "SHA256": "2c0a7a31c536e174ab0ef1acfa920d93fc3440a14f54458872ded1d8ccdaaba3",
+    "Bytes": 87525,
+    "Kind": "CRM-P4R2-Fix2",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix2\\deployments\\20261107-030051-3d2965f1\\readback-a82ca447a9014b13af6a4b527846f5ec\\82C2A04A21D3E0B850F273D4149C9003.ips"
+  }
+]

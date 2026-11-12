@@ -1,0 +1,2200 @@
+{
+  "passed": true,
+  "paired_predicate_cases": 2359296,
+  "actual_gate_executions": 4718592,
+  "critical_paired_cases": 2538,
+  "native_reload_producer_move_cases": 144,
+  "native_completion_producer_move_cases": 16,
+  "duplicate_epoch_calls_checked": 144,
+  "module_sha256": {
+    "main": "6b7aba399b0f073fcc58738abfc3e98160a42cdb81b95168a1b368485549e33e",
+    "sdk": "d59413c6261bf235108a008e46cca7038c9ad120fd611a85a06d037765cb70a3",
+    "subsdk0": "d34bbb8b2612f3c6c3a6d0da22188a4dac0e0940d631771d87a8b7152a0834d0"
+  },
+  "layout": {
+    "main": {
+      "bytes": 1912,
+      "capacity": 1968,
+      "remaining": 56
+    },
+    "sdk": {
+      "bytes": 1696,
+      "capacity": 1696,
+      "remaining": 0
+    },
+    "subsdk0": {
+      "bytes": 1820,
+      "capacity": 1848,
+      "remaining": 28
+    }
+  },
+  "candidate_sha256": "5c3c52c41a957b77da2e59d014c0bea2086c18f819d91a8c3da38110748e4028",
+  "full_cross_product": [
+    "phase0..255",
+    "sub0..255",
+    "held0/16",
+    "cameraA/11/10",
+    "producer/move/pointer",
+    "two ASLR"
+  ],
+  "native_helpers": [
+    "31D020 reload branches",
+    "31DCB0 lower",
+    "338230 and real weapon held virtual",
+    "root producer and mover",
+    "moving_aim",
+    "2B86A0",
+    "279AB0",
+    "28B570"
+  ],
+  "limits": [
+    "Native reload animation asset setup/33E6D0 retain declared support-test stubs",
+    "No room mesh, clip assets, ammo mutation, render or hardware test"
+  ],
+  "pipeline": [
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000001907348633
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000001907348633
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000003814697266
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.00000762939453
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000015258789062
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.000030517578125
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.00006103515625
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x10000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000001907348633
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000001907348633
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000003814697266
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.00000762939453
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.000015258789062
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.000030517578125
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.00006103515625
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 0,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        1
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        2
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 2,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 0.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.0,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "animation_frame": 37.0,
+      "vertical": 0.5,
+      "after": [
+        0,
+        6,
+        4,
+        3
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": false,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": false,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 1,
+      "held": true,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 0,
+      "start_sub": 3,
+      "held": true,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": false,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": false,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 0.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 1,
+      "held": true,
+      "completion": "clip_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    },
+    {
+      "base": "0x130000000",
+      "mode": 1,
+      "start_sub": 3,
+      "held": true,
+      "completion": "recovery_complete",
+      "after": [
+        0,
+        6,
+        1,
+        0
+      ],
+      "world_z_delta": 30.0
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "gyro_sdk_style": 2956240,
+  "gyro_sdk_handles": 2967072,
+  "gyro_sdk_start": 2967168,
+  "gyro_sdk_stop": 2967248,
+  "gyro_sdk_state": 2968464,
+  "gyro_sdk": 5142880,
+  "gyro_choose": 5142992,
+  "gyro_fullkey": 5143012,
+  "gyro_handheld": 5143024,
+  "gyro_selected": 5143032,
+  "gyro_start": 5143068,
+  "gyro_read": 5143140,
+  "gyro_disconnected": 5143332,
+  "gyro_reset": 5143348,
+  "gyro_zero": 5143356,
+  "gyro_return": 5143360,
+  "gyro_pitch_scale": 5143384,
+  "gyro_yaw_scale": 5143388,
+  "gyro_deadzone": 5143392
+}

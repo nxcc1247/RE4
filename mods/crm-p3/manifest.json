@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "id": "RE4-CRM-P3",
+  "title_id": "010099A00BC1E000",
+  "built_at": "2026-11-05T21:18:16.977149+08:00",
+  "modules": [
+    {
+      "name": "main",
+      "module_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "patch_size": 2775,
+      "patch_sha256": "0aebd89508692b6a298f2fdf6f26355461ebf6d60b2a7b55f357176f71497f91",
+      "source_flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+      "source_nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc",
+      "code_sha256": "66d68ae787185bd1ffd2d1996c969b4265df2ec9886ef8f45c99e75f28152216",
+      "code_start": "0x655850",
+      "code_end": "0x655f64",
+      "changes": [
+        {
+          "flat": "0x655850",
+          "bytes": 1812,
+          "original_sha256": "939e0dd43a457dfa65880caf60dcb73a8b413d3af66da13d2201562252a0edfd",
+          "new_sha256": "66d68ae787185bd1ffd2d1996c969b4265df2ec9886ef8f45c99e75f28152216"
+        },
+        {
+          "flat": "0x260164",
+          "bytes": 4,
+          "original_sha256": "a68aeb18e475a5c59bf8dd74978888ef3816d267480ea0e9cc312f114d1644d2",
+          "new_sha256": "6961df6d440a02febfbd8a3322e625b35356e7eaa337c2d8bcf230a3eae32351"
+        },
+        {
+          "flat": "0x260a9c",
+          "bytes": 4,
+          "original_sha256": "14094103e9916b7010fdfdfc71d8aa91a573bf7ecdd9fa6ab68cbf681cbccec6",
+          "new_sha256": "153a0669a9f6f642103268e1364a7016f13e46facab21613e0a9a1dca1607874"
+        },
+        {
+          "flat": "0x19ccc",
+          "bytes": 4,
+          "original_sha256": "1e5e775b4f0c912a04e83fcc0d1ea3c9edcaf541be7204cff9940eb56ea9cbb4",
+          "new_sha256": "6f0c0ef711f3a2b31968725a2f4d3874e56c48322e59a60202e3a2cbf1e2f6d6"
+        },
+        {
+          "flat": "0x311778",
+          "bytes": 4,
+          "original_sha256": "ef4a7ceac56e5c8d5a7f9c192ee4a8b52e649b36067b66ac3367a1d1a5389f17",
+          "new_sha256": "6ee067904ad0a7d68ea940c76f5740688ead6d2196b65f8f99f2e1f8fb274131"
+        },
+        {
+          "flat": "0x33e0f8",
+          "bytes": 4,
+          "original_sha256": "c8636989b8584f7a8be3a65db7052b5a09f54210a9e5a7d830174d28c60ecd00",
+          "new_sha256": "f1d1b0c730257668ccf74310a52b6c39176561067816743382f4f5bbce954689"
+        },
+        {
+          "flat": "0x33e7b8",
+          "bytes": 4,
+          "original_sha256": "2520c7bcdce3d2cbcd87e0c6f594fbf4cac528ee787b5ba158760b96497eebb2",
+          "new_sha256": "65334700d894ce0ccd762b8fc31e5923ce20e35f01eb2098dfbf5f4500121768"
+        },
+        {
+          "flat": "0x25fb78",
+          "bytes": 4,
+          "original_sha256": "91aa70fbd1932790f4d818d176428a1a04fe69f46a5672e2d407302f6e243929",
+          "new_sha256": "bf1dbe3c82902a9a169f5a509e2c418c9e8ad3122edf3b7b5ce08b2a3af353c6"
+        },
+        {
+          "flat": "0x33e304",
+          "bytes": 4,
+          "original_sha256": "d04a08240efc2dc79fbbff9226d08b03e81435e18823fbffd974719625255ec8",
+          "new_sha256": "4a0a49f7fb4846a5b087bc7fd8e10f9816b91d29a0fde44b19abf309c0da29cb"
+        },
+        {
+          "flat": "0x33e3c0",
+          "bytes": 4,
+          "original_sha256": "bfa2f048219d05d5d8fa700e04adc8040365592ecd6bc3650ed73d2723bcc550",
+          "new_sha256": "2977e7685c034470e1d70b7003a8c75867aff4b4b6e2f8eb56a785d5ea3d8329"
+        },
+        {
+          "flat": "0x33e3d8",
+          "bytes": 4,
+          "original_sha256": "dedb4700d7ae53387eeeea1109c6d71d13e67a02d53ca3421e755e45b6d6dfdb",
+          "new_sha256": "370a029c2c15805a0133555465667db64e5147a66280bc6a2be794852393d047"
+        },
+        {
+          "flat": "0x33e888",
+          "bytes": 4,
+          "original_sha256": "1af25c716c66059b7a6bd7e579f2148353c0f4a036426a3d9c3f7afb560d01f1",
+          "new_sha256": "b912fbc9b0c21d446a6bb06362cab5a2bbcb4d38e34413b1e319a11124957af1"
+        },
+        {
+          "flat": "0x33e918",
+          "bytes": 4,
+          "original_sha256": "a6e8e688e54d127c4c8d9dc4389dc13b49c24eddc13b4b881c58e5e0fdcaffe4",
+          "new_sha256": "a280b73635bb0ffc585c4da44e2ffcbd034598ad1b6e25ebd804690e71687887"
+        }
+      ]
+    },
+    {
+      "name": "sdk",
+      "module_id": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "patch_size": 1707,
+      "patch_sha256": "b3e1f831d5dbfd0ea9a9c320ba9b458fa07b9cebd9963b53b814ce51be4d4546",
+      "source_flat_sha256": "b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052",
+      "source_nso_sha256": "d8f03d26e72dc2368d3b8bba386967af315326da7719c8c6e636b41add4a80ea",
+      "code_sha256": "8cff046c8fcadaf2a48c2b54993b32c2e4a37e596b29d2f613ed4c6c61cd2095",
+      "code_start": "0x4e7960",
+      "code_end": "0x4e7dc0",
+      "changes": [
+        {
+          "flat": "0x4e7960",
+          "bytes": 1120,
+          "original_sha256": "5cc201eb697e57027dcf74bac0995467bc9b787848be4c0d740956a97ddf65a5",
+          "new_sha256": "8cff046c8fcadaf2a48c2b54993b32c2e4a37e596b29d2f613ed4c6c61cd2095"
+        }
+      ]
+    },
+    {
+      "name": "subsdk0",
+      "module_id": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "patch_size": 2062,
+      "patch_sha256": "e5d801840f3d8f5904e1b030a2d9d10a4a57c627d45023c568ced816dd97547a",
+      "source_flat_sha256": "b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a",
+      "source_nso_sha256": "1153adef03a336f5c7a35bff5940dc4f4f50f56d9cda4d2f4f263093dbefaedb",
+      "code_sha256": "d01b45811e2ffb27b46e969693cf423b83364ce4ab84896470160cbf77334197",
+      "code_start": "0x3418c8",
+      "code_end": "0x341e90",
+      "changes": [
+        {
+          "flat": "0x3418c8",
+          "bytes": 1480,
+          "original_sha256": "8ee724d497565f18f1f5e526f9634479ba2886cdbeb942faf194b1f73686e8dc",
+          "new_sha256": "d01b45811e2ffb27b46e969693cf423b83364ce4ab84896470160cbf77334197"
+        }
+      ]
+    }
+  ],
+  "assembly_sha256": {
+    "shared-main.S": "70b1ee7db654cee54c5dbed89c47d8d2896425cdce5d69fb7b64560d45a8e989",
+    "camera-p3.S": "268c0bdb8b5f6fa1619f1794481811a1162ca5e2cdd1772c33f6ad88859dc612",
+    "bridges-main.S": "30d7d4a12e68f88cb7845a3c419db2530d545f26bf576bb769d83a08811304b6",
+    "gyro-main.S": "1089052f3511324c2f774cfa179ff2588d978e3e00becdca9d8c0fa5463ee229",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "input-sdk.S": "fc0a69aed0df81c1b076f704d8ad05c3f1b4be4d61ab5a5d3d059f8369439000",
+    "aim-subsdk.S": "d69b8f186a6dc488dcf81b659d7aa91879994efc6ab07c3bb1ebbb63d3d0dfa8",
+    "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1"
+  },
+  "code_budget": {
+    "main": {
+      "bytes": 1812,
+      "capacity": 1968,
+      "remaining": 156
+    },
+    "sdk": {
+      "bytes": 1120,
+      "capacity": 1696,
+      "remaining": 576
+    },
+    "subsdk0": {
+      "bytes": 1480,
+      "capacity": 1848,
+      "remaining": 368
+    }
+  },
+  "offline_verified": true,
+  "hardware_verified": false,
+  "state": {
+    "start": "0xb2c740",
+    "bytes": 192,
+    "sampler": "0xb2c780",
+    "end_exclusive": "0xb2c800"
+  },
+  "features": [
+    "P2 ordinary camera-relative walk/run",
+    "physical right-stick plus gyro normal aiming",
+    "camera-facing aim entry",
+    "eight-way aim displacement via native pre-collision helper",
+    "higher and farther ordinary chase camera"
+  ],
+  "limits": [
+    "Hardware tests pending; no visual/IPC/device scheduling proof",
+    "Moving aim limited to shared standard-gun ready/fire states; scope/knife/special handlers preserve native behavior",
+    "No new aim-strafe leg animation; feet may slide",
+    "Aim movement speed is a new tunable 30 world units per dt=1 frame",
+    "Camera pose change is ordinary Chase only; aim camera calibration retained",
+    "Cross-thread camera/aim-entry timing requires hardware transition checks"
+  ],
+  "fallback": "Restore exact pre-install P2 and helper patch state using transaction receipt",
+  "format": "IPS32/EEOF; records = flat VA + 0x100",
+  "status": "integrated candidate; offline checks passed; not deployed or hardware verified",
+  "verified_at": "2026-11-05T21:18:16.982250+08:00",
+  "offline_evidence": {
+    "input-continuation-results.json": "840317106c08561dcf3ae53b56e6100b5c3efc5b492738ffc59b6d90b57664d3",
+    "p2-preservation-results.json": "f70d4293016dc4608cacf4aaec9a94c4f3e3ab325bceeaa7ff530f4d0cfb4640",
+    "camera-p3-local-check.json": "3937dbdf3578a68da700fe472be3730bc48861555da86aa83107c125407351da",
+    "aim-dispatch-results.json": "4db2f12a6a6e7429f8620bcdcf42e2647c48d698899a455c049be031d96ac32b",
+    "aim-movement-test-results.json": "f77bc8fdbfb94ad28a2a895f74a92638b88dbe876307c98fb1d2fd234e380551",
+    "aim-anchor-results.json": "41e643c19221fe24e8b37d1ac7d56e7f8e52958f473007c552062f86de927dab",
+    "gyro-sdk-results.json": "07bfe606706711faaf81885175751018f92b1a4c7d781057f1721ce8f4ab336f",
+    "gyro-integrated-main-results.json": "0876810bacd6c471769448131ac2a4557f64804c90b4fd20f11f9b9bff6ee068",
+    "gyro-liveness-review.json": "488745b63a5c6143c57e1200f0e4960538625aa6ad0b735e8c3ce4d28b0aa3f8",
+    "installer-p3-results.json": "a4479a7904e2a7885bffc8ba840a8fadeec1058691bef9240dc6b9f24ee95b22",
+    "installer-p3-ps51-results.json": "38d005ab430db2cde3586347fc87fe6b94a4520130cf59916b8dae6c1a75b765"
+  },
+  "installer_sha256": "15f349d57942d06e08fc99aade26c59e7d714a5ae1477e32cb628946e75b5ce4"
+}

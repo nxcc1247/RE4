@@ -1,0 +1,44 @@
+{
+  "kind": "Explicitly inherited unchanged helpers; R2 composition freshly tested",
+  "evidence": {
+    "r1-pitch-local-check.json": {
+      "path": "D:\\RE4\\work\\codex\\crm-p3-r1\\pitch-local-check.json",
+      "sha256": "c63e4fee37390157ad457b460e0b661dccbc3d1848f83f505d4745f90329215c",
+      "sources": {
+        "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+        "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b"
+      },
+      "scope": "Unchanged pitch helpers only; compact gate and bridges freshly tested in R2"
+    },
+    "r1-follow-results.json": {
+      "path": "D:\\RE4\\work\\codex\\crm-p3-r1\\follow-results.json",
+      "sha256": "9569e686767d4586051fb5a1af9e6c360ca50af261af5f0ae0c0d8349c4a78b4",
+      "sources": {
+        "follow-subsdk.S": "ca0206f565394b9301f3fd10e7b8cfc7f6fb1dcc43ad14dcac0d08db0633ac00",
+        "follow-sdk-bridge.S": "eaf8ffa583cc9c6858134903df18ee9da0f1bd5d8fb9499226657e30d98551be"
+      },
+      "scope": "Unchanged follow helper; R2 orbit composition separately tested"
+    },
+    "p3-aim-movement-test-results.json": {
+      "path": "D:\\RE4\\work\\codex\\crm-p3\\aim-movement-test-results.json",
+      "sha256": "f77bc8fdbfb94ad28a2a895f74a92638b88dbe876307c98fb1d2fd234e380551",
+      "sources": {
+        "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1"
+      },
+      "scope": "Unchanged displacement math; revised gate freshly tested in R2"
+    },
+    "p3-aim-anchor-results.json": {
+      "path": "D:\\RE4\\work\\codex\\crm-p3\\aim-anchor-results.json",
+      "sha256": "41e643c19221fe24e8b37d1ac7d56e7f8e52958f473007c552062f86de927dab",
+      "sources": {
+        "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1"
+      },
+      "scope": "Original hook placement and native accumulation analysis; no old gate acceptance inherited"
+    }
+  },
+  "not_inherited": [
+    "R1 framing",
+    "Prior gate acceptance",
+    "Any hardware acceptance"
+  ]
+}

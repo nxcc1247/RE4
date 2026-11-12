@@ -1,0 +1,19 @@
+{
+  "gyro_poll": 6641744,
+  "gyro_poll_sdk_ready": 6641824,
+  "gyro_poll_subsdk": 6641868,
+  "gyro_poll_return": 6641920,
+  "gyro_pitch": 6641932,
+  "gyro_pitch_replay": 6641968,
+  "gyro_yaw": 6641976,
+  "gyro_yaw_replay": 6642012,
+  "gyro_overflow": 6642020,
+  "gyro_overflow_replay": 6642112,
+  "gyro_alt_pitch": 6642120,
+  "gyro_alt_pitch_replay": 6642156,
+  "gyro_alt_yaw": 6642164,
+  "gyro_alt_yaw_replay": 6642200,
+  "gyro_sdk_signature": 6642208,
+  "gyro_subsdk_signature": 6642216,
+  "gyro_negative_limit": 6642220
+}

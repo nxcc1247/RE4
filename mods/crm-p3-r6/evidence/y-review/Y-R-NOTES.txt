@@ -1,0 +1,64 @@
+Switch RE4 1.0.2 / physical Y, R and R3
+
+The original 361030 initializer supplies the default key maps. Three native
+Npad normalizers, 25FC8C..25FD30 and 2608F8..26096C replay those maps.
+Physical Y (NN bit 3) has compatibility 4000, middle 0400 and the final
+KEY_FIRE, KEY_CK, KEY_Y, KEY_A and KEY_OK aliases on all three presets.
+Ordinary-key handlers call 317710; KEY_OK sets G+5090 bits 29/30, and a
+KEY_A edge ordinarily sets bit 14 at 317784. A one-shot guard at 124F009
+may absorb the first such request. Plain bit 14 therefore occurs without a
+real interaction, whereas the mod's earlier classifier treated this request
+as a SOFT camera transition and discarded one pinned frame.
+
+The revised camera classifier accepts a still-eligible ordinary camera in
+that case. Actual inventory/item/event/vault/aim states and native 19A80
+reset hooks retain their specific classification/restore handling. This edit
+affects the camera's interpretation of an input request; all KEY_Y aliases,
+button masks and native side effects remain available.
+
+Physical R (NN bit 7) maps to middle 0020. Preset 0 maps R to native aim
+and RB, while presets 1/2 map R to Ashley and RB. R3 (NN bit 5) maps to
+middle 4000 with no default mapped action. ZR (NN bit 9) obtains middle
+0010 from the analogue-trigger path; it is distinct from R. In presets 1/2,
+route-r-buttons.S moves gameplay KEY_ASHLEY from R to R3 and queues the rear
+camera once on a fresh R edge in FREE, before the input wrapper takes its
+lock. Menus and hard/temporary states retain the native map. A stick click
+held across a menu return waits for a fresh press. The native action edge
+builder at 260AA0..260ACC still computes pressed and released masks.
+
+The tests separately replay the default action-map initializer (only C++ map
+node allocation/recording is supplied), the native input logic and the camera
+frame pipeline. The reference assets are the user's unmodified Switch 1.0.2
+flat and the named frozen module manifests. The final --actual suites bind
+the four R6 IPS and do not inject private implementation instructions.
+Rendering, physical hand pressure, device vibration, external custom maps,
+and precise hardware camera feel are outside these offline fixtures.
+
+Integration status for the following revision
+
+The 13:31 preview manifest 76ccca340b7ce662583bebbacbb5782898d1ff56851664ba575779be068bcb7e
+passed its R/R3 mapping and input-to-camera tests, but is not the final Y
+fix. After the "cbnz x11, camera_r5_class_free" instruction in the shared
+classifier, replace the single "tbnz w9, #14, camera_r5_class_soft" with:
+
+    tbz w9, #14, camera_r5_class_aim
+    ldrh w9, [x1, #0x114]
+    cmp w9, #0x600
+    b.eq camera_r5_class_aim
+    cmp w9, #0xb00
+    b.ne camera_r5_class_soft
+
+This preserves the native gun and knife classification when Y also requests
+fire or triggers the key alias. Do not replace other weapon/scene changes in
+the shared source. The candidate comparison against the actual frozen R5
+covered eight ordinary press/hold/release series, twenty actual reset or aim
+returns, and four knife state cases. No-press versus Y-only yaw differed by up
+to 3.784 degrees in R5 and by zero in the selected ordinary candidate.
+
+After the final four IPS are rebuilt, run all three read-only verification
+scripts with --actual (native-review/native-right-proof.py, this directory's
+y-camera-proof.py and r-route-proof.py). Each actual report binds the release
+manifest, four payloads, source and island map. The right-stick suite also
+interrupts actual reader instructions with a failed poll or a complete new
+input frame at 32 cut points. The R-route suite executes 282 route frames,
+all three default layouts and a 32-frame real-camera check for each layout.

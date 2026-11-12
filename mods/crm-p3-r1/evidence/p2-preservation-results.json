@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "counts": {
+    "input_calls": 7166,
+    "camera_calls": 7182,
+    "math_calls": 50002,
+    "bases": [
+      "0x100000",
+      "0x7100000000"
+    ]
+  },
+  "tested_at": "2026-11-05T22:00:34.005334+08:00",
+  "code_sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29",
+  "module_sha256": {
+    "main": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29",
+    "sdk": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df",
+    "subsdk0": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485"
+  },
+  "assembly_sha256": {
+    "input-sdk.S": "a2f2ac98d889757aeeba214a694674e2bd83bc9e50e6c03f9b3f94e00a14b3f8",
+    "camera-p3.S": "5c3196d2856add71ee0e69a36a412aa9b1a07f2455630f8c3ba21ef163a583d5",
+    "aim-subsdk.S": "d69b8f186a6dc488dcf81b659d7aa91879994efc6ab07c3bb1ebbb63d3d0dfa8",
+    "bridges-main.S": "bae098a343b7c3c7a789d4f5d1808a6032f0df25f143f55fd69dc0aea01efbbd",
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "framing-main.S": "14726e25f502449931de80c73a95cc9fb94851c48454ed69598f3de391cda901",
+    "follow-sdk-bridge.S": "eaf8ffa583cc9c6858134903df18ee9da0f1bd5d8fb9499226657e30d98551be",
+    "follow-subsdk.S": "ca0206f565394b9301f3fd10e7b8cfc7f6fb1dcc43ad14dcac0d08db0633ac00"
+  },
+  "coverage": [
+    "both real patched entry branches",
+    "actual shared gate and wrap",
+    "two ASLR bases",
+    "all eight directions converge",
+    "walk/run follow changed rendered yaw despite stale private orbit target",
+    "both yaw signs and +/-pi transitions without recapture",
+    "input preserves all camera pin fields",
+    "40-frame player/camera coupling",
+    "zero-input release and epoch",
+    "positive/negative orbit and both control selectors",
+    "menu/stop/aim/player-state fallback",
+    "lock contention and stale latch",
+    "camera initialization reset and recapture",
+    "NaN and both infinite frame deltas",
+    "player identity change",
+    "sloped matrix orthogonality",
+    "audited live input registers and camera ABI (full original epilogue differential tested separately)",
+    "guarded memory-write ranges"
+  ],
+  "test_doubles": [
+    "atan2f",
+    "sinf",
+    "cosf",
+    "memcpy with actual bytes",
+    "337140 room category=0"
+  ],
+  "native_helpers": [
+    "18520 offset generation",
+    "2797A0 full affine inverse",
+    "native vector and matrix helpers"
+  ],
+  "not_verified": [
+    "Switch game execution",
+    "visual camera smoothing/collision",
+    "all menu variants",
+    "all game modes"
+  ]
+}

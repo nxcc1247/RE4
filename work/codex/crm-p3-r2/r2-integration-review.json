@@ -1,0 +1,421 @@
+{
+  "status": "passed",
+  "passed": true,
+  "blocking_findings": [],
+  "modules": {
+    "main": {
+      "file": "integrated-main.bin",
+      "origin": "0x655850",
+      "bytes": 1912,
+      "capacity": 1968,
+      "sha256": "6b7aba399b0f073fcc58738abfc3e98160a42cdb81b95168a1b368485549e33e",
+      "source_binary_exact": true
+    },
+    "sdk": {
+      "file": "integrated-sdk.bin",
+      "origin": "0x4e7960",
+      "bytes": 1696,
+      "capacity": 1696,
+      "sha256": "d59413c6261bf235108a008e46cca7038c9ad120fd611a85a06d037765cb70a3",
+      "source_binary_exact": true
+    },
+    "subsdk0": {
+      "file": "integrated-subsdk0.bin",
+      "origin": "0x3418c8",
+      "bytes": 1820,
+      "capacity": 1848,
+      "sha256": "d34bbb8b2612f3c6c3a6d0da22188a4dac0e0940d631771d87a8b7152a0834d0",
+      "source_binary_exact": true
+    }
+  },
+  "source_sha256": {
+    "build_layout.py": "dc5e4c60d2fafd2ea3fcf8160e20fc4b8052a1c07413b98574dd07e5815bf099",
+    "asm_util.py": "64e73625a3ce383b038ea0ffe3ad569006d74ffb7d1cfcccf79b2ef08ff2386a",
+    "shared-main.S": "d0f9ca05cf7890d10aa00de8d6ceca8669d1bcda376fb5d1f85cf5a3b9136141",
+    "camera-p3.S": "5c3196d2856add71ee0e69a36a412aa9b1a07f2455630f8c3ba21ef163a583d5",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "bae098a343b7c3c7a789d4f5d1808a6032f0df25f143f55fd69dc0aea01efbbd",
+    "gyro-main.S": "e64ba58b5285d7d13849b912764e55feee5583dd2b772244d5431a8c7f9858ed",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "input-sdk.S": "a2f2ac98d889757aeeba214a694674e2bd83bc9e50e6c03f9b3f94e00a14b3f8",
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "follow-sdk-bridge.S": "eaf8ffa583cc9c6858134903df18ee9da0f1bd5d8fb9499226657e30d98551be",
+    "aim-subsdk.S": "51e1cfb70257b55eae34863ecacccea75e6a067bdfaf2b714edc8731ff79b60a",
+    "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1",
+    "follow-subsdk.S": "ca0206f565394b9301f3fd10e7b8cfc7f6fb1dcc43ad14dcac0d08db0633ac00",
+    "framing-main.S": "397103349521b4de979c43e63c5a94ff7947cf05f2860a050cfd212016a77bee"
+  },
+  "sdk_sampler_prefix_matches_r1": true,
+  "sdk_input_entry_delta": 516,
+  "script_sha256": "d9a37ebc07924401985f237a36004b79f142ceeb1780efa02255ccc20ef2dce2",
+  "reset_test_cases": [
+    {
+      "name": "lock_busy",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 1,
+      "final_lock": 1,
+      "gate_calls": 1,
+      "forced_stxr_failures": 0,
+      "instructions": 23
+    },
+    {
+      "name": "stxr_failed",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 0,
+      "final_lock": 0,
+      "gate_calls": 1,
+      "forced_stxr_failures": 1,
+      "instructions": 25
+    },
+    {
+      "name": "lock_acquired",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 0,
+      "final_lock": 0,
+      "gate_calls": 1,
+      "forced_stxr_failures": 0,
+      "instructions": 31
+    }
+  ],
+  "reset_case_count": 3,
+  "reload_producer_reset_cases": [
+    {
+      "name": "reload_sub0_held0_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub0_held0_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub0_held1_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub0_held1_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub1_held0_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub1_held0_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub1_held1_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub1_held1_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub2_held0_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub2_held0_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub2_held1_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub2_held1_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub3_held0_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub3_held0_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub3_held1_lock0",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "reload_sub3_held1_lock1",
+      "passed": true,
+      "snapshot_published": true,
+      "pointer_accepted": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "invalid_reload_sub4",
+      "passed": true,
+      "snapshot_published": false,
+      "pointer_accepted": false,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "invalid_other_phase3",
+      "passed": true,
+      "snapshot_published": false,
+      "pointer_accepted": false,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "invalid_other_phase5",
+      "passed": true,
+      "snapshot_published": false,
+      "pointer_accepted": false,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 0,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    },
+    {
+      "name": "invalid_reload_menu",
+      "passed": true,
+      "snapshot_published": false,
+      "pointer_accepted": false,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "lock_preserved": 1,
+      "events": [
+        "producer",
+        "ordinary_gate"
+      ]
+    }
+  ],
+  "reload_case_count": 20,
+  "camera_token_orbit_follow_cases": [
+    {
+      "move": 0,
+      "cam_mode": "A",
+      "held": false,
+      "passed": true,
+      "events": [
+        "gate",
+        "orbit",
+        "sdk_follow",
+        "sub_follow"
+      ],
+      "orbit_applied": true,
+      "s0_token_preserved_by_gate": true
+    },
+    {
+      "move": 6,
+      "cam_mode": "A",
+      "held": false,
+      "passed": true,
+      "events": [
+        "gate"
+      ],
+      "orbit_applied": false,
+      "s0_token_preserved_by_gate": true
+    },
+    {
+      "move": 6,
+      "cam_mode": "A",
+      "held": true,
+      "passed": true,
+      "events": [
+        "gate"
+      ],
+      "orbit_applied": false,
+      "s0_token_preserved_by_gate": true
+    }
+  ],
+  "camera_case_count": 3,
+  "pitch_validation": {
+    "file": "D:\\RE4\\work\\codex\\crm-p3-r1\\pitch-local-check.json",
+    "sha256": "c63e4fee37390157ad457b460e0b661dccbc3d1848f83f505d4745f90329215c",
+    "inherited_unchanged_sources": true,
+    "case_count": 32,
+    "game_calls": 1048,
+    "real_native_instructions": 164764,
+    "pitch_bytes": 484,
+    "bridge_bytes": 56
+  },
+  "reviewed_contracts": [
+    "Both camera paths call pitch bridge; its s0 is actual 18520 usedBlend.",
+    "Actual integer-only crm_gate preserves s0; orbit consumes it before follow replaces s0 with dt.",
+    "Framing success branch targets camera_follow; invalid guards exit without mutating offsets.",
+    "SDK/subsdk cached entry deltas match current symbol tables.",
+    "Follow state=B2C820, inverse=main+2797A0, reset words=B2C804/B2C82C.",
+    "Pitch invalid resets follow through w6; QFPS init and stale8 input epoch included.",
+    "Gate failure clears independent valid words before P2 lock; busy/STXR failure cannot skip reset.",
+    "Saved camera registers and AAPCS pitch/follow wrappers preserve P/base/out/QFPS/G across calls.",
+    "MAIN offsets<=FFFFFF use two ADDs only for distinct base/destination; larger/alias fallback preserved.",
+    "Actual reload phase4/sub0..3 unheld/held producer and pointer work in camA; ordinary move6 gate still rejects orbit.",
+    "Invalid reload producer clears stale snapshot and SDK normal gate clears pitch/follow even under busy lock."
+  ],
+  "scope": "Read-only source/binary review and actual SDK instruction execution at relocated main/SDK bases; only review artifacts written.",
+  "limitations": [
+    "Three isolated lock tests stub crm_gate failure; twenty reload reset tests execute actual producer/gates/consumer.",
+    "STXR failure is injected; no true concurrent thread scheduler is emulated.",
+    "A concurrent mode change after a gate or during initial capture remains a transitional-frame risk.",
+    "Both hooks may stop then resume with same P and no init flag; epoch cannot prove all such intervals.",
+    "No device, rendering or 18990 collision simulation; final framing, walls and speed require hardware verification.",
+    "Native18520 pitch evidence is inherited only when both current pitch source hashes match the prior report; stage bit2=0 and API doubles apply."
+  ]
+}

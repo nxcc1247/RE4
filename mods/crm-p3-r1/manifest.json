@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "id": "RE4-CRM-P3R1",
+  "title_id": "010099A00BC1E000",
+  "built_at": "2026-11-05T22:03:32.710222+08:00",
+  "modules": [
+    {
+      "name": "main",
+      "module_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+      "patch_file": "82C2A04A21D3E0B850F273D4149C9003.ips",
+      "patch_size": 2978,
+      "patch_sha256": "36d01d860da61f121eefd41960ee258354633675eeffbd8e00f7ed209e07dfa0",
+      "source_flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+      "source_nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc",
+      "code_sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29",
+      "code_start": "0x655850",
+      "code_end": "0x655ff4",
+      "changes": [
+        {
+          "flat": "0x655850",
+          "bytes": 1956,
+          "original_sha256": "2f21312ae4024029104bb7ce92ddb1c556ca0e6625cfe38af51cb8fb4b811126",
+          "new_sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29"
+        },
+        {
+          "flat": "0x260164",
+          "bytes": 4,
+          "original_sha256": "a68aeb18e475a5c59bf8dd74978888ef3816d267480ea0e9cc312f114d1644d2",
+          "new_sha256": "2e068098f08de04df1407fe1c8190e61dc6b5d5581853078f64041ea12dfacec"
+        },
+        {
+          "flat": "0x260a9c",
+          "bytes": 4,
+          "original_sha256": "14094103e9916b7010fdfdfc71d8aa91a573bf7ecdd9fa6ab68cbf681cbccec6",
+          "new_sha256": "700af4e165fd8cb4b17c192082e508be32072e2b1402f527d910750115196402"
+        },
+        {
+          "flat": "0x19ccc",
+          "bytes": 4,
+          "original_sha256": "1e5e775b4f0c912a04e83fcc0d1ea3c9edcaf541be7204cff9940eb56ea9cbb4",
+          "new_sha256": "386e1d2691ca559cd8aa4fff75dce92e873b71fe5724d2747b6c4ed08c0e532a"
+        },
+        {
+          "flat": "0x311778",
+          "bytes": 4,
+          "original_sha256": "ef4a7ceac56e5c8d5a7f9c192ee4a8b52e649b36067b66ac3367a1d1a5389f17",
+          "new_sha256": "1b84e566be666350f0898fe4b4845d2c6e4c93dd38a26618be1642ce53d924a9"
+        },
+        {
+          "flat": "0x33e0f8",
+          "bytes": 4,
+          "original_sha256": "c8636989b8584f7a8be3a65db7052b5a09f54210a9e5a7d830174d28c60ecd00",
+          "new_sha256": "8bb120accbb66ad623ababb68b8254c1b8c488a90cfc6d39b481ebfcfd7c9f44"
+        },
+        {
+          "flat": "0x33e7b8",
+          "bytes": 4,
+          "original_sha256": "2520c7bcdce3d2cbcd87e0c6f594fbf4cac528ee787b5ba158760b96497eebb2",
+          "new_sha256": "84bf0b41bb491bbef37e4f29c6ff5cb8d9bd27ccd7be047afefa8cc21e6f116c"
+        },
+        {
+          "flat": "0x25fb78",
+          "bytes": 4,
+          "original_sha256": "91aa70fbd1932790f4d818d176428a1a04fe69f46a5672e2d407302f6e243929",
+          "new_sha256": "9504e32017da2e9a71a6b9282bfe4e4ed1277f6bc1f2ff5756190905729323a4"
+        },
+        {
+          "flat": "0x33e304",
+          "bytes": 4,
+          "original_sha256": "d04a08240efc2dc79fbbff9226d08b03e81435e18823fbffd974719625255ec8",
+          "new_sha256": "2c69534fafa53caaa6b25d88bd95f20090c8dfcccf2a8d77477c0689edd0ea16"
+        },
+        {
+          "flat": "0x33e3c0",
+          "bytes": 4,
+          "original_sha256": "bfa2f048219d05d5d8fa700e04adc8040365592ecd6bc3650ed73d2723bcc550",
+          "new_sha256": "4a0a49f7fb4846a5b087bc7fd8e10f9816b91d29a0fde44b19abf309c0da29cb"
+        },
+        {
+          "flat": "0x33e3d8",
+          "bytes": 4,
+          "original_sha256": "dedb4700d7ae53387eeeea1109c6d71d13e67a02d53ca3421e755e45b6d6dfdb",
+          "new_sha256": "9cd730e72a0e447c7e078a318e322feb2dc38cb0544df8419b6bbf7a2fca4424"
+        },
+        {
+          "flat": "0x33e888",
+          "bytes": 4,
+          "original_sha256": "1af25c716c66059b7a6bd7e579f2148353c0f4a036426a3d9c3f7afb560d01f1",
+          "new_sha256": "362267c3b1768561cac6db25a809bea762c3c048a807f308a9116367b5dd3cce"
+        },
+        {
+          "flat": "0x33e918",
+          "bytes": 4,
+          "original_sha256": "a6e8e688e54d127c4c8d9dc4389dc13b49c24eddc13b4b881c58e5e0fdcaffe4",
+          "new_sha256": "4ca269537c1585e49c54d0676a0d829e210f4b61ac2c7df350e2f52f3753a807"
+        }
+      ]
+    },
+    {
+      "name": "sdk",
+      "module_id": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000",
+      "patch_file": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+      "patch_size": 2557,
+      "patch_sha256": "1e420a1bf63b712bc2368f117ca3597b6ffe2fd7352d44b115ebfc973a6f9438",
+      "source_flat_sha256": "b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052",
+      "source_nso_sha256": "d8f03d26e72dc2368d3b8bba386967af315326da7719c8c6e636b41add4a80ea",
+      "code_sha256": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df",
+      "code_start": "0x4e7960",
+      "code_end": "0x4e8000",
+      "changes": [
+        {
+          "flat": "0x4e7960",
+          "bytes": 1696,
+          "original_sha256": "bf75520ae2a2df40c3d8b29b71564bac7a99659315d2e1c83b750c96807a078d",
+          "new_sha256": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df"
+        }
+      ]
+    },
+    {
+      "name": "subsdk0",
+      "module_id": "2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000",
+      "patch_file": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+      "patch_size": 2576,
+      "patch_sha256": "a9f97256d0bdb3ef4c5ffa341bd3e7b1659a275cf0abee1ffee6afb1b6f3ac54",
+      "source_flat_sha256": "b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a",
+      "source_nso_sha256": "1153adef03a336f5c7a35bff5940dc4f4f50f56d9cda4d2f4f263093dbefaedb",
+      "code_sha256": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485",
+      "code_start": "0x3418c8",
+      "code_end": "0x341ff4",
+      "changes": [
+        {
+          "flat": "0x3418c8",
+          "bytes": 1836,
+          "original_sha256": "2b1677a1e2e7af682bb225824537c7495a77670ae56e69e8bd967ce11edb2f23",
+          "new_sha256": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485"
+        }
+      ]
+    }
+  ],
+  "assembly_sha256": {
+    "shared-main.S": "ddca632389b2d5b2b790837aecb3a90c731584a111f2d0e9f6da203ffd978552",
+    "camera-p3.S": "5c3196d2856add71ee0e69a36a412aa9b1a07f2455630f8c3ba21ef163a583d5",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "framing-main.S": "14726e25f502449931de80c73a95cc9fb94851c48454ed69598f3de391cda901",
+    "bridges-main.S": "bae098a343b7c3c7a789d4f5d1808a6032f0df25f143f55fd69dc0aea01efbbd",
+    "gyro-main.S": "1089052f3511324c2f774cfa179ff2588d978e3e00becdca9d8c0fa5463ee229",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "input-sdk.S": "a2f2ac98d889757aeeba214a694674e2bd83bc9e50e6c03f9b3f94e00a14b3f8",
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "follow-sdk-bridge.S": "eaf8ffa583cc9c6858134903df18ee9da0f1bd5d8fb9499226657e30d98551be",
+    "aim-subsdk.S": "d69b8f186a6dc488dcf81b659d7aa91879994efc6ab07c3bb1ebbb63d3d0dfa8",
+    "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1",
+    "follow-subsdk.S": "ca0206f565394b9301f3fd10e7b8cfc7f6fb1dcc43ad14dcac0d08db0633ac00"
+  },
+  "code_budget": {
+    "main": {
+      "bytes": 1956,
+      "capacity": 1968,
+      "remaining": 12
+    },
+    "sdk": {
+      "bytes": 1696,
+      "capacity": 1696,
+      "remaining": 0
+    },
+    "subsdk0": {
+      "bytes": 1836,
+      "capacity": 1848,
+      "remaining": 12
+    }
+  },
+  "offline_verified": true,
+  "hardware_verified": false,
+  "state": {
+    "start": "0xb2c740",
+    "bytes": 320,
+    "sampler": "0xb2c780",
+    "pitch": "0xb2c800",
+    "pitch_bytes": 24,
+    "follow": "0xb2c820",
+    "follow_bytes": 64,
+    "end_exclusive": "0xb2c880"
+  },
+  "features": [
+    "P2 ordinary camera-relative walk/run",
+    "physical right-stick plus gyro normal aiming",
+    "camera-facing aim entry",
+    "eight-way aim displacement via native pre-collision helper",
+    "Neutral unobstructed full-body framing target: minimum root depth 3000, eye lift 100, neutral aim height 900",
+    "Continuous vertical right-stick pitch, release holds; native vertical inversion setting respected",
+    "Horizontal positional chase smoothing before native collision; keep=3/(3+dt), maximum lag 192 per axis; manual yaw retained"
+  ],
+  "limits": [
+    "Hardware tests pending; no visual/IPC/device scheduling proof",
+    "Moving aim limited to shared standard-gun ready/fire states; scope/knife/special handlers preserve native behavior",
+    "No new aim-strafe leg animation; feet may slide",
+    "Aim movement speed is a new tunable 30 world units per dt=1 frame",
+    "Camera pose change is ordinary Chase only; aim camera calibration retained",
+    "Cross-thread camera/aim-entry timing requires hardware transition checks",
+    "Full-body calculation uses assumed body bounds; actual running feet, slopes and dynamic camera rows need hardware confirmation",
+    "Walls may move the camera inward; looking upward need not keep feet visible; original collision routine retained",
+    "Follow resets on gate invalidation, player identity, initialization, stale input, bad dt or large anchor jumps; no proven independent scene id",
+    "No claim to reproduce RE4 Remake internal camera parameters; local implementation targets requested feel"
+  ],
+  "upgrade": "From installed P3: use its frozen installer/receipt Rollback, verify exact P2 baseline, then install this bundle in the same DBI connection",
+  "fallback": "Restore exact pre-install P2 and helper patch state using transaction receipt",
+  "format": "IPS32/EEOF; records = flat VA + 0x100",
+  "status": "Camera revision candidate; offline verified; hardware pending",
+  "verified_at": "2026-11-05T22:03:32.737511+08:00",
+  "offline_evidence": {
+    "input-continuation-results.json": "840317106c08561dcf3ae53b56e6100b5c3efc5b492738ffc59b6d90b57664d3",
+    "p2-preservation-results.json": "0e2ee82073c80f9298921f2d757293e64aba899dbbbba0c61d9e7bc5f60a5169",
+    "camera-r1-integration-results.json": "0b6963fb241b47ef84a8b3700c245af41fd80583bc88a6be9c4e2ed49b099254",
+    "pitch-local-check.json": "c63e4fee37390157ad457b460e0b661dccbc3d1848f83f505d4745f90329215c",
+    "framing-results.json": "8ab0aadfb2b9c0645dcf00648c75455d6a795f60d6a649437ec4516d62c207d9",
+    "follow-results.json": "9569e686767d4586051fb5a1af9e6c360ca50af261af5f0ae0c0d8349c4a78b4",
+    "r1-integration-review.json": "8fad9964a72e2d85c10f191b50a7fa2e7c1aa64f56915ee08667e856c627cd7b",
+    "aim-dispatch-results.json": "1792b94d9f523df9c443247c7e0bd48f3cbbdbc95a08cb9787cae2e78c6c589e",
+    "gyro-sdk-results.json": "07bfe606706711faaf81885175751018f92b1a4c7d781057f1721ce8f4ab336f",
+    "gyro-integrated-main-results.json": "bee5456f108957c182a4b74675bffc69c1915fc17e557e0eadea02f6ae73b0b8",
+    "installer-p3-results.json": "826d26c28916919f3ea69bc52e2887aead2ad82b14a40db11d1be81310de1dc2",
+    "camera-state-scan.json": "6ea94c60de8352608de3adfc7d2cabea9aa22f0d935d40f07680566fdb6cda7c",
+    "inherited-evidence.json": "ab08e048c6b2d5d33b435d3b01460e1376d4025726305ea55bf5ef7853a4cce0"
+  },
+  "installer_sha256": "df3f3ae1086855cf2187c653bab2bfe6d42b133628967295179cbde1bbe78f13"
+}

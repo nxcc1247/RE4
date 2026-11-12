@@ -1,0 +1,21 @@
+﻿{
+    "passed":  true,
+    "tests":  [
+                  "install/idempotence/rollback twice with extension display toggled: True",
+                  "install/idempotence/rollback twice with extension display toggled: False",
+                  "staging upload failure restores baseline",
+                  "rename failure recovery step 1",
+                  "rename failure recovery step 2",
+                  "rename failure recovery step 3",
+                  "two valid module filenames in one folder",
+                  "interrupted receipt retained and recovered",
+                  "rollback blocks foreign active CRM",
+                  "rollback blocks foreign active unknown",
+                  "unknown active patch blocks install before any rename",
+                  "P1 blocks direct P2 install; P1 rollback then P2 install/rollback preserves baseline and both receipts"
+              ],
+    "tested_at":  "2026-11-05T19:49:53.0074610+08:00",
+    "installer_sha256":  "79775db6572abbea9ffe136db23c8741dc7937035395ec9e7b331ad64f3b8123",
+    "fixture_root":  "D:\\RE4\\work\\codex\\crm-p2\\installer-tests-d74f9d92",
+    "limitations":  "Filesystem-backed Shell test double; no real MTP transport or hardware test"
+}

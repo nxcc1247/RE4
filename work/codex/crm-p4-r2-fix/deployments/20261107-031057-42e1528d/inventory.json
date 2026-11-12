@@ -1,0 +1,57 @@
+[
+  {
+    "Module": null,
+    "Folder": "_off_re4motion",
+    "DisplayName": "82C2A04A21D3E0B850F273D4149C9003.ips",
+    "ActualName": "82C2A04A21D3E0B850F273D4149C9003.ips.ips",
+    "SHA256": "6fb8ebf8594cbfe678e4660c22f4a0c62e63cee10cee3429cfc04cfd9c5b60b4",
+    "Bytes": 2409,
+    "Kind": "unknown",
+    "Active": false,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix\\deployments\\20261107-031057-42e1528d\\readback-d484ddcb24374935b2718de5d5d801a7\\82C2A04A21D3E0B850F273D4149C9003.ips.ips"
+  },
+  {
+    "Module": "sdk",
+    "Folder": "RE4-CRM-P4R2-Fix",
+    "DisplayName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C",
+    "ActualName": "F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips",
+    "SHA256": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+    "Bytes": 2266,
+    "Kind": "CRM-P4R2-Fix",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix\\deployments\\20261107-031057-42e1528d\\readback-87c393e14fa94b1eb2919c5477995b63\\F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C.ips"
+  },
+  {
+    "Module": "main",
+    "Folder": "RE4-CRM-P4R2-Fix",
+    "DisplayName": "82C2A04A21D3E0B850F273D4149C9003",
+    "ActualName": "82C2A04A21D3E0B850F273D4149C9003.ips",
+    "SHA256": "1498626e84eb3f76ae01479b74156747d73bf99a50dee127bc19e15d85e14a5d",
+    "Bytes": 86837,
+    "Kind": "CRM-P4R2-Fix",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix\\deployments\\20261107-031057-42e1528d\\readback-d8a92437ad434b73827fd42b0b060dd9\\82C2A04A21D3E0B850F273D4149C9003.ips"
+  },
+  {
+    "Module": "subsdk0",
+    "Folder": "RE4-CRM-P4R2-Fix",
+    "DisplayName": "2E8D3A967B3539EB77F50D1647380378CD481ACF",
+    "ActualName": "2E8D3A967B3539EB77F50D1647380378CD481ACF.ips",
+    "SHA256": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+    "Bytes": 2548,
+    "Kind": "CRM-P4R2-Fix",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix\\deployments\\20261107-031057-42e1528d\\readback-f64dde9de53a479aadbb116a28d7b0fd\\2E8D3A967B3539EB77F50D1647380378CD481ACF.ips"
+  },
+  {
+    "Module": "rtld",
+    "Folder": "RE4-CRM-P4R2-Fix",
+    "DisplayName": "E701850BDB94823AFB3C0F133137832BF0E8D666",
+    "ActualName": "E701850BDB94823AFB3C0F133137832BF0E8D666.ips",
+    "SHA256": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f",
+    "Bytes": 2335,
+    "Kind": "CRM-P4R2-Fix",
+    "Active": true,
+    "Backup": "D:\\RE4\\work\\codex\\crm-p4-r2-fix\\deployments\\20261107-031057-42e1528d\\readback-7286dd681e1545ff9f7a948c63da735c\\E701850BDB94823AFB3C0F133137832BF0E8D666.ips"
+  }
+]

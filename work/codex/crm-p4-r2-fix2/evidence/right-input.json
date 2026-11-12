@@ -1,0 +1,8274 @@
+{
+  "passed": true,
+  "main_sha256": "2c0a7a31c536e174ab0ef1acfa920d93fc3440a14f54458872ded1d8ccdaaba3",
+  "reference_main_sha256": "1498626e84eb3f76ae01479b74156747d73bf99a50dee127bc19e15d85e14a5d",
+  "tested": 181,
+  "failures": [],
+  "ordinary_left_max_difference": 0.0,
+  "physical_normalizer": "retail 0x220b40, including handheld ID 0x20 and ID 0, controller service reports provided by fixture",
+  "baseline_stale_alternate_yaw": 0.06000000238418579,
+  "baseline_negative_missing_yaw": 0.0,
+  "candidate_stale_alternate_yaw": 0.0,
+  "candidate_negative_missing_yaw": 0.06000000238418579,
+  "candidate": {
+    "stale_alternate_idle": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 8,
+        "published_gen": 8,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 9,
+        "published_gen": 9,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 10,
+        "published_gen": 10,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 11,
+        "published_gen": 11,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 12,
+        "published_gen": 12,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "stale_alternate_full_left": [
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.7451217809676633,
+        "screen_pitch": -0.3575711071718056,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 13,
+        "published_gen": 13,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8051217236934491,
+        "screen_pitch": -0.3575711040333608,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 14,
+        "published_gen": 14,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8651218053288028,
+        "screen_pitch": -0.35757113380234806,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 15,
+        "published_gen": 15,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.9251217925440219,
+        "screen_pitch": -0.3575711415307553,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 16,
+        "published_gen": 16,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "stale_alternate_full_right": [
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8651218053288028,
+        "screen_pitch": -0.35757113380234806,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 17,
+        "published_gen": 17,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8051217236934491,
+        "screen_pitch": -0.3575711040333608,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 18,
+        "published_gen": 18,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.7451217809676633,
+        "screen_pitch": -0.3575711071718056,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 19,
+        "published_gen": 19,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 20,
+        "published_gen": 20,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "alternate_release": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 21,
+        "published_gen": 21,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 22,
+        "published_gen": 22,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 23,
+        "published_gen": 23,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 24,
+        "published_gen": 24,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "lost_negative_primary": [
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.7451217809676633,
+        "screen_pitch": -0.3575711071718056,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 25,
+        "published_gen": 25,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8051217236934491,
+        "screen_pitch": -0.3575711040333608,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 26,
+        "published_gen": 26,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8651218053288028,
+        "screen_pitch": -0.35757113380234806,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 27,
+        "published_gen": 27,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.9251217925440219,
+        "screen_pitch": -0.3575711415307553,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 28,
+        "published_gen": 28,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "normal_primary_positive": [
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8651218053288028,
+        "screen_pitch": -0.35757113380234806,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 29,
+        "published_gen": 29,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8051217236934491,
+        "screen_pitch": -0.3575711040333608,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 30,
+        "published_gen": 30,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.7451217809676633,
+        "screen_pitch": -0.3575711071718056,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 31,
+        "published_gen": 31,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 32,
+        "published_gen": 32,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "opposed_primary": [
+      {
+        "dyaw": 0.05189990997314453,
+        "dpitch": 0.004036659840494394,
+        "screen_yaw": 0.7370846771766224,
+        "screen_pitch": -0.35477162784767713,
+        "player": 0.5,
+        "mid": [
+          62,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -29760,
+          1498
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -30000,
+          4000
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 33,
+        "published_gen": 33,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05189990997314453,
+        "dpitch": 0.004036659840494394,
+        "screen_yaw": 0.7890476000098489,
+        "screen_pitch": -0.35197493231120136,
+        "player": 0.5,
+        "mid": [
+          62,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -29760,
+          1498
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -30000,
+          4000
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 34,
+        "published_gen": 34,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05189990997314453,
+        "dpitch": 0.004036660306155682,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          62,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -29760,
+          1498
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -30000,
+          4000
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 35,
+        "published_gen": 35,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "native_false_negative": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 36,
+        "published_gen": 36,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 37,
+        "published_gen": 37,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 38,
+        "published_gen": 38,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 39,
+        "published_gen": 39,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "explicit_suppression": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 40,
+        "published_gen": 40,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 41,
+        "published_gen": 41,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 42,
+        "published_gen": 42,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "explicit_swap_suppression": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 43,
+        "published_gen": 43,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 44,
+        "published_gen": 44,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.8410104797888286,
+        "screen_pitch": -0.3491811329514743,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 45,
+        "published_gen": 45,
+        "raw_valid": 1,
+        "route": 3,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "configured_left_mapping": [
+      {
+        "dyaw": 0.041135430335998535,
+        "dpitch": 0.005537461489439011,
+        "screen_yaw": 0.8822323915479768,
+        "screen_pitch": -0.3453533021060218,
+        "player": 1.100000023841858,
+        "mid": [
+          -38,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          -25412,
+          3672
+        ],
+        "native_r": [
+          30846,
+          1498
+        ],
+        "left_result": [
+          -3087,
+          712
+        ],
+        "raw_r": [
+          31000,
+          4000
+        ],
+        "pub": [
+          -26000,
+          6000
+        ],
+        "gen": 46,
+        "published_gen": 46,
+        "raw_valid": 1,
+        "route": 2,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.041135430335998535,
+        "dpitch": 0.005537461489439011,
+        "screen_yaw": 0.9234544010741117,
+        "screen_pitch": -0.3415307982770329,
+        "player": 1.6630454063415527,
+        "mid": [
+          -38,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          -25412,
+          3672
+        ],
+        "native_r": [
+          30846,
+          1498
+        ],
+        "left_result": [
+          -3087,
+          712
+        ],
+        "raw_r": [
+          31000,
+          4000
+        ],
+        "pub": [
+          -26000,
+          6000
+        ],
+        "gen": 47,
+        "published_gen": 47,
+        "raw_valid": 1,
+        "route": 2,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.041135430335998535,
+        "dpitch": 0.005537461489439011,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -38,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          -25412,
+          3672
+        ],
+        "native_r": [
+          30846,
+          1498
+        ],
+        "left_result": [
+          -3087,
+          712
+        ],
+        "raw_r": [
+          31000,
+          4000
+        ],
+        "pub": [
+          -26000,
+          6000
+        ],
+        "gen": 48,
+        "published_gen": 48,
+        "raw_valid": 1,
+        "route": 2,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "stale_generation": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 50,
+        "published_gen": 49,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 52,
+        "published_gen": 51,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "stale_publication": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 53,
+        "published_gen": 52,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 54,
+        "published_gen": 53,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "lost_descriptor": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 55,
+        "published_gen": 55,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 56,
+        "published_gen": 56,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "lost_output": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 57,
+        "published_gen": 57,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.964676535779433,
+        "screen_pitch": -0.3377133109642163,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 58,
+        "published_gen": 58,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "coherent_non2_input_type": [
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 1.0246765359914658,
+        "screen_pitch": -0.33771329185889115,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 59,
+        "published_gen": 59,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "invalid_signed_sample": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 1.0246765359914658,
+        "screen_pitch": -0.33771329185889115,
+        "player": 1.9652385711669922,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          40000,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 60,
+        "published_gen": 60,
+        "raw_valid": 0,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "empty_reports": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 1.0246765359914658,
+        "screen_pitch": -0.33771329185889115,
+        "player": 1.9652385711669922,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          40000,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 61,
+        "published_gen": 61,
+        "raw_valid": 0,
+        "route": 0,
+        "snapshot": 0,
+        "disp_pin": 1
+      }
+    ],
+    "foreign_descriptor_before_publish": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 1.0246765359914658,
+        "screen_pitch": -0.33771329185889115,
+        "player": 1.9652385711669922,
+        "mid": [
+          -33,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -24325,
+          3672
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          40000,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 62,
+        "published_gen": 62,
+        "raw_valid": 0,
+        "route": 0,
+        "snapshot": 0,
+        "disp_pin": 1
+      }
+    ],
+    "first_good_after_absence": [
+      {
+        "dyaw": 0.03852885961532593,
+        "dpitch": 0.005394037812948227,
+        "screen_yaw": 1.0632898889137126,
+        "screen_pitch": -0.33399977338149583,
+        "player": 1.9652385711669922,
+        "mid": [
+          -33,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -24325,
+          3672
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -25000,
+          6000
+        ],
+        "pub": [
+          -25000,
+          6000
+        ],
+        "gen": 63,
+        "published_gen": 63,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "invert_True": [
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.022035550326108932,
+        "screen_yaw": 0.6862332847548299,
+        "screen_pitch": -0.36935904494144983,
+        "player": 0.5,
+        "mid": [
+          0,
+          33
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          24324
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          25000
+        ],
+        "pub": [
+          0,
+          25000
+        ],
+        "gen": 8,
+        "published_gen": 8,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.022035550326108932,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          -33
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -24325
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -25000
+        ],
+        "pub": [
+          0,
+          -25000
+        ],
+        "gen": 9,
+        "published_gen": 9,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0017662644386291504,
+        "dpitch": -0.006181885953992605,
+        "screen_yaw": 0.683666074739238,
+        "screen_pitch": -0.3608727423540137,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          10194
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          2000,
+          12000
+        ],
+        "pub": [
+          2000,
+          12000
+        ],
+        "gen": 10,
+        "published_gen": 10,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.010577082633972168,
+        "dpitch": -0.02115412848070264,
+        "screen_yaw": 0.6953133944606215,
+        "screen_pitch": -0.3722025041310952,
+        "player": 0.5,
+        "mid": [
+          0,
+          29
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4759,
+          23237
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7000,
+          24000
+        ],
+        "pub": [
+          -7000,
+          24000
+        ],
+        "gen": 11,
+        "published_gen": 11,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "invert_False": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.022035550326108932,
+        "screen_yaw": 0.6854658159962287,
+        "screen_pitch": -0.3423237185626109,
+        "player": 0.5,
+        "mid": [
+          0,
+          33
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          24324
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          25000
+        ],
+        "pub": [
+          0,
+          25000
+        ],
+        "gen": 8,
+        "published_gen": 8,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.022035550326108932,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          -33
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -24325
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -25000
+        ],
+        "pub": [
+          0,
+          -25000
+        ],
+        "gen": 9,
+        "published_gen": 9,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0017662644386291504,
+        "dpitch": 0.006181885953992605,
+        "screen_yaw": 0.6834519515346156,
+        "screen_pitch": -0.3532849922795395,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          10194
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          2000,
+          12000
+        ],
+        "pub": [
+          2000,
+          12000
+        ],
+        "gen": 10,
+        "published_gen": 10,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.010577082633972168,
+        "dpitch": 0.02115412848070264,
+        "screen_yaw": 0.6943596253924352,
+        "screen_pitch": -0.33866854801727464,
+        "player": 0.5,
+        "mid": [
+          0,
+          29
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4759,
+          23237
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7000,
+          24000
+        ],
+        "pub": [
+          -7000,
+          24000
+        ],
+        "gen": 11,
+        "published_gen": 11,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "full_circle": [
+      {
+        "dyaw": -0.0032729506492614746,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6818488385567414,
+        "screen_pitch": -0.35757111114390006,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          4759,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          7000,
+          0
+        ],
+        "pub": [
+          7000,
+          0
+        ],
+        "gen": 8,
+        "published_gen": 8,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.003160923719406128,
+        "dpitch": 0.0004941697116009891,
+        "screen_yaw": 0.6786956521011016,
+        "screen_pitch": -0.3572282762122352,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          4499,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          6761,
+          1812
+        ],
+        "pub": [
+          6761,
+          1812
+        ],
+        "gen": 9,
+        "published_gen": 9,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0028342902660369873,
+        "dpitch": 0.0009545777575112879,
+        "screen_yaw": 0.6758762036660997,
+        "screen_pitch": -0.3565659905161733,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          3739,
+          955
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          6062,
+          3500
+        ],
+        "pub": [
+          6062,
+          3500
+        ],
+        "gen": 10,
+        "published_gen": 10,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.002314656972885132,
+        "dpitch": 0.0013502121437340975,
+        "screen_yaw": 0.6735826005208198,
+        "screen_pitch": -0.3556295954842479,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          2531,
+          2531
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          4950,
+          4950
+        ],
+        "pub": [
+          4950,
+          4950
+        ],
+        "gen": 11,
+        "published_gen": 11,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.001636415719985962,
+        "dpitch": 0.001653328537940979,
+        "screen_yaw": 0.6719720123116106,
+        "screen_pitch": -0.35448352365052754,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          955,
+          3739
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          3500,
+          6062
+        ],
+        "pub": [
+          3500,
+          6062
+        ],
+        "gen": 12,
+        "published_gen": 12,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.000847160816192627,
+        "dpitch": 0.0018438640981912613,
+        "screen_yaw": 0.671153569917604,
+        "screen_pitch": -0.3532057632002175,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          4499
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          1812,
+          6761
+        ],
+        "pub": [
+          1812,
+          6761
+        ],
+        "gen": 13,
+        "published_gen": 13,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0019092261791229248,
+        "screen_yaw": 0.67118340513889,
+        "screen_pitch": -0.35188346075356575,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          7000
+        ],
+        "pub": [
+          0,
+          7000
+        ],
+        "gen": 14,
+        "published_gen": 14,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.000847160816192627,
+        "dpitch": 0.0018438640981912613,
+        "screen_yaw": 0.6720592812423762,
+        "screen_pitch": -0.3506070490865602,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          4499
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -1812,
+          6761
+        ],
+        "pub": [
+          -1812,
+          6761
+        ],
+        "gen": 15,
+        "published_gen": 15,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.001636415719985962,
+        "dpitch": 0.001653328537940979,
+        "screen_yaw": 0.6737215262241256,
+        "screen_pitch": -0.34946301900658044,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -955,
+          3739
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -3500,
+          6062
+        ],
+        "pub": [
+          -3500,
+          6062
+        ],
+        "gen": 16,
+        "published_gen": 16,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.002314656972885132,
+        "dpitch": 0.0013502119109034538,
+        "screen_yaw": 0.6760573125506147,
+        "screen_pitch": -0.3485290608796131,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -2531,
+          2531
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -4950,
+          4950
+        ],
+        "pub": [
+          -4950,
+          4950
+        ],
+        "gen": 17,
+        "published_gen": 17,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0028342902660369873,
+        "dpitch": 0.000954577699303627,
+        "screen_yaw": 0.6789065321542926,
+        "screen_pitch": -0.34786895716610977,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -3739,
+          955
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -6062,
+          3500
+        ],
+        "pub": [
+          -6062,
+          3500
+        ],
+        "gen": 18,
+        "published_gen": 18,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.003160923719406128,
+        "dpitch": 0.0004941700026392937,
+        "screen_yaw": 0.682075135379841,
+        "screen_pitch": -0.34752736536839074,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4499,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -6761,
+          1812
+        ],
+        "pub": [
+          -6761,
+          1812
+        ],
+        "gen": 19,
+        "published_gen": 19,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0032729506492614746,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6853481259975175,
+        "screen_pitch": -0.34752734977586924,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4759,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7000,
+          0
+        ],
+        "pub": [
+          -7000,
+          0
+        ],
+        "gen": 20,
+        "published_gen": 20,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0031608939170837402,
+        "dpitch": -0.0004941700026392937,
+        "screen_yaw": 0.6885012705122056,
+        "screen_pitch": -0.34786896214337487,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4499,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -6761,
+          -1812
+        ],
+        "pub": [
+          -6761,
+          -1812
+        ],
+        "gen": 21,
+        "published_gen": 21,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0028342604637145996,
+        "dpitch": -0.000954577699303627,
+        "screen_yaw": 0.691320625096756,
+        "screen_pitch": -0.3485290766229657,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -3739,
+          -955
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -6062,
+          -3500
+        ],
+        "pub": [
+          -6062,
+          -3500
+        ],
+        "gen": 22,
+        "published_gen": 22,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.002314627170562744,
+        "dpitch": -0.0013502119109034538,
+        "screen_yaw": 0.6936141039292919,
+        "screen_pitch": -0.34946299186229635,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -2531,
+          -2531
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -4950,
+          -4950
+        ],
+        "pub": [
+          -4950,
+          -4950
+        ],
+        "gen": 23,
+        "published_gen": 23,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0016364455223083496,
+        "dpitch": -0.001653328537940979,
+        "screen_yaw": 0.6952248000239607,
+        "screen_pitch": -0.3506070201608221,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -955,
+          -3739
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -3500,
+          -6062
+        ],
+        "pub": [
+          -3500,
+          -6062
+        ],
+        "gen": 24,
+        "published_gen": 24,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.000847160816192627,
+        "dpitch": -0.0018438640981912613,
+        "screen_yaw": 0.6960431928961386,
+        "screen_pitch": -0.3518834789910014,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -4499
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -1812,
+          -6761
+        ],
+        "pub": [
+          -1812,
+          -6761
+        ],
+        "gen": 25,
+        "published_gen": 25,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.0019092261791229248,
+        "screen_yaw": 0.696013365494462,
+        "screen_pitch": -0.35320576935257453,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -7000
+        ],
+        "pub": [
+          0,
+          -7000
+        ],
+        "gen": 26,
+        "published_gen": 26,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.000847160816192627,
+        "dpitch": -0.0018438640981912613,
+        "screen_yaw": 0.6951374509431726,
+        "screen_pitch": -0.3544835198112406,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -4499
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          1812,
+          -6761
+        ],
+        "pub": [
+          1812,
+          -6761
+        ],
+        "gen": 27,
+        "published_gen": 27,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0016364455223083496,
+        "dpitch": -0.001653328537940979,
+        "screen_yaw": 0.6934751831922787,
+        "screen_pitch": -0.3556295806883356,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          955,
+          -3739
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          3500,
+          -6062
+        ],
+        "pub": [
+          3500,
+          -6062
+        ],
+        "gen": 28,
+        "published_gen": 28,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.002314627170562744,
+        "dpitch": -0.0013502121437340975,
+        "screen_yaw": 0.6911395933738349,
+        "screen_pitch": -0.3565659982079373,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          2531,
+          -2531
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          4950,
+          -4950
+        ],
+        "pub": [
+          4950,
+          -4950
+        ],
+        "gen": 29,
+        "published_gen": 29,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0028342604637145996,
+        "dpitch": -0.0009545777575112879,
+        "screen_yaw": 0.6882904219345758,
+        "screen_pitch": -0.35722827392952033,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          3739,
+          -955
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          6062,
+          -3500
+        ],
+        "pub": [
+          6062,
+          -3500
+        ],
+        "gen": 30,
+        "published_gen": 30,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.003160923719406128,
+        "dpitch": -0.0004941697116009891,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          4499,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          6761,
+          -1812
+        ],
+        "pub": [
+          6761,
+          -1812
+        ],
+        "gen": 31,
+        "published_gen": 31,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.013867616653442383,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6712541256336239,
+        "screen_pitch": -0.35757112700178195,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          12368,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          14000,
+          0
+        ],
+        "pub": [
+          14000,
+          0
+        ],
+        "gen": 32,
+        "published_gen": 32,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.013395071029663086,
+        "dpitch": 0.002093422692269087,
+        "screen_yaw": 0.6578917815899505,
+        "screen_pitch": -0.3561188911201756,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          11849,
+          1088
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          13523,
+          3623
+        ],
+        "pub": [
+          13523,
+          3623
+        ],
+        "gen": 33,
+        "published_gen": 33,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.012009143829345703,
+        "dpitch": 0.004044651053845882,
+        "screen_yaw": 0.6459456536751511,
+        "screen_pitch": -0.35331527152604286,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          10328,
+          4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          12124,
+          7000
+        ],
+        "pub": [
+          12124,
+          7000
+        ],
+        "gen": 34,
+        "published_gen": 34,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.009805023670196533,
+        "dpitch": 0.005719588603824377,
+        "screen_yaw": 0.6362299143298233,
+        "screen_pitch": -0.34935570973999824,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          7910,
+          7910
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          9899,
+          9899
+        ],
+        "pub": [
+          9899,
+          9899
+        ],
+        "gen": 35,
+        "published_gen": 35,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.006933689117431641,
+        "dpitch": 0.007005335763096809,
+        "screen_yaw": 0.6294056428905405,
+        "screen_pitch": -0.3445137023079243,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          4759,
+          10328
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          7000,
+          12124
+        ],
+        "pub": [
+          7000,
+          12124
+        ],
+        "gen": 36,
+        "published_gen": 36,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.003588736057281494,
+        "dpitch": 0.007813787087798119,
+        "screen_yaw": 0.6259392209334153,
+        "screen_pitch": -0.33912293576120733,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          1088,
+          11849
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          3623,
+          13523
+        ],
+        "pub": [
+          3623,
+          13523
+        ],
+        "gen": 37,
+        "published_gen": 37,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.008089441806077957,
+        "screen_yaw": 0.6260658436204545,
+        "screen_pitch": -0.33355262798737095,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          12368
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          14000
+        ],
+        "pub": [
+          0,
+          14000
+        ],
+        "gen": 38,
+        "published_gen": 38,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.003588736057281494,
+        "dpitch": 0.007813788950443268,
+        "screen_yaw": 0.6297771791422571,
+        "screen_pitch": -0.32818245831348386,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -1088,
+          11849
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -3623,
+          13523
+        ],
+        "pub": [
+          -3623,
+          13523
+        ],
+        "gen": 39,
+        "published_gen": 39,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.006933689117431641,
+        "dpitch": 0.007005337625741959,
+        "screen_yaw": 0.6368209257224532,
+        "screen_pitch": -0.32337614459520087,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4759,
+          10328
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7000,
+          12124
+        ],
+        "pub": [
+          -7000,
+          12124
+        ],
+        "gen": 40,
+        "published_gen": 40,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.009805023670196533,
+        "dpitch": 0.005719590932130814,
+        "screen_yaw": 0.6467159298778623,
+        "screen_pitch": -0.31945772557349705,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -7910,
+          7910
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -9899,
+          9899
+        ],
+        "pub": [
+          -9899,
+          9899
+        ],
+        "gen": 41,
+        "published_gen": 41,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.012009143829345703,
+        "dpitch": 0.004044651985168457,
+        "screen_yaw": 0.6587886559796892,
+        "screen_pitch": -0.3166898923625203,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -10329,
+          4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -12124,
+          7000
+        ],
+        "pub": [
+          -12124,
+          7000
+        ],
+        "gen": 42,
+        "published_gen": 42,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.013395071029663086,
+        "dpitch": 0.002093423157930374,
+        "screen_yaw": 0.6722166363316711,
+        "screen_pitch": -0.3152582549306026,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -11849,
+          1088
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -13523,
+          3623
+        ],
+        "pub": [
+          -13523,
+          3623
+        ],
+        "gen": 43,
+        "published_gen": 43,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.013867616653442383,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6860843181589705,
+        "screen_pitch": -0.31525827650277044,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -12368,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -14000,
+          0
+        ],
+        "pub": [
+          -14000,
+          0
+        ],
+        "gen": 44,
+        "published_gen": 44,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.013395041227340698,
+        "dpitch": -0.002093423157930374,
+        "screen_yaw": 0.6994463993180621,
+        "screen_pitch": -0.316689874235258,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -11849,
+          -1088
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -13523,
+          -3623
+        ],
+        "pub": [
+          -13523,
+          -3623
+        ],
+        "gen": 45,
+        "published_gen": 45,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.012009143829345703,
+        "dpitch": -0.004044651985168457,
+        "screen_yaw": 0.7113919143282038,
+        "screen_pitch": -0.3194577055119499,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -10329,
+          -4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -12124,
+          -7000
+        ],
+        "pub": [
+          -12124,
+          -7000
+        ],
+        "gen": 46,
+        "published_gen": 46,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.009805023670196533,
+        "dpitch": -0.005719587206840515,
+        "screen_yaw": 0.7211070024006215,
+        "screen_pitch": -0.3233761274531835,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -7910,
+          -7910
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -9899,
+          -9899
+        ],
+        "pub": [
+          -9899,
+          -9899
+        ],
+        "gen": 47,
+        "published_gen": 47,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.006933689117431641,
+        "dpitch": -0.007005337625741959,
+        "screen_yaw": 0.7279306543047261,
+        "screen_pitch": -0.3281824393840018,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -4759,
+          -10329
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7000,
+          -12124
+        ],
+        "pub": [
+          -7000,
+          -12124
+        ],
+        "gen": 48,
+        "published_gen": 48,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.003588736057281494,
+        "dpitch": -0.007813788950443268,
+        "screen_yaw": 0.731396768629665,
+        "screen_pitch": -0.333552641710485,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -1088,
+          -11849
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -3623,
+          -13523
+        ],
+        "pub": [
+          -3623,
+          -13523
+        ],
+        "gen": 49,
+        "published_gen": 49,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.008089443668723106,
+        "screen_yaw": 0.7312701085557246,
+        "screen_pitch": -0.33912294064846593,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -12368
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -14000
+        ],
+        "pub": [
+          0,
+          -14000
+        ],
+        "gen": 50,
+        "published_gen": 50,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.003588736057281494,
+        "dpitch": -0.007813787087798119,
+        "screen_yaw": 0.7275590828869141,
+        "screen_pitch": -0.34451370657967134,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          1088,
+          -11849
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          3623,
+          -13523
+        ],
+        "pub": [
+          3623,
+          -13523
+        ],
+        "gen": 51,
+        "published_gen": 51,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.006933689117431641,
+        "dpitch": -0.007005335763096809,
+        "screen_yaw": 0.7205160043411031,
+        "screen_pitch": -0.34935572751031563,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          4759,
+          -10329
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          7000,
+          -12124
+        ],
+        "pub": [
+          7000,
+          -12124
+        ],
+        "gen": 52,
+        "published_gen": 52,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.009805023670196533,
+        "dpitch": -0.005719589069485664,
+        "screen_yaw": 0.7106217199369482,
+        "screen_pitch": -0.35331525919636875,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          7910,
+          -7910
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          9899,
+          -9899
+        ],
+        "pub": [
+          9899,
+          -9899
+        ],
+        "gen": 53,
+        "published_gen": 53,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.012009143829345703,
+        "dpitch": -0.004044651053845882,
+        "screen_yaw": 0.6985494584535573,
+        "screen_pitch": -0.3561188954671694,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          10328,
+          -4759
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          12124,
+          -7000
+        ],
+        "pub": [
+          12124,
+          -7000
+        ],
+        "gen": 54,
+        "published_gen": 54,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.013395071029663086,
+        "dpitch": -0.002093422692269087,
+        "screen_yaw": 0.68512176213107,
+        "screen_pitch": -0.3575711081698914,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          11849,
+          -1088
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          13523,
+          -3623
+        ],
+        "pub": [
+          13523,
+          -3623
+        ],
+        "gen": 55,
+        "published_gen": 55,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04724276065826416,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6378789838383263,
+        "screen_pitch": -0.3575711209406884,
+        "player": 0.5,
+        "mid": [
+          46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          28128,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          28500,
+          0
+        ],
+        "pub": [
+          28500,
+          0
+        ],
+        "gen": 56,
+        "published_gen": 56,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04563319683074951,
+        "dpitch": 0.007132276427000761,
+        "screen_yaw": 0.5923570063084089,
+        "screen_pitch": -0.3526266570416913,
+        "player": 0.5,
+        "mid": [
+          43,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          27073,
+          5168
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          27529,
+          7376
+        ],
+        "pub": [
+          27529,
+          7376
+        ],
+        "gen": 57,
+        "published_gen": 57,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04091411828994751,
+        "dpitch": 0.013779214583337307,
+        "screen_yaw": 0.5516581392201442,
+        "screen_pitch": -0.34309942538030036,
+        "player": 0.5,
+        "mid": [
+          32,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          23978,
+          12639
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          24682,
+          14250
+        ],
+        "pub": [
+          24682,
+          14250
+        ],
+        "gen": 58,
+        "published_gen": 58,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.033406972885131836,
+        "dpitch": 0.019487395882606506,
+        "screen_yaw": 0.5185564334593105,
+        "screen_pitch": -0.32968048800569816,
+        "player": 0.5,
+        "mid": [
+          14,
+          14
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          19056,
+          19056
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          20153,
+          20153
+        ],
+        "pub": [
+          20153,
+          20153
+        ],
+        "gen": 59,
+        "published_gen": 59,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.02362149953842163,
+        "dpitch": 0.023866571485996246,
+        "screen_yaw": 0.4953101424314888,
+        "screen_pitch": -0.31332921648704776,
+        "player": 0.5,
+        "mid": [
+          0,
+          32
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          12639,
+          23978
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          14250,
+          24682
+        ],
+        "pub": [
+          14250,
+          24682
+        ],
+        "gen": 60,
+        "published_gen": 60,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.012226760387420654,
+        "dpitch": 0.02661936730146408,
+        "screen_yaw": 0.48350363707744104,
+        "screen_pitch": -0.29519337727336215,
+        "player": 0.5,
+        "mid": [
+          0,
+          43
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          5168,
+          27073
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          7376,
+          27529
+        ],
+        "pub": [
+          7376,
+          27529
+        ],
+        "gen": 61,
+        "published_gen": 61,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.02755826711654663,
+        "screen_yaw": 0.4839407320015209,
+        "screen_pitch": -0.27652258146554554,
+        "player": 0.5,
+        "mid": [
+          0,
+          46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          28128
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          28500
+        ],
+        "pub": [
+          0,
+          28500
+        ],
+        "gen": 62,
+        "published_gen": 62,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.012226760387420654,
+        "dpitch": 0.02661936730146408,
+        "screen_yaw": 0.4965916334010611,
+        "screen_pitch": -0.2585814453189004,
+        "player": 0.5,
+        "mid": [
+          0,
+          43
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -5168,
+          27073
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7376,
+          27529
+        ],
+        "pub": [
+          -7376,
+          27529
+        ],
+        "gen": 63,
+        "published_gen": 63,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.02362149953842163,
+        "dpitch": 0.02386656403541565,
+        "screen_yaw": 0.5205950180623107,
+        "screen_pitch": -0.24256785419196408,
+        "player": 0.5,
+        "mid": [
+          0,
+          32
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -12640,
+          23978
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -14250,
+          24682
+        ],
+        "pub": [
+          -14250,
+          24682
+        ],
+        "gen": 64,
+        "published_gen": 64,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.033406972885131836,
+        "dpitch": 0.019487395882606506,
+        "screen_yaw": 0.5543149465227322,
+        "screen_pitch": -0.22953972419123198,
+        "player": 0.5,
+        "mid": [
+          -14,
+          14
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -19056,
+          19056
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -20153,
+          20153
+        ],
+        "pub": [
+          -20153,
+          20153
+        ],
+        "gen": 65,
+        "published_gen": 65,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04091411828994751,
+        "dpitch": 0.013779222965240479,
+        "screen_yaw": 0.5954508780370361,
+        "screen_pitch": -0.22035168846524655,
+        "player": 0.5,
+        "mid": [
+          -32,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -23979,
+          12639
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -24682,
+          14250
+        ],
+        "pub": [
+          -24682,
+          14250
+        ],
+        "gen": 66,
+        "published_gen": 66,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04563319683074951,
+        "dpitch": 0.007132276892662048,
+        "screen_yaw": 0.6411991793716152,
+        "screen_pitch": -0.21560338392993733,
+        "player": 0.5,
+        "mid": [
+          -43,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -27074,
+          5168
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -27529,
+          7376
+        ],
+        "pub": [
+          -27529,
+          7376
+        ],
+        "gen": 67,
+        "published_gen": 67,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04724276065826416,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6884419618986541,
+        "screen_pitch": -0.2156033770281541,
+        "player": 0.5,
+        "mid": [
+          -46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -28129,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -28500,
+          0
+        ],
+        "pub": [
+          -28500,
+          0
+        ],
+        "gen": 68,
+        "published_gen": 68,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04563319683074951,
+        "dpitch": -0.007132276892662048,
+        "screen_yaw": 0.7339600472200043,
+        "screen_pitch": -0.22035167296705305,
+        "player": 0.5,
+        "mid": [
+          -43,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -27074,
+          -5168
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -27529,
+          -7376
+        ],
+        "pub": [
+          -27529,
+          -7376
+        ],
+        "gen": 69,
+        "published_gen": 69,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04091411828994751,
+        "dpitch": -0.013779222965240479,
+        "screen_yaw": 0.7746522987860524,
+        "screen_pitch": -0.2295397142986281,
+        "player": 0.5,
+        "mid": [
+          -32,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -23979,
+          -12640
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -24682,
+          -14250
+        ],
+        "pub": [
+          -24682,
+          -14250
+        ],
+        "gen": 70,
+        "published_gen": 70,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.033406972885131836,
+        "dpitch": -0.019487395882606506,
+        "screen_yaw": 0.8077462676592081,
+        "screen_pitch": -0.2425678431318017,
+        "player": 0.5,
+        "mid": [
+          -14,
+          -14
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -19056,
+          -19056
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -20153,
+          -20153
+        ],
+        "pub": [
+          -20153,
+          -20153
+        ],
+        "gen": 71,
+        "published_gen": 71,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.02362149953842163,
+        "dpitch": -0.02386656403541565,
+        "screen_yaw": 0.8309859300194699,
+        "screen_pitch": -0.258581425640842,
+        "player": 0.5,
+        "mid": [
+          0,
+          -32
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -12640,
+          -23979
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -14250,
+          -24682
+        ],
+        "pub": [
+          -14250,
+          -24682
+        ],
+        "gen": 72,
+        "published_gen": 72,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.012226760387420654,
+        "dpitch": -0.02661936730146408,
+        "screen_yaw": 0.8427885900583428,
+        "screen_pitch": -0.27652257799867735,
+        "player": 0.5,
+        "mid": [
+          0,
+          -43
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -5168,
+          -27074
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -7376,
+          -27529
+        ],
+        "pub": [
+          -7376,
+          -27529
+        ],
+        "gen": 73,
+        "published_gen": 73,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.02755826711654663,
+        "screen_yaw": 0.842351481596618,
+        "screen_pitch": -0.2951933541230852,
+        "player": 0.5,
+        "mid": [
+          0,
+          -46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -28129
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -28500
+        ],
+        "pub": [
+          0,
+          -28500
+        ],
+        "gen": 74,
+        "published_gen": 74,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.012226760387420654,
+        "dpitch": -0.02661936730146408,
+        "screen_yaw": 0.829704498647341,
+        "screen_pitch": -0.31332918625735984,
+        "player": 0.5,
+        "mid": [
+          0,
+          -43
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          5168,
+          -27074
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          7376,
+          -27529
+        ],
+        "pub": [
+          7376,
+          -27529
+        ],
+        "gen": 75,
+        "published_gen": 75,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.02362149953842163,
+        "dpitch": -0.023866567760705948,
+        "screen_yaw": 0.8057077706375789,
+        "screen_pitch": -0.3296804866297623,
+        "player": 0.5,
+        "mid": [
+          0,
+          -32
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          12639,
+          -23979
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          14250,
+          -24682
+        ],
+        "pub": [
+          14250,
+          -24682
+        ],
+        "gen": 76,
+        "published_gen": 76,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.033406972885131836,
+        "dpitch": -0.019487394019961357,
+        "screen_yaw": 0.7719955314030601,
+        "screen_pitch": -0.34309943659905767,
+        "player": 0.5,
+        "mid": [
+          14,
+          -14
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          19056,
+          -19056
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          20153,
+          -20153
+        ],
+        "pub": [
+          20153,
+          -20153
+        ],
+        "gen": 77,
+        "published_gen": 77,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04091411828994751,
+        "dpitch": -0.013779215514659882,
+        "screen_yaw": 0.7308661451299888,
+        "screen_pitch": -0.3526266358883669,
+        "player": 0.5,
+        "mid": [
+          32,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          23978,
+          -12640
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          24682,
+          -14250
+        ],
+        "pub": [
+          24682,
+          -14250
+        ],
+        "gen": 78,
+        "published_gen": 78,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04563319683074951,
+        "dpitch": -0.007132276427000761,
+        "screen_yaw": 0.68512176213107,
+        "screen_pitch": -0.3575711081698914,
+        "player": 0.5,
+        "mid": [
+          43,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          27073,
+          -5168
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          27529,
+          -7376
+        ],
+        "pub": [
+          27529,
+          -7376
+        ],
+        "gen": 79,
+        "published_gen": 79,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6251217315639929,
+        "screen_pitch": -0.35757111369590633,
+        "player": 0.5,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 80,
+        "published_gen": 80,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.05795413255691528,
+        "dpitch": 0.00905888108536601,
+        "screen_yaw": 0.567308886329841,
+        "screen_pitch": -0.3512925486213623,
+        "player": 0.5,
+        "mid": [
+          58,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          31552,
+          6369
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          31650,
+          8481
+        ],
+        "pub": [
+          31650,
+          8481
+        ],
+        "gen": 81,
+        "published_gen": 81,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.05196109414100647,
+        "dpitch": 0.017499353736639023,
+        "screen_yaw": 0.5156213362357918,
+        "screen_pitch": -0.33920464461668814,
+        "player": 0.5,
+        "mid": [
+          46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          27995,
+          14958
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          28377,
+          16383
+        ],
+        "pub": [
+          28377,
+          16383
+        ],
+        "gen": 82,
+        "published_gen": 82,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04242640733718872,
+        "dpitch": 0.02474873699247837,
+        "screen_yaw": 0.47358316006403633,
+        "screen_pitch": -0.32219610649357977,
+        "player": 0.5,
+        "mid": [
+          26,
+          26
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          22335,
+          22335
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          23170,
+          23170
+        ],
+        "pub": [
+          23170,
+          23170
+        ],
+        "gen": 83,
+        "published_gen": 83,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.0300007164478302,
+        "dpitch": 0.030310645699501038,
+        "screen_yaw": 0.4440601124766346,
+        "screen_pitch": -0.30149545478571405,
+        "player": 0.5,
+        "mid": [
+          0,
+          46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          14959,
+          27995
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          16384,
+          28377
+        ],
+        "pub": [
+          16384,
+          28377
+        ],
+        "gen": 84,
+        "published_gen": 84,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.015529513359069824,
+        "dpitch": 0.03380657732486725,
+        "screen_yaw": 0.4290662021741086,
+        "screen_pitch": -0.2785629536906269,
+        "player": 0.5,
+        "mid": [
+          0,
+          58
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          6369,
+          31552
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          8481,
+          31650
+        ],
+        "pub": [
+          8481,
+          31650
+        ],
+        "gen": 85,
+        "published_gen": 85,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.034999996423721313,
+        "screen_yaw": 0.42962399876192203,
+        "screen_pitch": -0.2549782203348713,
+        "player": 0.5,
+        "mid": [
+          0,
+          63
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          32767
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          32767
+        ],
+        "pub": [
+          0,
+          32767
+        ],
+        "gen": 86,
+        "published_gen": 86,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.015529513359069824,
+        "dpitch": 0.03380657732486725,
+        "screen_yaw": 0.44569529468324043,
+        "screen_pitch": -0.23233456749475845,
+        "player": 0.5,
+        "mid": [
+          0,
+          58
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -6369,
+          31552
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -8481,
+          31650
+        ],
+        "pub": [
+          -8481,
+          31650
+        ],
+        "gen": 87,
+        "published_gen": 87,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.02999889850616455,
+        "dpitch": 0.030310630798339844,
+        "screen_yaw": 0.4761827112673159,
+        "screen_pitch": -0.2121355834468189,
+        "player": 0.5,
+        "mid": [
+          0,
+          46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -14958,
+          27995
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -16383,
+          28377
+        ],
+        "pub": [
+          -16383,
+          28377
+        ],
+        "gen": 88,
+        "published_gen": 88,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04242640733718872,
+        "dpitch": 0.02474874258041382,
+        "screen_yaw": 0.5190098223868586,
+        "screen_pitch": -0.19570838309032484,
+        "player": 0.5,
+        "mid": [
+          -26,
+          26
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -22336,
+          22335
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -23170,
+          23170
+        ],
+        "pub": [
+          -23170,
+          23170
+        ],
+        "gen": 89,
+        "published_gen": 89,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05196109414100647,
+        "dpitch": 0.01749935746192932,
+        "screen_yaw": 0.5712552765119944,
+        "screen_pitch": -0.18412544485202292,
+        "player": 0.5,
+        "mid": [
+          -46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -27996,
+          14958
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -28377,
+          16383
+        ],
+        "pub": [
+          -28377,
+          16383
+        ],
+        "gen": 90,
+        "published_gen": 90,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05795413255691528,
+        "dpitch": 0.009058892726898193,
+        "screen_yaw": 0.6293568747074684,
+        "screen_pitch": -0.17813920397762414,
+        "player": 0.5,
+        "mid": [
+          -58,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -31553,
+          6369
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -31650,
+          8481
+        ],
+        "pub": [
+          -31650,
+          8481
+        ],
+        "gen": 91,
+        "published_gen": 91,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6893569185190902,
+        "screen_pitch": -0.178139217975872,
+        "player": 0.5,
+        "mid": [
+          -63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -32768,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -32767,
+          0
+        ],
+        "pub": [
+          -32767,
+          0
+        ],
+        "gen": 92,
+        "published_gen": 92,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05795416235923767,
+        "dpitch": -0.009058892726898193,
+        "screen_yaw": 0.7471635599583591,
+        "screen_pitch": -0.18412544925882618,
+        "player": 0.5,
+        "mid": [
+          -58,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -31553,
+          -6369
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -31650,
+          -8481
+        ],
+        "pub": [
+          -31650,
+          -8481
+        ],
+        "gen": 93,
+        "published_gen": 93,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.05196112394332886,
+        "dpitch": -0.01750043034553528,
+        "screen_yaw": 0.7988403081482357,
+        "screen_pitch": -0.1957090939729426,
+        "player": 0.5,
+        "mid": [
+          -46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -27996,
+          -14959
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -28377,
+          -16384
+        ],
+        "pub": [
+          -28377,
+          -16384
+        ],
+        "gen": 94,
+        "published_gen": 94,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04242640733718872,
+        "dpitch": -0.02474874258041382,
+        "screen_yaw": 0.8408660100713081,
+        "screen_pitch": -0.2121362907670097,
+        "player": 0.5,
+        "mid": [
+          -26,
+          -26
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -22336,
+          -22336
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -23170,
+          -23170
+        ],
+        "pub": [
+          -23170,
+          -23170
+        ],
+        "gen": 95,
+        "published_gen": 95,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.030000746250152588,
+        "dpitch": -0.030310645699501038,
+        "screen_yaw": 0.8703783194674172,
+        "screen_pitch": -0.2323352984884296,
+        "player": 0.5,
+        "mid": [
+          0,
+          -46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -14959,
+          -27996
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -16384,
+          -28377
+        ],
+        "pub": [
+          -16384,
+          -28377
+        ],
+        "gen": 96,
+        "published_gen": 96,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.015529513359069824,
+        "dpitch": -0.03380657732486725,
+        "screen_yaw": 0.8853659215206185,
+        "screen_pitch": -0.25497892039572706,
+        "player": 0.5,
+        "mid": [
+          0,
+          -58
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          -6369,
+          -31553
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          -8481,
+          -31650
+        ],
+        "pub": [
+          -8481,
+          -31650
+        ],
+        "gen": 97,
+        "published_gen": 97,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": -0.034999996423721313,
+        "screen_yaw": 0.8848081901386937,
+        "screen_pitch": -0.2785636490571352,
+        "player": 0.5,
+        "mid": [
+          0,
+          -63
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          -32768
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          -32767
+        ],
+        "pub": [
+          0,
+          -32767
+        ],
+        "gen": 98,
+        "published_gen": 98,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.015529513359069824,
+        "dpitch": -0.03380657732486725,
+        "screen_yaw": 0.868743035511784,
+        "screen_pitch": -0.3014962795910432,
+        "player": 0.5,
+        "mid": [
+          0,
+          -58
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          6369,
+          -31553
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          8481,
+          -31650
+        ],
+        "pub": [
+          8481,
+          -31650
+        ],
+        "gen": 99,
+        "published_gen": 99,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.030000746250152588,
+        "dpitch": -0.03031064197421074,
+        "screen_yaw": 0.8382647355663951,
+        "screen_pitch": -0.32219694304343344,
+        "player": 0.5,
+        "mid": [
+          0,
+          -46
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          14959,
+          -27996
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          16384,
+          -28377
+        ],
+        "pub": [
+          16384,
+          -28377
+        ],
+        "gen": 100,
+        "published_gen": 100,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.04242640733718872,
+        "dpitch": -0.02474873699247837,
+        "screen_yaw": 0.7954499969254887,
+        "screen_pitch": -0.3392054224081907,
+        "player": 0.5,
+        "mid": [
+          26,
+          -26
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          22335,
+          -22336
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          23170,
+          -23170
+        ],
+        "pub": [
+          23170,
+          -23170
+        ],
+        "gen": 101,
+        "published_gen": 101,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.05196112394332886,
+        "dpitch": -0.01750042475759983,
+        "screen_yaw": 0.7432152735859251,
+        "screen_pitch": -0.3512940853391671,
+        "player": 0.5,
+        "mid": [
+          46,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          27995,
+          -14959
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          28377,
+          -16384
+        ],
+        "pub": [
+          28377,
+          -16384
+        ],
+        "gen": 102,
+        "published_gen": 102,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": -0.05795413255691528,
+        "dpitch": -0.009058881551027298,
+        "screen_yaw": 0.6851200553073276,
+        "screen_pitch": -0.357572218943614,
+        "player": 0.5,
+        "mid": [
+          58,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          31552,
+          -6369
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          31650,
+          -8481
+        ],
+        "pub": [
+          31650,
+          -8481
+        ],
+        "gen": 103,
+        "published_gen": 103,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "two_ids_first_live_second_idle": [
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6251200737642093,
+        "screen_pitch": -0.35757224363884427,
+        "player": 0.5925388336181641,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 104,
+        "published_gen": 104,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04303315281867981,
+        "dpitch": 0.007597395684570074,
+        "screen_yaw": 0.548271553703155,
+        "screen_pitch": -0.35230596755209465,
+        "player": -0.0239485502243042,
+        "mid": [
+          -41,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          25411,
+          6933
+        ],
+        "native_r": [
+          -26499,
+          8020
+        ],
+        "left_result": [
+          3006,
+          820
+        ],
+        "raw_r": [
+          -26499,
+          8020
+        ],
+        "pub": [
+          -26499,
+          8020
+        ],
+        "gen": 108,
+        "published_gen": 108,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6366571617192782,
+        "screen_pitch": -0.34032542138715666,
+        "player": -0.5987898707389832,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 112,
+        "published_gen": 112,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "two_ids_first_idle_second_live": [
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.5651200153787972,
+        "screen_pitch": -0.35757222664454763,
+        "player": 0.6088257431983948,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 105,
+        "published_gen": 105,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04303315281867981,
+        "dpitch": 0.007597395684570074,
+        "screen_yaw": 0.5914233876911289,
+        "screen_pitch": -0.3470496259290031,
+        "player": -0.38999879360198975,
+        "mid": [
+          -41,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          25411,
+          6933
+        ],
+        "native_r": [
+          -26499,
+          8020
+        ],
+        "left_result": [
+          3006,
+          820
+        ],
+        "raw_r": [
+          -26499,
+          8020
+        ],
+        "pub": [
+          -26499,
+          8020
+        ],
+        "gen": 109,
+        "published_gen": 109,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6366571617192782,
+        "screen_pitch": -0.34032542138715666,
+        "player": -0.5987898707389832,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 113,
+        "published_gen": 113,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "two_ids_opposed": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.5651200153787972,
+        "screen_pitch": -0.35757222664454763,
+        "player": 0.5869778990745544,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          -1,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          -1,
+          0
+        ],
+        "pub": [
+          -1,
+          0
+        ],
+        "gen": 106,
+        "published_gen": 106,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.5914233876911289,
+        "screen_pitch": -0.3470496259290031,
+        "player": -0.5514947175979614,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          25411,
+          6933
+        ],
+        "native_r": [
+          -1,
+          0
+        ],
+        "left_result": [
+          3006,
+          820
+        ],
+        "raw_r": [
+          -1,
+          0
+        ],
+        "pub": [
+          -1,
+          0
+        ],
+        "gen": 110,
+        "published_gen": 110,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6366571617192782,
+        "screen_pitch": -0.34032542138715666,
+        "player": -0.5987898707389832,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 114,
+        "published_gen": 114,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "two_ids_reconnected": [
+      {
+        "dyaw": -0.06000000238418579,
+        "dpitch": 0.0,
+        "screen_yaw": 0.5051200289110919,
+        "screen_pitch": -0.3575722401726635,
+        "player": 0.5760514736175537,
+        "mid": [
+          63,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          32767,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          32767,
+          0
+        ],
+        "pub": [
+          32767,
+          0
+        ],
+        "gen": 107,
+        "published_gen": 107,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.04508155584335327,
+        "dpitch": 0.009739839471876621,
+        "screen_yaw": 0.6366571617192782,
+        "screen_pitch": -0.34032542138715666,
+        "player": -0.5987898707389832,
+        "mid": [
+          -41,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          25411,
+          6933
+        ],
+        "native_r": [
+          -26499,
+          8020
+        ],
+        "left_result": [
+          3114,
+          1078
+        ],
+        "raw_r": [
+          -27000,
+          10000
+        ],
+        "pub": [
+          -27000,
+          10000
+        ],
+        "gen": 111,
+        "published_gen": 111,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6366571617192782,
+        "screen_pitch": -0.34032542138715666,
+        "player": -0.5987898707389832,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 115,
+        "published_gen": 115,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "ordinary_left": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 8,
+        "published_gen": 8,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 9,
+        "published_gen": 9,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 10,
+        "published_gen": 10,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.5925397276878357,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 11,
+        "published_gen": 11,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.6388201713562012,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 12,
+        "published_gen": 12,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.6619656682014465,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          32767
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          4096
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 13,
+        "published_gen": 13,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": 0.06196564435958862,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          32767,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          4096,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 14,
+        "published_gen": 14,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -0.41174617409706116,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          32767,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          4096,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 15,
+        "published_gen": 15,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -0.6486562490463257,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          32767,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          4096,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 16,
+        "published_gen": 16,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -1.2486562728881836,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          -23781,
+          -10194
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          -2927,
+          -1434
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 17,
+        "published_gen": 17,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -1.8486562967300415,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          -23781,
+          -10194
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          -2927,
+          -1434
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 18,
+        "published_gen": 18,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          -23781,
+          -10194
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          -2927,
+          -1434
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 19,
+        "published_gen": 19,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 20,
+        "published_gen": 20,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 21,
+        "published_gen": 21,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 22,
+        "published_gen": 22,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ],
+    "menu_return": [
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6151575531262586,
+        "screen_pitch": -0.5234768897599272,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 23,
+        "published_gen": 23,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 0
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.3859229087855386,
+        "screen_pitch": -0.8783377637237317,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 24,
+        "published_gen": 24,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 0
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": -1.1739104351543082,
+        "screen_pitch": -1.2062795019464565,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          0,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 25,
+        "published_gen": 25,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 0
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 26,
+        "published_gen": 26,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 27,
+        "published_gen": 27,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 28,
+        "published_gen": 28,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 29,
+        "published_gen": 29,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 30,
+        "published_gen": 30,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 31,
+        "published_gen": 31,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 32,
+        "published_gen": 32,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 33,
+        "published_gen": 33,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 34,
+        "published_gen": 34,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 35,
+        "published_gen": 35,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 36,
+        "published_gen": 36,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      },
+      {
+        "dyaw": 0.0,
+        "dpitch": 0.0,
+        "screen_yaw": 0.6851218050616509,
+        "screen_pitch": -0.35757111551166687,
+        "player": -2.4486563205718994,
+        "mid": [
+          0,
+          0
+        ],
+        "alt": [
+          -63,
+          0
+        ],
+        "native_l": [
+          0,
+          0
+        ],
+        "native_r": [
+          0,
+          0
+        ],
+        "left_result": [
+          0,
+          0
+        ],
+        "raw_r": [
+          0,
+          0
+        ],
+        "pub": [
+          0,
+          0
+        ],
+        "gen": 37,
+        "published_gen": 37,
+        "raw_valid": 1,
+        "route": 1,
+        "snapshot": 1,
+        "disp_pin": 1
+      }
+    ]
+  },
+  "limits": "The stale alternate and damaged native MID values are induced cases. They are not captures of the user's device."
+}

@@ -1,0 +1,625 @@
+{
+  "rtld": {
+    "header": {
+      "flags": 63,
+      "build_id": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+      "file_size": 7353,
+      "segments": [
+        {
+          "name": "text",
+          "file_offset": 257,
+          "mem_offset": 0,
+          "mem_size": 6560,
+          "bss_align": 256,
+          "compressed": true,
+          "src_offset": 257,
+          "src_size": 5131
+        },
+        {
+          "name": "rodata",
+          "file_offset": 5388,
+          "mem_offset": 8192,
+          "mem_size": 3324,
+          "bss_align": 1,
+          "compressed": true,
+          "src_offset": 5388,
+          "src_size": 1737
+        },
+        {
+          "name": "data",
+          "file_offset": 7125,
+          "mem_offset": 12288,
+          "mem_size": 664,
+          "bss_align": 3432,
+          "compressed": true,
+          "src_offset": 7125,
+          "src_size": 228
+        }
+      ],
+      "file_sizes": [
+        5131,
+        1737,
+        228
+      ]
+    },
+    "nso_sha256": "59bb3f0c1a8c17fa64f0af785a860756da1a4fb55a60aa66bbe7f11452fae76c",
+    "flat_sha256": "0ce91d8496950815e2e0b0b8e7396236fe0976939219ebe94aa4a1a0b30ed4e7",
+    "mod0": {
+      "offset": 11452,
+      "dynamic": 12296,
+      "bss_start": 12960,
+      "bss_end": 13216,
+      "runtime_object": 13008
+    },
+    "dynamic": {
+      "3": 12648,
+      "2": 48,
+      "23": 8976,
+      "20": 7,
+      "7": 8208,
+      "8": 768,
+      "9": 24,
+      "1879048185": 15,
+      "6": 9216,
+      "11": 24,
+      "5": 9696,
+      "10": 346,
+      "1879047925": 9184,
+      "4": 9024,
+      "12": 240,
+      "13": 560
+    },
+    "symbols": [
+      {
+        "index": 0,
+        "name": "",
+        "info": 0,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 1,
+        "name": "_ZN2nn2os6detail20UserExceptionHandlerEv",
+        "info": 16,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 2,
+        "name": "_ZN2nn4init5StartEmmPFvvES2_",
+        "info": 16,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 3,
+        "name": "__EX_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 4,
+        "name": "__EX_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 5,
+        "name": "__got_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 6,
+        "name": "__got_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 7,
+        "name": "__nnDetailNintendoSdkRuntimeObjectFile",
+        "info": 16,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 8,
+        "name": "__rel_dyn_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 9,
+        "name": "__rel_dyn_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 10,
+        "name": "__rel_plt_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 11,
+        "name": "__rel_plt_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 12,
+        "name": "__rela_dyn_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 13,
+        "name": "__rela_dyn_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 14,
+        "name": "__rela_plt_end",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 15,
+        "name": "__rela_plt_start",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 16,
+        "name": "__tbss_align_abs",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 17,
+        "name": "__tbss_align_rel",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 18,
+        "name": "__tdata_align_abs",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 19,
+        "name": "__tdata_align_rel",
+        "info": 32,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      }
+    ],
+    "relocations": [
+      {
+        "record": 8208,
+        "dest": 12696,
+        "type": 1027,
+        "symbol": "",
+        "addend": 13008
+      },
+      {
+        "record": 8232,
+        "dest": 12704,
+        "type": 1027,
+        "symbol": "",
+        "addend": 1808
+      },
+      {
+        "record": 8256,
+        "dest": 12712,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12992
+      },
+      {
+        "record": 8280,
+        "dest": 12720,
+        "type": 1027,
+        "symbol": "",
+        "addend": 13000
+      },
+      {
+        "record": 8304,
+        "dest": 12728,
+        "type": 1027,
+        "symbol": "",
+        "addend": 5588
+      },
+      {
+        "record": 8328,
+        "dest": 12736,
+        "type": 1027,
+        "symbol": "",
+        "addend": 16384
+      },
+      {
+        "record": 8352,
+        "dest": 12752,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12296
+      },
+      {
+        "record": 8376,
+        "dest": 12848,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8400,
+        "dest": 12864,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8424,
+        "dest": 12904,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8448,
+        "dest": 12912,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8472,
+        "dest": 12920,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8496,
+        "dest": 12928,
+        "type": 1027,
+        "symbol": "",
+        "addend": 12952
+      },
+      {
+        "record": 8520,
+        "dest": 12936,
+        "type": 1027,
+        "symbol": "",
+        "addend": 10044
+      },
+      {
+        "record": 8544,
+        "dest": 12944,
+        "type": 1027,
+        "symbol": "",
+        "addend": 10508
+      },
+      {
+        "record": 8568,
+        "dest": 12744,
+        "type": 1025,
+        "symbol": "_ZN2nn2os6detail20UserExceptionHandlerEv",
+        "addend": 0
+      },
+      {
+        "record": 8592,
+        "dest": 12840,
+        "type": 1025,
+        "symbol": "__EX_end",
+        "addend": 0
+      },
+      {
+        "record": 8616,
+        "dest": 12832,
+        "type": 1025,
+        "symbol": "__EX_start",
+        "addend": 0
+      },
+      {
+        "record": 8640,
+        "dest": 12856,
+        "type": 1025,
+        "symbol": "__got_end",
+        "addend": 0
+      },
+      {
+        "record": 8664,
+        "dest": 12824,
+        "type": 1025,
+        "symbol": "__got_start",
+        "addend": 0
+      },
+      {
+        "record": 8688,
+        "dest": 12792,
+        "type": 1025,
+        "symbol": "__rel_dyn_end",
+        "addend": 0
+      },
+      {
+        "record": 8712,
+        "dest": 12800,
+        "type": 1025,
+        "symbol": "__rel_dyn_start",
+        "addend": 0
+      },
+      {
+        "record": 8736,
+        "dest": 12760,
+        "type": 1025,
+        "symbol": "__rel_plt_end",
+        "addend": 0
+      },
+      {
+        "record": 8760,
+        "dest": 12768,
+        "type": 1025,
+        "symbol": "__rel_plt_start",
+        "addend": 0
+      },
+      {
+        "record": 8784,
+        "dest": 12808,
+        "type": 1025,
+        "symbol": "__rela_dyn_end",
+        "addend": 0
+      },
+      {
+        "record": 8808,
+        "dest": 12816,
+        "type": 1025,
+        "symbol": "__rela_dyn_start",
+        "addend": 0
+      },
+      {
+        "record": 8832,
+        "dest": 12776,
+        "type": 1025,
+        "symbol": "__rela_plt_end",
+        "addend": 0
+      },
+      {
+        "record": 8856,
+        "dest": 12784,
+        "type": 1025,
+        "symbol": "__rela_plt_start",
+        "addend": 0
+      },
+      {
+        "record": 8880,
+        "dest": 12888,
+        "type": 1025,
+        "symbol": "__tbss_align_abs",
+        "addend": 0
+      },
+      {
+        "record": 8904,
+        "dest": 12880,
+        "type": 1025,
+        "symbol": "__tbss_align_rel",
+        "addend": 0
+      },
+      {
+        "record": 8928,
+        "dest": 12872,
+        "type": 1025,
+        "symbol": "__tdata_align_abs",
+        "addend": 0
+      },
+      {
+        "record": 8952,
+        "dest": 12896,
+        "type": 1025,
+        "symbol": "__tdata_align_rel",
+        "addend": 0
+      },
+      {
+        "record": 8976,
+        "dest": 12672,
+        "type": 1026,
+        "symbol": "_ZN2nn4init5StartEmmPFvvES2_",
+        "addend": 0
+      },
+      {
+        "record": 9000,
+        "dest": 12680,
+        "type": 1026,
+        "symbol": "__nnDetailNintendoSdkRuntimeObjectFile",
+        "addend": 0
+      }
+    ],
+    "tail": {
+      "start": 6560,
+      "end": 8192,
+      "bytes": 1632,
+      "zero": true,
+      "branch_adr_hits": [],
+      "symbol_hits": [],
+      "reloc_hits": [],
+      "aligned_pointer_hits": [],
+      "bounded_adrp_memory_hits": []
+    }
+  },
+  "main": {
+    "header": {
+      "flags": 63,
+      "build_id": "82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000",
+      "file_size": 5260117,
+      "segments": [
+        {
+          "name": "text",
+          "file_offset": 257,
+          "mem_offset": 0,
+          "mem_size": 6641744,
+          "bss_align": 256,
+          "compressed": true,
+          "src_offset": 257,
+          "src_size": 3966921
+        },
+        {
+          "name": "rodata",
+          "file_offset": 3967178,
+          "mem_offset": 6643712,
+          "mem_size": 4766668,
+          "bss_align": 1,
+          "compressed": true,
+          "src_offset": 3967178,
+          "src_size": 1185256
+        },
+        {
+          "name": "data",
+          "file_offset": 5152434,
+          "mem_offset": 11411456,
+          "mem_size": 304952,
+          "bss_align": 18430152,
+          "compressed": true,
+          "src_offset": 5152434,
+          "src_size": 107683
+        }
+      ],
+      "file_sizes": [
+        3966921,
+        1185256,
+        107683
+      ]
+    },
+    "nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc",
+    "flat_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+    "mod0": {
+      "offset": 8,
+      "dynamic": 11684640,
+      "bss_start": 11718656,
+      "bss_end": 30142720,
+      "runtime_object": 11718656
+    },
+    "dynamic": {
+      "3": 11685072,
+      "2": 10728,
+      "23": 7032752,
+      "20": 7,
+      "7": 6643784,
+      "8": 388968,
+      "9": 24,
+      "1879048185": 15711,
+      "21": 0,
+      "6": 7046880,
+      "11": 24,
+      "5": 7059384,
+      "10": 17937,
+      "1879047925": 7046624,
+      "4": 7043480,
+      "1": 17927,
+      "12": 48,
+      "13": 368,
+      "25": 11716128,
+      "27": 280
+    },
+    "symbols": [
+      {
+        "index": 362,
+        "name": "_ZN2nn3nsd9ResolveExEPNS0_4FqdnERKS1_",
+        "info": 18,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 385,
+        "name": "nnsocketResolverGetOption",
+        "info": 18,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 386,
+        "name": "nnsocketResolverSetOption",
+        "info": 18,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      },
+      {
+        "index": 403,
+        "name": "nnResultGetModule",
+        "info": 18,
+        "defined": false,
+        "value": 0,
+        "size": 0
+      }
+    ],
+    "relocations": [
+      {
+        "record": 7040672,
+        "dest": 11687736,
+        "type": 1026,
+        "symbol": "_ZN2nn3nsd9ResolveExEPNS0_4FqdnERKS1_",
+        "addend": 0
+      },
+      {
+        "record": 7041200,
+        "dest": 11687912,
+        "type": 1026,
+        "symbol": "nnsocketResolverSetOption",
+        "addend": 0
+      },
+      {
+        "record": 7041248,
+        "dest": 11687928,
+        "type": 1026,
+        "symbol": "nnsocketResolverGetOption",
+        "addend": 0
+      },
+      {
+        "record": 7041656,
+        "dest": 11688064,
+        "type": 1026,
+        "symbol": "nnResultGetModule",
+        "addend": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+﻿{
+    "Passed":  true,
+    "ManifestSHA256":  "957f2629f5d61eed6a565473652e8a5972050d2f9d5fb927b0ec4da0f58d301c",
+    "InstallerSHA256":  "a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d",
+    "PowerShellVersion":  "5.1.26100.9711",
+    "TransportCalls":  0,
+    "RealDeviceAccess":  false,
+    "Cases":  [
+                  {
+                      "ValidateOnly":  true,
+                      "RejectedBeforeTransport":  true,
+                      "Message":  "Manifest is not offline-verified for RE4 CRM P3"
+                  },
+                  {
+                      "ValidateOnly":  false,
+                      "RejectedBeforeTransport":  true,
+                      "Message":  "Manifest is not offline-verified for RE4 CRM P3"
+                  }
+              ]
+}

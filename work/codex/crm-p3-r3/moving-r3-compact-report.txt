@@ -1,0 +1,56 @@
+R3 independent moving_aim compaction, no shared edits or deployment
+
+Ready candidate: moving-r3-compact.S (488 bytes, old moving-aim.S 584; saves 96).
+Code SHA256: 3a8c6dcd2b493d4eed0442f02535e4aaef9b64ba1818e017e54bd48c1d146932
+Source SHA256 and original source hash are recorded in moving-r3-compact-results.json.
+Builder may relocate unchanged; source uses only internal PC-relative literals/branches
+and the caller's native function pointer. Label moving_aim remains unchanged.
+
+ABI is unchanged: x0=P, x1=G, x2=&s32 physical-left axes, x3=main+2B86A0;
+returns x0=P. Preserves x18, x19..x30, entire v8..v15, SP, FPCR and FPSR.
+The compact helper keeps the native pointer in caller-saved x17 until BLR and
+only needs to save x19/LR; x20/x29 are never touched. Frame shrinks 0x50 to 0x40.
+Native calls still use actual 2B86A0/279AB0/28B570 and zero angular delta.
+Do not rely on values of other caller-saved registers or NZCV after return.
+
+NEON rows are (a,b,c,a),(d,e,f,d),(g,h,i,g). Translation lane is replaced before
+any FP operation, and is neither a matrix guard input nor an inverse input.
+Vector FMAX/FMAXV rejects NaN as before (FCMP unordered -> B.HI reject).
+FMLS computes the first/third adjugate columns with the original fused order.
+Determinant retains ordered FMUL/FMADD/FMADD, without reassociation/reduction.
+Vector FMUL/FMLA/FDIV preserves original component calculations. Unused fourth
+result is zeroed before the bound reduction and native-vector store.
+All old gates remain: finite pose/dt/camera/matrix, deadzone900, dt>0 clamp3,
+camera length squared>1e-8, matrix |entry|<=4, |det|>=1e-4, local |delta|<=256.
+Speed remains the explicitly chosen new parameter30, encoded as FMOV #30.0.
+
+Tests (actual native instructions, no native function stubs):
+- 584 original movement/direction/scale/shear/ABI/FPCR/FPSR cases passed.
+- 6368 paired old/new cases, two ASLR bases, 13 rounding/FZ/DN settings passed.
+  Call decision, local three floats, entire player buffer are byte-exact.
+  Includes random general/near-dependent matrices, boundary-adjacent determinant,
+  element4, local256, deadzone, tiny camera vectors, NaN/Inf/negative/subnormal,
+  raw signaling/quiet NaN payloads, ignored translation lanes including NaN/Inf.
+- 54 x120=6480 cross-frame paired cases through actual 2B56C0/2B4D70/2B5760,
+  moving_aim/2B86A0, 2B6DB0/2B5650 passed (synthetic linked-part local poses).
+  The lock-foot compensation clears its latch; shifted native parts feed the
+  next capture, so movement accumulates rather than cancelling across frames.
+
+Tests: moving-r3-compact-test.py, moving-r3-compact-anchor-test.py.
+Evidence: moving-r3-compact-results.json, moving-r3-compact-anchor-results.json,
+moving-r3-compact-candidate-disassembly.txt and binary.
+No real animation clip, world collision geometry, hardware execution, or FP
+exception-trap modes are established by this test. Native call path is retained.
+
+Additional independent main-gate saving: moving-r3-compact-gate-candidate.S.
+Replace only main114==0/move115<=3's five instructions with:
+  ldrh w2,[x0,#0x114]
+  bic w2,w2,#0x300
+  cbnz w2,crm_gate_fail
+Savings8 bytes. All65536 byte-pair states were run against original ARM64
+predicate, with identical pass/fail; gate contract permits w2/NZCV scratch.
+Proof: moving-r3-compact-gate-proof.py/.json. Shared source was not edited.
+
+Read-only observation, not applied/tested here: camera_hook's mov x29,sp has no
+x29 read before the existing ldp x29,x30 epilogue, so removing it should save4B.
+Parent must include that source change in integrated camera regression if used.

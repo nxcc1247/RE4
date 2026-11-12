@@ -1,0 +1,59 @@
+{
+  "decision": "No remaining code blocker found in reviewed 388-byte candidate after second no-floor fix; useful bounded support proxy, not proof of room/mesh fix.",
+  "code_bytes": 388,
+  "code_sha256": "c826864fe07727304cbcabfecf51c0092c4af326c810d97ab59f7c24406d4e62",
+  "direct_cases": 37,
+  "native_cases": 85,
+  "native_improved_min_contact": 32,
+  "native_unchanged_min_contact": 53,
+  "individual_contact_regressions": [],
+  "negative_proxy_contacts_before_after": [
+    6,
+    0
+  ],
+  "minimum_proxy_clearance_before_after": [
+    -97.15620499687094,
+    42.31272546411719
+  ],
+  "flat_changed_poses": [
+    [
+      "0x11",
+      0
+    ],
+    [
+      "0x11",
+      14
+    ],
+    [
+      "0x13",
+      0
+    ],
+    [
+      "0x13",
+      10
+    ],
+    [
+      "0x15",
+      0
+    ],
+    [
+      "0x15",
+      10
+    ]
+  ],
+  "max_flat_contact_delta": 29.86667113304088,
+  "source_hashes": {
+    "ground-r3-heel-candidate.S": "a1e0042d510fd519e33f5be929237864a546d6ddbba095f4ed26a17192f1f963",
+    "ground-r3-heel-test.py": "a4ebf4c6d44319b13398fc6568dc04632c12a21f7c9c13a6c3b8df9d3ba3bacd",
+    "ground-r3-native-test.py": "5bd9848d0f76638ea2b1db810413c9a6955ecbc2903299a92fb8cdd098822f92",
+    "anim-r3-native-fixture.py": "8716e92362b089767b65b16c97a1599982d9366ba0760708707891bf53cc9c27",
+    "ground-r3-review-test.py": "f5c12f736d3e2aeb2f46401d291afd0a031cec156e76bbbdbdcc0d55ff593868"
+  },
+  "fixed_defect": "Second no-floor sentinel now rejected before deltaY; previously -99975/-100000/dY=-100 returned false -99900 support.",
+  "limitations": [
+    "Direct query returns are controlled doubles; real matrix concatenation executes. No real-room query is claimed.",
+    "Native 85-case report checks the minimum of four toe/heel proxies. It does not prove no individual-contact, foot-angle or step-discontinuity regressions.",
+    "Inverse-bind fix verified for the fixture identity rest rotations; asset reconstruction and real mesh contact bounds remain assumptions.",
+    "Heel proxy mirrors toe local Z about ankle. Actual heel location/shoe mesh and other character equipment bounds are not established."
+  ]
+}

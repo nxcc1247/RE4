@@ -1,0 +1,439 @@
+{
+  "passed": true,
+  "original_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+  "native_original_bytes": {
+    "0x19ccc": "15FAFF97",
+    "0x19cdc": "2DFBFF97",
+    "0x19ce0": "E10B40BD",
+    "0x19d18": "A22D4ABD",
+    "0x19d20": "A3314ABD",
+    "0x19d70": "307F0994",
+    "0x19d84": "2B7F0994"
+  },
+  "candidate_scope": "Independent candidates only; root must integrate/relink/validate final package; no device writes",
+  "inline_budget": {
+    "main_full": 1940,
+    "main_limit": 1968,
+    "main_delta_vs_r2": 28,
+    "sub_full": 1832,
+    "sub_limit": 1848,
+    "sub_delta_vs_r2": 12,
+    "sdk_unchanged": 1696
+  },
+  "components_bytes": {
+    "upright_replacement": 60,
+    "old_rotate": 88,
+    "inline_orbit": 208,
+    "old_orbit": 204,
+    "postcollision": 52,
+    "follow_addition": 12,
+    "standalone_orbit": 220
+  },
+  "native_simulation": {
+    "passed": true,
+    "variant_frames": 3840,
+    "paired_fallback_frames": 48,
+    "summary": [
+      {
+        "variant": "r2",
+        "scenario": "open",
+        "max_yaw_error_deg": 3.4609379042964302e-06,
+        "max_post_x_filter_error_deg": 3.4609379042964302e-06,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858485969473515
+      },
+      {
+        "variant": "r2",
+        "scenario": "back_wall",
+        "max_yaw_error_deg": 14.321964513125279,
+        "max_post_x_filter_error_deg": 2.669503217924921,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.659777835689096
+      },
+      {
+        "variant": "r2",
+        "scenario": "oblique_wall",
+        "max_yaw_error_deg": 14.322292367647316,
+        "max_post_x_filter_error_deg": 2.327914378544024,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 64,
+        "max_published_yaw_step_deg": 1.5757365183470704
+      },
+      {
+        "variant": "r2",
+        "scenario": "up_slope",
+        "max_yaw_error_deg": 4.272818989061096e-06,
+        "max_post_x_filter_error_deg": 4.272818989061096e-06,
+        "max_precollision_heading_error_deg": 6.649744119217315,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858512288344174
+      },
+      {
+        "variant": "r2",
+        "scenario": "up_slope_look_up",
+        "max_yaw_error_deg": 0.6296890784601653,
+        "max_post_x_filter_error_deg": 0.6296890784601653,
+        "max_precollision_heading_error_deg": 4.178880290300619,
+        "hit_frames": 58,
+        "max_published_yaw_step_deg": 1.6662695738229059
+      },
+      {
+        "variant": "r2",
+        "scenario": "side_slope_look_up",
+        "max_yaw_error_deg": 1.9892742284445947e-05,
+        "max_post_x_filter_error_deg": 1.9892742284445947e-05,
+        "max_precollision_heading_error_deg": 4.55098675729567,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858443510517324
+      },
+      {
+        "variant": "r2",
+        "scenario": "changing_base_normal_walk",
+        "max_yaw_error_deg": 4.549780494834379e-06,
+        "max_post_x_filter_error_deg": 4.549780494834379e-06,
+        "max_precollision_heading_error_deg": 8.818498674272147,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 2.3177746328923527
+      },
+      {
+        "variant": "r2",
+        "scenario": "back_wall_walk",
+        "max_yaw_error_deg": 17.007563065048775,
+        "max_post_x_filter_error_deg": 2.676907930031511,
+        "max_precollision_heading_error_deg": 5.257237481075047e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.7492902338385374
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "open",
+        "max_yaw_error_deg": 2.6563586097472815e-06,
+        "max_post_x_filter_error_deg": 2.6563586097472815e-06,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858486372699403
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "back_wall",
+        "max_yaw_error_deg": 2.0439040029144486,
+        "max_post_x_filter_error_deg": 2.0439019739594344,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.6056820566347139
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "oblique_wall",
+        "max_yaw_error_deg": 2.2923296019446626,
+        "max_post_x_filter_error_deg": 2.2923296019446626,
+        "max_precollision_heading_error_deg": 9.767674972499596e-06,
+        "hit_frames": 63,
+        "max_published_yaw_step_deg": 1.7266227664431675
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "up_slope",
+        "max_yaw_error_deg": 4.738045719539064e-06,
+        "max_post_x_filter_error_deg": 4.738045719539064e-06,
+        "max_precollision_heading_error_deg": 6.649745474253122,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.385850802984404
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "up_slope_look_up",
+        "max_yaw_error_deg": 1.9210873649395216e-05,
+        "max_post_x_filter_error_deg": 1.9210873649395216e-05,
+        "max_precollision_heading_error_deg": 4.178879850505247,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858433684588534
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "side_slope_look_up",
+        "max_yaw_error_deg": 1.8397705686761993e-05,
+        "max_post_x_filter_error_deg": 1.8397705686761993e-05,
+        "max_precollision_heading_error_deg": 4.550986372550255,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858426020098804
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "changing_base_normal_walk",
+        "max_yaw_error_deg": 5.747898522118618e-06,
+        "max_post_x_filter_error_deg": 5.747898522118618e-06,
+        "max_precollision_heading_error_deg": 8.818503141281507,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 2.3177772227093056
+      },
+      {
+        "variant": "r3_orbit",
+        "scenario": "back_wall_walk",
+        "max_yaw_error_deg": 2.0438996163215735,
+        "max_post_x_filter_error_deg": 2.0439008861575214,
+        "max_precollision_heading_error_deg": 4.029782704408801e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.6056774688583713
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "open",
+        "max_yaw_error_deg": 2.876715427632434e-06,
+        "max_post_x_filter_error_deg": 2.876715427632434e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.385849765769824
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "back_wall",
+        "max_yaw_error_deg": 2.0439000197998705,
+        "max_post_x_filter_error_deg": 2.043900551712884,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.6056722267070245
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "oblique_wall",
+        "max_yaw_error_deg": 2.292326632442252,
+        "max_post_x_filter_error_deg": 2.292326632442252,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 63,
+        "max_published_yaw_step_deg": 1.726618369621018
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "up_slope",
+        "max_yaw_error_deg": 2.876715427632434e-06,
+        "max_post_x_filter_error_deg": 2.876715427632434e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.385849765769824
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "up_slope_look_up",
+        "max_yaw_error_deg": 0.538537444453773,
+        "max_post_x_filter_error_deg": 0.538537444453773,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 69,
+        "max_published_yaw_step_deg": 1.6493550296933719
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "side_slope_look_up",
+        "max_yaw_error_deg": 0.54304310275338,
+        "max_post_x_filter_error_deg": 0.54304310275338,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 8,
+        "max_published_yaw_step_deg": 1.6574598568894214
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "changing_base_normal_walk",
+        "max_yaw_error_deg": 4.635635217461682e-06,
+        "max_post_x_filter_error_deg": 4.635635217461682e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858488381622471
+      },
+      {
+        "variant": "r3_upright",
+        "scenario": "back_wall_walk",
+        "max_yaw_error_deg": 2.0439000294362386,
+        "max_post_x_filter_error_deg": 2.043901299272212,
+        "max_precollision_heading_error_deg": 1.702930272105388e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.605674657240247
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "open",
+        "max_yaw_error_deg": 2.876715427632434e-06,
+        "max_post_x_filter_error_deg": 2.876715427632434e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.385849765769824
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "back_wall",
+        "max_yaw_error_deg": 1.4517880715919019e-05,
+        "max_post_x_filter_error_deg": 7.1049142115117785e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.3858537249305254
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "oblique_wall",
+        "max_yaw_error_deg": 1.4252144863393992e-05,
+        "max_post_x_filter_error_deg": 9.200180127016227e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 63,
+        "max_published_yaw_step_deg": 1.385849765769824
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "up_slope",
+        "max_yaw_error_deg": 2.876715427632434e-06,
+        "max_post_x_filter_error_deg": 2.876715427632434e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.385849765769824
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "up_slope_look_up",
+        "max_yaw_error_deg": 5.641858854483061e-06,
+        "max_post_x_filter_error_deg": 4.025768004734357e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 69,
+        "max_published_yaw_step_deg": 1.3858490178503555
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "side_slope_look_up",
+        "max_yaw_error_deg": 3.184197561573478e-06,
+        "max_post_x_filter_error_deg": 3.093931307825235e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 8,
+        "max_published_yaw_step_deg": 1.385844083408056
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "changing_base_normal_walk",
+        "max_yaw_error_deg": 3.722988002834389e-06,
+        "max_post_x_filter_error_deg": 3.722988002834389e-06,
+        "max_precollision_heading_error_deg": 1.7029302975498255e-06,
+        "hit_frames": 0,
+        "max_published_yaw_step_deg": 1.3858477691342577
+      },
+      {
+        "variant": "r3_full",
+        "scenario": "back_wall_walk",
+        "max_yaw_error_deg": 1.4815852278918238e-05,
+        "max_post_x_filter_error_deg": 8.797156547665577e-06,
+        "max_precollision_heading_error_deg": 1.702930272105388e-06,
+        "hit_frames": 90,
+        "max_published_yaw_step_deg": 1.3858537120974708
+      }
+    ],
+    "limits": [
+      "Planes replace first lower query family C4A0; C870/8330 report no hit; not actual room meshes.",
+      "317630 returns0;337140 room category0;math/memcpy imports are API doubles.",
+      "Published QFPS eye/target is copied to G by the harness instead of full outer camera dispatcher.",
+      "No Switch scheduling, occluder mesh, collision-face edge/corner or display cropping emulated."
+    ]
+  },
+  "geometry": {
+    "executed_cases": 39192,
+    "radius": 2562.050537109375,
+    "pivot_y": 1450.0,
+    "neutral_depth": 2400,
+    "neutral_depth_ratio": 0.8888888888888888,
+    "neutral_eye_y": 2346.71767271727,
+    "eye_y_range": [
+      681.3848876953125,
+      3627.742919921875
+    ],
+    "angle_range_degrees": [
+      -58.21166938294838,
+      17.457603123722095
+    ],
+    "max_body_pivot_abs_ndc": [
+      0.36703216575793224,
+      2.285948138689149e-07
+    ],
+    "neutral_minimum_margin_summary": {
+      "nominal": {
+        "bottom": -0.13342905841295705,
+        "top": 0.275167608008422,
+        "left": 0.26523949627136983,
+        "right": 0.3516111962873569
+      },
+      "nominal_lag272": {
+        "bottom": -0.24247779138496306,
+        "top": 0.25458497218639253,
+        "left": 0.1546187755563156,
+        "right": 0.26610452323602113
+      },
+      "stress_lag272": {
+        "bottom": -0.2991757021322874,
+        "top": 0.23272118091788457,
+        "left": 0.15193066256063337,
+        "right": 0.26430725649919273
+      }
+    },
+    "all_pitch_minimum_margin_summary": {
+      "nominal": {
+        "bottom": -0.34799318724869566,
+        "top": 0.27258334893512703,
+        "left": 0.14256508655247052,
+        "right": 0.28302828413774495,
+        "min_depth": 1840.8700135306572
+      },
+      "nominal_lag272": {
+        "bottom": -0.42536527717609685,
+        "top": 0.2005339532187166,
+        "left": 0.004288143715057591,
+        "right": 0.1675973974559571,
+        "min_depth": 1581.3994642277114
+      },
+      "stress_lag272": {
+        "bottom": -0.537166331633234,
+        "top": 0.1811682993693814,
+        "left": -0.03184076064388186,
+        "right": 0.13921136193341116,
+        "min_depth": 1503.7026750751722
+      }
+    }
+  },
+  "standalone": {
+    "passed": true,
+    "code_bytes": 220,
+    "inline_bytes": 208,
+    "standalone_executions": 1818,
+    "placements": [
+      "0x700000",
+      "0x7100000000"
+    ],
+    "byte_identical_outputs": true,
+    "position_independent_identical_code": true,
+    "valid_return": 1,
+    "invalid_return": 0,
+    "invalid_cases_each_placement": 9,
+    "source_sha256": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "code_sha256": "3824ef7df43561862da9ed7e1249347838fc16c6a5694a9a96c99cc431c86ebe",
+    "test_sha256": "eb59e3da9dcb4acf3852ccd2da8d5844bc0dc204133062f556ac2c6d8474179f",
+    "scope": "20 original pose tables x 9 blend values x 5 horizontal yaws, two code placements; representative invalids; exact comparison with previously tested inline helper",
+    "abi": "x23 offsets,s0 usedBlend; writes w0 return; clobbers x9/x16/x17,s0..7,NZCV; all other GPR/SIMD, SP and LR preserved",
+    "limits": "Relocation and ABI check only. See separate native collision and 39192-case geometry reports; no hardware/real-room guarantee."
+  },
+  "hashes": {
+    "camera-r3-upright.S": "c31423915a62e399695f43d31cf9b186984c1d0f3c919e86f77f2e52de978983",
+    "orbit-r3-framing.S": "ea68d35573784f4f1aa9a083ff44e9aede2e2c33a6252c8771ffea2f3762e4d0",
+    "orbit-r3-standalone.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "camera-r3-postcollision.S": "62c1516f50f2ba992a0dd7fd23479903ef16b0d425f4ef15fa9af78ea3154c5d",
+    "camera-r3-follow.S": "c25a396b806cd532f3c93b01094ea4ea176255bae08e4170ec7fdde817ede25a",
+    "camera-r3-simulation.py": "f21f95089eff9c935ad9a9f4b2dc260c67d93f88a315a54d6111b0c14a385b3b",
+    "orbit-r3-framing-test.py": "6b23c97fe5cc640b41c117aae4ecb774a338fc902a41a73bbd6bbc9691b1a368",
+    "orbit-r3-standalone-test.py": "eb59e3da9dcb4acf3852ccd2da8d5844bc0dc204133062f556ac2c6d8474179f",
+    "camera-r3-native.asm.txt": "931c7fb540d10f79206be23f423ec162de83d1e745e5029c2ce315bedd501820",
+    "camera-r3-simulation-results.json": "5a86a68282e3545f638ae8d5b6ec44a257a6eaf8c3d4045aee84f240afaac690",
+    "orbit-r3-framing-results.json": "967ac12a994a0d7724ddd5673706b31bd448c9c817cee6709ab6bec374f0c923",
+    "orbit-r3-standalone-results.json": "687c800041c0d85342742c46a0e97a225e101c13688c99b26ff618f0d4e85fd9"
+  },
+  "remaining_limits": [
+    "Infinite one-sided planes are geometry fixtures, not RE4 rooms. Corner/backface/dynamic-mesh correctness remains hardware work.",
+    "Changing E1 to the body-view pivot changes native query start. Follow now translates all three points; a pivot inside solid geometry is not covered.",
+    "The X-only filter is removed only in accepted ordinary Chase. Native radial retraction/extension can still change distance abruptly at geometric edges.",
+    "A higher shoulder-oriented camera intentionally crops shoes at neutral in the nominal envelope; body pivot remains on screen, full-body visibility is not promised.",
+    "Upright replacement removes native terrain tilt from the local camera matrix. Translation, player skeleton/physics and native collision path remain intact.",
+    "No Switch execution or real camera rendering was performed by this agent."
+  ]
+}

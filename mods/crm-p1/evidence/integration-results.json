@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "counts": {
+    "input_calls": 734,
+    "camera_calls": 750,
+    "math_calls": 2864,
+    "bases": [
+      "0x100000",
+      "0x7100000000"
+    ]
+  },
+  "tested_at": "2026-11-05T19:09:36.672453+08:00",
+  "code_sha256": "90b404606c83c20d176acdd0bd47c4ea5b79049745147d1e48289721e51acacf",
+  "assembly_sha256": {
+    "input.S": "51bde124f3c5d563615bcbf453ecf14757485aeeb42c2c942a3f4a01d95e4a86",
+    "camera.S": "945d836525467152da125b4f66c75962704445d2303c4d8aff9ac59b90861e0d"
+  },
+  "coverage": [
+    "both real patched entry branches",
+    "actual shared gate and wrap",
+    "two ASLR bases",
+    "all eight directions converge",
+    "40-frame player/camera coupling",
+    "zero-input release and epoch",
+    "positive/negative orbit and both control selectors",
+    "menu/stop/aim/player-state fallback",
+    "lock contention and stale latch",
+    "camera initialization reset and recapture",
+    "NaN and both infinite frame deltas",
+    "player identity change",
+    "sloped matrix orthogonality",
+    "full input register preservation and camera ABI",
+    "guarded memory-write ranges"
+  ],
+  "test_doubles": [
+    "atan2f",
+    "sinf",
+    "cosf",
+    "original camera-offset function"
+  ],
+  "not_verified": [
+    "Switch game execution",
+    "visual camera smoothing/collision",
+    "all menu variants",
+    "all game modes"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "main": {
+    "source_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+    "ranges": {
+      "rx_tail": {
+        "start": "0x655850",
+        "end_exclusive": "0x656000",
+        "size": 1968,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": []
+      },
+      "r4_combined_state": {
+        "start": "0xb2c740",
+        "end_exclusive": "0xb2ccb0",
+        "size": 1392,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": [],
+        "initialization": "Loader-zeroed RW page tail; beyond initialized flat bytes. Empty file slice is not physical zero evidence.",
+        "mapping": {
+          "initialized_data_end": "0xb2c738",
+          "page_tail_end_exclusive": "0xb2d000",
+          "real_bss_excluded": true
+        }
+      },
+      "r4_layer_and_additions": {
+        "start": "0xb2c880",
+        "end_exclusive": "0xb2ccb0",
+        "size": 1072,
+        "all_zero": true,
+        "symbol_hits": [],
+        "relocation_hits": [],
+        "pointer_hits": [],
+        "pc_relative_hits": [],
+        "bounded_adrp_hits": [],
+        "initialization": "Loader-zeroed RW page tail; beyond initialized flat bytes. Empty file slice is not physical zero evidence.",
+        "mapping": {
+          "initialized_data_end": "0xb2c738",
+          "page_tail_end_exclusive": "0xb2d000",
+          "real_bss_excluded": true
+        }
+      }
+    }
+  },
+  "passed": true,
+  "script_sha256": "8b1d7a96a40ae44bba177179b0ec297f0f93ea7dbb956f22c67b3455dceec352",
+  "scanner_sha256": "8662dd6b0f71562f4196455c50dbd57f01ed3ed1a10f4c4a094a620406c628e2",
+  "limits": [
+    "Original-module ADRP propagation is bounded to 24 instructions and basic blocks; arbitrary computed aliases cannot be excluded.",
+    "Uses the existing NSO loader page-rounding/zero-fill proof; no live hardware memory-map observation."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "cases": 227,
+  "size": 1328,
+  "source_sha256": "857b2c4ee0f4ff114366394cfd8165d12e418f52dbfad93e187889aeef5a3bca",
+  "bin_sha256": "6da156da7b621e2e913b7e1d14b1278c57c903fcf777b713a94ac11265ae6ace",
+  "scope": [
+    "Actual ASM + original Switch FCV/decoder/initializer/matrix arithmetic",
+    "9 aim/fire/reload clips, 8 travel directions, 3 body yaws",
+    "Input-epoch duplicate/gap; stationary fade; invalid data fail-closed",
+    "All upper bone bytes and all live P/context bytes preserved; primary leg caches restored; ABI/FP environment preserved"
+  ],
+  "limits": [
+    "Caller game/input/snapshot/character gate is not part of this standalone core test",
+    "No native floor IK integration or hardware visuals in this test",
+    "PL00/WEP04 assets only"
+  ]
+}

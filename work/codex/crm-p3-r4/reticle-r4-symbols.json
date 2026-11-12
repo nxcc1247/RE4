@@ -1,0 +1,15 @@
+{
+  "crm_gate": 37158912,
+  "reticle_publish": 36700160,
+  "reticle_publish_replay": 36700244,
+  "reticle_camera_tail": 36700252,
+  "reticle_update": 36700272,
+  "reticle_try_aim": 36700352,
+  "reticle_done": 36700484,
+  "reticle_draw": 36700496,
+  "reticle_draw_done": 36700856,
+  "reticle_max_x": 36700872,
+  "reticle_max_y": 36700876,
+  "reticle_width": 36700880,
+  "reticle_height": 36700884
+}

@@ -1,0 +1,98 @@
+﻿R5 auto movement/reference candidate — independently tested, ready for root integration
+
+Files and exact source SHA256
+auto-r5-candidate.S (524 B): fc602e873dc5f99d44d3f7c17fdbf2c7f2d47500c4d0a15b8254ab502b51b49a
+movement-r5-input-candidate.S (904 B): 9a635469a7b67800dfe2518edc8c61a2cddd81511d768310cfaebf63524f446c
+Combined growth 284 B over frozen R4; no new original instruction hook and no
+new RW allocation. Parent alone chooses production layout and merges observer.
+The .bin files use private fixture addresses 1C40000/1C41000; DO NOT deploy them.
+
+Established failure mechanisms
+1. R4 phase2 returned the old camera reference regardless of new left angle.
+   Without centering, a deliberate right turn used the pre-orbit screen basis.
+   Closed-loop first steering step differed from current-screen target by
+   22.918315 degrees (opposite turn).
+2. input_busy and input_no_pin cleared phase/eligibility immediately. During an
+   in-progress automatic camera orbit, the next input used the changed real
+   view again. Three injected busy/torn frames produced 61.879427 degrees of
+   body drift; pin shortages produced 176.653479 degrees. With no injected gap,
+   R4's fixed-stick case stayed stable. The precise hardware trigger is unknown.
+3. Those exits could leave original low direction bits available to the native
+   run-turn consumer 30DD8C..30DDFC; native instructions write P+B4. The candidate
+   normalizes accepted transient frames to forward/current body heading and
+   analog magnitude, avoiding a fallback into native tank-turn input.
+
+Policy
+- Ordinary walk/run turns use gain 12x/(12+6x+x*x), x=ln(2)*clamp(dt,0,3),
+  approximating a one-frame half-life at dt1, with a .6rad/dt maximum step.
+  Old .25/.2 steering could not track rapid sweeps; .5/.4 still fell behind
+  extended720deg/s input. The original1.22rad forward threshold is retained.
+  New code introduces no math import or persistent state. Held aim still
+  bypasses ordinary body-yaw rewriting. See movement-r5-turn-results.json.
+- Auto delay is 30 native30Hz units = 1 second at dt.5/1/2/3.
+- Capture left angle at activation. Keep frozen world reference during camera
+  orbit AND after camera settles while that angular intent stays unchanged.
+- Circular angular difference >.08 rad (~4.58 deg), measured from activation
+  rather than last frame, releases it to the current screen immediately. Slow
+  cumulative deliberate steering is therefore detected. Radius-only changes do
+  not release. Ending the orbit itself never causes an automatic180-degree flip.
+- Manual right X/Y input, aim, menu/stop/other rejected common gate, center,
+  player change or lost RUN hard-clears phase, eligible and both new fields.
+- Short-gap hold requires current full common gate, existing phase2, same player,
+  eligible, current RUN, nonzero radial left, neutral right. It does not mutate
+  camera targets or a lock held by another thread. At most8 consecutive input
+  attempts are held; the9th clears. A complete valid input reference clears the
+  gap counter. This is an input-attempt bound, not a promise of wall-clock time.
+
+State contract (existing audited48 B)
+CC80+28: f32 active entry left angle. CC80+2C: u32 consecutive input gaps.
+Existing offsets0..27 and reload x5 vector ABI remain unchanged. Main input
+epoch and SUB snapshot epoch each advance only at their existing update sites;
+the gap helper never replays producer, increments epochs or publishes snapshots.
+Only input touches the gap count in normal operation; hard reset may clear it.
+Pose restoration after menu/aim must NOT restore any auto fields. Verified
+actual one-press L3 history does not restart RUN/auto without a new user edge.
+
+Precise ABI
+camera_r4_auto_reference: input s0 actual view, w0 eligibility, w23 left-angle
+bits, x20 currentP. Returns s0 selected reference. Preserves x18..29 (including
+w23), callee FP, FPCR/FPSR. Scratch x8,x9,s1,s2,NZCV; w0 unchanged by this body.
+The inherited short header's FP-scratch wording must be read with this explicit
+R5 clarification: the new circular-angle comparison uses s1/s2.
+input_r5_hold_heading is INTERNAL to the fully-saved input wrapper, not a public
+AAPCS helper: changes x28 held output and w23 forward flag intentionally. Scratch
+x0,x8..10,x17,s0..3,NZCV; existing wrapper restores original caller GPR/FP/status.
+Its x17 saves LR across existing omni_forward, which does not clobber x17.
+
+Observer integration (parent agreement)
+After successful STXR, x19=MID,x20=gateP/0,x21=G,x22=P2state,x24=input,
+x25=mainbase,x26=savedFPCR,x27=savedFPSR,x28=currentheld are all live.
+Preserve x18 and those callee-saved registers. Before the first angle calculation,
+there are no live FP results and x23 has not yet become left-angle bits.
+Agreed clean insertion: only x20==0 path calls classification+observe(SOFT/AIM/HARD)
+before input_invalidate. FREE is observed by camera after valid gate/owner;
+final publication snapshots the view. Busy/torn/no-pin are not mode changes and
+must not be sent to observer. Thus the new gap policy and transition persistence
+remain separate. No root observer code is included in these candidate sources.
+
+Evidence
+- 12 original FCV/run-turn/input/final-camera sequences, 1830 moving frames:
+  R4 controlled failures reproduced; R5 busy/torn/pin body drift0 degrees;
+  first screen-relative steering error0.000005464 degrees.
+- 3 alternate-ASLR wall-hit loops, 433 frames, dt.5/1/3; actual native collision
+  branch hits and final camera publication retained. Fixed-stick body drift0.
+- 30 actual SUB->SDK/native moving-reload loops,2670 frames, two ASLR layouts,
+  dt.5/1/3, phase4->ownedready0, stable/steer/manual/busy/torn. Native displacement
+  matched the actually selected view vector within .01 unit; no yaw oracle feed.
+- 960 reference boundaries,8 timer cases,40 transient/hard gates,32 faster
+  ordinary-input numerical checks plus32 unchanged held-aim differentials,
+  18 max-gap attempts,4 hard-mode/pose-restore cases.
+- Full native260AA0..260D70 edge/previous bookkeeping executes; test uses one
+  actual L3 pulse, then release, rather than inventing a rising edge every frame.
+
+Limits
+Analytic camera planes and controlled mode phases are not actual room meshes,
+player capsule collision or hardware thread timing. The final parent-relocated
+payload plus observer/ease changes still needs its integrated regression and
+later unified hardware test. No frozen R4, shared ASM, payload, Git or device state
+was modified by this task. Native ammo/weapon functions were not patched.

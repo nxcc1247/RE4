@@ -1,0 +1,144 @@
+CRM P3 multi-module installer: independent implementation/review
+
+Files:
+  manage-crm-p3.ps1
+  test_installer_p3.ps1
+  installer-p3-results.json
+
+Final installer SHA256:
+  15f349d57942d06e08fc99aade26c59e7d714a5ae1477e32cb628946e75b5ce4
+67 filesystem-backed MTP/Shell simulation scenarios passed, including a full
+run under Windows PowerShell 5.1.26100.9711. The harness cannot
+open real Shell COM. It uses real reviewed baseline IPS files and separately
+generated, syntactically valid TEST-ONLY new IPS files with computed hashes.
+No production P3 payload identities were guessed; no device was accessed.
+
+PS5.1 default-path fix: ManifestPath now defaults to an empty string and is
+resolved with Join-Path $PSScriptRoot 'manifest.json' after param binding.
+The full suite passed again. A separate Windows powershell.exe
+-File test, working directory C:\, used a copied real released manifest and all
+three real payloads plus the fixed installer. Both default -ValidateOnly and
+explicit -ManifestPath passed, with TransportOpened=false. Evidence is in
+installer-p3-ps51-results.json. The released mods/crm-p3 installer was not edited
+by this worker; parent must copy this fixed version before device operations.
+
+APPROVED MANIFEST CONTRACT
+
+schema_version: integer 1
+id: RE4-CRM-P3
+title_id: 010099A00BC1E000
+offline_verified: JSON true
+modules: array, exactly one main, optionally sdk/subsdk0, no duplicates
+Each module:
+  name: main | sdk | subsdk0
+  module_id: exact uppercase 64-digit module build id from gyro-storage-audit.txt
+  patch_file: a leaf filename whose even-length hexadecimal stem zero-pads to
+              module_id; extension must be lowercase .ips
+  patch_size: actual byte count
+  patch_sha256: actual lowercase SHA256
+Additional fields are allowed. Payload files are relative to manifest.json.
+Local size/hash/magic are checked before transport creation. ValidateOnly
+requires an actual supplied manifest and matching payload bytes. No production
+manifest.json is emitted by this worker. offline_verified remains the parent's
+build/test assertion; the installer does not independently prove patch semantics.
+
+TRANSACTION AND AUDITED BASELINE
+
+All three module ids are always inventoried, even if a module is absent from
+the new bundle. Valid zero-tail filename abbreviations and full IDs match the
+loader's name rules. Every relevant active file is copied back and hashed.
+Only reviewed old gyro main (standard IPS or converted IPS32), old sdk,
+old subsdk0 and hardware-verified CRM-P2 main are accepted baseline identities.
+New payload hashes are authorized only as this verified bundle's own payloads.
+The manifest cannot add arbitrary hashes to the installed-patch allowlist.
+
+More than one active main file is rejected before staging, including P2 plus
+the original gyro main. For SDK/subsdk0 ONLY, duplicate copies of that module's
+same reviewed old gyro hash are accepted as separate exact baseline entries.
+Unknown/different-hash helpers and P3+old helper mixtures remain rejected.
+The observed five-active baseline is accepted: P2 main, plus old SDK/subsdk0
+in BOTH _off_re4motion and re4motion. An _off directory name does not disable
+an IPS. All four helper copies are disabled for P3 and restored to their exact
+original directories/names/hashes before original main is restored last.
+
+Install:
+  1. Atomic prepared receipt and pointer to that receipt.
+  2. Upload ALL modules under invalid nonhex stage names; hash every readback.
+  3. Recheck original active set; disable old main first, then old helpers.
+  4. Verify no relevant active patch remains.
+  5. Activate/verify new sdk, then subsdk0, then main. Before each activation,
+     the previously activated helper set must still be present and exact.
+  6. Read back inventory and verify exactly one new payload for each requested
+     module and no active payload for omitted modules. Atomic final receipt.
+
+Rollback / failed-install recovery:
+  1. Validate receipt and every current active item against this transaction.
+  2. Disable new main first, then new helpers, checking after each step.
+  3. Restore the original helper entries first; verify their active identities
+     before restoring the original main last.
+  4. Read back and verify the exact transaction baseline; atomic restored receipt.
+
+All remote changes are copy-to-new-stage or checked rename. No remote overwrite
+or deletion is used. Inactive stages/old payloads and all local backups remain.
+Filename collision checks are case-insensitive to match FAT/MTP, while actual
+activation is case-sensitive lowercase .ips. Unknown inactive .IPS collisions
+are left untouched and block installation. Hidden extensions may toggle between
+install and rollback; the read-back actual name controls each rename operation.
+
+VERIFIED FAILURE CASES / BOUNDARIES
+
+Passed: each of three upload failures and corrupt stage uploads; failure before
+and after each of six transaction renames; retry after each rollback rename
+interruption; hidden-extension toggling; idempotent install/rollback; complete
+old-gyro round trip; main-only bundle still handles both old helpers; unknown
+active files for all three IDs; concurrent foreign helper; changed own helper;
+copied-own payload in a foreign folder; interrupted receipt; local hash mismatch;
+case-variant folder/name collision; activated helper disappearing before main;
+two copies of each old helper roundtrip; failures before/after all eight rename
+steps of that five-file-baseline transaction; all eight rollback retry points;
+known new helper mixed with old helper still rejected.
+
+Recovery intentionally STOPS rather than guessing when:
+  - an unknown/foreign active patch is present or a reviewed item changed hash;
+  - multiple active files target main, or auxiliary duplicates are not exact
+    original-baseline copies of the approved old gyro hash;
+  - receipt is missing, outside the record root, corrupt, or for another bundle;
+  - required original inactive source is missing / restore target collides;
+  - device disconnect / MTP timeout prevents reliable enumeration or readback;
+  - a helper is missing or wrong when main would be reactivated.
+The receipt remains available; do not launch RE4 until a final installed or
+baseline-restored readback result is obtained. Do not rerun Install to overwrite
+an incomplete receipt; retry Rollback using its matching frozen bundle.
+
+The fake transport cannot prove real MTP asynchronous behavior, physical USB
+disconnect/power loss, FAT durability, loader behavior or gameplay. Bounded
+readback polling is about ten seconds per operation; timeout is a failure, not
+evidence of success. There is no cross-process lock against another installer
+or manual file manager; bounded pre/post inventories catch observed changes,
+not every race. Run one owner only and fully exit RE4 before any mutation.
+Keep RecordRoot short under Windows PowerShell 5.1/.NET Framework; test fixture
+paths were shortened to avoid MAX_PATH. Default production readback paths are
+within that limit. This changed only test fixture naming, not device operations.
+
+WAITING FOR PARENT'S FROZEN PRODUCTION PAYLOAD
+
+After the parent builds all actual IPS files and its real manifest, copy the
+unchanged installer to the released bundle or pass its explicit ManifestPath.
+Use the same RecordRoot for Install and Rollback; keep the frozen bundle with
+its receipts. Example commands (not executed here):
+
+  & 'D:\RE4\work\codex\crm-p3\manage-crm-p3.ps1' `
+    -ValidateOnly -ManifestPath 'D:\RE4\mods\crm-p3\manifest.json'
+
+  & 'D:\RE4\work\codex\crm-p3\manage-crm-p3.ps1' `
+    -Action Status -ManifestPath 'D:\RE4\mods\crm-p3\manifest.json'
+
+  & 'D:\RE4\work\codex\crm-p3\manage-crm-p3.ps1' `
+    -Action Install -ManifestPath 'D:\RE4\mods\crm-p3\manifest.json'
+
+  & 'D:\RE4\work\codex\crm-p3\manage-crm-p3.ps1' `
+    -Action Rollback -ManifestPath 'D:\RE4\mods\crm-p3\manifest.json'
+
+Default RecordRoot: D:\RE4\work\codex\crm-p3\deployments.
+The user's existing handoff protocol assigns deployment to Little Code Sauce
+via COLLAB; this worker has not edited COLLAB or issued these device commands.

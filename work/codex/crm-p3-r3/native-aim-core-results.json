@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "scenarios": 136,
+  "native_core_calls": 648,
+  "native_core_instructions": 82984,
+  "module_sha256": {
+    "main": "f80e48a92e3bcdbc4b64424a76f4bd0835a5b9d89b151178fb1d50d95e152e82",
+    "sdk": "e8503fa82ab802855fefd58ad2dcc3ef9e47ba386e3fc2631dcdbcac25d180e4",
+    "subsdk0": "58859683c05a43cbbaf01189319eeaca5e3c93f286c1b7e55cdacf077b363785"
+  },
+  "scope": [
+    "original legacy and alternate aim arithmetic with real constants and integrated hooks",
+    "physical left cannot steer gun; physical right matches native isolated input",
+    "gyro works with left movement in both camera A/11 modes and two ASLR layouts",
+    "native vertical inversion preserved"
+  ],
+  "stubs": {
+    "338A50": "ordinary weapon kind1",
+    "338230": "aim allowed",
+    "338330": "aim allowed if reached"
+  },
+  "limits": [
+    "Stops after native analog stores, before clamp/weapon/animation epilogue",
+    "No real sensor sampling, rendering, firing, collision geometry or scheduling"
+  ]
+}

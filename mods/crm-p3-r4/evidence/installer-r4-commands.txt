@@ -1,0 +1,45 @@
+R4 operator handoff — commands below have NOT been run against a device.
+Use Windows PowerShell 5.1. Never install the test fixture manifests.
+
+Current candidate SHA256:
+a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d
+Frozen R3 installer SHA256:
+42a82287466c5cd09ff1bcdc1d4d453bf3d9d8ece0b276807e7925e7bc4284e1
+Frozen R3 manifest SHA256:
+8e4462f91bc89950f0f69f3a942cb75bfba1cea226d625547a6cc8bbbf1f1544
+Current installed R3 transaction:
+346ca588b8554bafa1d45dfdd17ac059
+Receipt:
+D:\RE4\work\codex\crm-p3-r3\deployments\20261106-014457-d09cf9ce\receipt.json
+
+1. Offline tests now (fake transport only; source IPS bytes and explicit prepared test copy):
+& 'D:\RE4\work\codex\crm-p3-r4\installer-r4-tests.ps1' -ProductionManifest 'D:\RE4\mods\crm-p3-r4\manifest.json'
+& 'D:\RE4\work\codex\crm-p3-r4\installer-r4-upgrade-test.ps1' -NextManifest 'D:\RE4\mods\crm-p3-r4\manifest.json' -AllowUnverifiedCopy -InstalledReceipt 'D:\RE4\work\codex\crm-p3-r3\deployments\20261106-014457-d09cf9ce\receipt.json'
+
+2. Parent finalization: copy the exact candidate to the final bundle's manage-crm-p3.ps1,
+   record its hash and all four IPS hashes, complete offline evidence and freeze
+   the production manifest. Do not merely set offline_verified to bypass validation.
+   Then run final formal-package tests; both must say no test fixture/prepared copy:
+& 'D:\RE4\work\codex\crm-p3-r4\installer-r4-preflight.ps1' -Bundle 'D:\RE4\mods\crm-p3-r4'
+& 'D:\RE4\work\codex\crm-p3-r4\installer-r4-upgrade-test.ps1' -NextInstaller 'D:\RE4\mods\crm-p3-r4\manage-crm-p3.ps1' -NextManifest 'D:\RE4\mods\crm-p3-r4\manifest.json' -InstalledReceipt 'D:\RE4\work\codex\crm-p3-r3\deployments\20261106-014457-d09cf9ce\receipt.json'
+
+3. Future real-device upgrade, only after final formal-package tests/freeze and
+   the parent logs the concrete operation in COLLAB.md. Fully close RE4; use one
+   DBI MTP connection. Verify latest-receipt.txt still selects the receipt above.
+   These commands open real MTP and were deliberately NOT executed in this task:
+& 'D:\RE4\mods\crm-p3-r3\manage-crm-p3.ps1' -Action Rollback -ManifestPath 'D:\RE4\mods\crm-p3-r3\manifest.json' -RecordRoot 'D:\RE4\work\codex\crm-p3-r3\deployments'
+   Require success: exact transaction baseline restored and read back, five files.
+   If rollback fails, stop; do not install R4 or launch RE4.
+& 'D:\RE4\mods\crm-p3-r4\manage-crm-p3.ps1' -Action Install -ManifestPath 'D:\RE4\mods\crm-p3-r4\manifest.json' -RecordRoot 'D:\RE4\work\codex\crm-p3-r4\deployments'
+   Require installed-and-readback-verified with sole active RTLD/SDK/subSDK/main.
+   Preserve this new receipt and its latest pointer; it restores the five-file
+   P2/helper baseline, not R3. Direct R4-over-R3 is intentionally rejected.
+
+4. Future R4 rollback, using its own frozen bundle and receipt:
+& 'D:\RE4\mods\crm-p3-r4\manage-crm-p3.ps1' -Action Rollback -ManifestPath 'D:\RE4\mods\crm-p3-r4\manifest.json' -RecordRoot 'D:\RE4\work\codex\crm-p3-r4\deployments'
+   Require exact original five paths/names/hashes and state baseline-restored.
+   If restoring R3 itself is desired afterward, it is a separate explicit install
+   of the frozen R3 bundle from that baseline, producing a new receipt.
+
+MTP caveat: transaction is staged, ordered and readback-verified; it is not an
+atomic multi-file USB commit. Never launch RE4 while any install/recovery is incomplete.

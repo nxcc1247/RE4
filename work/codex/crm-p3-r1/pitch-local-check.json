@@ -1,0 +1,187 @@
+{
+  "pitch_bytes": 484,
+  "bridge_bytes": 56,
+  "standalone_pitch_budget_bytes": 556,
+  "standalone_pitch_budget_unused": 72,
+  "cases": [
+    {
+      "name": "hold_center_240_frames_native_decay_and_both_bounds",
+      "calls": 470,
+      "real_native_instructions": 73596
+    },
+    {
+      "name": "same_path_relocated_main_sdk",
+      "calls": 470,
+      "real_native_instructions": 73596
+    },
+    {
+      "name": "deadzone_-12",
+      "calls": 11,
+      "real_native_instructions": 1716
+    },
+    {
+      "name": "deadzone_0",
+      "calls": 11,
+      "real_native_instructions": 1716
+    },
+    {
+      "name": "deadzone_12",
+      "calls": 11,
+      "real_native_instructions": 1716
+    },
+    {
+      "name": "deadzone_exit_-13",
+      "calls": 1,
+      "real_native_instructions": 158
+    },
+    {
+      "name": "deadzone_exit_13",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "mode1_and_invert_bit31",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "dt_0",
+      "calls": 1,
+      "real_native_instructions": 75
+    },
+    {
+      "name": "dt_-1",
+      "calls": 1,
+      "real_native_instructions": 75
+    },
+    {
+      "name": "dt_3",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "dt_100",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "dt_0.5",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "dt_nonfinite_nan",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "dt_nonfinite_inf",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "dt_nonfinite_-inf",
+      "calls": 1,
+      "real_native_instructions": 156
+    },
+    {
+      "name": "state_invalid_nan",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "state_invalid_inf",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "state_invalid_-inf",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "state_invalid_1.001",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "state_invalid_-1.001",
+      "calls": 2,
+      "real_native_instructions": 231
+    },
+    {
+      "name": "init_identity_and_input_invalidation_reset",
+      "calls": 7,
+      "real_native_instructions": 849
+    },
+    {
+      "name": "stale_eight_frames_latches_until_new_epoch",
+      "calls": 19,
+      "real_native_instructions": 2883
+    },
+    {
+      "name": "aim",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "menu",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "mode11",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "player_mismatch",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "epoch_zero",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "sdk_missing",
+      "calls": 2,
+      "real_native_instructions": 312
+    },
+    {
+      "name": "native_18520_y_rotation_preserved",
+      "calls": 9,
+      "real_native_instructions": 2637
+    },
+    {
+      "name": "return_token_survives_valid_clear_after_native",
+      "calls": 2,
+      "real_native_instructions": 447
+    },
+    {
+      "name": "missing_sdk_returns_actual_native_token_with_old_valid",
+      "calls": 4,
+      "real_native_instructions": 950
+    }
+  ],
+  "case_count": 32,
+  "game_calls": 1048,
+  "real_native_instructions": 164764,
+  "source_sha256": {
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b"
+  },
+  "standalone_code_sha256": {
+    "pitch": "1158b344d8a9f9344b8fc2ad3fce717a8dd64c282cab080eefe083205ec7de7d",
+    "bridge": "42eba4dddacf373830ae0d1410ff3160dbf3b1e63947a69f438bf788fcccbda5"
+  },
+  "return_contract": "s0 bit-identical to +270 supplied to actual18520 on every path; temporary +270 restored separately",
+  "stubs": [
+    "653C90 memcpy with real bytes",
+    "337140 room ID=0",
+    "654050 cosf",
+    "654060 sinf"
+  ],
+  "limits": "No collision/rendering/thread scheduler, stage transition bit2=0 table only; actual 18520 and vector helpers execute."
+}

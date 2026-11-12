@@ -1,0 +1,113 @@
+{
+  "status": "passed",
+  "passed": true,
+  "blocking_findings": [],
+  "modules": {
+    "main": {
+      "file": "integrated-main.bin",
+      "origin": "0x655850",
+      "bytes": 1956,
+      "capacity": 1968,
+      "sha256": "9056d623cf696595481b8d4eff562dab2a6eb5e942050512b8ce468ec8bc6a29",
+      "source_binary_exact": true
+    },
+    "sdk": {
+      "file": "integrated-sdk.bin",
+      "origin": "0x4e7960",
+      "bytes": 1696,
+      "capacity": 1696,
+      "sha256": "9eadf69c05398291fdcc99316817aa582810e10cf8493e779a84d6187365f5df",
+      "source_binary_exact": true
+    },
+    "subsdk0": {
+      "file": "integrated-subsdk0.bin",
+      "origin": "0x3418c8",
+      "bytes": 1836,
+      "capacity": 1848,
+      "sha256": "354d5f450c90ef4441831780610cb559291b576cc357c09c289501cb39b3b485",
+      "source_binary_exact": true
+    }
+  },
+  "source_sha256": {
+    "build_layout.py": "ac7232d87d0c8f875b893e48d150f4e1044e1c04ebc6c6517d5ed9459682687c",
+    "asm_util.py": "93de86923f06142616ce8436ee9ae2d7d641eecf5bda34a1deca66b8f8bd7b62",
+    "shared-main.S": "ddca632389b2d5b2b790837aecb3a90c731584a111f2d0e9f6da203ffd978552",
+    "camera-p3.S": "5c3196d2856add71ee0e69a36a412aa9b1a07f2455630f8c3ba21ef163a583d5",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "bae098a343b7c3c7a789d4f5d1808a6032f0df25f143f55fd69dc0aea01efbbd",
+    "gyro-main.S": "1089052f3511324c2f774cfa179ff2588d978e3e00becdca9d8c0fa5463ee229",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "input-sdk.S": "a2f2ac98d889757aeeba214a694674e2bd83bc9e50e6c03f9b3f94e00a14b3f8",
+    "pitch-sdk.S": "643b877f53705e5f943700506e971613e0fb61cb4121717933b9af6f25dca70c",
+    "follow-sdk-bridge.S": "eaf8ffa583cc9c6858134903df18ee9da0f1bd5d8fb9499226657e30d98551be",
+    "aim-subsdk.S": "d69b8f186a6dc488dcf81b659d7aa91879994efc6ab07c3bb1ebbb63d3d0dfa8",
+    "moving-aim.S": "9873e506ae1ecf0ec8ffa2834822460db177a410c19227f0af1bee864cccd0d1",
+    "follow-subsdk.S": "ca0206f565394b9301f3fd10e7b8cfc7f6fb1dcc43ad14dcac0d08db0633ac00",
+    "framing-main.S": "14726e25f502449931de80c73a95cc9fb94851c48454ed69598f3de391cda901"
+  },
+  "script_sha256": "d1048da20a01ed94d12780bf33546a05f2d0f4722cd290def96339b1a57bb968",
+  "reset_test_cases": [
+    {
+      "name": "lock_busy",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 1,
+      "final_lock": 1,
+      "gate_calls": 1,
+      "forced_stxr_failures": 0,
+      "instructions": 23
+    },
+    {
+      "name": "stxr_failed",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 0,
+      "final_lock": 0,
+      "gate_calls": 1,
+      "forced_stxr_failures": 1,
+      "instructions": 25
+    },
+    {
+      "name": "lock_acquired",
+      "passed": true,
+      "pitch_valid": 0,
+      "follow_valid": 0,
+      "initial_lock": 0,
+      "final_lock": 0,
+      "gate_calls": 1,
+      "forced_stxr_failures": 0,
+      "instructions": 31
+    }
+  ],
+  "reset_case_count": 3,
+  "pitch_validation": {
+    "file": "pitch-local-check.json",
+    "sha256": "c63e4fee37390157ad457b460e0b661dccbc3d1848f83f505d4745f90329215c",
+    "case_count": 32,
+    "game_calls": 1048,
+    "real_native_instructions": 164764,
+    "pitch_bytes": 484,
+    "bridge_bytes": 56
+  },
+  "reviewed_contracts": [
+    "Both camera paths call pitch bridge; its s0 is actual 18520 usedBlend.",
+    "Integer-only crm_gate preserves s0; framing consumes it before follow replaces s0 with dt.",
+    "Framing success branch targets camera_follow; invalid guards exit without mutating offsets.",
+    "SDK/subsdk cached entry deltas match current symbol tables.",
+    "Follow state=B2C820, inverse=main+2797A0, reset words=B2C804/B2C82C.",
+    "Pitch invalid resets follow through w6; QFPS init and stale8 input epoch included.",
+    "Gate failure clears independent valid words before P2 lock; busy/STXR failure cannot skip reset.",
+    "Saved camera registers and AAPCS pitch/follow wrappers preserve P/base/out/QFPS/G across calls."
+  ],
+  "scope": "Read-only source/binary review and actual SDK instruction execution at relocated main/SDK bases; only review artifacts written.",
+  "limitations": [
+    "Reset tests stub crm_gate to return failure; they do not emulate native aim/menu input production.",
+    "STXR failure is injected; no true concurrent thread scheduler is emulated.",
+    "A concurrent mode change after a gate or during initial capture remains a transitional-frame risk.",
+    "Both hooks may stop then resume with same P and no init flag; epoch cannot prove all such intervals.",
+    "No device, rendering or 18990 collision simulation; final framing, walls and speed require hardware verification.",
+    "Native18520 pitch tests use stage bit2=0 table path and stub memcpy/roomID/sin/cos APIs."
+  ]
+}

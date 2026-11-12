@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "real_device_accessed": false,
+  "manifest_sha256": "d0681a1790fc13207087b8546094e13c0c67525d364af4b661094f3ce0b3b121",
+  "operator_sha256": "7de20bdaf7926b2beabcaef15c2468803f9720d1ef94f97a7794bb76033c8c27",
+  "manager_sha256": "1c2b4ad284d7bfbcd5b2c76703116ebdcfdf116ded6673032091ecd5a51ea615",
+  "source_receipt_sha256": "82712d007af1ff8b5ae1f3b731baf0ac98c4ef780d14a3be1c7419ef96bec50a",
+  "cases": [
+    {
+      "case": "visible-chain",
+      "passed": true,
+      "uploads": 4,
+      "renames": 32
+    },
+    {
+      "case": "hidden",
+      "passed": true,
+      "uploads": 4,
+      "renames": 16
+    },
+    {
+      "case": "corrupt-upload",
+      "passed": true,
+      "uploads": 2,
+      "renames": 0
+    },
+    {
+      "case": "after-rename",
+      "passed": true,
+      "uploads": 4,
+      "renames": 6
+    },
+    {
+      "case": "partial-activation",
+      "passed": true,
+      "uploads": 4,
+      "renames": 12
+    },
+    {
+      "case": "foreign",
+      "passed": true,
+      "uploads": 0,
+      "renames": 0
+    },
+    {
+      "case": "tamper-acceptance",
+      "passed": true,
+      "uploads": 0,
+      "renames": 0
+    },
+    {
+      "case": "tamper-sd",
+      "passed": true,
+      "uploads": 0,
+      "renames": 0
+    },
+    {
+      "case": "tamper-payload",
+      "passed": true,
+      "uploads": 0,
+      "renames": 0
+    }
+  ]
+}

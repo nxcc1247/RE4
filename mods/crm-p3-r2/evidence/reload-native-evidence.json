@@ -1,0 +1,102 @@
+{
+  "source_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+  "tables": {
+    "phase": {
+      "address": "0xb09758",
+      "targets": [
+        "0x31ccc0",
+        "0x31ce30",
+        "0x31cfe0",
+        "0x0",
+        "0x31d020"
+      ]
+    },
+    "raise": {
+      "address": "0xb09780",
+      "targets": [
+        "0x31d440",
+        "0x31d7c0",
+        "0x31d980",
+        "0x31da10"
+      ]
+    },
+    "ready": {
+      "address": "0xb097a0",
+      "targets": [
+        "0x31dbb0",
+        "0x31dc50",
+        "0x0",
+        "0x0",
+        "0x31dc60"
+      ]
+    },
+    "fire": {
+      "address": "0xb097c8",
+      "targets": [
+        "0x31ddd0",
+        "0x31e060"
+      ]
+    },
+    "reload_mode0": {
+      "address": "0xa0af18",
+      "targets": [
+        "0x31d0e0",
+        "0x31d1b8",
+        "0x31d250",
+        "0x31d2b0"
+      ]
+    },
+    "reload_mode1": {
+      "address": "0xa0af28",
+      "targets": [
+        "0x31d0e0",
+        "0x31d068",
+        "0x31d110",
+        "0x31d168"
+      ]
+    }
+  },
+  "default_weapon_vtable": {
+    "base": "0xB04FB0",
+    "reload_slot_68": "0x2d5ad0",
+    "held_slot_A8": "0x2d5f40"
+  },
+  "reload_threshold_table_A0A7CC": [
+    [
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      36.0,
+      32.0,
+      18.0
+    ],
+    [
+      36.0,
+      32.0,
+      18.0
+    ],
+    [
+      60.0,
+      55.0,
+      44.0
+    ],
+    [
+      38.0,
+      32.0,
+      19.0
+    ],
+    [
+      97.0,
+      79.0,
+      58.0
+    ]
+  ],
+  "reload_camera_flag": "main+1265A51, usually cleared by316B00; nonzero excludes phase4 from317630 weapon-pitch path",
+  "direct_root_position_stores_in_31D020": [],
+  "limits": [
+    "Native asset animation effects require runtime clips; no full asset decoder execution claimed",
+    "Mode11 is not the unique ordinary aim camera; modeA must be admitted"
+  ]
+}

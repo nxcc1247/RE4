@@ -1,0 +1,255 @@
+RE4 CRM P3 — gyro / RX / RW independent audit and sampler implementation
+Date: 2026-11-05. No device access or deployed/P2 file mutation in this work.
+
+CONCLUSION
+
+Do not fit the full original gyro patch into main's remaining 280 bytes, and
+do not assume that internal zero words are unused executable storage. The SDK
+has an independently audited RX text-tail page: [sdk+4E7960, sdk+4E8000), 1696
+bytes. The new sensor sampler occupies only [4E7960,4E7B64), 516 bytes. Its
+remaining 1180 bytes can host additional explicitly linked helper code.
+The sampler has no hook into an original SDK function and no hardcoded main
+address: only a new main bridge calls it. Therefore ordinary SDK clients do
+not execute the added code just because this build-id-specific IPS is loaded.
+
+New state [main+B2C780,main+B2C800), 128 bytes, has the same strong static
+storage evidence as P2's preceding [B2C740,B2C780). The sampler currently uses
+only its first 32 bytes; a 96-byte SixAxisSensorState lives on its own stack.
+No NSO segment repartition, executable data page, heap allocation, or runtime
+permission change is required for this route.
+
+EXACT INPUT IDENTITIES
+
+main build-id (32-byte header value):
+82C2A04A21D3E0B850F273D4149C900300000000000000000000000000000000
+NSO SHA256:
+636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc
+flat SHA256:
+c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3
+
+sdk build-id:
+F7C7B7A90ECDC2D41C97508CC7236B8AF973B76C000000000000000000000000
+NSO SHA256:
+d8f03d26e72dc2368d3b8bba386967af315326da7719c8c6e636b41add4a80ea
+flat SHA256:
+b06131ed67d820da6edc34b6495b3fa1fe03145991309f19777df21627feb052
+
+subsdk0 build-id:
+2E8D3A967B3539EB77F50D1647380378CD481ACF000000000000000000000000
+NSO SHA256:
+1153adef03a336f5c7a35bff5940dc4f4f50f56d9cda4d2f4f263093dbefaedb
+flat SHA256:
+b14d82e977f108246e583876dc99e7c7bd748db95e6f42865330f43f61259c2a
+
+NSO / MOD0 / PAGE EVIDENCE
+
+main: text [0,655850), RX mapped through 656000; rodata starts 656000.
+      initialized RW [AE2000,B2C738); MOD0 BSS/runtime object starts B2D000.
+      RW tail padding [B2C738,B2D000) = 2248 bytes.
+sdk:  text [0,4E7960), RX mapped through 4E8000; rodata starts 4E8000.
+      initialized rodata ends AB5068; RW starts AB6000.
+      initialized RW ends B15580; MOD0 BSS starts B16000.
+subsdk0: text [0,3418C8), RX mapped through 342000; rodata starts 342000.
+      initialized RW ends 5DC608; MOD0 BSS/runtime object starts 5DD000.
+
+Loader permissions/zero-fill follow the same audited Atmosphere loader
+rules used in crm-p2/storage-audit.md: per-NSO text is rounded to RX pages,
+data to RW pages, and tail padding is zeroed before IPS application. Source:
+https://raw.githubusercontent.com/Atmosphere-NX/Atmosphere/master/stratosphere/loader/source/ldr_process_creation.cpp
+
+gyro-storage-scan.json records scans of the ORIGINAL modules, not patched
+ones. For all three RX tails and the new 128-byte main state: no overlapping
+defined dynamic symbol, RELA destination/addend, aligned 64-bit pointer,
+direct B/BL/conditional/compare/test branch target, ADR target, or literal
+load target was found. Bounded ADRP+ADD/memory propagation also found none.
+All inspected padding bytes are zero, but that alone is not the free-space
+argument. The explicit NSO segment ends, page mapping, and absence of the
+above original ownership references form the evidence.
+
+Limits: ADRP propagation stops at control flow or 24 instructions; pointer
+scans cover aligned 64-bit words. This is not proof against every computed
+alias, imported runtime body, or third-party mod. No actual Switch memory map
+was captured. Do not use B2D000 or beyond as private state.
+
+ORIGINAL GYRO PACKAGE AND CONFLICTS
+
+The zip has THREE module IPS files, not just the main patch:
+
+1. main: source standard-IPS SHA256
+   717a18039a2285929bfdedc15f3be38bbd4ae9ae51c7120848ffe187991ef1d3.
+   The known 2409-byte converted IPS32 backup SHA256
+   6fb8ebf8594cbfe678e4660c22f4a0c62e63cee10cee3429cfc04cfd9c5b60b4
+   decodes to exactly the same 36 records. Its 1960-byte cave occupies
+   main+655850..655FF8 and its initialized state starts main+B2C740.
+   Both conflict with P2/P3 main code or state.
+2. sdk: SHA256
+   c2f3f0ba8802c27212e79cb7837766dc36a5c4a17d907ae576d910b093279e0f.
+   Exactly two records: IPS4E7A60 -> sdk+4E7960, 1692 bytes of configuration
+   and menu helper code; IPSAB5170 -> sdk+AB5070, 1006 bytes of strings.
+   No original SDK function is patched. This code is NOT the sampler.
+3. subsdk0: SHA256
+   f2079c296e420baf2ee7cb141b471f18304cadbc3f32a8e1235ef79de82fd85c.
+   One record: IPS3419C8 -> subsdk0+3418C8, 1692 bytes. Entry +3418CC is
+   the sensor sampler; later bytes implement extra UI. It writes a hardcoded
+   main+B2C740 layout, including callback pointer +58, and cannot be reused
+   unchanged with P2 state. Its tail itself is structurally valid RX padding.
+
+The old main sampler wrapper at main+655E4C resolves
+movie::GetThreadPriority via GOT B255B0 / PLT654DF0, identifies subsdk0's
+export +1288E0, then locates its appended sampler. Old SDK helpers are reached
+through the resolved HID GetNpadStyleSet anchor and a signature check.
+This explains why looking only at main's new code does not reveal HID reads.
+
+P3 must inventory all relevant module ids. The earlier main-only installer
+could leave sdk/subsdk0 gyro IPS active. Disable/record the old SDK IPS before
+installing new code at the same RX tail. Unknown active SDK patches require
+review, even when the main patch set is clean. Old subsdk code is inert if
+the old main bridge is absent, but recording/disabling the complete old set
+gives a clearer reversible transaction. Do not silently merge overlapping
+IPS or restore old main gyro while P3 main/SDK helper is active.
+
+ADDRESSES AND IMPORT PROOF
+
+All values here are flat/module-relative VAs. Atmosphere subtracts 0x100 from
+IPS record positions: record_offset = module_VA + 0x100. _analyze_gyro.py's
+historical direct application to flat without subtracting 0x100 is unsuitable
+for locating hooks; the corrected disassembly and these new files use VA.
+
+main DT_JMPREL record 6B5D00 has JUMP_SLOT type 1026 at GOT B25158, symbol
+_ZN2nn3hid15GetNpadStyleSetERKj. Main PLT654540 loads this slot and branches.
+The exact SDK dynamic export is sdk+2D1BD0 (size54 hex). Once resolved,
+sdk_base = GOT[B25158] - 2D1BD0;
+helper = GOT[B25158] + (4E7960 - 2D1BD0) = anchor + 215D90.
+Do not derive sdk_base from an unresolved lazy-binding resolver pointer.
+The main bridge can resolve the existing PLT with a valid Npad-id pointer,
+then validate the SDK helper's identity before jumping into it. Module ASLR
+means a direct fixed-displacement branch from main to sdk is not valid.
+
+Sampler internal exact SDK exports (all defined dynsyms, not guessed calls):
+2D1BD0 nn::hid::GetNpadStyleSet(const unsigned int&)
+2D4620 nn::hid::GetSixAxisSensorHandles(handle*, int, const unsigned int&, style)
+2D4680 nn::hid::StartSixAxisSensor(const SixAxisSensorHandle&)
+2D46D0 nn::hid::StopSixAxisSensor(const SixAxisSensorHandle&)
+2D4B90 nn::hid::GetSixAxisSensorState(SixAxisSensorState*, const handle&)
+main has no direct SixAxis dynamic imports. SDK-relative BL calls within the
+new SDK helper are valid under ASLR. gyro-modules.json and per-module symbol
+and relocation files retain names, indices, values and source identities.
+
+NEW MINIMAL SAMPLER
+
+Source gyro-sdk.S; binary gyro-sdk-code.bin; test gyro-sdk-test.py.
+Entry SDK+4E7960, 516 bytes, end-exclusive SDK+4E7B64.
+Code SHA256 74de4d02c5e3760be7dff69996196c32db0b56cc04a10019169e11bd1b533750.
+
+ABI: x0 = pointer to initially zero private 128-byte state; w1 = preferred
+Npad id 0 or 0x20; s0 = dt. Return w0=1 only for fresh valid output, else 0.
+State used: +00 yawDelta f32, +04 pitchDelta f32, +08 selected id u32,
++0C selected style u32, +10 handle u32, +14 active u32, +18 sample number u64.
++20..7F remains untouched. SP frame 0xB0; 0x60 bytes hold temporary sensor state.
+One producer is required. Both output floats publish with one aligned 64-bit
+store. Every entry zeros the output before validating or querying anything.
+
+The preferred id falls back to the other id if it has no supported style.
+Style preference is FullKey(1), Handheld(2), JoyDual(4); JoyDual requests two
+handles and chooses the last/right returned handle, matching the old patch.
+Style/id changes stop the cached handle, reinitialize, and discard the first
+new sample. Disconnects stop and invalidate. Invalid handle count, missing
+attribute bit0, zero/repeated sample number, bad dt, and bad angular velocity
+leave zero output. Sampling number changes are freshness checks, not elapsed
+time; the established game's dt retains the original gyro scaling convention.
+
+Original defaults preserved exactly: sensitivity4 * .25 = 1; angular X at
+state+1C maps to pitch with 0x3E088889 (+0.1333333403). Handheld angular Y
+at +20 or other-style angular Z at +24 maps to yaw with 0x3E567750
+(+0.2094395161), additionally *1.5 for non-Handheld. Both multiply game dt.
+Abs rate < 0x3A1D4952 (0.0006000000285) is zeroed; abs rate >8 is rejected;
+valid dt is 0 < dt <=4. NaN/Inf are rejected. Axis signs match the shipped
+implementation; actual device orientation still needs the consolidated test.
+
+The new helper drops the old file/menu/config subsystem, font/UI resources,
+scope/turret-specific consumers, debug strings and callback discovery. It
+does not move or aim the player itself. It also does not depend on the old
+SDK/subsdk patches. Start/Stop/GetState are void public SDK APIs; their SDK
+wrappers assert on underlying IPC failure. This code cannot truthfully claim
+to catch such a service failure. Valid style/handle-count/state failures are
+handled normally without fabricated output.
+
+MINIMAL ORIGINAL AIM CONSUMERS (NORMAL AIM ROUTINE)
+
+main+25FB78 (IPS25FC78): old BL25F680 is wrapped to preserve its return and
+sample after the original input work. This is an existing ABI call boundary,
+so the bridge need not preserve every caller-saved register as a mid-block
+hook would. Keep original x0 result and callee-saved state.
+main+33E304 (IPS33E404): original fadd s4,s5,s3; add pitchDelta into s3 first.
+main+33E3C0 (IPS33E4C0): original ldr s7,[x19,#524]; add yawDelta into s1 first.
+main+33E3D8 (IPS33E4D8): original str s1,[x19,#524]; old gyro overflow handling
+transfers the excess outside relative-aim bounds into player+B4 before replay.
+These are the common aim routine's three original consumers. The older patch
+has additional distinct scope/turret/weapon consumers and UI/animation hooks;
+the three common consumers alone do not prove all weapon modes work.
+
+Subsequent implementation: gyro-main.S now provides the poll bridge and five
+consumers, including alternate-aim +33E888 (pitch) and +33E918 (body yaw).
+The common overflow formula retains the original negative limit multiplier
+at main+6E96C4: 0xBF4CCCCD, -0.8f. It is not a symmetric [-s9,+s9] clamp.
+Each consumer checks active state and finite/bounded delta before application.
+The original native instruction is replayed once on both active/fallback paths.
+Actual standalone size: bridge188 + five consumers276 + constants16 = 480B.
+The three-common-consumer-only version was 392B. This is larger than the early
+minimal estimate, and fits the parent's final three-module storage layout.
+
+The poll bridge resolves existing main PLTs654540/654DF0 before reading their
+GOT anchors. It validates the SDK helper's first8 bytes and subsdk magic
+0x334D5243 at +3418C8. Only validated pointers are cached in private state+20
+(SDK sampler4E7960) and +28 (subsdk entry3418CC). State+30 onward is untouched
+by the bridge/sampler. Missing helpers publish no pointers and leave zero
+gyro deltas. Cached module code is assumed immutable until process restart.
+
+VERIFICATION AND REMAINING WORK
+
+gyro-sdk-results.json: 68 real-instruction Unicorn scenarios passed at two
+ASLR bases (100000 and 7100000000), with SDK/HID API stubs. Coverage includes
+three controller styles and both ids; actual fallback to other id; handle
+count failures; mode transition; disconnect/reconnect; initial/repeated/bad
+samples; rate and dt bounds/NaN/Inf; deadzone/sign/scaling; clearing previous
+outputs; x18/callee GPR/d8..15/SP preservation and bounded memory writes.
+The stubs aggressively clobber caller-saved GPR/SIMD and high v8..15 halves.
+
+These sampler-only tests are not native HID/IPC execution, a main-bridge
+integration test, a sensor-orientation check, or hardware validation. The
+subsequent main integration tests are described below. The main bridge uses
+resolved SDK identity, the combined aim consumers must be independently
+validated for register liveness and mode gates, and the installer must handle
+multiple module patches transactionally. P2's remaining gameplay changes
+(camera-facing aim while moving; higher/farther camera) are outside this
+sampler/storage implementation and are not marked complete here.
+
+FOLLOW-UP MAIN / RELOCATED INTEGRATION VERIFICATION
+
+gyro-main-test.py: 252 standalone bridge/consumer scenarios passed. With
+--integrated it assembles the parent's current shared/camera/bridge/gyro main,
+sampler/input SDK, and aim/movement subsdk source files into gyro-owned test
+artifacts only. 258 scenarios passed at two ASLR bases. Actual code includes
+main->SDK sampler, all five consumers, main->SDK relocated input, SDK->main
+gate/wrap, SDK->subsdk aim dispatcher, and return to main260AA0. Original
+main25F680, lazy binder, HID services and atan2 are explicitly stubbed. Added
+input scenarios verify safe pre-resolver fallback, resolved gate failure and
+normal P2 movement (yaw0.2 becomes0.15 with forward input). They also verify
+held/replay registers, FPCR/FPSR, SP and unlocked state on return.
+
+The passing integrated snapshot measured main1812/1968, SDK1120/1696 and
+subsdk1480/1848 bytes. gyro-integrated-main-results.json records every input
+source hash, code hash and limits. It supersedes the earlier statement that
+no main bridge integration test existed; it is still not hardware validation
+or a full original game aim-routine execution.
+
+gyro-liveness-review.json independently proves within the original inspected
+bodies: no x16/x17/v28..31 operands in [33DF80,33EE40). After the five shim
+returns, NZCV is freshly written before any actual use: 33E30C, 33E3C4,
+33E3F8 or33E440, 33E88C, and33E93C respectively. CBZ/CBNZ/TBZ/TBNZ do not
+consume NZCV; this corrects a conservative Capstone metadata classification.
+Original CFG [25FB10,260CE0) shows25FB78 dominates260A9C, and the all-text
+direct-branch scan found no external branch into that function's interior.
+Thus a normal input path runs the resolver before its relocated SDK consumer.
+Indirect alternate entrypoints, exceptional unwinding and hot code unload
+remain outside that static proof.

@@ -1,0 +1,80 @@
+{
+  "revision": "CRM-P2",
+  "build_id": "82C2A04A21D3E0B850F273D4149C9003",
+  "patch_sha256": "46bba21a66d8de6331751fbfeab9d20b79461a7a0952d6276a35e7339f75433e",
+  "deployment_id": "a69c3346fd67437eb4ff6d2efa53f5d0",
+  "installed_at": "2026-11-05T19:54:51.6494513+08:00",
+  "timezone": "Asia/Shanghai",
+  "installation_readback_verified": true,
+  "sole_active_patch_verified": true,
+  "planned_gameplay_checks_complete": true,
+  "overall_hardware_verification_complete": true,
+  "verification_scope": "All planned gameplay and rollback checks passed by user report for the tested scenes and configuration; not exhaustive across all game modes, characters or chapters",
+  "current_device_state": "Identical tested P2 reinstalled and readback verified; P2 is the only active patch for this module",
+  "final_deployment": {
+    "id": "f18e37823c864af7aaabeb231762731f",
+    "receipt": "D:\\RE4\\work\\codex\\crm-p2\\deployments\\20261105-201348-68b78aaa\\receipt.json",
+    "installed_at": "2026-11-05T20:14:04.0878257+08:00",
+    "readback_verified": true,
+    "verification_basis": "Same IPS hash as the completed gameplay/rollback test session; final reinstallation and sole-active-patch set independently read back"
+  },
+  "previous_revision": {
+    "revision": "CRM-P1",
+    "receipt": "D:\\RE4\\work\\codex\\crm-batch\\deployments\\20261105-191925-8e863cfb\\receipt.json",
+    "state": "baseline-restored; P1 disabled before P2 installation",
+    "reported_issue": "视角贴墙后冲刺，向前走会向左漂移，举枪后恢复正常",
+    "test_scope": "P1 steps 1-4 passed by user report; these do not count as P2 hardware verification"
+  },
+  "steps": [
+    {
+      "number": 1,
+      "name": "Near-wall camera followed by sprint and forward input without aiming to reset",
+      "status": "passed_user_report",
+      "user_response": "已不再漂移，不用举枪也正常",
+      "reported_at": "2026-11-05T19:59:00+08:00",
+      "confirmed": ["Previously reported persistent left drift no longer occurs in the retested scenario", "Aiming is no longer required to restore correct movement"],
+      "scope": "User retest of the original near-wall/sprint trigger; does not establish all wall geometry or game modes"
+    },
+    {
+      "number": 2,
+      "name": "Brief regression of ordinary movement, camera, aim and menu",
+      "status": "passed_user_report",
+      "user_response": "这几项都正常",
+      "recorded_at": "2026-11-05T20:01+08:00",
+      "confirmed": ["Ordinary movement and release normal", "Forward movement after camera rotation normal", "Movement after releasing aim normal", "Movement after inventory return normal"],
+      "scope": "Brief P2 regression only; not a repeat of every P1 menu or gameplay scenario"
+    },
+    {
+      "number": 3,
+      "name": "Remaining run, terrain and near-wall camera checks",
+      "status": "passed_user_report",
+      "user_response": "跑步、地形和近墙相机都正常",
+      "recorded_at": "2026-11-05T20:03+08:00",
+      "confirmed": ["Running direction changes and release reported normal", "Tested slope/step traversal normal", "Near-wall camera rotation normal"],
+      "scope": "User-tested nearby terrain and obstacles only; not all map geometry"
+    },
+    {
+      "number": 4,
+      "name": "Special states, scene changes and reload",
+      "status": "passed_user_report",
+      "user_response": "上述项目连同受击/过场都测了，均正常",
+      "recorded_at": "2026-11-05T20:07+08:00",
+      "confirmed": ["Control recovers after interaction/area transition", "Movement and camera normal after title-screen reload", "Control after damage and cutscene reported normal"],
+      "scope": "The states and scenes exercised by the user in this test session; not all characters, modes or chapters"
+    },
+    {
+      "number": 5,
+      "name": "Rollback and original gyro restoration",
+      "status": "passed_user_report",
+      "user_response": "原版移动、左右转向和体感都恢复正常",
+      "recorded_at": "2026-11-05T20:13+08:00",
+      "restored_at": "2026-11-05T20:09:52.2161579+08:00",
+      "independent_status_checked_at": "2026-11-05T20:10:18+08:00",
+      "gyro_sha256": "6fb8ebf8594cbfe678e4660c22f4a0c62e63cee10cee3429cfc04cfd9c5b60b4",
+      "active_patch_set": ["re4motion original gyro"],
+      "inactive": ["CRM-P2", "CRM-P1", "C1", "C2"],
+      "evidence": "post-rollback-status.json and receipt.json",
+      "final_state_plan": "Verify original movement and gyro after rollback, then reinstall the same verified P2 patch as the final installed version"
+    }
+  ]
+}

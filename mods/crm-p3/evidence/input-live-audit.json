@@ -1,0 +1,25 @@
+{
+  "range": [
+    "0x260a9c",
+    "0x260ce0"
+  ],
+  "hook_live_in": [
+    "sp",
+    "wzr",
+    "x19",
+    "x24",
+    "x8",
+    "xzr"
+  ],
+  "external_edges": [
+    [
+      "0x260c70",
+      "0x260d70"
+    ]
+  ],
+  "limits": [
+    "Bounded hook-to-epilogue continuation; only external edge is no-argument rumble tailcall 260D70",
+    "Two exact getter callees summarized from their three original instructions",
+    "SIMD aliases merged into full vector; non-argument callee-saved FP preservation must be maintained separately"
+  ]
+}

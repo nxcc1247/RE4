@@ -1,0 +1,66 @@
+﻿R5 final actual four-IPS movement/camera feedback regression: PASS
+{
+  "passed": true,
+  "report_sha256": "6e87845f56d4ffaf0a3e6ace4356f80c80797ab878190809ca57d25853da9eb8",
+  "manifest_sha256": "43dee0006dd9bae294b6436452cbae5a3c178930358934a134da30b8f51b6df8",
+  "islands_map_sha256": "ff785adf3fc246ff2ce1fe41afd87bbaba5a60b1c9a613c1a9cceac9f559b8ac",
+  "ordinary_cases": 6,
+  "reload_cases": 30,
+  "wall_cases": 3,
+  "rapid_turn_cases": 10,
+  "scenario_frames": 4501,
+  "hard_restore_cases": 4,
+  "actual_gap_input_calls": 18,
+  "max_same_stick_drift_deg": 0.0,
+  "max_native_reload_delta_error": 0.0004782786600401323,
+  "rapid_reverse": [
+    {
+      "dt": 1.0,
+      "sprint": true,
+      "seconds": 0.26666666666666666
+    },
+    {
+      "dt": 0.5,
+      "sprint": true,
+      "seconds": 0.25
+    },
+    {
+      "dt": 3.0,
+      "sprint": true,
+      "seconds": 0.3
+    },
+    {
+      "dt": 1.0,
+      "sprint": false,
+      "seconds": 0.26666666666666666
+    }
+  ],
+  "sweep_blocked_frames": [
+    {
+      "dt": 1.0,
+      "sprint": true,
+      "blocked": 0
+    },
+    {
+      "dt": 0.5,
+      "sprint": true,
+      "blocked": 0
+    },
+    {
+      "dt": 3.0,
+      "sprint": true,
+      "blocked": 0
+    },
+    {
+      "dt": 1.0,
+      "sprint": false,
+      "blocked": 0
+    }
+  ],
+  "current_files_match_recorded_hashes": true
+}
+
+The fixture bootstrap initializes an older engine harness, then restores every old R4 patch site to original, applies and checks all final R5 IPS records, and invalidates translated code before any measured R5 call. No private contiguous R5 candidate blob is loaded.
+Mode recovery runs three actual FREE camera frames through the final transition core; no manual valid/owner restoration is used. Gap tests keep another owner's lock set through eight holds and the ninth hard clear.
+Original native input continuation, FCV/root motion, run-turn consumer, camera collision/final publication, and reload2B86A0 execute. Synthetic wall planes and separate native root-fixture transfer remain explicit limitations; no device or complete player capsule-world geometry is simulated.
+No source/ASM/package/device mutation during the final run.

@@ -1,0 +1,109 @@
+R2 equivalent-compaction proposal, based on frozen R1 implementation
+No shared R2 source, frozen R1 file, deployed patch or device was modified.
+Candidates are space-*.S / space-asm_util.py; root owns final merging/layout.
+
+Minimal selected plan: save 120 bytes without changing fixed module entries.
+
+Component                         Frozen R1   Candidate   Saved
+shared-main.S                         260          228      32
+  flag-mask block: 4x32 -> 2x64                              24
+  bounded crm_wrap signed correction                         8
+gyro-main.S                           480          444      36
+aim-subsdk.S + MAIN expansion          896          844      52
+  same flag-mask compaction                                  24
+  seven constant addresses, 3 -> 2 instructions             28
+
+Whole linked modules before any R2 feature changes:
+  main       1956 -> 1888 /1968; free80
+  sdk        1696 -> 1696 /1696; free0
+  subsdk0    1836 -> 1784 /1848; free64
+Root's reported framing +24 and reload gate +36 would fit with56/0/28 bytes
+remaining. This is a sizing forecast; only root's final integrated R2 layout
+can confirm the final numbers.
+
+Use these four candidate files:
+  space-shared-main.S -> shared-main.S
+  space-gyro-main.S -> gyro-main.S
+  space-aim-subsdk.S -> aim-subsdk.S (merge reload worker changes afterward)
+  space-asm_util.py -> asm_util.py
+Exact raw and normalized source hashes, the seven MAIN replacement locations,
+module hashes, fixed-entry checks and test evidence are in space-plan.json.
+Do not use earlier space candidates: the final gyro load keeps active->delta
+read order and costs8 bytes more than an initially explored reordered load.
+
+1. Gate flags
+The same16 bytes at G+5090 are checked against the same four32-bit masks:
+14149060,1064A002,40008000,00000800. Little-endian64-bit pair masks are
+1064A00214149060 and0000080040008000. No mask bit, gate order outside this block,
+failure destination or success result changes. Both literals are8-byte aligned
+in the candidate: main655920/655928, subsdk3418E0/3418E8. Root should retain or
+recheck their alignment after merging additional code.
+crm_gate still clobbers only x0..3,x8,NZCV; returns x0=P or0, x1=G. aim_gate
+keeps its original x1/x2/x3 contract and x8..11 scratch; no FP is touched.
+Two64-bit memory reads replace four32-bit reads over the same normal-memory
+range. Static/coherent-state behavior is exhaustively checked by bit/random
+tests. The timing/atomicity of observations across concurrent flag writers is
+different; this is not a proof of race-equivalent behavior. No new spin/wait,
+locking protocol, pointer dereference range or state write is introduced.
+
+2. crm_wrap
+The five-instruction remainder calculation is byte-for-byte equivalent in
+operation sequence: divide, truncate, multiply, subtract. It is deliberately
+NOT fused into FMSUB, which could change rounding. If |remainder|>pi, choose
++2pi for a positive remainder or -2pi for a negative remainder and subtract.
+This matches the old add/subtract correction including +/-pi and signed zero.
+s0 output is bit-exact for tested finite bounded gameplay angles under all four
+FP rounding modes. s1/s2 and NZCV remain declared scratch. Nonfinite/corrupt
+inputs remain outside this shared helper's precondition; callers own rejection.
+
+3. Gyro consumers
+Five repeated checks become pitch/yaw shared load entries. ADR x17 supplies a
+local resume address; B/BR dispatch does not use BL, x30 or the stack. x16/x17
+and s29..31 remain within the original audited scratch bank (s28 remains used
+by overflow). No additional live register becomes scratch. Original active
+flag is read FIRST; inactive paths do not read the delta. The delta load and
+|delta|<=16/finite rejection are otherwise unchanged. CSET w16,LS provides a
+valid bit without changing FCMP's NZCV. Original hooks, original instruction
+replay, full negative-overflow clamp and continuation addresses are retained.
+
+4. MAIN macro
+For offset<=00FFFFFF and distinct destination/base registers only:
+  MOVZ dest,low16; MOVK dest,high16,LSL16; ADD dest,base,dest
+becomes
+  ADD dest,base,(offset>>12),LSL12; ADD dest,dest,(offset&FFF).
+Each immediate is independently encodable. Addition is identical modulo2^64,
+NZCV is unchanged, no new scratch register is used. Larger offsets and aliased
+register inputs retain the original expansion. Exactly seven current uses in
+aim-subsdk.S shrink, at offsets B1AE08,31CC60,B2C780(three uses),654090,2B86A0.
+
+Fixed contracts retained
+SDK gyro entry remains4E7960, first8 signature bytes unchanged; entire original
+516-byte sampler is byte-identical. sdk_input remains4E7B64 (sampler+516).
+subsdk magic stays3418C8='CRM3', dispatcher stays3418CC. Main state and all
+private state ranges are unchanged. No additional RX region is requested.
+SDK source/size is unchanged, but the linked SDK binary must be rebuilt:
+main_crm_wrap and follow_subsdk_delta relocation operands change with layout.
+Do not copy an old SDK binary merely because its source text is unchanged.
+
+Evidence on final candidate binaries
+space-differential.py: 19,700 paired real-instruction comparisons:
+  3,258 gate bit/random cases;
+  12,352 bit-exact angle/FP-status cases across4 rounding modes;
+  3,390 gyro output/register/FP-status/memory comparisons;
+  700 real-instruction constant-address comparisons at random64-bit bases.
+Two module ASLR bases. All pass. Only declared scratch is excluded.
+
+Existing frozen-R1 harnesses rerun in independent space-validation/candidate:
+  gyro-main-test.py --integrated:258 cases passed (SDK/HID services stubbed).
+  aim-dispatch-test.py:264,714 checks passed; real native movement helpers;
+    existing atan2f import stubbed with hostile AAPCS clobbers.
+  test_p2_preservation.py:7,166 input and7,182 camera invocations passed;
+    real18520 offset generation, affine inverse and native vector/matrix code.
+    Imported math/memcpy and room category remain explicit test doubles.
+These are code/ABI regressions, not Switch concurrency, visuals, animation,
+collision or live reload validation. Root must integrate the actual R2 camera
+and reload changes and rerun its final composed tests.
+
+Deferred: no SDK sampler optimization, no input-start shift, no new caves,
+no rodata/BSS execution, no cross-module redesign. The selected120-byte saving
+is sufficient for the reported feature budget, so broader changes were omitted.

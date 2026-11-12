@@ -1,0 +1,79 @@
+{
+  "flags": [
+    {
+      "start": "0x33e308",
+      "visited": 2,
+      "first_flag_events": [
+        {
+          "site": "0x33e30c",
+          "outcome": "fresh-write",
+          "instruction": "fcmp s5, #0.0"
+        }
+      ]
+    },
+    {
+      "start": "0x33e3c4",
+      "visited": 1,
+      "first_flag_events": [
+        {
+          "site": "0x33e3c4",
+          "outcome": "fresh-write",
+          "instruction": "fcmp s1, #0.0"
+        }
+      ]
+    },
+    {
+      "start": "0x33e3dc",
+      "visited": 9,
+      "first_flag_events": [
+        {
+          "site": "0x33e440",
+          "outcome": "fresh-write",
+          "instruction": "fcmp s1, s9"
+        },
+        {
+          "site": "0x33e3f8",
+          "outcome": "fresh-write",
+          "instruction": "cmp w11, #1"
+        }
+      ]
+    },
+    {
+      "start": "0x33e88c",
+      "visited": 1,
+      "first_flag_events": [
+        {
+          "site": "0x33e88c",
+          "outcome": "fresh-write",
+          "instruction": "fcmp s6, #0.0"
+        }
+      ]
+    },
+    {
+      "start": "0x33e91c",
+      "visited": 9,
+      "first_flag_events": [
+        {
+          "site": "0x33e93c",
+          "outcome": "fresh-write",
+          "instruction": "fcmp s4, s2"
+        }
+      ]
+    }
+  ],
+  "scratch_register_hits": [],
+  "normal_cfg_input_reachable": [
+    true,
+    1140
+  ],
+  "removing_poll_hook_input_reachable": [
+    false,
+    26
+  ],
+  "external_direct_branches_into_producer_interior": [],
+  "limits": [
+    "CFG considers BL/BLR returning normally; exceptional unwinding is outside scope",
+    "No dynamic/indirect entrypoint proof; all original direct branch forms scanned",
+    "SDK pointer publication is single producer and process lifetime; hot code unload unsupported"
+  ]
+}

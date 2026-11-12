@@ -1,0 +1,47 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "main": "0x10000000",
+      "rtld": "0x60000000",
+      "real_module_init": true,
+      "real_got_install": true,
+      "actual_plt0": true,
+      "after_all_import_slots_replaced": true,
+      "own_bss_clear_preserves_tail": true,
+      "missing_patch_and_null_resolver_rejected": true
+    },
+    {
+      "main": "0x7100000000",
+      "rtld": "0x7000000000",
+      "real_module_init": true,
+      "real_got_install": true,
+      "actual_plt0": true,
+      "after_all_import_slots_replaced": true,
+      "own_bss_clear_preserves_tail": true,
+      "missing_patch_and_null_resolver_rejected": true
+    },
+    {
+      "main": "0x100000000",
+      "rtld": "0x180000000",
+      "real_module_init": true,
+      "real_got_install": true,
+      "actual_plt0": true,
+      "after_all_import_slots_replaced": true,
+      "own_bss_clear_preserves_tail": true,
+      "missing_patch_and_null_resolver_rejected": true
+    }
+  ],
+  "resolver_demo_bytes": 52,
+  "anchor_slot": "main+B24CE0",
+  "anchor_runtime_value": "rtld+15D4",
+  "helper_header_delta": "3CC",
+  "helper_start": "rtld+19A0",
+  "original_module_initializer": "rtld+980 full",
+  "original_got_installer": "rtld+F70 full with relocation-counts zeroed to exclude unrelated symbol binding",
+  "limits": [
+    "No OS page-permission syscall is emulated; RX mapping follows loader evidence",
+    "Runtime symbol-relocation loop skipped; GOT installer and constructor instructions are native",
+    "No device runtime map captured"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "installer_sha256": "42a82287466c5cd09ff1bcdc1d4d453bf3d9d8ece0b276807e7925e7bc4284e1",
+  "base_installer_sha256": "f8c41d02238b9ed786945ef8e65bbf36a15f896b934df882164387ff3900c2bf",
+  "tests": 91,
+  "powershell_version": "5.1.26100.9711",
+  "upgrade_cases": 2,
+  "upgrade_direct_rejections": 4,
+  "production_R3_bytes_tested": false,
+  "real_device_access": false,
+  "baseline": "Exact five original P2/gyro paths/names/hashes; no active RTLD baseline",
+  "rtld_build_id": "E701850BDB94823AFB3C0F133137832BF0E8D666000000000000000000000000",
+  "activation": [
+    "rtld",
+    "sdk",
+    "subsdk0",
+    "main"
+  ],
+  "deactivation": [
+    "main",
+    "subsdk0",
+    "sdk",
+    "rtld"
+  ],
+  "files": {
+    "installer-r3-manage.ps1": "42a82287466c5cd09ff1bcdc1d4d453bf3d9d8ece0b276807e7925e7bc4284e1",
+    "installer-r3-tests.ps1": "b8eaf38392ccdfa22ddcaafc335fa31d46d7361df80115c74cf7c9fbd2e54fc7",
+    "installer-r3-upgrade-test.ps1": "a307c4553244983a2850010e892b36de2171597f8755310d97e6e0bce518b64c",
+    "installer-r3-preflight.ps1": "c35b924d07bb17091de1f6251edf103bbb2a9ca9183874a5e4a6900674c80eb7",
+    "installer-r3-prepare.py": "7930449de4b633fd3b5422cf74c267b3f6bc600d0defe27bc4ebb6645e09cc96",
+    "installer-r3-results.json": "d15c7b483dbcc4d1da63fb39717f653d3884523a6649131731aea8f6321409e6",
+    "installer-r3-upgrade-results.json": "822e1712a5dbc102dbb61600b03e74f649c12027f2a8b0918884c9c5eac43fe4",
+    "installer-r3-preflight-results.json": "19d86ed819e0d584c1d4d06d5d7287f3ff80d104500cdbbc6ccb7e2fc37ffff3"
+  },
+  "limitations": [
+    "MTP is a filesystem Shell test double; no device access or real disconnect/power-loss simulation.",
+    "Receipt replacement is atomic locally; multi-file MTP activation is ordered and verified, not a device-wide atomic operation.",
+    "Formal R3 payloads/manifest remain to be tested after offline freeze. This run uses actual frozen R2 and explicit synthetic valid four-module R3 IPS32 payloads.",
+    "Recovery blocks if an unknown/conflicting active file appears; it never guesses, deletes, overwrites or restores main atop foreign RTLD."
+  ]
+}

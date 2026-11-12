@@ -1,0 +1,2318 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "actual_package": {
+    "manifest_sha256": "3e48e3d95e1deccaf2e90f9ec17966c6619e525b6332e4483fadb67a99021035",
+    "built_at": "2026-11-06T23:11:48.133713+08:00",
+    "code_sha256": {
+      "main": "efcc88932fc8b8e3fdd03418cf618df70beeda9117b063da6e50d6e07aa5d18b",
+      "sdk": "22268a4141103243a583085483d6210d20166ffd9441812a9c96f5e3f86c6287",
+      "subsdk0": "822e80c6f55064fc47ca1032242f5e74c7affd7f06858476444dc5df4f146e26",
+      "rtld": "4f2ef0f58930f84af3d421fb426acf2ad602fc2a2b9417cb8360fa4b88048c5a"
+    },
+    "patch_sha256": {
+      "main": "6cce83b6da72eb73a3dbff9cb5ab507b02061202794f0436eb7978e2a106e133",
+      "sdk": "1a9748701f2af1f2ccc42907e8e6f97303b4832a6cdc56ad4a9c44f66ac94e5b",
+      "subsdk0": "3f5510af9ffe1668b2e219e95f550d04c037ba754cadd1bbda9fee2c7cb5d437",
+      "rtld": "ce34475110a46721d15dd747f23163babd1207b88024763702c4d4d257f7f75f"
+    },
+    "patched_flat_sha256": {
+      "main": "fef125d362e840f56104a0c112929140c38bff16974b5d7ea065c0cf749843ff",
+      "sdk": "53f098c76ad6258505421e563e9c368cdac2f0bed0988a702b54d0a9b66610c2",
+      "subsdk0": "ededb15ab9dd9d52b6e81129bf7ca3a60893d9b20022d5c3d93e62c6c009f978",
+      "rtld": "cf8ca8d8fa19a03449e0987d64d2d57776a5f9569a6260a176d9ff5623123b3a"
+    }
+  },
+  "script_sha256": "902e54e825c72a55b63aebdd70cb127d8ba2f5069dbdab70160ad96cc8c9a700",
+  "cases": [
+    {
+      "gun": "wep01",
+      "base": "0x7100000000",
+      "vertical": 58,
+      "dt": 1.0,
+      "mode": 10,
+      "obstacles": 0,
+      "r7": [
+        {
+          "tick": 1,
+          "mode": 0,
+          "camera_error_deg": 1.7071761668340053,
+          "view_pitch_deg": 6.153005852415873,
+          "native_pitch_deg": 6.153005852415873,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 0,
+          "camera_error_deg": 3.0608978175373704,
+          "view_pitch_deg": 6.986537778336246,
+          "native_pitch_deg": 6.986537778336246,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 0,
+          "camera_error_deg": 4.143796458097363,
+          "view_pitch_deg": 7.687863633872803,
+          "native_pitch_deg": 7.687863633872803,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 0,
+          "camera_error_deg": 5.0149919824789935,
+          "view_pitch_deg": 8.272720012222814,
+          "native_pitch_deg": 8.272720012222814,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 0,
+          "camera_error_deg": 5.71804617627966,
+          "view_pitch_deg": 8.756803240077554,
+          "native_pitch_deg": 8.756803240077554,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 0,
+          "camera_error_deg": 6.286120294965764,
+          "view_pitch_deg": 9.15496194785142,
+          "native_pitch_deg": 9.15496194785142,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 7,
+          "mode": 0,
+          "camera_error_deg": 6.7451669009316735,
+          "view_pitch_deg": 9.480737549923498,
+          "native_pitch_deg": 9.480737549923498,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 8,
+          "mode": 0,
+          "camera_error_deg": 7.1158904750242,
+          "view_pitch_deg": 9.74613962603684,
+          "native_pitch_deg": 9.74613962603684,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 9,
+          "mode": 0,
+          "camera_error_deg": 7.415011621496107,
+          "view_pitch_deg": 9.961596770836227,
+          "native_pitch_deg": 9.961596770836227,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 10,
+          "mode": 0,
+          "camera_error_deg": 7.65610548163692,
+          "view_pitch_deg": 10.136005846030953,
+          "native_pitch_deg": 10.136005846030953,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 11,
+          "mode": 0,
+          "camera_error_deg": 7.850230800828687,
+          "view_pitch_deg": 10.276861954912542,
+          "native_pitch_deg": 10.276861954912542,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 12,
+          "mode": 0,
+          "camera_error_deg": 8.006380098090323,
+          "view_pitch_deg": 10.390402576978342,
+          "native_pitch_deg": 10.390402576978342,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 0,
+          "camera_error_deg": 8.131873744199954,
+          "view_pitch_deg": 10.481785179241305,
+          "native_pitch_deg": 10.481785179241305,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 0,
+          "camera_error_deg": 8.232657527584072,
+          "view_pitch_deg": 10.555252286248592,
+          "native_pitch_deg": 10.555252286248592,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 0,
+          "camera_error_deg": 8.313539629722085,
+          "view_pitch_deg": 10.614256188847438,
+          "native_pitch_deg": 10.614256188847438,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 0,
+          "camera_error_deg": 8.3784167943608,
+          "view_pitch_deg": 10.661605978906632,
+          "native_pitch_deg": 10.661605978906632,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 0,
+          "camera_error_deg": 8.430428987088026,
+          "view_pitch_deg": 10.699578501777383,
+          "native_pitch_deg": 10.699578501777383,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 0,
+          "camera_error_deg": 8.472108446269067,
+          "view_pitch_deg": 10.730012993931776,
+          "native_pitch_deg": 10.730012993931776,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 0,
+          "camera_error_deg": 8.505504680458781,
+          "view_pitch_deg": 10.754404958319684,
+          "native_pitch_deg": 10.754404958319684,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 0,
+          "camera_error_deg": 8.532250639752858,
+          "view_pitch_deg": 10.773939304898398,
+          "native_pitch_deg": 10.773939304898398,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 0,
+          "camera_error_deg": 8.553669049889821,
+          "view_pitch_deg": 10.789585650303929,
+          "native_pitch_deg": 10.789585650303929,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 0,
+          "camera_error_deg": 8.570818127648964,
+          "view_pitch_deg": 10.802114878130883,
+          "native_pitch_deg": 10.802114878130883,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 0,
+          "camera_error_deg": 8.584545088201164,
+          "view_pitch_deg": 10.812144672739969,
+          "native_pitch_deg": 10.812144672739969,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 0,
+          "camera_error_deg": 8.59552923301053,
+          "view_pitch_deg": 10.820168571654834,
+          "native_pitch_deg": 10.820168571654834,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 0,
+          "camera_error_deg": 8.604323403507829,
+          "view_pitch_deg": 10.826593367169696,
+          "native_pitch_deg": 10.826593367169696,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 0,
+          "camera_error_deg": 8.61136154301218,
+          "view_pitch_deg": 10.83173373961788,
+          "native_pitch_deg": 10.83173373961788,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 0,
+          "camera_error_deg": 8.616990336616672,
+          "view_pitch_deg": 10.835844455781723,
+          "native_pitch_deg": 10.835844455781723,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 0,
+          "camera_error_deg": 8.621494460163714,
+          "view_pitch_deg": 10.839131195692545,
+          "native_pitch_deg": 10.839131195692545,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 0,
+          "camera_error_deg": 8.62509903301116,
+          "view_pitch_deg": 10.841763053445531,
+          "native_pitch_deg": 10.841763053445531,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 0,
+          "camera_error_deg": 8.62798201913409,
+          "view_pitch_deg": 10.84386858086968,
+          "native_pitch_deg": 10.84386858086968,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "r8": [
+        {
+          "tick": 1,
+          "mode": 2,
+          "camera_error_deg": 1.388244199601308e-06,
+          "view_pitch_deg": 4.7707794307740405,
+          "native_pitch_deg": 3.9447726475365634,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 2,
+          "camera_error_deg": 1.5944212960827362e-06,
+          "view_pitch_deg": 4.41330464622042,
+          "native_pitch_deg": 2.8938164894467793,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 2,
+          "camera_error_deg": 5.474429593486834e-07,
+          "view_pitch_deg": 4.101006633496572,
+          "native_pitch_deg": 2.007282097853176,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 2,
+          "camera_error_deg": 1.3744936118346414e-06,
+          "view_pitch_deg": 3.832219669166488,
+          "native_pitch_deg": 1.267405071388855,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 2,
+          "camera_error_deg": 2.664513426365651e-06,
+          "view_pitch_deg": 3.6038046996971738,
+          "native_pitch_deg": 0.6550588098763668,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 2,
+          "camera_error_deg": 2.3968576205569414e-06,
+          "view_pitch_deg": 3.404830612910248,
+          "native_pitch_deg": 0.09086838781799297,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 7,
+          "mode": 2,
+          "camera_error_deg": 5.699561207343237e-07,
+          "view_pitch_deg": 3.2323158481565013,
+          "native_pitch_deg": -0.42872702873541796,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 8,
+          "mode": 2,
+          "camera_error_deg": 1.4312605397802102e-06,
+          "view_pitch_deg": 3.0831639298889484,
+          "native_pitch_deg": -0.9073601009009318,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 9,
+          "mode": 2,
+          "camera_error_deg": 3.772740281602464e-06,
+          "view_pitch_deg": 2.9543680105001164,
+          "native_pitch_deg": -1.348508012624669,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 10,
+          "mode": 2,
+          "camera_error_deg": 2.9639384901092518e-06,
+          "view_pitch_deg": 2.843133603156686,
+          "native_pitch_deg": -1.7553734140505983,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 11,
+          "mode": 2,
+          "camera_error_deg": 1.1357061700661892e-06,
+          "view_pitch_deg": 2.7469502979296743,
+          "native_pitch_deg": -2.1308561304448705,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 12,
+          "mode": 2,
+          "camera_error_deg": 5.894431432051008e-06,
+          "view_pitch_deg": 2.663613465974984,
+          "native_pitch_deg": -2.477491333460206,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 2,
+          "camera_error_deg": 2.2295274578900325e-06,
+          "view_pitch_deg": 2.591225535994338,
+          "native_pitch_deg": -2.79749255436088,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 2,
+          "camera_error_deg": 5.559142957549396e-06,
+          "view_pitch_deg": 2.5281706204941425,
+          "native_pitch_deg": -3.0927574331069336,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 2,
+          "camera_error_deg": 1.9998223435342768e-06,
+          "view_pitch_deg": 2.473097411711786,
+          "native_pitch_deg": -3.3649096027389978,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 2,
+          "camera_error_deg": 3.0499255836833294e-06,
+          "view_pitch_deg": 2.4248786733113756,
+          "native_pitch_deg": -3.6153111608299935,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 2,
+          "camera_error_deg": 1.8852944631302833e-06,
+          "view_pitch_deg": 2.3825786650235385,
+          "native_pitch_deg": -3.8451067751469896,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 2,
+          "camera_error_deg": 3.810181346339648e-07,
+          "view_pitch_deg": 2.3454380472043743,
+          "native_pitch_deg": -4.055259778569698,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 2,
+          "camera_error_deg": 1.4638792093194976e-06,
+          "view_pitch_deg": 2.312823407102662,
+          "native_pitch_deg": -4.246570178252373,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 2,
+          "camera_error_deg": 1.4622599622346669e-06,
+          "view_pitch_deg": 2.284228118188907,
+          "native_pitch_deg": -4.419708895859829,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 2,
+          "camera_error_deg": 2.210150105282636e-06,
+          "view_pitch_deg": 2.259232058853459,
+          "native_pitch_deg": -4.575227211482047,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 2,
+          "camera_error_deg": 3.5247370984243e-06,
+          "view_pitch_deg": 2.237503247974107,
+          "native_pitch_deg": -4.713582214892086,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 2,
+          "camera_error_deg": 5.4265165742113405e-06,
+          "view_pitch_deg": 2.218766652261687,
+          "native_pitch_deg": -4.835153646500513,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 2,
+          "camera_error_deg": 2.7616756097984625e-06,
+          "view_pitch_deg": 2.2027996021144265,
+          "native_pitch_deg": -4.94025040907461,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 2,
+          "camera_error_deg": 2.195884713283007e-06,
+          "view_pitch_deg": 2.1894263762061557,
+          "native_pitch_deg": -5.0291204469990305,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 2,
+          "camera_error_deg": 1.961988071756297e-06,
+          "view_pitch_deg": 2.1785019929624396,
+          "native_pitch_deg": -5.101987920387269,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 2,
+          "camera_error_deg": 2.7893865093305196e-07,
+          "view_pitch_deg": 2.1699148345629373,
+          "native_pitch_deg": -5.159014406555008,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 2,
+          "camera_error_deg": 1.6673452894487447e-06,
+          "view_pitch_deg": 2.1635679338908935,
+          "native_pitch_deg": -5.200331003145255,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 2,
+          "camera_error_deg": 1.584301001361027e-06,
+          "view_pitch_deg": 2.1593872369016416,
+          "native_pitch_deg": -5.226061838762773,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 2,
+          "camera_error_deg": 5.051081588424315e-06,
+          "view_pitch_deg": 2.1573126952793906,
+          "native_pitch_deg": -5.236284338023209,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "first_actual_beam": {
+        "tick": 6,
+        "distance_from_marker": 7.861247505850145e-05,
+        "screen": [
+          256.0,
+          224.0
+        ]
+      },
+      "boundaries": {
+        "native_fallbacks": [
+          "released",
+          "new room",
+          "new generation",
+          "scoped rifle",
+          "menu",
+          "scripted",
+          "different gun",
+          "new press",
+          "player replaced"
+        ],
+        "actual_room_commit_cuts": [
+          "0x5917d8",
+          "0x593214",
+          "0x593218"
+        ]
+      },
+      "manual_handoff": {
+        "held_native_delta_error_deg": [
+          2.178062929194305e-07,
+          1.0612542970226455e-06
+        ],
+        "before_lower_pitch_deg": 16.9285459659315,
+        "takeover_yaw_deg": -1.3205482466101959,
+        "takeover_pitch_deg": 1.4421143496449152e-07
+      }
+    },
+    {
+      "gun": "wep01",
+      "base": "0x100000000",
+      "vertical": -45,
+      "dt": 1.0,
+      "mode": 10,
+      "obstacles": 0,
+      "r7": [
+        {
+          "tick": 1,
+          "mode": 0,
+          "camera_error_deg": 7.0249142762555685,
+          "view_pitch_deg": -27.484343651226006,
+          "native_pitch_deg": -27.484343651226006,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 0,
+          "camera_error_deg": 13.425786059742295,
+          "view_pitch_deg": -20.735580708734222,
+          "native_pitch_deg": -20.735580708734222,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 0,
+          "camera_error_deg": 18.99925019047459,
+          "view_pitch_deg": -14.836649003539454,
+          "native_pitch_deg": -14.836649003539454,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 0,
+          "camera_error_deg": 23.688422676255385,
+          "view_pitch_deg": -9.858712583368872,
+          "native_pitch_deg": -9.858712583368872,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 0,
+          "camera_error_deg": 27.54170203496738,
+          "view_pitch_deg": -5.75674553066852,
+          "native_pitch_deg": -5.75674553066852,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 0,
+          "camera_error_deg": 30.66101504341751,
+          "view_pitch_deg": -2.4272386808998627,
+          "native_pitch_deg": -2.4272386808998627,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 7,
+          "mode": 0,
+          "camera_error_deg": 33.16382432733316,
+          "view_pitch_deg": 0.2509614026440641,
+          "native_pitch_deg": 0.2509614026440641,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 8,
+          "mode": 0,
+          "camera_error_deg": 35.16219966942994,
+          "view_pitch_deg": 2.394330446792401,
+          "native_pitch_deg": 2.394330446792401,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 9,
+          "mode": 0,
+          "camera_error_deg": 36.7539994703046,
+          "view_pitch_deg": 4.105159442498754,
+          "native_pitch_deg": 4.105159442498754,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 10,
+          "mode": 0,
+          "camera_error_deg": 38.020778833087576,
+          "view_pitch_deg": 5.469128179298715,
+          "native_pitch_deg": 5.469128179298715,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 11,
+          "mode": 0,
+          "camera_error_deg": 39.02881886880252,
+          "view_pitch_deg": 6.556191805138397,
+          "native_pitch_deg": 6.556191805138397,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 12,
+          "mode": 0,
+          "camera_error_deg": 39.831235220894285,
+          "view_pitch_deg": 7.422648163753442,
+          "native_pitch_deg": 7.422648163753442,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 0,
+          "camera_error_deg": 40.47031523627559,
+          "view_pitch_deg": 8.113491495315682,
+          "native_pitch_deg": 8.113491495315682,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 0,
+          "camera_error_deg": 40.97961316497706,
+          "view_pitch_deg": 8.66454096919031,
+          "native_pitch_deg": 8.66454096919031,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 0,
+          "camera_error_deg": 41.38572360996124,
+          "view_pitch_deg": 9.104272176555018,
+          "native_pitch_deg": 9.104272176555018,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 0,
+          "camera_error_deg": 41.70972367299218,
+          "view_pitch_deg": 9.455310341940192,
+          "native_pitch_deg": 9.455310341940192,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 0,
+          "camera_error_deg": 41.96833632354633,
+          "view_pitch_deg": 9.735643273745179,
+          "native_pitch_deg": 9.735643273745179,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 0,
+          "camera_error_deg": 42.174837437487,
+          "view_pitch_deg": 9.95957886368484,
+          "native_pitch_deg": 9.95957886368484,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 0,
+          "camera_error_deg": 42.339792363252634,
+          "view_pitch_deg": 10.138518933125237,
+          "native_pitch_deg": 10.138518933125237,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 0,
+          "camera_error_deg": 42.47158992715828,
+          "view_pitch_deg": 10.28152752413623,
+          "native_pitch_deg": 10.28152752413623,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 0,
+          "camera_error_deg": 42.57692762889009,
+          "view_pitch_deg": 10.395850303695909,
+          "native_pitch_deg": 10.395850303695909,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 0,
+          "camera_error_deg": 42.66112784596696,
+          "view_pitch_deg": 10.487247691107754,
+          "native_pitch_deg": 10.487247691107754,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 0,
+          "camera_error_deg": 42.72844526203275,
+          "view_pitch_deg": 10.560330131096295,
+          "native_pitch_deg": 10.560330131096295,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 0,
+          "camera_error_deg": 42.782266554353875,
+          "view_pitch_deg": 10.618766673328922,
+          "native_pitch_deg": 10.618766673328922,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 0,
+          "camera_error_deg": 42.82530851803726,
+          "view_pitch_deg": 10.665503293872156,
+          "native_pitch_deg": 10.665503293872156,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 0,
+          "camera_error_deg": 42.85973000613406,
+          "view_pitch_deg": 10.70288217480858,
+          "native_pitch_deg": 10.70288217480858,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 0,
+          "camera_error_deg": 42.887257381914054,
+          "view_pitch_deg": 10.732776599555551,
+          "native_pitch_deg": 10.732776599555551,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 0,
+          "camera_error_deg": 42.909272743262136,
+          "view_pitch_deg": 10.756686322996243,
+          "native_pitch_deg": 10.756686322996243,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 0,
+          "camera_error_deg": 42.92688352168661,
+          "view_pitch_deg": 10.77581317685394,
+          "native_pitch_deg": 10.77581317685394,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 0,
+          "camera_error_deg": 42.940968197308855,
+          "view_pitch_deg": 10.791110274539829,
+          "native_pitch_deg": 10.791110274539829,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "r8": [
+        {
+          "tick": 1,
+          "mode": 2,
+          "camera_error_deg": 9.8302659161986e-07,
+          "view_pitch_deg": -35.12551833989147,
+          "native_pitch_deg": -34.80609952835006,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 2,
+          "camera_error_deg": 3.7955306657252225e-06,
+          "view_pitch_deg": -35.37430823866672,
+          "native_pitch_deg": -34.75404076132647,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 2,
+          "camera_error_deg": 1.9209884359876315e-06,
+          "view_pitch_deg": -35.58976834396191,
+          "native_pitch_deg": -34.69973862021777,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 2,
+          "camera_error_deg": 1.921177571077745e-06,
+          "view_pitch_deg": -35.77412266023926,
+          "native_pitch_deg": -34.64930982967157,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 2,
+          "camera_error_deg": 3.477163827907389e-06,
+          "view_pitch_deg": -35.93010949071976,
+          "native_pitch_deg": -34.60495144610177,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 2,
+          "camera_error_deg": 3.262957759014856e-06,
+          "view_pitch_deg": -36.06418054728553,
+          "native_pitch_deg": -34.59744319231973,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 7,
+          "mode": 2,
+          "camera_error_deg": 2.7821369437750037e-06,
+          "view_pitch_deg": -36.17886178444145,
+          "native_pitch_deg": -34.620348035491624,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 8,
+          "mode": 2,
+          "camera_error_deg": 5.918004346621719e-06,
+          "view_pitch_deg": -36.276628156119955,
+          "native_pitch_deg": -34.66748906522119,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 9,
+          "mode": 2,
+          "camera_error_deg": 2.0641706301312343e-06,
+          "view_pitch_deg": -36.359852520879535,
+          "native_pitch_deg": -34.73328226741575,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 10,
+          "mode": 2,
+          "camera_error_deg": 8.679783200027016e-08,
+          "view_pitch_deg": -36.430674160299844,
+          "native_pitch_deg": -34.81286202743773,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 11,
+          "mode": 2,
+          "camera_error_deg": 2.8425587991329383e-06,
+          "view_pitch_deg": -36.49099584181116,
+          "native_pitch_deg": -34.902106979758614,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 12,
+          "mode": 2,
+          "camera_error_deg": 1.8796137636120106e-06,
+          "view_pitch_deg": -36.542461939145994,
+          "native_pitch_deg": -34.997567142442904,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 2,
+          "camera_error_deg": 1.9351650992808073e-06,
+          "view_pitch_deg": -36.586482449023144,
+          "native_pitch_deg": -35.096402020231274,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 2,
+          "camera_error_deg": 6.314306284825192e-07,
+          "view_pitch_deg": -36.62424030148851,
+          "native_pitch_deg": -35.19630038184681,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 2,
+          "camera_error_deg": 1.2905782701962966e-06,
+          "view_pitch_deg": -36.65672672023492,
+          "native_pitch_deg": -35.29539151738718,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 2,
+          "camera_error_deg": 4.4801405473021234e-06,
+          "view_pitch_deg": -36.68475372411683,
+          "native_pitch_deg": -35.39216828221625,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 2,
+          "camera_error_deg": 2.2468751624230654e-06,
+          "view_pitch_deg": -36.70899792296925,
+          "native_pitch_deg": -35.48542654589997,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 2,
+          "camera_error_deg": 2.852596688543072e-06,
+          "view_pitch_deg": -36.7300074549369,
+          "native_pitch_deg": -35.57420038365305,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 2,
+          "camera_error_deg": 5.527984057946e-06,
+          "view_pitch_deg": -36.74822907767433,
+          "native_pitch_deg": -35.65772835949075,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 2,
+          "camera_error_deg": 1.784308819537743e-06,
+          "view_pitch_deg": -36.76403582685887,
+          "native_pitch_deg": -35.73539923836979,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 2,
+          "camera_error_deg": 5.360335275137355e-07,
+          "view_pitch_deg": -36.77770640135341,
+          "native_pitch_deg": -35.80672981987605,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 2,
+          "camera_error_deg": 1.9848967840741264e-06,
+          "view_pitch_deg": -36.78949230683611,
+          "native_pitch_deg": -35.871344813834035,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 2,
+          "camera_error_deg": 1.5434417171956705e-06,
+          "view_pitch_deg": -36.79957836721618,
+          "native_pitch_deg": -35.9289432618519,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 2,
+          "camera_error_deg": 3.1701085797293816e-06,
+          "view_pitch_deg": -36.80811976213503,
+          "native_pitch_deg": -35.97928045141847,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 2,
+          "camera_error_deg": 1.8764723438217313e-06,
+          "view_pitch_deg": -36.81525191070425,
+          "native_pitch_deg": -36.02217433516886,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 2,
+          "camera_error_deg": 2.804670624779282e-06,
+          "view_pitch_deg": -36.821064928589585,
+          "native_pitch_deg": -36.05747427362276,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 2,
+          "camera_error_deg": 3.195759322460081e-06,
+          "view_pitch_deg": -36.82564497016143,
+          "native_pitch_deg": -36.08506207437139,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 2,
+          "camera_error_deg": 1.099248427738931e-06,
+          "view_pitch_deg": -36.82905353338379,
+          "native_pitch_deg": -36.104844892588254,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 2,
+          "camera_error_deg": 2.2034087015767228e-06,
+          "view_pitch_deg": -36.83134206120824,
+          "native_pitch_deg": -36.116752166386796,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 2,
+          "camera_error_deg": 4.269630898137648e-06,
+          "view_pitch_deg": -36.83255729961228,
+          "native_pitch_deg": -36.120726876515164,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "first_actual_beam": {
+        "tick": 6,
+        "distance_from_marker": 0.00019376016256830578,
+        "screen": [
+          255.99996948242188,
+          224.00003051757812
+        ]
+      },
+      "boundaries": {},
+      "manual_handoff": {
+        "held_native_delta_error_deg": [
+          4.398566543947123e-08,
+          4.6358976545701134e-06
+        ],
+        "before_lower_pitch_deg": -29.305385259467613,
+        "takeover_yaw_deg": -1.32054297067515,
+        "takeover_pitch_deg": -7.913204780818759e-07
+      }
+    },
+    {
+      "gun": "wep07",
+      "base": "0x7100000000",
+      "vertical": 45,
+      "dt": 1.0,
+      "mode": 10,
+      "obstacles": 1,
+      "r7": [
+        {
+          "tick": 1,
+          "mode": 0,
+          "camera_error_deg": 2.8750588700030835,
+          "view_pitch_deg": -1.110320951084163,
+          "native_pitch_deg": -1.110320951084163,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 0,
+          "camera_error_deg": 5.226140087520819,
+          "view_pitch_deg": 1.0053053674038868,
+          "native_pitch_deg": 1.0053053674038868,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 0,
+          "camera_error_deg": 7.1504001061808165,
+          "view_pitch_deg": 2.794469746187727,
+          "native_pitch_deg": 2.794469746187727,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 0,
+          "camera_error_deg": 8.723579553828905,
+          "view_pitch_deg": 4.289241822640493,
+          "native_pitch_deg": 4.289241822640493,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 0,
+          "camera_error_deg": 10.006973173030678,
+          "view_pitch_deg": 5.5264516309613665,
+          "native_pitch_deg": 5.5264516309613665,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 0,
+          "camera_error_deg": 11.051308053049887,
+          "view_pitch_deg": 6.543088578851498,
+          "native_pitch_deg": 6.543088578851498,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 7,
+          "mode": 0,
+          "camera_error_deg": 11.89895989885152,
+          "view_pitch_deg": 7.373760476099235,
+          "native_pitch_deg": 7.373760476099235,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 8,
+          "mode": 0,
+          "camera_error_deg": 12.585356953575184,
+          "view_pitch_deg": 8.04947892226182,
+          "native_pitch_deg": 8.04947892226182,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 9,
+          "mode": 0,
+          "camera_error_deg": 13.140037338969686,
+          "view_pitch_deg": 8.59724509030899,
+          "native_pitch_deg": 8.59724509030899,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 10,
+          "mode": 0,
+          "camera_error_deg": 13.58747609919169,
+          "view_pitch_deg": 9.040064277595901,
+          "native_pitch_deg": 9.040064277595901,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 11,
+          "mode": 0,
+          "camera_error_deg": 13.947872668510731,
+          "view_pitch_deg": 9.397274499748525,
+          "native_pitch_deg": 9.397274499748525,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 12,
+          "mode": 0,
+          "camera_error_deg": 14.23779380461148,
+          "view_pitch_deg": 9.684928236753684,
+          "native_pitch_deg": 9.684928236753684,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 0,
+          "camera_error_deg": 14.470787821834406,
+          "view_pitch_deg": 9.916262113725386,
+          "native_pitch_deg": 9.916262113725386,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 0,
+          "camera_error_deg": 14.657868686306424,
+          "view_pitch_deg": 10.102099920674018,
+          "native_pitch_deg": 10.102099920674018,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 0,
+          "camera_error_deg": 14.80798383504447,
+          "view_pitch_deg": 10.251264852354275,
+          "native_pitch_deg": 10.251264852354275,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 0,
+          "camera_error_deg": 14.928370860799713,
+          "view_pitch_deg": 10.370915165992033,
+          "native_pitch_deg": 10.370915165992033,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 0,
+          "camera_error_deg": 15.024864338335862,
+          "view_pitch_deg": 10.466830750414914,
+          "native_pitch_deg": 10.466830750414914,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 0,
+          "camera_error_deg": 15.102184043642918,
+          "view_pitch_deg": 10.543696141771267,
+          "native_pitch_deg": 10.543696141771267,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 0,
+          "camera_error_deg": 15.164118320960688,
+          "view_pitch_deg": 10.605268420274324,
+          "native_pitch_deg": 10.605268420274324,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 0,
+          "camera_error_deg": 15.213722507376861,
+          "view_pitch_deg": 10.654583146072904,
+          "native_pitch_deg": 10.654583146072904,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 0,
+          "camera_error_deg": 15.253437970721782,
+          "view_pitch_deg": 10.694068054598864,
+          "native_pitch_deg": 10.694068054598864,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 0,
+          "camera_error_deg": 15.285230416949448,
+          "view_pitch_deg": 10.725675142222437,
+          "native_pitch_deg": 10.725675142222437,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 0,
+          "camera_error_deg": 15.310678137519584,
+          "view_pitch_deg": 10.750974765101175,
+          "native_pitch_deg": 10.750974765101175,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 0,
+          "camera_error_deg": 15.33104511288648,
+          "view_pitch_deg": 10.77122347490694,
+          "native_pitch_deg": 10.77122347490694,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 0,
+          "camera_error_deg": 15.3473490593434,
+          "view_pitch_deg": 10.787432721376764,
+          "native_pitch_deg": 10.787432721376764,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 0,
+          "camera_error_deg": 15.360390273292607,
+          "view_pitch_deg": 10.800397512010854,
+          "native_pitch_deg": 10.800397512010854,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 0,
+          "camera_error_deg": 15.370824795488499,
+          "view_pitch_deg": 10.810770378802513,
+          "native_pitch_deg": 10.810770378802513,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 0,
+          "camera_error_deg": 15.37917388851621,
+          "view_pitch_deg": 10.819070254306869,
+          "native_pitch_deg": 10.819070254306869,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 0,
+          "camera_error_deg": 15.385857814790045,
+          "view_pitch_deg": 10.82571497100884,
+          "native_pitch_deg": 10.82571497100884,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 0,
+          "camera_error_deg": 15.39120652814217,
+          "view_pitch_deg": 10.831033857915612,
+          "native_pitch_deg": 10.831033857915612,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "r8": [
+        {
+          "tick": 1,
+          "mode": 2,
+          "camera_error_deg": 5.126649922251507e-07,
+          "view_pitch_deg": -4.087805240887671,
+          "native_pitch_deg": -5.0071795453434484,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 2,
+          "camera_error_deg": 5.231147221600481e-06,
+          "view_pitch_deg": -4.511423322426382,
+          "native_pitch_deg": -6.229095487595955,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 2,
+          "camera_error_deg": 4.800373864270959e-06,
+          "view_pitch_deg": -4.857386955776475,
+          "native_pitch_deg": -7.256886523376035,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 2,
+          "camera_error_deg": 5.643546725844958e-07,
+          "view_pitch_deg": -5.138776762242433,
+          "native_pitch_deg": -8.113211265420372,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 2,
+          "camera_error_deg": 8.429126656858687e-06,
+          "view_pitch_deg": -5.366887674170826,
+          "native_pitch_deg": -8.821179132491293,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 2,
+          "camera_error_deg": 4.591210477009803e-06,
+          "view_pitch_deg": -5.551325022011699,
+          "native_pitch_deg": -9.402795118250916,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 7,
+          "mode": 2,
+          "camera_error_deg": 3.102375565633703e-06,
+          "view_pitch_deg": -5.702839866325438,
+          "native_pitch_deg": -9.902113088902194,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 8,
+          "mode": 2,
+          "camera_error_deg": 2.2768823734382172e-06,
+          "view_pitch_deg": -5.827489252287367,
+          "native_pitch_deg": -10.331775760113574,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 9,
+          "mode": 2,
+          "camera_error_deg": 6.679244422064628e-07,
+          "view_pitch_deg": -5.930247802551827,
+          "native_pitch_deg": -10.702710868130785,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 10,
+          "mode": 2,
+          "camera_error_deg": 6.150313903235536e-06,
+          "view_pitch_deg": -6.0151931116336925,
+          "native_pitch_deg": -11.02422092706505,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 11,
+          "mode": 2,
+          "camera_error_deg": 1.3282217622867226e-06,
+          "view_pitch_deg": -6.08563334092041,
+          "native_pitch_deg": -11.304131807715066,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 12,
+          "mode": 2,
+          "camera_error_deg": 1.6549528671398227e-06,
+          "view_pitch_deg": -6.144264975955332,
+          "native_pitch_deg": -11.548962905882723,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 13,
+          "mode": 2,
+          "camera_error_deg": 1.723669430896411e-06,
+          "view_pitch_deg": -6.193260357756699,
+          "native_pitch_deg": -11.764104580067091,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 2,
+          "camera_error_deg": 1.4809736810354024e-06,
+          "view_pitch_deg": -6.234383319688284,
+          "native_pitch_deg": -11.953990153870615,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 2,
+          "camera_error_deg": 3.967456232571331e-07,
+          "view_pitch_deg": -6.2690443737869215,
+          "native_pitch_deg": -12.122241877152067,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 2,
+          "camera_error_deg": 7.221583533165056e-06,
+          "view_pitch_deg": -6.298390486186279,
+          "native_pitch_deg": -12.271811394121494,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 2,
+          "camera_error_deg": 8.582341427726502e-07,
+          "view_pitch_deg": -6.323336415876686,
+          "native_pitch_deg": -12.405100936161832,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 2,
+          "camera_error_deg": 3.1810538350258314e-06,
+          "view_pitch_deg": -6.34461742907483,
+          "native_pitch_deg": -12.524043778651576,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 2,
+          "camera_error_deg": 9.353451973925733e-07,
+          "view_pitch_deg": -6.3628277191812215,
+          "native_pitch_deg": -12.630212730380865,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 2,
+          "camera_error_deg": 5.179875212962178e-06,
+          "view_pitch_deg": -6.378444382773745,
+          "native_pitch_deg": -12.724869002025065,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 2,
+          "camera_error_deg": 1.074230401475833e-06,
+          "view_pitch_deg": -6.3918411718343595,
+          "native_pitch_deg": -12.809025897589109,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 2,
+          "camera_error_deg": 1.968882571113916e-06,
+          "view_pitch_deg": -6.4033270819044255,
+          "native_pitch_deg": -12.883508090393498,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 2,
+          "camera_error_deg": 2.221358709927331e-06,
+          "view_pitch_deg": -6.413149580720472,
+          "native_pitch_deg": -12.948970080738867,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 2,
+          "camera_error_deg": 2.3352707392894013e-06,
+          "view_pitch_deg": -6.421495664157002,
+          "native_pitch_deg": -13.005934800364965,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 2,
+          "camera_error_deg": 4.683657474176427e-06,
+          "view_pitch_deg": -6.428532951273435,
+          "native_pitch_deg": -13.054828080342075,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 2,
+          "camera_error_deg": 4.818739462878501e-06,
+          "view_pitch_deg": -6.434379375447311,
+          "native_pitch_deg": -13.09598564619849,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 2,
+          "camera_error_deg": 1.0245829944408074e-06,
+          "view_pitch_deg": -6.439134851904251,
+          "native_pitch_deg": -13.129682405491032,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 2,
+          "camera_error_deg": 2.1042419243757266e-06,
+          "view_pitch_deg": -6.442885700020811,
+          "native_pitch_deg": -13.156132946489024,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 2,
+          "camera_error_deg": 2.1210791736221157e-06,
+          "view_pitch_deg": -6.4456932390657276,
+          "native_pitch_deg": -13.175513951818777,
+          "phase": 4,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 2,
+          "camera_error_deg": 1.9097790052545998e-06,
+          "view_pitch_deg": -6.447609404618727,
+          "native_pitch_deg": -13.187965778591174,
+          "phase": 4,
+          "beam": true
+        }
+      ],
+      "first_actual_beam": {
+        "tick": 12,
+        "distance_from_marker": 0.0005499220458416269,
+        "screen": [
+          255.99996948242188,
+          223.9999542236328
+        ]
+      },
+      "boundaries": {},
+      "manual_handoff": {
+        "held_native_delta_error_deg": [
+          1.3521536899515765e-06,
+          2.533112456159921e-06
+        ],
+        "before_lower_pitch_deg": 3.8385279459712565,
+        "takeover_yaw_deg": -1.3205474543370652,
+        "takeover_pitch_deg": 1.3844893223219202e-07
+      }
+    },
+    {
+      "gun": "wep11",
+      "base": "0x100000000",
+      "vertical": -26,
+      "dt": 0.5,
+      "mode": 17,
+      "obstacles": 0,
+      "r7": [
+        {
+          "tick": 1,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 7,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 8,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 9,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 10,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 11,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 12,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 13,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 0,
+          "camera_error_deg": 2.9942266916731604,
+          "view_pitch_deg": -22.937131564000012,
+          "native_pitch_deg": -22.937131564000012,
+          "phase": 3,
+          "beam": true
+        }
+      ],
+      "r8": [
+        {
+          "tick": 1,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.17358998048833,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 2,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 3,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 4,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 5,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 6,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 7,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 8,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 9,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 10,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 11,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 12,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 2,
+          "beam": false
+        },
+        {
+          "tick": 13,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 14,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 15,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 16,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 17,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 18,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 19,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 20,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 21,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 22,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 23,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 24,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 25,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 26,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 27,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 28,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 29,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        },
+        {
+          "tick": 30,
+          "mode": 2,
+          "camera_error_deg": 2.9596803380740305e-06,
+          "view_pitch_deg": -26.195662317914888,
+          "native_pitch_deg": -26.195662317914888,
+          "phase": 3,
+          "beam": true
+        }
+      ],
+      "first_actual_beam": {
+        "tick": 13,
+        "distance_from_marker": 0.0004461164581855166,
+        "screen": [
+          256.0,
+          224.0
+        ]
+      },
+      "boundaries": {},
+      "manual_handoff": {}
+    }
+  ]
+}

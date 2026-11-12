@@ -1,0 +1,959 @@
+{
+  "passed": true,
+  "actual_ips": true,
+  "hardware_verified": false,
+  "rows": [
+    {
+      "wall": 5000,
+      "dt": 1.0,
+      "initial_arc": "0xb",
+      "enemy_x": null,
+      "shown": true,
+      "native_sway_by_settle_pixel": 12.737023398362783,
+      "error_first_pixel": 0.0
+    },
+    {
+      "wall": 900,
+      "dt": 0.5,
+      "initial_arc": "0x15",
+      "enemy_x": null,
+      "shown": true,
+      "native_sway_by_settle_pixel": 4.8047646657825815,
+      "error_first_pixel": 0.0
+    },
+    {
+      "wall": 12000,
+      "dt": 1.0,
+      "initial_arc": "0xb",
+      "enemy_x": null,
+      "shown": true,
+      "native_sway_by_settle_pixel": 16.081778271883437,
+      "error_first_pixel": 3.0517578125e-05
+    },
+    {
+      "wall": 3200,
+      "dt": 0.5,
+      "initial_arc": "0x15",
+      "enemy_x": null,
+      "shown": true,
+      "native_sway_by_settle_pixel": 10.693878523371989,
+      "error_first_pixel": 4.57763671875e-05
+    },
+    {
+      "wall": 5000,
+      "dt": 1.0,
+      "initial_arc": "0xb",
+      "enemy_x": 8000.0,
+      "shown": true,
+      "native_sway_by_settle_pixel": 12.736992951767807,
+      "error_first_pixel": 1.52587890625e-05
+    },
+    {
+      "wall": 5000,
+      "dt": 1.0,
+      "initial_arc": "0xb",
+      "enemy_x": -165.0,
+      "shown": true,
+      "native_sway_by_settle_pixel": 3.8892919718021424,
+      "error_first_pixel": 0.0
+    },
+    {
+      "wall": 450,
+      "dt": 1.0,
+      "initial_arc": "0xb",
+      "enemy_x": null,
+      "shown": false,
+      "native_sway_by_settle_pixel": null,
+      "error_first_pixel": null
+    },
+    {
+      "wall": 5000,
+      "dt": 0.75,
+      "initial_arc": "0xb",
+      "enemy_x": null,
+      "shown": false,
+      "native_sway_by_settle_pixel": null,
+      "error_first_pixel": null
+    }
+  ],
+  "additional_weapons": [
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 4.57763671875e-05
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.0517578125e-05
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 4.57763671875e-05
+    },
+    {
+      "weapon": "wep01",
+      "model": 1,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 4.57763671875e-05
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 6.823937919616058e-05
+    },
+    {
+      "weapon": "wep01",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep01",
+      "model": 1,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.411968959808029e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 1.52587890625e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.0517578125e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.411968959808029e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 1,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 1.52587890625e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.0517578125e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.0517578125e-05
+    },
+    {
+      "weapon": "wep02",
+      "model": 1,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.0517578125e-05
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep05",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 1,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep06",
+      "model": 1,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 9.7703922079969e-05
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 6.103515625e-05
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 7.62939453125e-05
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 3.411968959808029e-05
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 1.52587890625e-05
+    },
+    {
+      "weapon": "wep07",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 4.315837287515549e-05
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 5000.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.0
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.625,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.75,
+      "wall": 5000.0,
+      "shown": false,
+      "first_beam_error_pixel": null
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.3811295602465586
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 1.310859407334214
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 1.0,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.04111802001337183
+    },
+    {
+      "weapon": "wep11",
+      "model": 1,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09421211828233185
+    },
+    {
+      "weapon": "wep11",
+      "model": 2,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09421211828233185
+    },
+    {
+      "weapon": "wep11",
+      "model": 3,
+      "dt": 1.0,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09421211828233185
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 920.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.3811668927355151
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 11200.0,
+      "shown": true,
+      "first_beam_error_pixel": 1.297142760318248
+    },
+    {
+      "weapon": "wep11",
+      "model": 0,
+      "dt": 0.5,
+      "wall": 3400.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.04115736403438352
+    },
+    {
+      "weapon": "wep11",
+      "model": 1,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09426974724922003
+    },
+    {
+      "weapon": "wep11",
+      "model": 2,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09426974724922003
+    },
+    {
+      "weapon": "wep11",
+      "model": 3,
+      "dt": 0.5,
+      "wall": 4800.0,
+      "shown": true,
+      "first_beam_error_pixel": 0.09426974724922003
+    }
+  ],
+  "walking": [
+    {
+      "dt": 1.0,
+      "axes": [
+        4096,
+        0
+      ],
+      "yaw": 0.0,
+      "wall": 900,
+      "allowed": 1.0,
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 2.795654296875
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        4096,
+        0
+      ],
+      "yaw": 0.0,
+      "wall": 5000,
+      "allowed": 1.0,
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 1.252471923828125
+    },
+    {
+      "dt": 0.5,
+      "axes": [
+        0,
+        4096
+      ],
+      "yaw": 0.0,
+      "wall": 900,
+      "allowed": 1.0,
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 0.025880795535814266
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        1000,
+        700
+      ],
+      "yaw": 0.25,
+      "wall": 5000,
+      "allowed": 1.0,
+      "shown": true,
+      "error_pixel": 7.62939453125e-05,
+      "blocked_vs_clear_px": 0.30257428304703843
+    },
+    {
+      "dt": 0.5,
+      "axes": [
+        -600,
+        -900
+      ],
+      "yaw": -0.2,
+      "wall": 1000,
+      "allowed": 1.0,
+      "shown": true,
+      "error_pixel": 4.315837287515549e-05,
+      "blocked_vs_clear_px": 0.1934520927811754
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        -4096,
+        800
+      ],
+      "yaw": 0.4,
+      "wall": 12000,
+      "allowed": 1.0,
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 0.5960447519995409
+    },
+    {
+      "dt": 0.5,
+      "axes": [
+        2000,
+        -1300
+      ],
+      "yaw": -0.22,
+      "wall": 4200,
+      "allowed": 1.0,
+      "shown": true,
+      "error_pixel": 3.0517578125e-05,
+      "blocked_vs_clear_px": 0.334163932607272
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        1000,
+        700
+      ],
+      "yaw": 0.25,
+      "wall": 5000,
+      "allowed": 0.0,
+      "shown": true,
+      "error_pixel": 0.3026033721781126,
+      "blocked_vs_clear_px": 0.30257428304703843
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        1000,
+        700
+      ],
+      "yaw": 0.25,
+      "wall": 5000,
+      "allowed": 0.4,
+      "shown": true,
+      "error_pixel": 0.181573942721733,
+      "blocked_vs_clear_px": 0.30257428304703843
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        -4096,
+        0
+      ],
+      "yaw": 0.1,
+      "wall": 900,
+      "allowed": 0.0,
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 2.8170796633301824
+    },
+    {
+      "dt": 0.5,
+      "axes": [
+        0,
+        -4096
+      ],
+      "yaw": 0.1,
+      "wall": 5000,
+      "allowed": 0.5,
+      "shown": true,
+      "error_pixel": 0.005867098645072056,
+      "blocked_vs_clear_px": 0.011650412704178256
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        0,
+        4096
+      ],
+      "yaw": 0.0,
+      "wall": 900,
+      "allowed": "diagonal_plane",
+      "shown": false,
+      "error_pixel": null,
+      "blocked_vs_clear_px": 0.05180720231006098
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        0,
+        4096
+      ],
+      "yaw": 0.0,
+      "wall": 12000,
+      "allowed": "diagonal_plane",
+      "shown": true,
+      "error_pixel": 0.3229014309114006,
+      "blocked_vs_clear_px": 0.012033100790868174
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        3500,
+        0
+      ],
+      "yaw": 0.0,
+      "wall": 16000,
+      "allowed": 1.0,
+      "shown": true,
+      "error_pixel": 4.315837287515549e-05,
+      "blocked_vs_clear_px": 0.431396484375
+    },
+    {
+      "dt": 1.0,
+      "axes": [
+        0,
+        4096
+      ],
+      "yaw": -0.3,
+      "wall": 9000,
+      "allowed": 1.0,
+      "shown": true,
+      "error_pixel": 6.291359902370698e-05,
+      "blocked_vs_clear_px": 0.01457258293727716
+    }
+  ],
+  "rejections": {
+    "wrong weapon": true,
+    "wrong motion asset": true,
+    "wrong actor rig": true,
+    "wrong mount": true,
+    "locked target": true,
+    "pending weapon swap": true,
+    "wrong weapon class": true,
+    "camera transition still easing": true,
+    "active sprint orbit": true,
+    "auto-lock setting": true,
+    "walk or run state": true,
+    "moving stick": true,
+    "gyro": true,
+    "selector 1": true,
+    "bad timing": true,
+    "unverified fractional timing": true,
+    "moved between frames": true,
+    "same-room reload": true,
+    "different room": true,
+    "malformed mount": true,
+    "passive actor shift": true,
+    "two rays separate at a real analytic foreground edge": true,
+    "two first-visible constraints project more than four pixels apart": true,
+    "enemy root rotates / animated contact shifts / occluder enters / identity replaced": true,
+    "native HUD hidden key 16": true,
+    "native HUD hidden key 64": true
+  },
+  "dynamic_recast_z": [
+    5000.0,
+    3200.0
+  ],
+  "asset_report_sha256": "cb842fcc7e521e7bef33a23754848ff0b18fa112ffb52c8ced03805bd9211ee6",
+  "additional_weapon_report_sha256": "082fe17ea7d384d3070535fd6e9f655aa0c0171f6a2b6b8aa7d5315576b78028",
+  "walking_report_sha256": "ec9933e9fe8b3178b7a4c2e9dff8cc15d2f8177cd735e42ba00572eea3724758",
+  "runner_sha256": "bc5d641e9e3e98cdc35d786080e26f4182148dc36ad4b361af8fac0ff07f95fa",
+  "limits": [
+    "WEP01/02/04/07/11 profile. Stationary, non-lock-on, quiet-input, upright Leon with verified resource, registered gun, item, identity mount and native 0.5/1 time step.",
+    "Only WEP04 normal flat walking is eligible when successive inputs, actual progress and ground agree; shifted, blocked and plausible sideways displacement must fit the image-space bound.",
+    "The first visible beam is predicted. Later true gun movement is measured separately and deliberately remains native.",
+    "Stable, unlocked enemy targets require nine successive identical owner, weapon, room, target transform and two fresh hit points. Moving/occluded targets hide.",
+    "Native actor iterator, intersection and renderer run, with supplied wall and inert enemy geometry. Unannounced future movement or a changed room is outside a current-frame forecast. Actual GPU pixels require the Switch.",
+    "Candidate-mode right stick is supplied centered; actual-mode uses production R6 source."
+  ],
+  "actual_package": {
+    "manifest_sha256": "2695372dace721017a22b90ae37c107f6a53188524c852b131fcfbf6e093f333",
+    "built_at": "2026-11-06T15:06:37.735111+08:00",
+    "code_sha256": {
+      "main": "67a83c93466855676fd9d2d16df883938bf08c9c9160bb74dc8df0e833b1de49",
+      "sdk": "c828d675e42d1a1e4e9c3bf800cf6ade19dd8b590c0d1a6dcd8316a4eba9ed34",
+      "subsdk0": "1bd9612b4cd27b7e4cfd047cd25cafbc43798af34ce877c45054c9d63f564a40",
+      "rtld": "0296751a49182a824ec284333f75b9c14146095eb27dcf8a50240936565a04b9"
+    },
+    "patch_sha256": {
+      "main": "04b31493ac671e975aa473e6e00371721d5c5a8deddfe6fc05c5b4247b76b863",
+      "sdk": "2e9023a1a1147bf64d5a9f9cb6fb7055334062c5a25f90d36726a3c3dfbbd87d",
+      "subsdk0": "42d8b9e0925baf3a94fec81623791796d91886a3ec2629985df72ca18afa560d",
+      "rtld": "1f4da6ac473878276c189acedd2f9f5b8bae92437be86f446490ae388a68d661"
+    },
+    "patched_flat_sha256": {
+      "main": "8ec4a6034de01a2776fc1eb27536d6e129931bdb2bced421fb62a0e9740c7350",
+      "sdk": "eee0be539110676720c79d31013c055ca9e8f6cdf4a5884e83dc75903fdb8881",
+      "subsdk0": "60feaa1e213cfe0bfaa9c1305e81dde289ca089f6d31b37574ff276e2b639c1b",
+      "rtld": "713b096d5b3bb21a5a4647c0252315ce6cc109e21fee30cefba0e60002ff3220"
+    }
+  },
+  "script_sha256": "bc5d641e9e3e98cdc35d786080e26f4182148dc36ad4b361af8fac0ff07f95fa",
+  "candidate_source_sha256": "1dc796f2c4b59aa90bb8347879ed8546862f8fa9969705b38c1f481d892bc1aa",
+  "source_sha256": {
+    "camera-p3.S": "9229fb454eedce6d25d3c617d82849eac30e0289a0812248436f9689696f0e08",
+    "pitch-mainbridge.S": "67cbe083d89c1052c92a71e8c092d8e017482ad9560e8c92f29c4dee929d6b7b",
+    "bridges-main.S": "6e7ca88cd20a7f9eb16752a431f03a2b113378e2258f7ebfd8cc344b5d4b1d79",
+    "gyro-main.S": "6b50b9ed5ab4ace8b6c00c090ea87f4e4c1eae704f6e00f198774b2cf4468dce",
+    "reload-main.S": "81993d21bc05844c5e4c9c1b571e3d17956335239f995cafb3d2b53fd6643908",
+    "follow-rtld-bridge.S": "d5f4f46e9b1ee88ce92ac383ecd714ec30d683a68de08f707c7a90e22122c8b9",
+    "gyro-sdk.S": "badfb547f75da05ed67a5454aac52f0e9f59db7506d5188a7e83c88b86cacf03",
+    "sdk-r4-header.S": "38cb24a6dece34bf03c57e345018da6e2cb379bf3ff2ad465f935eea215dafca",
+    "pitch-sdk.S": "98bf8c6a9673e2a90f3699fea1809290b36d38a5980f441146a360582bde667e",
+    "rtld-resolver-sdk.S": "8b5c81e6e42df29792e3d323416bc27bc2df97ce67d012a66c4bc9dcafcbf932",
+    "moving-aim.S": "1384d4b8d4c07568eb91db827ab206410259239e2be0e8936dd271d32397259b",
+    "aim-subsdk.S": "e26d6f4e53a4ba4bb77c73835353458b3af81915d7c804cb297d39f665bc94b2",
+    "follow-subsdk.S": "2a87fd8d9c76b90066647a96842d1344ed1aa9861eb89d01af41e4a7e7c11b5d",
+    "orbit-rtld.S": "892e281ca55aa1a72a35e7c3cfc13c5df28fee20373258a69c315fb0eab6f5e2",
+    "layer-rtld.S": "b65e923850afee23703564e89211065a216f35e973d1cc1e0b312cdb54916e28",
+    "shared-main.S": "3313ee13a388462133026c1b3c5a27ff855a4e088fd1634b049d3e9d74b99e61",
+    "input-main-islands.S": "5ac200cce726ce3b151e1c8692e6d85ae0c3c5c29a3b2199f2719c1159ad7638",
+    "sprint-r4-owner-candidate.S": "1e26e61c04526e1513c96bab0a24d6efa6d876970dca2a37a81f6547c5262335",
+    "omni-r4-main.S": "3d390256e5aed3ce56daa49a150ed7528e7ee5ff18ca4ef476ecedde92b033de",
+    "camera-r4-auto.S": "28af1438bfe40be07a3b11bfee1537004a1a686abeebcbe715a00810328d6b20",
+    "camera-r4-final-publish-clearance.S": "df94d28aec6503795dc583c8a971e63737f39e8bced0a16187ad585bc5201f16",
+    "reload-r4-camera-candidate.S": "e579411d67dfb0b166e4caebeab571953c80f983e1ce8a78f45a11310e1eef0b",
+    "reticle-main.S": "1c841e7e6718727845ed5b5f5fcac4e040a0a2079eed5e2c68ba7abbd0e081d2",
+    "camera-transition-core.S": "155b9f8ccb1bfd13adeb2c898c5d7ffd5a174e37008043a504126f006d6943d7",
+    "camera-transition-wrappers.S": "cd6fc2e563909b0199fd05cec4293daadad864b78eaf5d5bf3d2a33729937dc4",
+    "wall-postcollision.S": "78d08df1b397fe13d70f6a4ab9d40ac2eea19891519abaad15f52ebdfb6fe343",
+    "right-source.S": "8a2020edb2d42b2e13f27f992f2333d2d65e1d6bda393fc86589a2b385b9689a",
+    "right-radial.S": "8ea3ee0c7ce338cc1db2c94a582b908b3de7cccd1f5f4a1432e7eff06798f0af",
+    "right-camera.S": "23ef4a5198805f640a7eec919cac06a83ce3d871a00935cae9d0720a0aaa5db4",
+    "camera-actions.S": "5dbdf31a70ad5b5aebfede1a574aee36ccc84df2adf9791d33936cc5e95d899e",
+    "route-r-buttons.S": "44673cd9329b8c71aa88129ce63f9a4102331ae87c75ddccb3da9b80efb0fcc8",
+    "weapon-main.S": "0be6a49480e8b357ec5004746f22c97724ad773c2ece0493db042844ab27fdcf",
+    "preview-r6-main.S": "1dc796f2c4b59aa90bb8347879ed8546862f8fa9969705b38c1f481d892bc1aa",
+    "ground-main-islands.S": "c8d8598eff03806cd19631d2b5d3ade4dd35ddd1b42e01958d348f8f230e00f1"
+  },
+  "island_map_sha256": "3c08bf9dbc19fe2b191684633d289d584e2c29eac96c79b64aad96381110eda0"
+}

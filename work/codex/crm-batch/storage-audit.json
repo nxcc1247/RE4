@@ -1,0 +1,452 @@
+{
+  "source_sha256": "c4170af8c7990c9bd7da7c1c30a9ca93bc2d325af8929c043f8b94471bd7efb3",
+  "nso_sha256": "636f574c081594422a3d7eb00d94bbdcc4e7e63201fbb8ace834b9ea1eadb2fc",
+  "segments": {
+    "text": {
+      "file_offset": 257,
+      "memory_offset": 0,
+      "memory_size": 6641744
+    },
+    "rodata": {
+      "file_offset": 3967178,
+      "memory_offset": 6643712,
+      "memory_size": 4766668
+    },
+    "data": {
+      "file_offset": 5152434,
+      "memory_offset": 11411456,
+      "memory_size": 304952
+    }
+  },
+  "nso_bss_size": 18430152,
+  "nso_allocation_end": 30146560,
+  "mod0": {
+    "base": 8,
+    "bss_start": 11718656,
+    "bss_end": 30142720,
+    "module_runtime_object": 11718656
+  },
+  "ranges": {
+    "code": {
+      "start": "0x655850",
+      "end_exclusive": "0x656000",
+      "size": 1968
+    },
+    "state": {
+      "start": "0xb2c740",
+      "end_exclusive": "0xb2c780",
+      "size": 64
+    },
+    "data_tail_padding": {
+      "start": "0xb2c738",
+      "end_exclusive": "0xb2d000",
+      "size": 2248
+    }
+  },
+  "text_tail_all_zero": true,
+  "state_inside_rw_tail_page": true,
+  "code_inside_rx_tail_page": true,
+  "relocation_count": 16654,
+  "relocation_hits": {
+    "code": [],
+    "state": [],
+    "data_tail_padding": [
+      {
+        "record": "0x69dfa0",
+        "destination": "0xb25b48",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69dfd0",
+        "destination": "0xb25b58",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69e000",
+        "destination": "0xb25b68",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69e030",
+        "destination": "0xb25b78",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69e048",
+        "destination": "0xb25b80",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69e060",
+        "destination": "0xb25b88",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      },
+      {
+        "record": "0x69e078",
+        "destination": "0xb25b90",
+        "info": "0x403",
+        "addend": "0xb2c738"
+      }
+    ]
+  },
+  "symbol_count": 521,
+  "symbol_hits": {
+    "code": [],
+    "state": [],
+    "data_tail_padding": []
+  },
+  "raw_aligned_64bit_pointer_hits": {
+    "code": [],
+    "state": [],
+    "data_tail_padding": [
+      {
+        "file_offset": "0x20",
+        "raw_u64": "0xb2cff8"
+      },
+      {
+        "file_offset": "0x69dfb0",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69dfe0",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69e010",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69e040",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69e058",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69e070",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0x69e088",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b48",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b58",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b68",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b78",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b80",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b88",
+        "raw_u64": "0xb2c738"
+      },
+      {
+        "file_offset": "0xb25b90",
+        "raw_u64": "0xb2c738"
+      }
+    ]
+  },
+  "direct_branch_targets_into_code": [],
+  "adrp_exact_rw_tail_page": [
+    "0x649d64",
+    "0x649d80",
+    "0x649d9c",
+    "0x649db8",
+    "0x649dd4",
+    "0x649df0",
+    "0x649e0c",
+    "0x649e28",
+    "0x649e44",
+    "0x649e60",
+    "0x649e7c",
+    "0x649e98",
+    "0x649eb4",
+    "0x649ed0",
+    "0x649eec",
+    "0x649f08",
+    "0x649f24",
+    "0x649f40",
+    "0x649f5c",
+    "0x649f78",
+    "0x649f94",
+    "0x649fb0",
+    "0x649fcc",
+    "0x649fe8",
+    "0x64a004",
+    "0x64a020",
+    "0x64a03c",
+    "0x64a058",
+    "0x64a074",
+    "0x64a090",
+    "0x64a0ac",
+    "0x64a0c8",
+    "0x64a0e4",
+    "0x64a100",
+    "0x64a11c",
+    "0x64a138",
+    "0x64a154",
+    "0x64a170",
+    "0x64a18c",
+    "0x64a1a8",
+    "0x64a1c4",
+    "0x64a1e0",
+    "0x64a1fc",
+    "0x64a218",
+    "0x64a234",
+    "0x64a250",
+    "0x64a26c",
+    "0x64a288",
+    "0x64a2a4",
+    "0x64a2c0",
+    "0x64a2dc",
+    "0x64a2f8",
+    "0x64a314",
+    "0x64a330",
+    "0x64a34c",
+    "0x64a368",
+    "0x64a384",
+    "0x64a3a0",
+    "0x64a3bc",
+    "0x64a3d8",
+    "0x64a3f4",
+    "0x64a410",
+    "0x64a42c",
+    "0x64a448",
+    "0x64a464",
+    "0x64a4b8",
+    "0x64a4d4",
+    "0x64a4f0",
+    "0x64a544",
+    "0x64a5d0",
+    "0x64a5ec",
+    "0x64a608",
+    "0x64a624",
+    "0x64a640",
+    "0x64a65c",
+    "0x64a6b0",
+    "0x64a6cc",
+    "0x64a800",
+    "0x64a838",
+    "0x64a854",
+    "0x64a870",
+    "0x64a88c",
+    "0x64a8a8",
+    "0x64a8e0",
+    "0x64a8fc",
+    "0x64a918",
+    "0x64a934",
+    "0x64a950",
+    "0x64a96c",
+    "0x64a9a4",
+    "0x64a9c0",
+    "0x64a9dc",
+    "0x64a9f8",
+    "0x64aa14",
+    "0x64aa4c",
+    "0x64aa84",
+    "0x64aaa0",
+    "0x64aabc",
+    "0x64aad8",
+    "0x64aaf4",
+    "0x64ab10",
+    "0x64ab2c",
+    "0x64ab48",
+    "0x64ab64",
+    "0x64ab9c",
+    "0x64abb8",
+    "0x64abd4",
+    "0x64ac0c",
+    "0x64acec",
+    "0x64ad08",
+    "0x64ad24",
+    "0x64ad40",
+    "0x64adcc",
+    "0x64ade8",
+    "0x64ae20",
+    "0x64aeac",
+    "0x64aec8",
+    "0x64aee4",
+    "0x64af00",
+    "0x64af38",
+    "0x64af54",
+    "0x64af8c",
+    "0x64afa8",
+    "0x64afc4",
+    "0x64affc",
+    "0x64b018",
+    "0x64b034",
+    "0x64b050",
+    "0x64b088",
+    "0x64b0a4",
+    "0x64b0c0",
+    "0x64b0dc",
+    "0x64b0f8",
+    "0x64b114",
+    "0x64b14c",
+    "0x64b168",
+    "0x64b1d8",
+    "0x64b1f4",
+    "0x64b210",
+    "0x64b22c",
+    "0x64b248",
+    "0x64b264",
+    "0x64b280",
+    "0x64b29c",
+    "0x64b2b8",
+    "0x64b2d4",
+    "0x64b2f0",
+    "0x64b344",
+    "0x64b360",
+    "0x64b37c",
+    "0x64b398",
+    "0x64b3b4",
+    "0x64b3d0",
+    "0x64b3ec",
+    "0x64b408",
+    "0x64b424",
+    "0x64b440",
+    "0x64b45c",
+    "0x64b478",
+    "0x64b494",
+    "0x64b4b0",
+    "0x64b4cc",
+    "0x64b4e8",
+    "0x64b504",
+    "0x64b520",
+    "0x64b53c",
+    "0x64b558",
+    "0x64b574",
+    "0x64b590",
+    "0x64b5ac",
+    "0x64b5c8",
+    "0x64b5e4",
+    "0x64b600",
+    "0x64b61c",
+    "0x64bc48",
+    "0x64be4c",
+    "0x64c668",
+    "0x64d5c0",
+    "0x64d5e4",
+    "0x64d604",
+    "0x64d624",
+    "0x64d66c",
+    "0x64d68c",
+    "0x64d6a8",
+    "0x64d6c8",
+    "0x64d6e4",
+    "0x64d81c",
+    "0x64d83c",
+    "0x64d880",
+    "0x64d958",
+    "0x64d994",
+    "0x64da34",
+    "0x64da4c",
+    "0x64da68",
+    "0x64da84",
+    "0x64daa0",
+    "0x64dac0",
+    "0x64dafc",
+    "0x64dd14",
+    "0x64ddf0",
+    "0x64de0c",
+    "0x64de28",
+    "0x64deb4",
+    "0x64ded0",
+    "0x64deec",
+    "0x64df68",
+    "0x64e7b4",
+    "0x64e7ec",
+    "0x64e828",
+    "0x64e8b4",
+    "0x64e8f0",
+    "0x64f380",
+    "0x64f390",
+    "0x64f3a0",
+    "0x64f3b0",
+    "0x64f3c0",
+    "0x64f3d0",
+    "0x64f3e0",
+    "0x64f3f0",
+    "0x64feb8",
+    "0x64ffa0",
+    "0x64ffc8",
+    "0x65001c",
+    "0x650be0",
+    "0x6513fc",
+    "0x6519f8",
+    "0x651bfc",
+    "0x651e30",
+    "0x651e40",
+    "0x651e60",
+    "0x65355c",
+    "0x653560",
+    "0x653a2c"
+  ],
+  "bounded_direct_reference_candidates": [],
+  "scan_limits": [
+    "ADRP window limited to 24 following instructions, stops at control flow; no whole-program pointer data flow",
+    "Memory range overlap uses conservative 32-byte transfer bound; candidates require exact instruction-size review",
+    "Raw pointer scan only covers aligned 64-bit file words; runtime-computed accesses remain unknown",
+    "No hardware memory-map capture; permissions derived from official Atmosphere loader plus this NSO header"
+  ],
+  "loader_source": "https://raw.githubusercontent.com/Atmosphere-NX/Atmosphere/master/stratosphere/loader/source/ldr_process_creation.cpp",
+  "loader_relevant_lines": {
+    "zero_fill": [
+      646,
+      652
+    ],
+    "permissions": [
+      663,
+      675
+    ],
+    "layout": [
+      506,
+      520
+    ]
+  },
+  "boundary_consumers": {
+    "init_plt": "0x653C60",
+    "init_symbol": "__nnmusl_init_dso",
+    "fini_plt": "0x653C70",
+    "fini_symbol": "__nnmusl_fini_dso",
+    "constructor_array_start": "0xB2C620",
+    "constructor_array_end_exclusive": "0xB2C738",
+    "loop": "0x124..0x158",
+    "evidence": "storage-boundary-references.asm.txt"
+  },
+  "gyro_conflict": {
+    "code_record_start": "0x655850",
+    "code_record_end_exclusive": "0x655FF8",
+    "code_record_bytes": 1960,
+    "state_base": "0xB2C740",
+    "must_disable": true
+  },
+  "conclusion": {
+    "mapped_permissions_supported": true,
+    "state_in_linker_tail_padding": true,
+    "no_identified_original_occupant_in_requested_64_bytes": true,
+    "absolute_runtime_nonuse_proven": false,
+    "no_allocation_or_deployment_performed": true
+  }
+}
