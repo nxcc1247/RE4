@@ -925,6 +925,7 @@ animation-assets/
 # V1.1 development checkpoint (exact allow-list entries only)
 !/docs/
 !/docs/V1.1-CHECKPOINT.md
+!/docs/版本对照.md
 !/tools/experimental/
 !/tools/experimental/fire-a/
 !/tools/experimental/fire-a/fire_fix_a.py
