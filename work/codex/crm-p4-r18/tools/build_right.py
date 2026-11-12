@@ -137,6 +137,9 @@ def main():
                 if special_view:
                     run('special-view-wrapper-tests', [sys.executable, 'tools/test_c9_special_view.py',
                                                str(base), str(module / 'subsdk1.elf')])
+                    run('special-view-takeover-tests',
+                        [sys.executable, 'tools/test_c9_anchor_takeover.py',
+                         str(base), str(module / 'subsdk1.elf')])
                     # Independent specialview=0 regression: the old C8 tests must
                     # still pass against a module with no special-view code.
                     reg = out / 'c9-regression'

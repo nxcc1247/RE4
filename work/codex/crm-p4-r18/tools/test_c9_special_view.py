@@ -87,6 +87,13 @@ class C9(M):
         self.ww(G + 0x5020, 0x12345678)
         self.ww(P + 0x544, 0)
         self.wq(P + 0x668, 0)
+        # The special anchor reads the real right stick through the shipped
+        # right_camera_vector (main+0x2B5A68), whose data pointers are
+        # main+B25DD0 (layout) and main+B25DA8 (PAD).  This fixture leaves no
+        # mapping, so the module must skip the helper and rely on its other
+        # anchor exits; the anchor-takeover test installs a real PAD instead.
+        self.wq(MAIN + 0xB25DD0, 0)
+        self.wq(MAIN + 0xB25DA8, 0)
         self.ww(P + 0x114, 0)
         self.ww(P + 0x116, 0)
         self.ww(P + 0x117, 0)

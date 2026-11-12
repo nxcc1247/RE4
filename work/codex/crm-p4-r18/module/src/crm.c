@@ -909,6 +909,60 @@ static int crm_sv_read_snapshot(uintptr_t G, struct crm_sv_snapshot *s)
     return 1;
 }
 
+// Real right stick for the special anchor.  P4R1's own aim anchor decides manual
+// camera input with `bl right_camera_vector` (aim-view.S): the mapped physical
+// pair after the SDK poll, with the native radial dead zone (8/63), shared by the
+// free-look camera.  That helper is installed in main by the P4R1 main patch, so
+// this module calls the shipped code instead of re-reading the PAD, re-mapping the
+// layout or re-implementing the dead zone.
+//
+// Addresses are the ones the current product actually carries (verified on the
+// patched base this module ships with): entry main+0x2B5A68 (the DS4-authored
+// gate wrapper around the shared response, main+0x2B5A6C is its inner tail, not a
+// callable entry), data pointers main+B25DD0 (layout int) and main+B25DA8 (PAD).
+// The two entry words below are the build fingerprint: if main does not carry
+// exactly them, the helper is treated as unavailable and the anchor keeps its
+// other exits.  The helper returns w0=1 only outside the dead zone and also fills
+// s0/s1 (unused here); it dereferences both pointers, so they are validated
+// (non-null, word aligned) before the call.
+#define RIGHT_CAMERA_ENTRY  0x2B5A68u
+#define RIGHT_CAMERA_WORD0  0x17F5322Bu
+#define RIGHT_CAMERA_WORD1  0x14000046u
+#define RIGHT_LAYOUT_PTR    0xB25DD0u
+#define RIGHT_PAD_PTR       0xB25DA8u
+
+typedef int (*sv_right_stick_fn)(void);
+
+static sv_right_stick_fn crm_sv_right_stick_fn(void)
+{
+    static int resolved;                 // 0 unknown, 1 usable, -1 not this build
+    static sv_right_stick_fn fn;
+    if (resolved)
+        return resolved > 0 ? fn : 0;
+    resolved = -1;
+    if (!g_main_ok)
+        return 0;
+    const volatile uint32_t *w =
+        (const volatile uint32_t *)(g_main_base + RIGHT_CAMERA_ENTRY);
+    if (w[0] != RIGHT_CAMERA_WORD0 || w[1] != RIGHT_CAMERA_WORD1)
+        return 0;
+    fn = (sv_right_stick_fn)(g_main_base + RIGHT_CAMERA_ENTRY);
+    resolved = 1;
+    return fn;
+}
+
+static int crm_sv_right_stick(void)
+{
+    sv_right_stick_fn fn = crm_sv_right_stick_fn();
+    if (!fn)
+        return 0;
+    uintptr_t layout = *(const volatile uintptr_t *)(g_main_base + RIGHT_LAYOUT_PTR);
+    uintptr_t pad = *(const volatile uintptr_t *)(g_main_base + RIGHT_PAD_PTR);
+    if (!layout || (layout & 3u) || !pad || (pad & 3u))
+        return 0;                        // no valid mapping for the helper to read
+    return fn() != 0;
+}
+
 #if CRM_TELEMETRY
 static void crm_sv_log_begin(int ok);
 #endif
@@ -1234,6 +1288,8 @@ int sv_apply = 0;
             }
             si.scope = mode == AIM_MODE_SCOPE;
             si.camera_tick = last;
+            si.right_stick = (last && crm_sv_report()->phase == CRM_SV_ANCHOR)
+                             ? crm_sv_right_stick() : 0;
             si.frame = g_frame_starts;
             float sy, sp;
             if (crm_sv_direction(&si, (cam_ray_fn)(main_base + RAY_OFFSET), &sy, &sp)
