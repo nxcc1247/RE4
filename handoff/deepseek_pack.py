@@ -133,8 +133,11 @@ def main():
         ('deepseek_pack.py', 'packaging/deepseek_pack.py'),
     ]:
         add_file(ROOT / 'handoff' / source, name)
-    for name in ['COLLAB.md', 'VERSIONING.md', 'HANDOFF-TO-CODEX.md', 'FINDINGS-camera-relative-movement.md', 'HOW-TO-GET-MAIN.md', 'PIPELINE-NOTES.md', 'STATUS.md', '.gitattributes', '.gitignore']:
+    for name in ['COLLAB.md', 'VERSIONING.md', '.gitattributes', '.gitignore']:
         add_file(ROOT / name, 'latest/RE4/' + name)
+    # 早期文档已移到 docs/history/，包内仍放在原来的根目录位置
+    for name in ['HANDOFF-TO-CODEX.md', 'FINDINGS-camera-relative-movement.md', 'HOW-TO-GET-MAIN.md', 'PIPELINE-NOTES.md', 'STATUS.md']:
+        add_file(ROOT / 'docs' / 'history' / name, 'latest/RE4/' + name)
     for area in ['crm-p4-r2-test', 'crm-p4-r2-fix', 'crm-p4-r2-fix2', 'crm-p4-r2-diag']:
         add_tree(ROOT / 'work/codex' / area, 'latest/RE4/work/codex/' + area)
         if (ROOT / 'mods' / area).is_dir():
