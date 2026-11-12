@@ -35,6 +35,8 @@ def main():
                         help='candidate C8: C7 plus one-shot native weapon+0x28 control init')
     parser.add_argument('--candidate9', action='store_true',
                         help='candidate C9: C8 plus independent special display/body prepress session')
+    parser.add_argument('--gyro-aim', action='store_true',
+                        help='development: gyro-aim poll patch (requires --candidate9)')
     parser.add_argument('--fire-a', action='store_true',
                         help='FireA build preparation: one exact NOP at main+0x5597A4 after NoGyro')
     args = parser.parse_args()
@@ -43,6 +45,8 @@ def main():
     zig = shutil.which('zig')
     if not zig or not os.environ.get('CRM_NSO_DIR'):
         raise SystemExit('Set zig on PATH and CRM_NSO_DIR before building.')
+    if args.gyro_aim and not args.candidate9:
+        raise SystemExit('--gyro-aim is only usable with --candidate9.')
     candidate = (args.candidate_c or args.candidate4 or args.candidate5
                  or args.candidate6 or args.candidate7 or args.candidate8 or args.candidate9)
     bridge = args.candidate_c
@@ -55,19 +59,22 @@ def main():
     c7 = args.candidate7 or args.candidate8 or args.candidate9
     c8 = args.candidate8 or args.candidate9
     special_view = args.candidate9
-    version = ('RE4-CRM-P4R26-C9' if special_view else
-               ('RE4-CRM-P4R25-C8' if c8 else
-                ('RE4-CRM-P4R24-C7' if c7 else
-                 ('RE4-CRM-P4R23-C6' if diagnostic else
-                  ('RE4-CRM-P4R22-C5' if special else
-                   ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18')))))))
-    build_id = ('CRM-C9' if special_view else
-                ('CRM-C8' if c8 else
-                 ('CRM-C7' if c7 else
-                  ('CRM-C6' if diagnostic else
-                   ('CRM-C5' if special else
-                    ('CRM-C4' if hold else
-                     ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6')))))))
+    gyro_aim = args.gyro_aim
+    version = ('RE4-CRM-P4R26-C9-Gyro' if (special_view and gyro_aim) else
+               ('RE4-CRM-P4R26-C9' if special_view else
+                ('RE4-CRM-P4R25-C8' if c8 else
+                 ('RE4-CRM-P4R24-C7' if c7 else
+                  ('RE4-CRM-P4R23-C6' if diagnostic else
+                   ('RE4-CRM-P4R22-C5' if special else
+                    ('RE4-CRM-P4R21-C4' if hold else ('RE4-CRM-P4R20-C3C' if args.candidate_c else 'RE4-CRM-P4R18'))))))))
+    build_id = ('CRM-C9-Gyro' if (special_view and gyro_aim) else
+                ('CRM-C9' if special_view else
+                 ('CRM-C8' if c8 else
+                  ('CRM-C7' if c7 else
+                   ('CRM-C6' if diagnostic else
+                    ('CRM-C5' if special else
+                     ('CRM-C4' if hold else
+                      ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6'))))))))
 
     def run(name, command):
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
@@ -101,6 +108,8 @@ def main():
                                   f' -DCRM_C7_CLEAR={int(c7)}'
                                   f' -DCRM_C8_CONTROL={int(c8)}'
                                   f' -DCRM_SPECIAL_VIEW={int(special_view)} {camdef}')
+    if gyro_aim:
+        os.environ['CRM_DEFINES'] += ' -DCRM_V11_GYRO=1'
     os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
@@ -180,18 +189,32 @@ def main():
                                   str(module / 'subsdk1.elf')])
         run('fire-bridge-check', [sys.executable, 'tools/patch_fire_bridge.py', str(base),
                                   str(module / 'subsdk1.elf'), '--check'])
-    run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), version + '-NoGyro'])
-    import patchdiff as pd
-    before, after = pd.apply('main', base), pd.apply('main', package)
-    expected = bytearray(before)
-    for address, words in ((0x655D6C, [0xD503201F]),
-                           (0x655E70, [0x2A1F03F0, 0xD61F0220]),
-                           (0x655E88, [0x2A1F03F0, 0xD61F0220])):
-        struct.pack_into('<' + 'I' * len(words), expected, address, *words)
-    assert after == expected, 'NoGyro changed unexpected instructions'
-    for f in package.iterdir():
-        if f.suffix == '.ips' and f.stem != pd.MODULES['main'] or f.name == 'subsdk1':
-            assert f.read_bytes() == (base / f.name).read_bytes()
+    if gyro_aim:
+        run('gyro-poll-patch', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
+                                str(package), str(module / 'subsdk1.elf')])
+        # patch_gyro_poll.py --check verifies the exact main bytes, so skip the
+        # duplicate whole-main verification here.
+        run('gyro-poll-check', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
+                                str(package), str(module / 'subsdk1.elf'), '--check'])
+        run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(package),
+                                str(module / 'subsdk1.elf')])
+        import patchdiff as pd
+        for f in package.iterdir():
+            if f.suffix == '.ips' and f.stem != pd.MODULES['main'] or f.name == 'subsdk1':
+                assert f.read_bytes() == (base / f.name).read_bytes()
+    else:
+        run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), version + '-NoGyro'])
+        import patchdiff as pd
+        before, after = pd.apply('main', base), pd.apply('main', package)
+        expected = bytearray(before)
+        for address, words in ((0x655D6C, [0xD503201F]),
+                               (0x655E70, [0x2A1F03F0, 0xD61F0220]),
+                               (0x655E88, [0x2A1F03F0, 0xD61F0220])):
+            struct.pack_into('<' + 'I' * len(words), expected, address, *words)
+        assert after == expected, 'NoGyro changed unexpected instructions'
+        for f in package.iterdir():
+            if f.suffix == '.ips' and f.stem != pd.MODULES['main'] or f.name == 'subsdk1':
+                assert f.read_bytes() == (base / f.name).read_bytes()
     module_bytes = (package / 'subsdk1').read_bytes()
     if not args.telemetry:
         start, _, size = struct.unpack_from('<III', module_bytes, 0x10)
@@ -200,12 +223,14 @@ def main():
     if args.fire_a:
         run('fire-a-patch', [sys.executable, 'tools/patch_fire_a.py', str(package)])
         run('fire-a-check', [sys.executable, 'tools/patch_fire_a.py', str(package), '--check'])
-    manifest = {'version': ('C9' if special_view else
+    manifest = {'version': ('C9-Gyro' if (special_view and gyro_aim) else
+                            ('C9' if special_view else
                             ('C8' if c8 else ('C7' if c7 else ('C6' if diagnostic else
                              ('C5' if special else ('C4' if hold else
-                              ('C3-C' if args.candidate_c else 'P4R18'))))))),
+                              ('C3-C' if args.candidate_c else 'P4R18')))))))),
                 'build_id': build_id,
-                'shoulder': 'right', 'gyro': False, 'knife_classifier_patch': bool(candidate),
+                'shoulder': 'right', 'gyro': bool(args.gyro_aim),
+                'knife_classifier_patch': bool(candidate),
                 'fire_a': bool(args.fire_a), 'fire_bridge': bool(bridge),
                 'special_aim_seed': bool(args.candidate5),
                 'special_pose_seed': bool(diagnostic), 'special_clear': bool(c7),
@@ -218,8 +243,13 @@ def main():
                                    if args.fire_a else 'requires emulator testing'),
                 'sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in package.iterdir() if p.suffix == '.ips' or p.name == 'subsdk1'}}
+    if gyro_aim:
+        manifest['gyro_default'] = True
     (package / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
-    print('NoGyro exact edits and module payload: PASS')
+    if args.gyro_aim:
+        print('GyroAim poll edits and module payload: PASS')
+    else:
+        print('NoGyro exact edits and module payload: PASS')
 
 
 if __name__ == '__main__':

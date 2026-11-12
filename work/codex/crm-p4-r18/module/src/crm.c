@@ -49,6 +49,9 @@
 #ifndef CRM_SPECIAL_VIEW
 #define CRM_SPECIAL_VIEW 0  // candidate only: independent display-only special aim session
 #endif
+#ifndef CRM_V11_GYRO
+#define CRM_V11_GYRO 0      // v1.1: runtime gyro aiming switch (replaces the blanket NoGyro build)
+#endif
 
 #define NNMAIN_OFFSET  0x4F8300u        // nnMain in RE4 1.0.2 main
 #define CHECK_OFFSET   0x19CC8u         // native "mov x0, x19" in the aim camera
@@ -126,6 +129,18 @@ static volatile int g_main_ok;
 static volatile uint32_t g_init_calls;
 static volatile uint32_t g_wall_calls;
 
+#if CRM_V11_GYRO
+// v1.1 gyro switch state. gyro_poll.S reads both objects directly (hidden, non-preemptible
+// symbols), so they must not be static. Bit 0 of crm_settings_word is the gyro aiming switch;
+// the remaining bits are reserved for the two QTE switches of the same settings block.
+// Default per user guidance: gyro ON. The settings word lives in its own kept section because
+// only hand-written assembly references it, and --gc-sections would otherwise drop it.
+__attribute__((section(".data.crm_settings"), used))
+uint32_t crm_settings_word = 1u;
+uintptr_t crm_gyro_state_addr;
+#define CRM_SETTING_GYRO 0x1u
+#endif
+
 #if CRM_TELEMETRY
 // svcOutputDebugString: Eden prints it (Debug.Emulated). Debug builds only; release builds
 // (CRM_TELEMETRY=0) never make this call.
@@ -161,6 +176,10 @@ void _init(void)
     g_main_base = main_base;
     g_main_ok = ok;
     g_init_calls = g_init_calls + 1;
+#if CRM_V11_GYRO
+    // gyro_poll.S needs the absolute address of the authored gyro state block.
+    crm_gyro_state_addr = ok ? main_base + GYRO_STATE : 0;
+#endif
 #if CRM_TELEMETRY
     char b[160];
     size_t i = 0;

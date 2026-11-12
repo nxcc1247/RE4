@@ -16,6 +16,8 @@ SECTIONS
     .text : {
         KEEP(*(.text.crt0))
         KEEP(*(.text.c7_clear))
+        KEEP(*(.text.gyro_poll))
+        KEEP(*(.text.gyro_scope))
         *(.text .text.*)
     } :text
 
@@ -36,7 +38,10 @@ SECTIONS
     . = ALIGN(0x1000);
     .dynamic : { *(.dynamic) } :data :dyn
     .got : { *(.got) *(.got.plt) } :data
-    .data : { *(.data .data.*) } :data
+    .data : {
+        KEEP(*(.data.crm_settings))
+        *(.data .data.*)
+    } :data
     .bss (NOLOAD) : {
         HIDDEN(__bss_start = .);
         *(.bss .bss.*)
