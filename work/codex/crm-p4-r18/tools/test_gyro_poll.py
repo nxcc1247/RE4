@@ -23,7 +23,9 @@ def main():
     stub = MAIN + 0x7000000
     m.w(stub, struct.pack("<4I", 0xb9000001, 0xbd000400, 0x528000e0, 0xd65f03c0))
 
-    def poll(enabled):
+    def poll(enabled, player=0, state=0):
+        m.wq(MAIN + 0x113b398, player)
+        m.ww(P + 0x114, state)
         m.ww(settings, enabled)
         m.wf(gyro, .25)
         m.wf(gyro + 4, .5)
@@ -36,12 +38,16 @@ def main():
         u.emu_start(MAIN + 0x655d6c, MAIN + 0x655d70, count=500)
         assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x655d70
         assert (u.reg_read(UC_ARM64_REG_X0), word(P + 0x800), m.rf(P + 0x804)) == (7, 32, 1.25)
-        assert (m.rf(gyro), m.rf(gyro + 4)) == ((.25, .5) if enabled else (0., 0.))
+        assert (m.rf(gyro), m.rf(gyro + 4)) == ((.25, .5) if enabled & 1 and state != 0xb00 else (0., 0.))
         assert word(gyro + 0x14) == 1 and quad(gyro + 0x18) == 55
 
     for state in (1, 0, 1):
         poll(state)
-    print("PASS poll on/off/on preserves SDK lifecycle and both rate outputs")
+    poll(1, P, 0x600)
+    poll(1, P, 0xb00)
+    poll(6, P, 0x600)
+    poll(1, P, 0x600)
+    print("PASS poll on/off/on, knife exclusion and SDK lifecycle")
 
     scope = P + 0x12000
     m.wq(MAIN + 0x1131ec8, scope)
@@ -79,7 +85,11 @@ def main():
     call(58, (.75, 1.), held=0)
     call(59, (.75, 1.), enabled=0)
     call(60, (.75, 1.), yaw=float("nan"))
-    print("PASS scope axes, pitch clamp, dedup, invalid sample, settings and native replay")
+    m.ww(P + 0x114, 0xb00)
+    call(61, (.75, 1.))
+    m.ww(P + 0x114, 0x600)
+    call(61, (1., 1.))
+    print("PASS scope axes, pitch clamp, dedup, knife exclusion, settings and native replay")
 
 
 if __name__ == "__main__":

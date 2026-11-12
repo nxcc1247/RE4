@@ -1,24 +1,6 @@
-// v1.1 gyro aiming switch: replace main+0x655D6C `blr x8` in the authored gyro cave.
-//
-// The cave (main+0x655950..) runs at input poll time. It clears the two yaw/pitch rate
-// words before calling its SDK sampler through x8 with
-//   x0 = object, w1 = 0 or 0x20, s0 = object[+0xA4]
-// (main+0x655D68..0x655D6C). The sampler fills the yaw/pitch rate words at
-// main+0xB2C780 / 0xB2C784; the two gate entries at main+0x655E70 and main+0x655E88
-// add those rates only while the active word is non-zero.
-//
-// The patch turns that single call into a call to this stub, which keeps the site a
-// real call boundary (the original instruction was already a call, so caller-saved
-// registers and the return value pass through unchanged):
-//   * the original SDK sampler is ALWAYS called, with x0/w1/s0 intact, and its w0
-//     return is preserved.
-//   * when crm_settings_word bit 0 is off and crm_gyro_state_addr is non-zero, the
-//     stub then writes a single 64-bit zero to the yaw/pitch rate words at
-//     state+0 (main+0xB2C780 / 0xB2C784), so both gates add nothing.
-//   * the state's +0x14 active word and +0x18 sample number are left untouched so
-//     the sampler can stop/restart sensors normally.
-// The native code path, the gate code and the C9 scope handoff are untouched.
-    .section .text.gyro_poll, "ax", %progbits
+// main+0x655D6C SDK sampler wrapper. Preserve w0 and the sensor lifecycle.
+// Suppress only the two published aim rates when disabled or drawing the knife.
+.section .text.gyro_poll, "ax", %progbits
     .p2align 2
     .global crm_gyro_poll
     .hidden crm_gyro_poll
@@ -26,14 +8,24 @@
 crm_gyro_poll:
     stp     x29, x30, [sp, #-0x10]!
     mov     x29, sp
-    blr     x8                          // always call the original SDK sampler
+    blr     x8                          // always call the original SDK sampler first
+    adrp    x10, crm_gyro_state_addr
+    ldr     x10, [x10, #:lo12:crm_gyro_state_addr]
+    cbz     x10, .Lgyro_ret             // no validated main state: never write
     adrp    x9, crm_settings_word
     ldr     w9, [x9, #:lo12:crm_settings_word]
-    tbnz    w9, #0, .Lgyro_ret          // enabled: keep the sampler's rates and w0
-    adrp    x9, crm_gyro_state_addr
-    ldr     x9, [x9, #:lo12:crm_gyro_state_addr]
-    cbz     x9, .Lgyro_ret              // module init found no verified main: never write
-    str     xzr, [x9]                   // main+0xB2C780/0xB2C784: zero yaw/pitch rate words
+    tbz     w9, #0, .Lgyro_suppress     // bit0 clear: suppress independently of pPL
+    // x11 = gyro_state_addr + (0x113b398 - 0xb2c780) = gyro_state_addr + 0x60EC18
+    movz    x11, #0xEC18
+    movk    x11, #0x60, lsl #16
+    add     x11, x10, x11
+    ldr     x11, [x11]                  // dereference to reach pPL
+    cbz     x11, .Lgyro_ret             // pPL not resolved: leave rates alone
+    ldrh    w12, [x11, #0x114]          // native pPL state word
+    cmp     w12, #0x0B00
+    b.ne    .Lgyro_ret                  // not knife: leave rates alone
+.Lgyro_suppress:
+    str     xzr, [x10]                  // zero yaw/pitch rate words (8 bytes)
 .Lgyro_ret:
     ldp     x29, x30, [sp], #0x10
     ret

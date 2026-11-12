@@ -12,8 +12,8 @@ This tool keeps the authored cave byte-identical except for two call sites:
 
 `crm_gyro_poll` (module/src/gyro_poll.S) is a call-boundary stub:
   * crm_settings_word bit0 = 1 (default): forward x0/w1/s0 and x8 to the sampler unchanged;
-  * bit0 = 0: OFF still always runs the sampler, then clears only the yaw/pitch outputs
-    (main+0xB2C780, +0xB2C784 rate words and +0xB2C794 active) via the SDK output path.
+  * bit0 = 0 or player in native knife state: still runs the sampler, then clears only
+    the yaw/pitch outputs (main+0xB2C780 and +0xB2C784).
     The active +0x14 and sample identity +0x18 outputs are preserved, so sample identity
     stays intact. Both authored gates then add nothing while the rest of the authored
     state stays intact.

@@ -164,6 +164,11 @@ crm_gyro_scope:
   cbz     w9, .Ldone_fail
 .Lmotion_ok:
 
+  /* --- Guard: old scope mode + stale sample during knife draw --- */
+  ldrh    w9, [x16, #0x114]
+  cmp     w9, #0xb00
+  b.eq    .Ldone_fail
+
   /* --- One-sample-per-sample-id gate using hidden local --- */
   adrp    x12, crm_gyro_scope_last_sample
   add     x12, x12, :lo12:crm_gyro_scope_last_sample
