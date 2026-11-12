@@ -5,17 +5,23 @@
 !/.gitattributes
 !/VERSIONING.md
 !/AGENTS.md
-!/HANDOFF-TO-CODEX.md
+!/docs/history/
+!/docs/history/HANDOFF-TO-CODEX.md
 !/COLLAB.md
-!/FINDINGS-camera-relative-movement.md
-!/HOW-TO-GET-MAIN.md
-!/PIPELINE-NOTES.md
-!/STATUS.md
+!/docs/history/FINDINGS-camera-relative-movement.md
+!/docs/history/HOW-TO-GET-MAIN.md
+!/docs/history/PIPELINE-NOTES.md
+!/docs/history/STATUS.md
+!/docs/history/DS4时期开发入口.md
 !/tools/
 !/tools/*.py
 !/tools/*.ps1
 !/work/
 !/work/codex/
+!/work/codex/early-c-series/
+!/work/codex/early-c-series/*.py
+!/work/codex/early-c-series/*.ps1
+!/work/codex/early-c-series/*.md
 !/work/codex/crm-p3-r*/
 !/work/codex/crm-p3-r*/*.S
 !/work/codex/crm-p3-r*/*.py
@@ -925,6 +931,7 @@ animation-assets/
 # V1.1 development checkpoint (exact allow-list entries only)
 !/docs/
 !/docs/V1.1-CHECKPOINT.md
+!/docs/版本对照.md
 !/tools/experimental/
 !/tools/experimental/fire-a/
 !/tools/experimental/fire-a/fire_fix_a.py

@@ -51,6 +51,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\RE4\tools\push.ps1' -Loc
 
 ## 日志（新的写在最上面）
 
+### 2026-11-13 · xiaoming6680 · 整理仓库结构（分支 refactor/repo-structure）
+
+- 只挪文档和已停用的早期散件，**没有改名或移动任何 `crm-*` 版本目录**，也没有改汇编和构建脚本的逻辑。P4R1 离线构建仍与正式版逐字节一致，`test_stick.py` 通过。
+- 新增 `docs/版本对照.md`：C1~C3、CRM-P1~P3、P3R1~R10、P4R1、P4R2 外部线、DS1~DS4、P4R3~P4R17、P4R18 和 v1.0/v1.1 的对应关系，以及以后的命名建议。
+- 根目录 `HANDOFF-TO-CODEX.md`、`STATUS.md`、`PIPELINE-NOTES.md`、`HOW-TO-GET-MAIN.md`、`FINDINGS-camera-relative-movement.md` 移到 `docs/history/`；`handoff/deepseek_pack.py` 改为从新位置读取，包内路径不变。
+- `work/codex/` 根目录的 C1~C3 散件（`build_c*`、`deploy/disable/backup_c*_mtp.ps1`、`camera_evidence.py`、`movement-gate-next.md` 等 18 个）移到 `work/codex/early-c-series/`。脚本里的 `D:\RE4\work\codex\...` 绝对路径没改，仍指向原位置的本地产物。本日志里更早的条目提到这些文件时写的是旧位置。
+- 根 README 精简，原来的 DS4 开发入口、环境和验证说明原样移到 `docs/history/DS4时期开发入口.md`。
+
 ### 2026-11-07 DS4 原速缩短举枪等待候选准备
 
 用户反馈 DS3 Punisher 上下仍有一点跳动，明确只禁用举枪过渡期右摇杆，并希望缩短末尾停留、保留动作原速。DeepSeek 草稿经 Codex 修正后生成 DS4；实际 IPS 受控执行稳定瞄准从16帧提前到8帧，第9帧恢复当帧右摇杆，前8帧原速轨迹不变。228项ABI、8项射击及重入、dt=0.5/1/2、其他枪械对照和6项安装回退检查通过，证据见 work/codex/crm-p4-ds4/README.md。尚未连接设备或安装；最后已核验实机仍为DS3。下次DBI先回收并恢复 wall-capture-01 旧诊断，再用DS4入口安装回读。贴墙问题仍未修复。
