@@ -17,6 +17,10 @@
 !/tools/*.ps1
 !/work/
 !/work/codex/
+!/work/codex/early-c-series/
+!/work/codex/early-c-series/*.py
+!/work/codex/early-c-series/*.ps1
+!/work/codex/early-c-series/*.md
 !/work/codex/crm-p3-r*/
 !/work/codex/crm-p3-r*/*.S
 !/work/codex/crm-p3-r*/*.py
