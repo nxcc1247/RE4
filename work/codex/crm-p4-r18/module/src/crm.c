@@ -132,7 +132,7 @@ static volatile uint32_t g_wall_calls;
 #if CRM_V11_GYRO
 // v1.1 gyro switch state. gyro_poll.S reads both objects directly (hidden, non-preemptible
 // symbols), so they must not be static. Bit 0 of crm_settings_word is the gyro aiming switch;
-// the remaining bits are reserved for the two QTE switches of the same settings block.
+// the remaining bits are reserved for the three QTE switches of the same settings block.
 // Default per user guidance: gyro ON. The settings word lives in its own kept section because
 // only hand-written assembly references it, and --gc-sections would otherwise drop it.
 __attribute__((section(".data.crm_settings"), used))

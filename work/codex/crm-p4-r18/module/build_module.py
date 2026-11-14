@@ -38,6 +38,11 @@ def build(out):
     if '-DCRM_V11_GYRO=1' in extra:
         srcs.append(str(HERE / 'src' / 'gyro_poll.S'))
         srcs.append(str(HERE / 'src' / 'gyro_scope.S'))
+    if '-DCRM_V11_MENU=1' in extra:
+        if '-DCRM_V11_GYRO=1' not in extra:
+            raise SystemExit('CRM_V11_MENU requires CRM_V11_GYRO')
+        srcs.append(str(HERE / 'src' / 'settings_menu.c'))
+        srcs.append(str(HERE / 'src' / 'settings_menu.S'))
     r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:

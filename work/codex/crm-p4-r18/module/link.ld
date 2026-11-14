@@ -18,6 +18,7 @@ SECTIONS
         KEEP(*(.text.c7_clear))
         KEEP(*(.text.gyro_poll))
         KEEP(*(.text.gyro_scope))
+        KEEP(*(.text.settings_menu))
         *(.text .text.*)
     } :text
 

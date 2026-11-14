@@ -37,6 +37,8 @@ def main():
                         help='candidate C9: C8 plus independent special display/body prepress session')
     parser.add_argument('--gyro-aim', action='store_true',
                         help='development: gyro-aim poll patch (requires --candidate9)')
+    parser.add_argument('--settings-menu', action='store_true',
+                        help='development: settings-menu patch (requires --gyro-aim)')
     parser.add_argument('--fire-a', action='store_true',
                         help='FireA build preparation: one exact NOP at main+0x5597A4 after NoGyro')
     args = parser.parse_args()
@@ -47,6 +49,8 @@ def main():
         raise SystemExit('Set zig on PATH and CRM_NSO_DIR before building.')
     if args.gyro_aim and not args.candidate9:
         raise SystemExit('--gyro-aim is only usable with --candidate9.')
+    if args.settings_menu and not args.gyro_aim:
+        raise SystemExit('--settings-menu is only usable with --gyro-aim.')
     candidate = (args.candidate_c or args.candidate4 or args.candidate5
                  or args.candidate6 or args.candidate7 or args.candidate8 or args.candidate9)
     bridge = args.candidate_c
@@ -60,6 +64,7 @@ def main():
     c8 = args.candidate8 or args.candidate9
     special_view = args.candidate9
     gyro_aim = args.gyro_aim
+    settings_menu = args.settings_menu
     version = ('RE4-CRM-P4R26-C9-Gyro' if (special_view and gyro_aim) else
                ('RE4-CRM-P4R26-C9' if special_view else
                 ('RE4-CRM-P4R25-C8' if c8 else
@@ -75,6 +80,10 @@ def main():
                     ('CRM-C5' if special else
                      ('CRM-C4' if hold else
                       ('CRM-C3-C' if args.candidate_c else 'CRM-P4R18-RIGHT-V6'))))))))
+
+    if settings_menu:
+        version = 'RE4-CRM-P4R26-C9-Settings'
+        build_id = 'CRM-C9-Settings'
 
     def run(name, command):
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
@@ -110,6 +119,8 @@ def main():
                                   f' -DCRM_SPECIAL_VIEW={int(special_view)} {camdef}')
     if gyro_aim:
         os.environ['CRM_DEFINES'] += ' -DCRM_V11_GYRO=1'
+    if settings_menu:
+        os.environ['CRM_DEFINES'] += ' -DCRM_V11_MENU=1'
     os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
@@ -190,14 +201,22 @@ def main():
         run('fire-bridge-check', [sys.executable, 'tools/patch_fire_bridge.py', str(base),
                                   str(module / 'subsdk1.elf'), '--check'])
     if gyro_aim:
+        gyro_package = out / 'gyro' if args.settings_menu else package
         run('gyro-poll-patch', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
-                                str(package), str(module / 'subsdk1.elf')])
+                                str(gyro_package), str(module / 'subsdk1.elf')])
         # patch_gyro_poll.py --check verifies the exact main bytes, so skip the
         # duplicate whole-main verification here.
         run('gyro-poll-check', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
-                                str(package), str(module / 'subsdk1.elf'), '--check'])
-        run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(package),
+                                str(gyro_package), str(module / 'subsdk1.elf'), '--check'])
+        run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
+        if settings_menu:
+            run('settings-menu-patch', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
+                                        str(package), str(module / 'subsdk1.elf')])
+            run('settings-menu-check', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
+                                        str(package), str(module / 'subsdk1.elf'), '--check'])
+            run('settings-menu-tests', [sys.executable, 'tools/test_settings_menu.py', str(package),
+                                        str(module / 'subsdk1.elf')])
         import patchdiff as pd
         for f in package.iterdir():
             if f.suffix == '.ips' and f.stem != pd.MODULES['main'] or f.name == 'subsdk1':
@@ -245,6 +264,10 @@ def main():
                            for p in package.iterdir() if p.suffix == '.ips' or p.name == 'subsdk1'}}
     if gyro_aim:
         manifest['gyro_default'] = True
+    if settings_menu:
+        manifest['version'] = 'C9-Settings'
+        manifest['settings_menu'] = 'development'
+        manifest['settings_defaults'] = {'gyro': True, 'scene_qte': False, 'grab_escape': False, 'boss_qte': False}
     (package / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     if args.gyro_aim:
         print('GyroAim poll edits and module payload: PASS')
