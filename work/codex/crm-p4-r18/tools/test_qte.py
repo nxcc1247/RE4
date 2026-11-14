@@ -55,14 +55,23 @@ def main():
     assert run(0xfe468, 4) == 9
     print('PASS all three independent QTE bits, input forwarding and manual fallback')
 
-    # Keep the native reaction predicate in the test. For boulder pair 3, style 0, no press
-    # yields false while writing the QTE-active byte. The normal action remains manual.
+    # Both events use the native reaction handler. An unrelated callback stays manual.
+    quick_cases = [(37, 3, 0x1bcfa0, True),
+                   (37, 3, 0x1bcfa4, False),
+                   (1, 3, 0x1bcfa0, False),
+                   (7, 1, 0x1bcfa0, False),
+                   (37, 11, 0x1bcfa0, False),
+                   (37, 3, 0x420260, False),
+                   (48, 3, 0x1bcfa0, False),
+                   (48, 11, 0x420260, False),
+                   (48, 3, 0x420240, False),
+                   (48, 3, 0x420264, False),
+                   (48, 3, 0x420320, False)]
+    quick_cases.extend((48, button, callback, True)
+                       for callback in range(0x420260, 0x420320, 0x20)
+                       for button in (3, 4, 18))
     for flags in range(16):
-        for kind, button, callback, automatic in ((37, 3, 0x1bcfa0, True),
-                                                   (37, 3, 0x1bcfa4, False),
-                                                   (1, 3, 0x1bcfa0, False),
-                                                   (7, 1, 0x1bcfa0, False),
-                                                   (37, 11, 0x1bcfa0, False)):
+        for kind, button, callback, automatic in quick_cases:
             m.wq(pad + 0x18, 0)
             m.wq(pad + 0x20, 0)
             m.ww(checkpoint, 0)
@@ -72,7 +81,7 @@ def main():
             assert bool(result & 1) == (automatic and bool(flags & 2)), (kind, button, flags, result)
             if button == 3:
                 assert u.mem_read(checkpoint, 1)[0] == 1
-    print('PASS quick reaction native check, callback identity, manual actions and unrelated bits')
+    print('PASS boulder and Krauser native checks, callback identity and unrelated actions')
 
     general_regs = tuple(globals()[f'UC_ARM64_REG_X{i}'] for i in range(30))
     for site, _, _, success in SCENE_REACTIONS:

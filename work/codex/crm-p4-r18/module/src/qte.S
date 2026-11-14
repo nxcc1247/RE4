@@ -56,21 +56,36 @@ crm_scene_quick:
     tbz     w9, #1, .Lquick_return
     ldrb    w9, [x1, #0x18]
     cmp     w9, #37
+    b.eq    .Lquick_check_button
+    cmp     w9, #48
     b.ne    .Lquick_return
-    ldrb    w9, [x1, #0x1b]
-    cmp     w9, #3
+.Lquick_check_button:
+    ldrb    w10, [x1, #0x1b]
+    cmp     w10, #3
     b.eq    .Lquick_callback
-    cmp     w9, #4
+    cmp     w10, #4
     b.eq    .Lquick_callback
-    cmp     w9, #18
+    cmp     w10, #18
     b.ne    .Lquick_return
 .Lquick_callback:
-    ldr     x9, [x1, #8]
-    sub     x10, x30, #0xa08
-    sub     x10, x10, #6,lsl #12
-    add     x10, x10, #0x1bc,lsl #12
-    add     x10, x10, #0xfa0
-    cmp     x9, x10
+    ldr     x10, [x1, #8]
+    cmp     w9, #37
+    b.eq    .Lquick_kind37
+    // LR-relative base of first kind 48 callback (main+0x420260); LR here is main+0x6a08.
+    add     x11, x30, #0x419,lsl #12
+    add     x11, x11, #0x858
+    sub     x12, x10, x11
+    cmp     x12, #0xa0
+    b.hi    .Lquick_return
+    tst     x12, #0x1f
+    b.ne    .Lquick_return
+    mov     w0, #1
+    b       .Lquick_return
+.Lquick_kind37:
+    // LR-relative target main+0x1bcfa0; LR here is main+0x6a08.
+    add     x11, x30, #0x1b6,lsl #12
+    add     x11, x11, #0x598
+    cmp     x10, x11
     b.ne    .Lquick_return
     mov     w0, #1
 .Lquick_return:
