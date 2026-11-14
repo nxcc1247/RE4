@@ -2,7 +2,7 @@ from pathlib import Path
 import struct
 import sys
 from unicorn.arm64_const import *
-from patch_qte import EDITS
+from patch_qte import EDITS, SCENE_REACTIONS
 from test_c6_special import M, MAIN, MODDELTA, P
 
 
@@ -73,6 +73,25 @@ def main():
             if button == 3:
                 assert u.mem_read(checkpoint, 1)[0] == 1
     print('PASS quick reaction native check, callback identity, manual actions and unrelated bits')
+
+    general_regs = tuple(globals()[f'UC_ARM64_REG_X{i}'] for i in range(30))
+    for site, _, _, success in SCENE_REACTIONS:
+        for flags in range(16):
+            m.ww(settings, flags)
+            for i, reg in enumerate(general_regs):
+                u.reg_write(reg, 0x56780000 + i)
+            u.reg_write(UC_ARM64_REG_NZCV, 0xa0000000)
+            active = bool(flags & 2)
+            destination = MAIN + (success if active else site + 4)
+            u.emu_start(MAIN + site, destination, count=40)
+            assert u.reg_read(UC_ARM64_REG_PC) == destination, (hex(site), flags)
+            assert u.reg_read(UC_ARM64_REG_SP) == sp
+            assert u.reg_read(UC_ARM64_REG_NZCV) == 0xa0000000
+            assert u.reg_read(UC_ARM64_REG_X30) == destination
+            for i, reg in enumerate(general_regs):
+                want = MAIN + 0xb25000 if i == 8 and not active else 0x56780000 + i
+                assert u.reg_read(reg) == want, (hex(site), flags, i)
+    print('PASS statue escape reactions, native continuations and live register preservation')
 
 
 if __name__ == '__main__':

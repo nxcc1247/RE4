@@ -19,7 +19,8 @@ from patch_gyro_poll import symbol, _bl, MOD_DELTA
 # (site, native_target, name) family tuples; original BL is derived from source.
 FAMILIES = (
     ('scene_mash', 0x261390,
-     (0x1bca68, 0x179a38, 0x208238, 0x3eeeac, 0x3eef5c, 0x2e7708)),
+     (0x1bca68, 0x179a38, 0x208238, 0x3ecf30, 0x3eeeac, 0x3eef5c, 0x2e7708,
+      0x448bc8, 0x448c74)),
     ('scene_quick', 0x6c10,
      (0x6a04,)),
     ('boss_mash', 0x261390,
@@ -34,6 +35,14 @@ EDITS = tuple(
     (site, target, f'crm_{name}')
     for name, target, sites in FAMILIES
     for site in sites
+)
+
+# Each reaction hook follows a native prompt and enters its existing success path.
+SCENE_REACTIONS = (
+    (0x3edd24, 0x900039c8, 'crm_scene_dodge_high', 0x3ee054),
+    (0x3edfbc, 0x900039c8, 'crm_scene_dodge_low', 0x3ee054),
+    (0x3ee008, 0xf00039a8, 'crm_scene_dodge_pair', 0x3ee054),
+    (0x3ef158, 0xd00039a8, 'crm_scene_jump', 0x3ef3a4),
 )
 
 
@@ -52,8 +61,9 @@ def main():
 
     orig_source = pd.apply('main', src)
     expected = bytearray(orig_source)
-    for site, native_target, name in EDITS:
-        old = _bl(site, native_target)
+    edits = [(site, _bl(site, target), name) for site, target, name in EDITS]
+    edits.extend((site, word, name) for site, word, name, _ in SCENE_REACTIONS)
+    for site, old, name in edits:
         (cur,) = struct.unpack_from('<I', expected, site)
         assert cur == old, (
             f'{name} @ 0x{site:x}: expected 0x{old:08x}, got 0x{cur:08x}')

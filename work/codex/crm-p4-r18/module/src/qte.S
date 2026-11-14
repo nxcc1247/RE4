@@ -123,3 +123,31 @@ crm_settings_tick:
     add x16, x16, #0x3f6, lsl #12
     br x16
 .size crm_settings_tick, .-crm_settings_tick
+// QTE helpers: preserve NZCV via TBZ; disabled route leaves x30 untouched and computes x8 = g_main_base + 0xB25000; enabled route restores x8 and advances x30 by success delta.
+.macro QTE_ENTRY name, success_off
+    .global \name
+    .hidden \name
+    .type \name, %function
+\name:
+    str x8, [sp, #-16]!
+    adrp x8, crm_settings_word
+    ldr w8, [x8, :lo12:crm_settings_word]
+    tbz w8, #1, .Lqte_disabled_\@
+    // Enabled: restore x8, advance return PC past hook site.
+    ldr x8, [sp], #16
+    add x30, x30, #\success_off
+    ret
+.Lqte_disabled_\@:
+    // Disabled: leave x30 untouched; x8 = g_main_base + 0xB25000.
+    add sp, sp, #16
+    adrp x8, g_main_base
+    ldr x8, [x8, :lo12:g_main_base]
+    add x8, x8, #0xb25, lsl #12
+    ret
+    .size \name, . - \name
+.endm
+
+QTE_ENTRY crm_scene_dodge_high, 0x32c
+QTE_ENTRY crm_scene_dodge_low,  0x94
+QTE_ENTRY crm_scene_dodge_pair, 0x48
+QTE_ENTRY crm_scene_jump,       0x248
