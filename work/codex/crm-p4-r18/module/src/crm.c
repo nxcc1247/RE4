@@ -124,7 +124,11 @@ extern char nnMain[] __attribute__((visibility("default")));
 extern char __module_start[];
 
 // volatile so the stores survive optimisation and a debugger can read them back
+#if defined(CRM_V11_QTE) && CRM_V11_QTE
+volatile uintptr_t g_main_base;
+#else
 static volatile uintptr_t g_main_base;
+#endif
 static volatile int g_main_ok;
 static volatile uint32_t g_init_calls;
 static volatile uint32_t g_wall_calls;

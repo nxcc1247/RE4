@@ -1,0 +1,70 @@
+from pathlib import Path
+import struct
+import sys
+from unicorn.arm64_const import *
+from patch_qte import EDITS
+from test_c6_special import M, MAIN, MODDELTA, P, G
+
+
+def main():
+    m = M(Path(sys.argv[1]), Path(sys.argv[2]))
+    settings = MAIN + MODDELTA + m.sym['crm_settings_word']
+    u = m.uc
+    sp = u.reg_read(UC_ARM64_REG_SP)
+    pad, work, checkpoint = P + 0x2000, P + 0x4000, P + 0x6000
+    m.wq(MAIN + 0xb25da8, pad)
+    m.wq(MAIN + 0xb25d88, MAIN + 0x113b398)
+    m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
+    m.wq(MAIN + 0xb25db0, checkpoint)
+    m.wq(MAIN + 0xb25db8, checkpoint + 8)
+    m.wq(MAIN + 0xb25dc0, pad)
+    m.ww(P + 0x684, 6)
+    # Controls, real data, and original native predicates are exercised on all inactive paths.
+    bit_by_symbol = {'crm_scene_mash': 1, 'crm_grab_count': 2, 'crm_boss_mash': 3}
+
+    def run(site, flags, mask=0x80000):
+        m.ww(settings, flags)
+        for reg, value in ((UC_ARM64_REG_X0, mask), (UC_ARM64_REG_X1, work),
+                           (UC_ARM64_REG_X19, P), (UC_ARM64_REG_X20, work)):
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + site, MAIN + site + 4, count=4000)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + site + 4
+        assert u.reg_read(UC_ARM64_REG_SP) == sp
+        assert u.reg_read(UC_ARM64_REG_X19) == P and u.reg_read(UC_ARM64_REG_X20) == work
+        assert int.from_bytes(u.mem_read(P + 0x684, 4), 'little') == 6
+        return u.reg_read(UC_ARM64_REG_X0) & 0xffffffff
+
+    for site, native, name in EDITS:
+        if name == 'crm_scene_quick':
+            continue
+        for flags in range(16):
+            for manual in (0, 0x80000):
+                m.wq(pad + 0x20, manual)
+                active = bool(flags & (1 << bit_by_symbol[name]))
+                want = (31 if active else 9) if name == 'crm_grab_count' else (0xffffffff if active or manual else 0)
+                assert run(site, flags) == want, (hex(site), flags, manual, want)
+                assert bytes(u.mem_read(pad + 0x20, 8)) == struct.pack('<Q', manual)
+    print('PASS all three independent QTE bits, input forwarding and manual fallback')
+
+    # Keep the native reaction predicate in the test. For boulder pair 3, style 0, no press
+    # yields false while writing the QTE-active byte. The normal action remains manual.
+    for flags in range(16):
+        for kind, button, callback, automatic in ((37, 3, 0x1bcfa0, True),
+                                                   (37, 3, 0x1bcfa4, False),
+                                                   (1, 3, 0x1bcfa0, False),
+                                                   (7, 1, 0x1bcfa0, False),
+                                                   (37, 11, 0x1bcfa0, False)):
+            m.wq(pad + 0x18, 0)
+            m.wq(pad + 0x20, 0)
+            m.ww(checkpoint, 0)
+            m.wq(work + 8, MAIN + callback)
+            m.w(work + 0x18, bytes((kind, 5, 0, button)))
+            result = run(0x6a04, flags)
+            assert bool(result & 1) == (automatic and bool(flags & 2)), (kind, button, flags, result)
+            if button == 3:
+                assert u.mem_read(checkpoint, 1)[0] == 1
+    print('PASS quick reaction native check, callback identity, manual actions and unrelated bits')
+
+
+if __name__ == '__main__':
+    main()

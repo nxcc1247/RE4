@@ -63,8 +63,8 @@ def main():
                  UC_ARM64_REG_X3: 1, UC_ARM64_REG_X4: 1, UC_ARM64_REG_X26: slot, UC_ARM64_REG_S0: 0}
     assert read32(word) == 1
     for language, bits, labels in (
-        (7, 1, ('\u4f53\u611f\u7784\u51c6', '\u81ea\u52a8\u573a\u666f QTE', '\u81ea\u52a8\u6323\u8131 QTE', '\u81ea\u52a8\u9996\u9886 QTE')),
-        (8, 14, ('\u9ad4\u611f\u7784\u6e96', '\u81ea\u52d5\u5834\u666f QTE', '\u81ea\u52d5\u6399\u812b QTE', '\u81ea\u52d5\u9996\u9818 QTE')),
+        (7, 1, ('\u4f53\u611f\u7784\u51c6', '\u81ea\u52a8\u5173\u5361 QTE', '\u81ea\u52a8\u89e3\u56f4 QTE', '\u81ea\u52a8\u5934\u76ee QTE')),
+        (8, 14, ('\u9ad4\u611f\u7784\u6e96', '\u81ea\u52d5\u95dc\u5361 QTE', '\u81ea\u52d5\u89e3\u570d QTE', '\u81ea\u52d5\u982d\u76ee QTE')),
         (2, 0, ('Gyro Aim', 'Auto Scene QTE', 'Auto Grab Escape', 'Auto Boss QTE')),
     ):
         rows.clear()

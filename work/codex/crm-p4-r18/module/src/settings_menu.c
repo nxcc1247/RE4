@@ -73,8 +73,8 @@ static const char *label_gyro(int lang)
 static const char *label_scene_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "自动场景 QTE";
-    case LANG_TRADITIONAL: return "自動場景 QTE";
+    case LANG_SIMPLIFIED:  return "自动关卡 QTE";
+    case LANG_TRADITIONAL: return "自動關卡 QTE";
     default:               return "Auto Scene QTE";
     }
 }
@@ -82,8 +82,8 @@ static const char *label_scene_qte(int lang)
 static const char *label_grab_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "自动挣脱 QTE";
-    case LANG_TRADITIONAL: return "自動掙脫 QTE";
+    case LANG_SIMPLIFIED:  return "自动解围 QTE";
+    case LANG_TRADITIONAL: return "自動解圍 QTE";
     default:               return "Auto Grab Escape";
     }
 }
@@ -91,8 +91,8 @@ static const char *label_grab_qte(int lang)
 static const char *label_boss_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "自动首领 QTE";
-    case LANG_TRADITIONAL: return "自動首領 QTE";
+    case LANG_SIMPLIFIED:  return "自动头目 QTE";
+    case LANG_TRADITIONAL: return "自動頭目 QTE";
     default:               return "Auto Boss QTE";
     }
 }
@@ -111,8 +111,8 @@ static const char *tip_gyro(int lang)
 static const char *tip_scene_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "场景 QTE 自动完成";
-    case LANG_TRADITIONAL: return "場景 QTE 自動完成";
+    case LANG_SIMPLIFIED:  return "关卡 QTE 自动完成";
+    case LANG_TRADITIONAL: return "關卡 QTE 自動完成";
     default:               return "Scene QTEs are performed automatically";
     }
 }
@@ -120,8 +120,8 @@ static const char *tip_scene_qte(int lang)
 static const char *tip_grab_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "挣脱 QTE 自动完成";
-    case LANG_TRADITIONAL: return "掙脫 QTE 自動完成";
+    case LANG_SIMPLIFIED:  return "被抓时自动解围";
+    case LANG_TRADITIONAL: return "被抓時自動解圍";
     default:               return "Grab escapes are performed automatically";
     }
 }
@@ -129,8 +129,8 @@ static const char *tip_grab_qte(int lang)
 static const char *tip_boss_qte(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "首领战专用 QTE 自动完成";
-    case LANG_TRADITIONAL: return "首領戰專用 QTE 自動完成";
+    case LANG_SIMPLIFIED:  return "头目战专用 QTE 自动完成";
+    case LANG_TRADITIONAL: return "頭目戰專用 QTE 自動完成";
     default:               return "Boss QTEs are performed automatically";
     }
 }
