@@ -1,6 +1,7 @@
 from pathlib import Path
 import struct
 import sys
+from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
 from patch_qte import EDITS, SCENE_REACTIONS
 from test_c6_special import M, MAIN, MODDELTA, P
@@ -101,6 +102,33 @@ def main():
                 want = MAIN + 0xb25000 if i == 8 and not active else 0x56780000 + i
                 assert u.reg_read(reg) == want, (hex(site), flags, i)
     print('PASS statue and laser reactions, native continuations and live register preservation')
+
+    styles = P + 0x7000
+    m.wq(MAIN + 0xb25dd0, styles)
+    failures = (
+        0x3edccc, 0x3edccc, 0x3edccc, 0x3eed60,
+        0x422404, 0x422710, 0x42339c,
+    )
+
+    def stop_at_result(uc, address, size, targets):
+        if address in targets:
+            uc.emu_stop()
+
+    for (site, _, _, success), failure in zip(SCENE_REACTIONS, failures, strict=True):
+        hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + success, MAIN + failure})
+        for style in (0, 1):
+            m.ww(styles, style)
+            for flags in (0, 2, 4, 8, 12):
+                for manual in (False, True):
+                    m.ww(settings, flags)
+                    m.w(pad + 0xa, bytes((int(manual), int(manual))))
+                    m.wq(pad + 0x18, 0x40000 if manual else 0)
+                    m.wq(pad + 0x20, (1 << 48) | 0x80000 if manual else 0)
+                    want = success if flags & 2 or manual else failure
+                    u.emu_start(MAIN + site, 0, count=80)
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + want, (hex(site), style, flags, manual)
+        u.hook_del(hook)
+    print('PASS native manual success and failure in both controller layouts')
 
 
 if __name__ == '__main__':
