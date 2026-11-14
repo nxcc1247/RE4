@@ -13,6 +13,9 @@
  * bit2 = auto grab escape, bit3 = auto boss QTE. Provided by the settings hook
  * module. */
 extern uint32_t crm_settings_word;
+#if defined(CRM_V11_QTE) && CRM_V11_QTE
+void crm_settings_load(uintptr_t base);
+#endif
 
 /* Native function signatures. */
 typedef void   (*draw_fn_t)(void *menu, const char *label, const char *value,
@@ -174,6 +177,9 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
         return;
 
     int lang = active_language(base);
+#if defined(CRM_V11_QTE) && CRM_V11_QTE
+    crm_settings_load(base);
+#endif
 
     native_draw(base, menu, label_gyro(lang),
                 value_for_bit(base, dict, 1u << 0),

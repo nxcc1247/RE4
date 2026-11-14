@@ -47,6 +47,7 @@ def build(out):
         if '-DCRM_V11_MENU=1' not in extra:
             raise SystemExit('CRM_V11_QTE requires CRM_V11_MENU')
         srcs.append(str(HERE / 'src' / 'qte.S'))
+        srcs.append(str(HERE / 'src' / 'settings_store.c'))
     r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:

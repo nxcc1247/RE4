@@ -23,6 +23,8 @@ def main():
         m.w(address, data + b'\0')
     m.wq(slot, dictionary)
     m.wq(MAIN + 0xb1ae10, psys)
+    m.ww(MAIN + 0x21fd60, 0xaa1f03e0)  # mov x0, xzr: no active account in this fixture
+    m.ww(MAIN + 0x21fd64, 0xd65f03c0)  # ret
     word = MAIN + MODDELTA + m.sym['crm_settings_word']
     sp = u.reg_read(UC_ARM64_REG_SP)
     rows, lookups = [], []

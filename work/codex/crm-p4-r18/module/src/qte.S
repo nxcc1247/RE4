@@ -77,22 +77,49 @@ crm_scene_quick:
     ret
 .size crm_scene_quick, .-crm_scene_quick
 
+// The native capture establishes reciprocal actor links and a player damage routine.
 .global crm_grab_count
 .hidden crm_grab_count
-.type crm_grab_count,%function
-
-.p2align 2
+.type crm_grab_count, %function
 crm_grab_count:
-    adrp    x9, crm_settings_word
-    add     x9, x9, :lo12:crm_settings_word
-    ldr     w9, [x9]
-    tbz     w9, #2, 1f
-    mov     w0, #31
+    adrp x10, g_main_base
+    ldr x10, [x10, :lo12:g_main_base]
+    adrp x9, crm_settings_word
+    ldr w9, [x9, :lo12:crm_settings_word]
+    tbz w9, #2, .Lgrab_native
+    cbz x19, .Lgrab_native
+    movz x11, #0xb398
+    movk x11, #0x113, lsl #16
+    ldr x9, [x10, x11]
+    cbz x9, .Lgrab_native
+    ldrb w11, [x9, #0x114]
+    cmp w11, #4
+    b.ne .Lgrab_native
+    ldr x11, [x9, #0x478]
+    cmp x11, x19
+    b.ne .Lgrab_native
+    ldr x11, [x19, #0x478]
+    cmp x11, x9
+    b.ne .Lgrab_native
+    mov w0, #31
     ret
-1:  adrp    x9, g_main_base
-    add     x9, x9, :lo12:g_main_base
-    ldr     x9, [x9]
-    add     x9, x9, #0x337,lsl #12
-    add     x9, x9, #0x080
-    br      x9
+.Lgrab_native:
+    add x9, x10, #0x337, lsl #12
+    add x9, x9, #0x80
+    br x9
 .size crm_grab_count, .-crm_grab_count
+
+// Load preferences before the authored input and gyro poll.
+.global crm_settings_tick
+.hidden crm_settings_tick
+.type crm_settings_tick, %function
+crm_settings_tick:
+    stp x0, x30, [sp, #-16]!
+    sub x0, x30, #0xb7c
+    sub x0, x0, #0x25f, lsl #12
+    bl crm_settings_load
+    ldp x0, x30, [sp], #16
+    add x16, x30, #0x158
+    add x16, x16, #0x3f6, lsl #12
+    br x16
+.size crm_settings_tick, .-crm_settings_tick
