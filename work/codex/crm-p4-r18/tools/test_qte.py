@@ -100,7 +100,7 @@ def main():
             for i, reg in enumerate(general_regs):
                 want = MAIN + 0xb25000 if i == 8 and not active else 0x56780000 + i
                 assert u.reg_read(reg) == want, (hex(site), flags, i)
-    print('PASS statue escape reactions, native continuations and live register preservation')
+    print('PASS statue and laser reactions, native continuations and live register preservation')
 
 
 if __name__ == '__main__':

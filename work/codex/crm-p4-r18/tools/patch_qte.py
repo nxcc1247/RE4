@@ -45,6 +45,9 @@ SCENE_REACTIONS = (
     (0x3edfbc, 0x900039c8, 'crm_scene_dodge_low', 0x3ee054),
     (0x3ee008, 0xf00039a8, 'crm_scene_dodge_pair', 0x3ee054),
     (0x3ef158, 0xd00039a8, 'crm_scene_jump', 0x3ef3a4),
+    (0x422390, 0xf0003808, 'crm_scene_laser_first', 0x4223e4),
+    (0x422628, 0xf0003808, 'crm_scene_laser_second', 0x42267c),
+    (0x423348, 0xd0003808, 'crm_scene_laser_final', 0x42338c),
 )
 
 

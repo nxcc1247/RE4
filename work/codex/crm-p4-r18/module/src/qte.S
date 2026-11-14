@@ -166,3 +166,7 @@ QTE_ENTRY crm_scene_dodge_high, 0x32c
 QTE_ENTRY crm_scene_dodge_low,  0x94
 QTE_ENTRY crm_scene_dodge_pair, 0x48
 QTE_ENTRY crm_scene_jump,       0x248
+
+QTE_ENTRY crm_scene_laser_first, 0x50
+QTE_ENTRY crm_scene_laser_second, 0x50
+QTE_ENTRY crm_scene_laser_final, 0x40
