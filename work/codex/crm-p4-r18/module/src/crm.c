@@ -58,7 +58,6 @@
 #define CHECK_WORD     0xAA1303E0u
 #define RAY_OFFSET     0x10940u         // native camera ray cast
 #define GATE_OFFSET    0x5A1B28u        // P4R1: returns the player while aiming, else 0
-#define GYRO_STATE     0xB2C780u        // P4R1/DS4 gyro: yaw delta f32, pitch delta f32, ..., active u32 @ +0x14
 #define AIM_REL_YAW    0x524u           // player: aim yaw relative to the body (native 0x33DF80)
 #define BODY_YAW       0xB4u            // player: body yaw
 #define CAM_MODE       0x113176Cu       // camera mode byte (0xA chase)
@@ -134,15 +133,36 @@ static volatile uint32_t g_init_calls;
 static volatile uint32_t g_wall_calls;
 
 #if CRM_V11_GYRO
-// v1.1 gyro switch state. gyro_poll.S reads both objects directly (hidden, non-preemptible
-// symbols), so they must not be static. Bit 0 of crm_settings_word is the gyro aiming switch;
-// the remaining bits are reserved for the three QTE switches of the same settings block.
-// Default per user guidance: gyro ON. The settings word lives in its own kept section because
-// only hand-written assembly references it, and --gc-sections would otherwise drop it.
+// Bit 0 enables gyro aim. Bits 1–3 enable scene, grab and boss QTE assistance.
+// Bit 4 selects the modern button preset.
 __attribute__((section(".data.crm_settings"), used))
 uint32_t crm_settings_word = 1u;
-uintptr_t crm_gyro_state_addr;
-#define CRM_SETTING_GYRO 0x1u
+void crm_gyro_report(float result[3]);
+int crm_gyro_aim_active(uintptr_t main);
+
+void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
+{
+    ((void (*)(uintptr_t, float *))(main + 0x17f40))(camera, basis);
+
+    uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
+    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
+        !(*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) ||
+        *(const uint16_t *)(player + 0x114) != STATE_GUN ||
+        *(const uint8_t *)(player + 0x116) == 0)
+        return;
+
+    // Turn the camera basis with the current aim. Its position, native pitch
+    // and local shoulder offsets still go through the regular camera solver.
+    float yaw = *(const float *)(player + AIM_REL_YAW);
+    if (yaw == 0.0f || !(yaw >= -0.8f && yaw <= 0.8f))
+        return;
+    float sine = crm_sinf(yaw), cosine = crm_cosf(yaw);
+    for (int axis = 0; axis < 3; ++axis) {
+        float x = basis[axis], z = basis[8 + axis];
+        basis[axis] = cosine * x + sine * z;
+        basis[8 + axis] = cosine * z - sine * x;
+    }
+}
 #endif
 
 #if CRM_TELEMETRY
@@ -180,10 +200,6 @@ void _init(void)
     g_main_base = main_base;
     g_main_ok = ok;
     g_init_calls = g_init_calls + 1;
-#if CRM_V11_GYRO
-    // gyro_poll.S needs the absolute address of the authored gyro state block.
-    crm_gyro_state_addr = ok ? main_base + GYRO_STATE : 0;
-#endif
 #if CRM_TELEMETRY
     char b[160];
     size_t i = 0;
@@ -1311,8 +1327,12 @@ int sv_apply = 0;
             }
             si.scope = mode == AIM_MODE_SCOPE;
             si.camera_tick = last;
-            si.right_stick = (last && crm_sv_report()->phase == CRM_SV_ANCHOR)
-                             ? crm_sv_right_stick() : 0;
+            if (last && crm_sv_report()->phase == CRM_SV_ANCHOR) {
+                si.right_stick = crm_sv_right_stick();
+#if CRM_V11_GYRO
+                si.right_stick = si.right_stick || crm_gyro_aim_active(main_base);
+#endif
+            }
             si.frame = g_frame_starts;
             float sy, sp;
             if (crm_sv_direction(&si, (cam_ray_fn)(main_base + RAY_OFFSET), &sy, &sp)
@@ -1539,9 +1559,10 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         float d1[3] = {rep.d_want, rep.d_native, rep.d_probe}, d2[3] = {rep.d_smooth, rep.d_final, rep.blend * 100.0f};
         float k[3] = {(float)rep.aim, (float)rep.blends, (float)rep.resets};
         float lf[3] = {rep.lift * 57.29578f, rep.lift_goal * 57.29578f, (float)rep.switches};
-        // gyro deltas this frame (milliradians) and active flag; aim/body yaw (milliradians)
-        const volatile float *gyro = (const volatile float *)(main_base + GYRO_STATE);
-        float gy[3] = {gyro[0] * 1000.0f, gyro[1] * 1000.0f, (float)*(const volatile uint32_t *)(main_base + GYRO_STATE + 0x14)};
+        float gy[3] = {0.0f, 0.0f, 0.0f};
+#if CRM_V11_GYRO
+        crm_gyro_report(gy);
+#endif
         float yw[3] = {0.0f, 0.0f, 0.0f};
         // Aim-entry state that decides whether P4R1 turns the body to the camera (aim_produce):
         // camera mode byte (0xA chase), player state bytes +114..+117, held / previous buttons,
@@ -1646,6 +1667,18 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
                        *(const volatile float *)(main_base + AIM_VERT2) * 1000.0f};
         i = put_vec(b, i, " qp=", qp);
         i = put_vec(b, i, " qfps=", qp);                     // explicit alias for the raw-state reader
+        if (state16 == STATE_KNIFE) {
+            uintptr_t layer = *(const volatile uintptr_t *)(main_base + 0xb27dc0);
+            uintptr_t control = *(const volatile uintptr_t *)(owner + WEAPON_STATE);
+            if (layer && control) {
+                float draw[3] = {
+                    *(const volatile float *)(layer + 8) * 1000.0f,
+                    *(const volatile float *)(control + WEAPON_CONTROL) * 1000.0f,
+                    *(const volatile float *)(owner + 0x2fc),
+                };
+                i = put_vec(b, i, " kd=", draw);
+            }
+        }
         float sp[3] = {0.0f, 0.0f, 0.0f};
         if (owner) {
             sp[0] = *(const volatile float *)(owner + 0x524) * 1000.0f;

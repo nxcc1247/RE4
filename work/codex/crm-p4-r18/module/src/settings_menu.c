@@ -13,9 +13,8 @@
  * bit2 = auto grab escape, bit3 = auto boss QTE. Provided by the settings hook
  * module. */
 extern uint32_t crm_settings_word;
-#if defined(CRM_V11_QTE) && CRM_V11_QTE
+uint32_t crm_qte_page;
 void crm_settings_load(uintptr_t base);
-#endif
 
 /* Native function signatures. */
 typedef void   (*draw_fn_t)(void *menu, const char *label, const char *value,
@@ -24,6 +23,7 @@ typedef const char *(*lookup_fn_t)(const void *dict, const char *key);
 
 /* Offsets from base (main module). */
 #define OFF_DRAW_ORIG        0x2F6970UL
+#define OFF_DRAW_SINGLE      0x2F5FA0UL
 #define OFF_LOOKUP           0x21A40UL
 #define OFF_P_SYS            0xB1AE10UL
 
@@ -70,6 +70,43 @@ static const char *label_gyro(int lang)
     case LANG_SIMPLIFIED:  return "体感瞄准";
     case LANG_TRADITIONAL: return "體感瞄準";
     default:               return "Gyro Aim";
+    }
+}
+
+static const char *label_layout(int lang)
+{
+    switch (lang) {
+    case LANG_SIMPLIFIED:  return "键位方案";
+    case LANG_TRADITIONAL: return "按鍵配置";
+    default:               return "Button Preset";
+    }
+}
+
+static const char *layout_value(int lang)
+{
+    int modern = (crm_settings_word & (1u << 4)) != 0;
+    switch (lang) {
+    case LANG_SIMPLIFIED:  return modern ? "现代" : "标准";
+    case LANG_TRADITIONAL: return modern ? "現代" : "標準";
+    default:               return modern ? "Modern" : "Official";
+    }
+}
+
+static const char *label_auto_qte(int lang)
+{
+    switch (lang) {
+    case LANG_SIMPLIFIED:  return "自动 QTE";
+    case LANG_TRADITIONAL: return "自動 QTE";
+    default:               return "Auto QTE";
+    }
+}
+
+static const char *label_back(int lang)
+{
+    switch (lang) {
+    case LANG_SIMPLIFIED:  return "返回";
+    case LANG_TRADITIONAL: return "返回";
+    default:               return "Back";
     }
 }
 
@@ -167,6 +204,8 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
                    const char *value, uint32_t flags, uint32_t style,
                    const void *dict, float alignment)
 {
+    if (crm_qte_page)
+        return;
     native_draw(base, menu, label, value, flags, style, alignment);
 
     if (menu == 0)
@@ -177,22 +216,30 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
         return;
 
     int lang = active_language(base);
-#if defined(CRM_V11_QTE) && CRM_V11_QTE
     crm_settings_load(base);
-#endif
 
+    native_draw(base, menu, label_layout(lang), layout_value(lang), flags, style, alignment);
     native_draw(base, menu, label_gyro(lang),
                 value_for_bit(base, dict, 1u << 0),
                 flags, style, alignment);
-    native_draw(base, menu, label_scene_qte(lang),
-                value_for_bit(base, dict, 1u << 1),
-                flags, style, alignment);
-    native_draw(base, menu, label_grab_qte(lang),
-                value_for_bit(base, dict, 1u << 2),
-                flags, style, alignment);
-    native_draw(base, menu, label_boss_qte(lang),
-                value_for_bit(base, dict, 1u << 3),
-                flags, style, alignment);
+    ((void (*)(void *, const char *, uint32_t))(base + OFF_DRAW_SINGLE))
+        (menu, label_auto_qte(lang), flags);
+}
+
+void crm_menu_first(uintptr_t base, void *menu, const char *label,
+                    uint32_t flags, const void *dict)
+{
+    typedef void (*DrawSingle)(void *, const char *, uint32_t);
+    DrawSingle draw_single = (DrawSingle)(base + OFF_DRAW_SINGLE);
+    if (!crm_qte_page) {
+        draw_single(menu, label, flags);
+        return;
+    }
+    int lang = active_language(base);
+    native_draw(base, menu, label_scene_qte(lang), value_for_bit(base, dict, 1u << 1), 1, 1, 0);
+    native_draw(base, menu, label_grab_qte(lang), value_for_bit(base, dict, 1u << 2), 1, 1, 0);
+    native_draw(base, menu, label_boss_qte(lang), value_for_bit(base, dict, 1u << 3), 1, 1, 0);
+    draw_single(menu, label_back(lang), 1);
 }
 
 /* ----- Tooltip hook ----- */
@@ -202,15 +249,28 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
 {
     if (menu != 0) {
         uint8_t idx = *(const uint8_t *)((uintptr_t)menu + MENU_SELECTED_INDEX);
-        if (idx >= 3u && idx <= 6u) {
+        if (crm_qte_page) {
             int lang = active_language(base);
             switch (idx) {
-            case 3u: return tip_gyro(lang);
-            case 4u: return tip_scene_qte(lang);
-            case 5u: return tip_grab_qte(lang);
-            case 6u: return tip_boss_qte(lang);
-            default: break;
+            case 0: return tip_scene_qte(lang);
+            case 1: return tip_grab_qte(lang);
+            case 2: return tip_boss_qte(lang);
+            default: return label_back(lang);
             }
+        }
+        if (idx == 3u) {
+            int lang = active_language(base);
+            if (lang == LANG_SIMPLIFIED) return "切换标准或现代键位";
+            if (lang == LANG_TRADITIONAL) return "切換標準或現代按鍵";
+            return "Switch between official and modern buttons";
+        }
+        if (idx == 4u)
+            return tip_gyro(active_language(base));
+        if (idx == 5u) {
+            int lang = active_language(base);
+            if (lang == LANG_SIMPLIFIED) return "设置自动 QTE";
+            if (lang == LANG_TRADITIONAL) return "設定自動 QTE";
+            return "Configure automatic QTEs";
         }
     }
     return native_lookup(base, dict, key);

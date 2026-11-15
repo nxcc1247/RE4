@@ -1,10 +1,39 @@
 .section .text.settings_menu,"ax",%progbits
 .p2align 2
 
-    .hidden crm_menu_draw_entry
-    .global crm_menu_draw_entry
-    .type crm_menu_draw_entry, %function
-crm_menu_draw_entry:
+.macro entry name
+    .global \name
+    .hidden \name
+    .type \name, %function
+\name:
+.endm
+
+.macro page rd
+    adrp    x17, crm_qte_page
+    ldr     \rd, [x17, :lo12:crm_qte_page]
+.endm
+
+entry crm_menu_first_entry
+    mov     x4, x0
+    mov     w3, w2
+    mov     x2, x1
+    mov     x1, x4
+    ldr     x4, [x26]
+    sub     x0, x30, #0xcec
+    sub     x0, x0, #0x2ef, lsl #12
+    b       crm_menu_first
+.size crm_menu_first_entry, .-crm_menu_first_entry
+
+entry crm_menu_invert_entry
+    page    w16
+    cbnz    w16, 1f
+    add     x16, x30, #6, lsl #12
+    add     x16, x16, #0xae4
+    br      x16
+1:  ret
+.size crm_menu_invert_entry, .-crm_menu_invert_entry
+
+entry crm_menu_draw_entry
     mov     w5, w4
     mov     w4, w3
     mov     x3, x2
@@ -14,78 +43,110 @@ crm_menu_draw_entry:
     sub     x0, x30, #0x28
     sub     x0, x0, #0x2f0, lsl #12
     b       crm_menu_draw
-    .size crm_menu_draw_entry, .-crm_menu_draw_entry
+.size crm_menu_draw_entry, .-crm_menu_draw_entry
 
-    .hidden crm_menu_tip_entry
-    .global crm_menu_tip_entry
-    .type crm_menu_tip_entry, %function
-crm_menu_tip_entry:
+// Native tooltip keys have only three controller entries.
+entry crm_menu_tip_key_entry
+    mov     x1, xzr
+    cmp     w9, #3
+    b.hs    1f
+    ldr     x1, [x8, x9, lsl #3]
+1:  ret
+.size crm_menu_tip_key_entry, .-crm_menu_tip_key_entry
+
+entry crm_menu_tip_entry
     mov     x3, x20
     mov     x2, x1
     mov     x1, x0
     sub     x0, x30, #0x484
     sub     x0, x0, #0x2f0, lsl #12
     b       crm_menu_tip
-    .size crm_menu_tip_entry, .-crm_menu_tip_entry
+.size crm_menu_tip_entry, .-crm_menu_tip_entry
 
-    .hidden crm_menu_select_entry
-    .global crm_menu_select_entry
-    .type crm_menu_select_entry, %function
-crm_menu_select_entry:
-    cbz     w8, .Lcrm_sel_ret
-    mov     w16, w8
-    sub     w16, w16, #3
-    cbz     w16, .Lcrm_sel_in_range
-    eor     w17, w16, #1
-    cbz     w17, .Lcrm_sel_in_range
-    eor     w17, w16, #2
-    cbz     w17, .Lcrm_sel_in_range
-    eor     w17, w16, #3
-    cbz     w17, .Lcrm_sel_in_range
-    b       .Lcrm_sel_out
-.Lcrm_sel_in_range:
-    ldr     w17, [x26, #0x20]
-    lsr     w16, w17, #26
-    eor     w16, w16, w17, lsr #27
-    eor     w16, w16, w17, lsr #31
-    and     w16, w16, #1
-    cbz     w16, .Lcrm_sel_unchanged
-#if defined(CRM_V11_QTE) && CRM_V11_QTE
-    sub     x0, x30, #0x3b8
+// Preserve the native Cancel test. Return to the controller page first on Cancel.
+entry crm_menu_cancel_entry
+    add     x16, x30, #0xe0
+    cbz     w0, .Lmenu_branch
+    page    w16
+    cbnz    w16, 1f
+    ret
+1:  add     x30, x30, #0x1c0
+    b       .Lmenu_back
+.size crm_menu_cancel_entry, .-crm_menu_cancel_entry
+
+// Run before native row 1/2 handling so submenu row indices are private.
+entry crm_menu_select_entry
+    ldrb    w8, [x20, #0x1e8]
+    page    w16
+    cbnz    w16, .Lmenu_child
+    cmp     w8, #3
+    b.lo    1f
+    b.eq    .Lmenu_layout
+    cmp     w8, #4
+    b.eq    .Lmenu_gyro
+    cmp     w8, #5
+    b.eq    .Lmenu_enter
+    add     x16, x30, #0x15c
+    b       .Lmenu_branch
+1:  ret
+
+.Lmenu_gyro:
+    mov     w1, wzr
+    b       .Lmenu_switch
+.Lmenu_layout:
+    mov     w1, #4
+.Lmenu_switch:
+    ldr     w9, [x26, #0x20]
+    eor     w9, w9, w9, lsr #1
+    eor     w9, w9, w9, lsr #5
+    tbz     w9, #26, .Lmenu_idle
+    b       .Lmenu_toggle
+
+.Lmenu_enter:
+    ldr     w9, [x26, #0x20]
+    tbz     w9, #31, .Lmenu_idle
+    mov     w9, #1
+    str     w9, [x17, :lo12:crm_qte_page]
+    mov     w9, wzr
+    b       .Lmenu_move_cursor
+
+.Lmenu_child:
+    ldr     w9, [x26, #0x20]
+    cmp     w8, #3
+    b.hs    .Lmenu_child_back
+    eor     w9, w9, w9, lsr #1
+    eor     w9, w9, w9, lsr #5
+    tbz     w9, #26, .Lmenu_idle
+    add     w1, w8, #1
+    b       .Lmenu_toggle
+.Lmenu_child_back:
+    tbz     w9, #31, .Lmenu_idle
+.Lmenu_back:
+    str     wzr, [x17, :lo12:crm_qte_page]
+    mov     w9, #5
+.Lmenu_move_cursor:
+    str     w9, [x20, #0x1e8]
+    str     wzr, [x20, #0x1f0]
+    // The native page copies its persisted cursor back into the widget on redraw.
+    sub     x16, x30, #0x3a4
+    add     x16, x16, #0xf74, lsl #12
+    str     w9, [x16, #0x380]
+    b       .Lmenu_sound
+.Lmenu_toggle:
+    sub     x0, x30, #0x3a4
     sub     x0, x0, #0x2f1, lsl #12
-    sub     w1, w8, #3
-    mrs     x16, nzcv
-    stp     x30, x16, [sp, #-16]!
+    stp     x30, xzr, [sp, #-16]!
     bl      crm_settings_toggle
-    ldp     x30, x16, [sp], #16
-    msr     nzcv, x16
-#else
-    mov     w16, w8
-    sub     w16, w16, #3
-    mov     w17, #1
-    lsl     w17, w17, w16
-    adrp    x16, crm_settings_word
-    add     x16, x16, :lo12:crm_settings_word
-    ldr     w16, [x16]
-    eor     w16, w16, w17
-    adrp    x17, crm_settings_word
-    add     x17, x17, :lo12:crm_settings_word
-    str     w16, [x17]
-#endif
+    ldp     x30, xzr, [sp], #16
+.Lmenu_sound:
+    // Enter the native sound/return path with the main-relative destination.
+    sub     x16, x30, #5, lsl #12
+    sub     x16, x16, #0xbc0
     mov     w1, #0x35
-    sub     x16, x30, #0xbd4
-    sub     x16, x16, #5, lsl #12
+.Lmenu_branch:
     br      x16
-
-.Lcrm_sel_out:
-    add     x16, x30, #0x148
-    br      x16
-
-.Lcrm_sel_unchanged:
-    sub     x16, x30, #0x110
+.Lmenu_idle:
+    sub     x16, x30, #0xfc
     sub     x16, x16, #3, lsl #12
     br      x16
-
-.Lcrm_sel_ret:
-    ret
-    .size crm_menu_select_entry, .-crm_menu_select_entry
+.size crm_menu_select_entry, .-crm_menu_select_entry

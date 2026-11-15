@@ -36,18 +36,26 @@ def build(out):
     if '-DCRM_SPECIAL_VIEW=1' in extra:
         srcs.insert(2, str(HERE / 'src' / 'special_view.c'))
     if '-DCRM_V11_GYRO=1' in extra:
-        srcs.append(str(HERE / 'src' / 'gyro_poll.S'))
-        srcs.append(str(HERE / 'src' / 'gyro_scope.S'))
+        srcs.append(str(HERE / 'src' / 'gyro.c'))
+        srcs.append(str(HERE / 'src' / 'gyro_hooks.S'))
+        srcs.append(str(HERE / 'src' / 'red9_grip.S'))
+        srcs.append(str(HERE / 'src' / 'red9_ray.c'))
+        srcs.append(str(HERE / 'src' / 'knife_draw.S'))
     if '-DCRM_V11_MENU=1' in extra:
         if '-DCRM_V11_GYRO=1' not in extra:
             raise SystemExit('CRM_V11_MENU requires CRM_V11_GYRO')
         srcs.append(str(HERE / 'src' / 'settings_menu.c'))
         srcs.append(str(HERE / 'src' / 'settings_menu.S'))
+        srcs.append(str(HERE / 'src' / 'control_layout.S'))
+        srcs.append(str(HERE / 'src' / 'control_prompt.c'))
+        srcs.append(str(HERE / 'src' / 'settings_store.c'))
     if '-DCRM_V11_QTE=1' in extra:
         if '-DCRM_V11_MENU=1' not in extra:
             raise SystemExit('CRM_V11_QTE requires CRM_V11_MENU')
         srcs.append(str(HERE / 'src' / 'qte.S'))
-        srcs.append(str(HERE / 'src' / 'settings_store.c'))
+    if '-DCRM_DIRECT_PICKUP=1' in extra:
+        srcs.append(str(HERE / 'src' / 'pickup_feedback.c'))
+        srcs.append(str(HERE / 'src' / 'pickup_hooks.S'))
     r = subprocess.run([zig, 'cc', *CFLAGS, *extra, *LDFLAGS, *srcs, '-o', str(elf)],
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode:

@@ -1,4 +1,4 @@
-"""Build and verify the fixed-right-shoulder package; gyro is always disabled.
+"""Build and verify the fixed-right-shoulder package.
 
 Requires zig on PATH, CRM_NSO_DIR pointing at the user's RE4 1.0.2 ExeFS,
 and lz4/capstone/unicorn. Set Zig caches and TEMP to the desired work drive.
@@ -41,6 +41,8 @@ def main():
                         help='development: settings-menu patch (requires --gyro-aim)')
     parser.add_argument('--auto-qte', action='store_true',
                         help='development: automatic QTE patch (requires --settings-menu)')
+    parser.add_argument('--direct-pickup', action='store_true',
+                        help='skip ground-item pickup confirmations')
     parser.add_argument('--fire-a', action='store_true',
                         help='FireA build preparation: one exact NOP at main+0x5597A4 after NoGyro')
     args = parser.parse_args()
@@ -128,6 +130,8 @@ def main():
     if args.auto_qte:
         os.environ['CRM_DEFINES'] += ' -DCRM_V11_QTE=1'
         build_id = 'CRM-C9-QTE'
+    if args.direct_pickup:
+        os.environ['CRM_DEFINES'] += ' -DCRM_DIRECT_PICKUP=1'
     os.environ['CRM_BUILD_ID'] = build_id
     module, base, package = out / 'module', out / 'base', out / 'package'
     run('module-build', [sys.executable, 'module/build_module.py', str(module)])
@@ -254,6 +258,13 @@ def main():
         start, _, size = struct.unpack_from('<III', module_bytes, 0x10)
         assert all((word[0] & 0xffe0001f) != 0xd4000001 for word in
                    struct.iter_unpack('<I', module_bytes[start:start + size])), 'Release contains SVC'
+    if args.direct_pickup:
+        pickup = out / 'pickup'
+        run('direct-pickup-patch', [sys.executable, 'tools/patch_pickup.py', str(package), str(pickup),
+                                    str(module / 'subsdk1.elf')])
+        run('direct-pickup-tests', [sys.executable, 'tools/test_pickup_feedback.py', str(pickup),
+                                    str(module / 'subsdk1.elf')])
+        shutil.copyfile(pickup / f'{pd.MODULES["main"]}.ips', package / f'{pd.MODULES["main"]}.ips')
     if args.fire_a:
         run('fire-a-patch', [sys.executable, 'tools/patch_fire_a.py', str(package)])
         run('fire-a-check', [sys.executable, 'tools/patch_fire_a.py', str(package), '--check'])
@@ -264,7 +275,9 @@ def main():
                               ('C3-C' if args.candidate_c else 'P4R18')))))))),
                 'build_id': build_id,
                 'shoulder': 'right', 'gyro': bool(args.gyro_aim),
+                'direct_pickup': args.direct_pickup,
                 'knife_classifier_patch': bool(candidate),
+                'knife_draw_blend': gyro_aim,
                 'fire_a': bool(args.fire_a), 'fire_bridge': bool(bridge),
                 'special_aim_seed': bool(args.candidate5),
                 'special_pose_seed': bool(diagnostic), 'special_clear': bool(c7),
@@ -283,6 +296,7 @@ def main():
         manifest['version'] = 'C9-Settings'
         manifest['settings_menu'] = 'development'
         manifest['settings_defaults'] = {'gyro': True, 'scene_qte': False, 'grab_escape': False, 'boss_qte': False}
+        manifest['settings_defaults']['button_preset'] = 'official'
     if args.auto_qte:
         manifest['version'] = 'C9-QTE'
         manifest['qte_support'] = 'development candidate, verified call sites only'

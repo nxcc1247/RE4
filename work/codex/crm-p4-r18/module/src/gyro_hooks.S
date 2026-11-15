@@ -1,0 +1,150 @@
+.section .text.gyro_hooks,"ax",%progbits
+.p2align 2
+
+.macro entry name
+    .global \name
+    .hidden \name
+    .type \name, %function
+\name:
+.endm
+
+// Poll after the native pad update. Its result is also the caller's result.
+entry crm_motion_after_pad
+    stp x19, x30, [sp, #-32]!
+    movz x19, #0x5cec
+    movk x19, #0x65, lsl #16
+    sub x19, x30, x19
+    add x16, x19, #0x25f, lsl #12
+    add x16, x16, #0x680
+    blr x16
+    str x0, [sp, #16]
+    mov x0, x19
+    bl crm_gyro_sample
+    ldr x0, [sp, #16]
+    ldp x19, x30, [sp], #32
+    ret
+.size crm_motion_after_pad, .-crm_motion_after_pad
+
+// Aim input is read inside native routines with live integer and SIMD state.
+.macro preserve
+    sub sp, sp, #688
+    stp x0, x1, [sp]
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x8, x9, [sp, #64]
+    stp x10, x11, [sp, #80]
+    stp x12, x13, [sp, #96]
+    stp x14, x15, [sp, #112]
+    stp x16, x17, [sp, #128]
+    mrs x9, nzcv
+    mrs x10, fpsr
+    stp x9, x10, [sp, #144]
+    str x30, [sp, #160]
+    stp q0, q1, [sp, #176]
+    stp q2, q3, [sp, #208]
+    stp q4, q5, [sp, #240]
+    stp q6, q7, [sp, #272]
+    stp q16, q17, [sp, #304]
+    stp q18, q19, [sp, #336]
+    stp q20, q21, [sp, #368]
+    stp q22, q23, [sp, #400]
+    stp q24, q25, [sp, #432]
+    stp q26, q27, [sp, #464]
+    stp q28, q29, [sp, #496]
+    stp q30, q31, [sp, #528]
+    stp q8, q9, [sp, #560]
+    stp q10, q11, [sp, #592]
+    stp q12, q13, [sp, #624]
+    stp q14, q15, [sp, #656]
+.endm
+
+.macro restore
+    ldp q14, q15, [sp, #656]
+    ldp q12, q13, [sp, #624]
+    ldp q10, q11, [sp, #592]
+    ldp q8, q9, [sp, #560]
+    ldp q30, q31, [sp, #528]
+    ldp q28, q29, [sp, #496]
+    ldp q26, q27, [sp, #464]
+    ldp q24, q25, [sp, #432]
+    ldp q22, q23, [sp, #400]
+    ldp q20, q21, [sp, #368]
+    ldp q18, q19, [sp, #336]
+    ldp q16, q17, [sp, #304]
+    ldp q6, q7, [sp, #272]
+    ldp q4, q5, [sp, #240]
+    ldp q2, q3, [sp, #208]
+    ldp q0, q1, [sp, #176]
+    ldr x30, [sp, #160]
+    ldp x9, x10, [sp, #144]
+    msr nzcv, x9
+    msr fpsr, x10
+    ldp x16, x17, [sp, #128]
+    ldp x14, x15, [sp, #112]
+    ldp x12, x13, [sp, #96]
+    ldp x10, x11, [sp, #80]
+    ldp x8, x9, [sp, #64]
+    ldp x6, x7, [sp, #48]
+    ldp x4, x5, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp]
+    add sp, sp, #688
+.endm
+
+.macro aim_source name, input, low
+entry \name
+    preserve
+    mov x0, \input
+    sub x1, x30, #\low
+    sub x1, x1, #0x33e, lsl #12
+    mov x2, x19
+    mov w3, #1
+    bl crm_gyro_stick
+    mov \input, x0
+    restore
+    ldp w9, w10, [\input]
+    ret
+.size \name, .-\name
+.endm
+
+aim_source crm_motion_moving, x20, 0x100
+aim_source crm_motion_standing, x21, 0x7c0
+
+entry crm_motion_scope
+    ldr x11, [x11, #0xdc0]
+    preserve
+    mov x0, x11
+    sub x1, x30, #0x5f8
+    sub x1, x1, #0x15, lsl #12
+    mov x2, x19
+    mov w3, #2
+    bl crm_gyro_stick
+    str x0, [sp, #88]
+    restore
+    ret
+.size crm_motion_scope, .-crm_motion_scope
+
+entry crm_aim_camera_horizontal
+    sub x2, x30, #0xb4c
+    sub x2, x2, #0x19, lsl #12
+    b crm_aim_camera_basis
+.size crm_aim_camera_horizontal, .-crm_aim_camera_horizontal
+
+// The early aim handoff uses the same manual-input decision for gyro and stick.
+entry crm_motion_manual
+    preserve
+    sub x0, x30, #0x39c
+    sub x0, x0, #0x5b2, lsl #12
+    bl crm_gyro_aim_active
+    cbnz w0, 1f
+    restore
+    movz x16, #0xc934
+    movk x16, #0x2f, lsl #16
+    sub x16, x30, x16
+    br x16
+1:
+    restore
+    mov w0, #1
+    ret
+.size crm_motion_manual, .-crm_motion_manual

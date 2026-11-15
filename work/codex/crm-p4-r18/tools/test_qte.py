@@ -40,7 +40,7 @@ def main():
         return u.reg_read(UC_ARM64_REG_X0) & 0xffffffff
 
     for site, native, name in EDITS:
-        if name in ('crm_scene_quick', 'crm_settings_tick'):
+        if name == 'crm_scene_quick':
             continue
         for flags in range(16):
             for manual in (0, 0x80000):
@@ -65,6 +65,11 @@ def main():
                    (37, 3, 0x420260, False),
                    (48, 3, 0x1bcfa0, False),
                    (48, 11, 0x420260, False),
+                   (19, 3, 0x1514e0, False),
+                   (37, 11, 0x1514e0, False),
+                   (37, 3, 0x1514e4, False),
+                   (37, 3, 0x150a30, False),
+                   (19, 3, 0x150a34, False),
                    (48, 3, 0x420240, False),
                    (48, 3, 0x420264, False),
                    (48, 3, 0x420320, False)]
@@ -113,6 +118,86 @@ def main():
     def stop_at_result(uc, address, size, targets):
         if address in targets:
             uc.emu_stop()
+
+    # Use the boss's actual prompt registrations and the original action dispatch.
+    action = P + 0xa000
+    m.wq(MAIN + 0xb25dc8, action)
+    boss_prompts = (
+        (0x14c808, 0x14c83c, 37, 0x1514e0, (3, 18)),
+        (0x14d630, 0x14d664, 37, 0x1514e0, (3, 18)),
+        (0x14c4d0, 0x14c504, 19, 0x150a30, (3, 4)),
+        (0x14cd40, 0x14cd80, 19, 0x150a30, (4, 18)),
+    )
+    for registration, resume, kind, callback, buttons in boss_prompts:
+        hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + callback, MAIN + 0x68f8})
+        for style, button in enumerate(buttons):
+            m.ww(styles, style)
+            for flags in range(16):
+                for manual in (False, True):
+                    m.w(action, bytes(0x208))
+                    m.wq(pad + 0x18, 0x90 if manual and button == 3 else 0)
+                    keys = {3: 0, 4: 0xc0000, 18: 1 << 48}
+                    mask = keys[button] if manual else 0
+                    m.wq(pad + 0x20, mask)
+                    m.ww(settings, flags)
+                    u.reg_write(UC_ARM64_REG_X19, enemy)
+                    u.emu_start(MAIN + registration, MAIN + resume, count=300)
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + resume
+                    assert u.mem_read(action + 0x80, 1)[0] == 1
+                    queued = action + 0x88
+                    assert struct.unpack('<QQ', u.mem_read(queued + 8, 16)) == (MAIN + callback, enemy)
+                    assert tuple(u.mem_read(queued + 0x18, 4)) == (kind, 11, 0, button)
+                    u.reg_write(UC_ARM64_REG_X1, queued)
+                    u.reg_write(UC_ARM64_REG_X20, queued)
+                    u.emu_start(MAIN + 0x6a04, 0, count=300)
+                    dest = callback if manual or flags & 8 else 0x68f8
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + dest, (hex(registration), style, flags, manual)
+                    if dest == callback:
+                        assert u.reg_read(UC_ARM64_REG_X0) == enemy
+                    assert u.reg_read(UC_ARM64_REG_SP) == sp
+                    assert bytes(u.mem_read(pad + 0x20, 8)) == struct.pack('<Q', mask)
+        u.hook_del(hook)
+    print('PASS Mendez native dodge and duck registration, dispatch and manual fallback in both layouts')
+
+    # The barn intro uses an EVD callback scheduled by cActionButton type 1.
+    game = struct.unpack('<Q', u.mem_read(MAIN + 0xb1ae08, 8))[0]
+    intro_result = game + 0x1ac
+    scheduler = MAIN + 0x4a64e0
+    intro_callback = MAIN + 0x3934d0
+    hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {scheduler, MAIN + 0x68f8})
+    for style in (0, 1):
+        m.ww(styles, style)
+        for prompt in (3, 4):
+            m.ww(MAIN + 0x126a154, prompt)
+            button = (18 if prompt == 3 else 4) if style else prompt
+            for flags in range(16):
+                for manual in (False, True):
+                    m.w(action, bytes(0x208))
+                    m.ww(settings, flags)
+                    m.ww(intro_result, 0x480)
+                    m.wq(pad + 0x18, 0x90 if manual and button == 3 else 0)
+                    mask = {3: 0, 4: 0xc0000, 18: 1 << 48}[button] if manual else 0
+                    m.wq(pad + 0x20, mask)
+                    u.emu_start(MAIN + 0x3927fc, MAIN + 0x392848, count=300)
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x392848
+                    queued = action + 0x88
+                    assert tuple(u.mem_read(queued + 0x18, 4)) == (37, 5, 1, button)
+                    u.reg_write(UC_ARM64_REG_X1, queued)
+                    u.reg_write(UC_ARM64_REG_X20, queued)
+                    u.emu_start(MAIN + 0x6a04, 0, count=300)
+                    success = bool(manual or flags & 8)
+                    assert u.reg_read(UC_ARM64_REG_PC) == (scheduler if success else MAIN + 0x68f8)
+                    if success:
+                        assert u.reg_read(UC_ARM64_REG_X0) == 0x14
+                        assert u.reg_read(UC_ARM64_REG_X1) == intro_callback
+                        assert u.reg_read(UC_ARM64_REG_X3) == 2
+                        assert u.reg_read(UC_ARM64_REG_X4) == 5
+                        u.reg_write(UC_ARM64_REG_X30, MAIN + 0x3934ec)
+                        u.emu_start(intro_callback, MAIN + 0x3934ec, count=16)
+                    actual, = struct.unpack('<I', u.mem_read(intro_result, 4))
+                    assert actual == (0x80000480 if success else 0x480)
+    u.hook_del(hook)
+    print('PASS barn intro EVD prompt scheduling and native success flag in both layouts')
 
     for (site, _, _, success), failure in zip(SCENE_REACTIONS, failures, strict=True):
         hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + success, MAIN + failure})

@@ -16,10 +16,13 @@ SECTIONS
     .text : {
         KEEP(*(.text.crt0))
         KEEP(*(.text.c7_clear))
-        KEEP(*(.text.gyro_poll))
-        KEEP(*(.text.gyro_scope))
+        KEEP(*(.text.gyro_hooks))
+        KEEP(*(.text.red9_grip))
+        KEEP(*(.text.knife_draw))
         KEEP(*(.text.settings_menu))
+        KEEP(*(.text.control_layout))
         KEEP(*(.text.qte))
+        KEEP(*(.text.pickup_hooks))
         *(.text .text.*)
     } :text
 

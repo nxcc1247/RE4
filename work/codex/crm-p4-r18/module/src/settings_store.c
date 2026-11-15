@@ -17,7 +17,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 #define CRM_MOUNT "crmopt"
 #define CRM_PATH  "crmopt:/settings.bin"
 #define CRM_SIZE  8u
-#define CRM_VER   1u
+#define CRM_VER   2u
 #define CRM_DEF   0x1u     /* gyro default on (bit0) */
 
 #define SDK(base,offset,type) ((type)((base)+(offset)))
@@ -58,9 +58,9 @@ static int crm_get_uid(uintptr_t base, crm_uid *out) {
 
 static int crm_parse(const uint8_t *b, uint32_t *word) {
     if (b[0] != 'C' || b[1] != 'R' || b[2] != 'M') return 0;
-    if (b[3] != CRM_VER) return 0;
+    if (b[3] != 1u && b[3] != CRM_VER) return 0;
     uint8_t w = b[4];
-    if (w & 0xF0u) return 0;
+    if (w & (b[3] == 1u ? 0xF0u : 0xE0u)) return 0;
     if (b[5] != (uint8_t)(0xFFu ^ w)) return 0;
     if (b[6] != 0 || b[7] != 0) return 0;
     *word = (uint32_t)w;
@@ -68,7 +68,7 @@ static int crm_parse(const uint8_t *b, uint32_t *word) {
 }
 
 static void crm_build(uint8_t *b, uint32_t word) {
-    uint8_t w = (uint8_t)(word & 0x0Fu);
+    uint8_t w = (uint8_t)(word & 0x1Fu);
     b[0] = 'C'; b[1] = 'R'; b[2] = 'M';
     b[3] = CRM_VER;
     b[4] = w;
@@ -156,7 +156,7 @@ void crm_settings_toggle(uintptr_t base, unsigned bit)
     crm_uid uid;
     int have = 0;
 
-    if (bit > 3)
+    if (bit > 4)
         return;
     if (base != 0 && crm_get_uid(base, &uid))
         have = 1;

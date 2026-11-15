@@ -14,10 +14,29 @@ import crm_build as cb
 from patch_gyro_poll import symbol, _bl, MOD_DELTA
 
 EDITS = (
+    (0x2efce8, 0x940018ae, 'crm_menu_first_entry'),
+    (0x2efe88, 0x94001aba, 'crm_menu_invert_entry'),
     (0x2f0024, 0x94001a53, 'crm_menu_draw_entry'),
+    (0x2f0358, 0xf8697901, 'crm_menu_tip_key_entry'),
     (0x2f0480, 0x97f4c570, 'crm_menu_tip_entry'),
-    (0x2f13b4, 0x35000a68, 'crm_menu_select_entry'),
+    (0x2f11e0, 0x34000720, 'crm_menu_cancel_entry'),
+    (0x2f13a0, 0x3947a288, 'crm_menu_select_entry'),
+    (0x1bcd74, 0x9405b2c1, 'crm_buttons_route'),
+    (0x6ba0, 0x940aaa88, 'crm_ashley_prompt'),
+    (0x1fe98, 0x39401268, 'crm_ashley_icon_refresh'),
+    (0x20020, 0x9409b280, 'crm_ashley_icon'),
+    (0x1bf9c8, 0x94008adf, 'crm_buttons_run'),
+    (0x315f0c, 0x940cfff1, 'crm_buttons_reload_free'),
+    (0x3271d0, 0x94007541, 'crm_buttons_reload_held'),
+    (0x32747c, 0x94007496, 'crm_buttons_reload_held'),
+    (0x335264, 0x94003d1c, 'crm_buttons_reload_held'),
+    (0x3354e8, 0x94003c7b, 'crm_buttons_reload_held'),
+    (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
 )
+
+# The controller page starts at row 3 on a 720p viewport. A sixth visible row
+# fits below the gyro label and keeps the QTE entry visible with the preset.
+VISIBLE_ROWS = (0x2efba4, 0x2a0403e6, 0x528000c6)
 
 
 def main():
@@ -35,6 +54,9 @@ def main():
 
     orig_source = pd.apply('main', src)
     expected = bytearray(orig_source)
+    site, old, new = VISIBLE_ROWS
+    assert struct.unpack_from('<I', expected, site)[0] == old, hex(site)
+    struct.pack_into('<I', expected, site, new)
     for site, old, name in EDITS:
         (cur,) = struct.unpack_from('<I', expected, site)
         assert cur == old, (
