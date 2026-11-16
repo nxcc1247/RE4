@@ -1385,13 +1385,18 @@ int sv_apply = 0;
                     tgt[k] = eye[k] + v[k] / vl * ml;
         }
     }
-    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
-    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
     uint8_t tmp[0x100] __attribute__((aligned(16)));
     memcpy(tmp, dst, CAMERA_SIZE);
     memcpy(tmp + 0xA4, eye, 12);
     memcpy(tmp + 0xB0, tgt, 12);
     ((void (*)(uint8_t *))(main_base + VIEW_FN))(tmp);
+#if CRM_V11_GYRO
+    // A failed display-only solve must not replace the native camera or seed another blend.
+    if (!crm_camera_renderable(tmp) || !crm_camera_renderable(dst))
+        return;
+#endif
+    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
+    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
     for (int k = 0; k < 6; k++)
         g_restore_nat[k] = ((const float *)(dst + 0xA4))[k];
     memcpy(dst, tmp, 0x30);                           // view matrix rows (translation = our eye)

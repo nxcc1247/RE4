@@ -39,7 +39,8 @@ def build(out):
         srcs.append(str(HERE / 'src' / 'gyro.c'))
         srcs.append(str(HERE / 'src' / 'gyro_hooks.S'))
         srcs.append(str(HERE / 'src' / 'red9_grip.S'))
-        srcs.append(str(HERE / 'src' / 'red9_ray.c'))
+        srcs.append(str(HERE / 'src' / 'handgun_ray.c'))
+        srcs.append(str(HERE / 'src' / 'camera_lookat.c'))
         srcs.append(str(HERE / 'src' / 'knife_draw.S'))
     if '-DCRM_V11_MENU=1' in extra:
         if '-DCRM_V11_GYRO=1' not in extra:

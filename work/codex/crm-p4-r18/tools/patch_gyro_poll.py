@@ -54,14 +54,19 @@ LEGACY = (
 )
 
 HOOKS = (
+    (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
+    (0x1200c, 0x940005d9, 'crm_camera_lookat_transition'),
+    (0x12078, 0x94159cd8, 'crm_camera_render_view'),
     (0x655ce8, 0x97f02666, 'crm_motion_after_pad'),
     (0x33e0fc, 0x29402a89, 'crm_motion_moving'),
     (0x33e7bc, 0x29402aa9, 'crm_motion_standing'),
     (0x155f4, 0xf946e16b, 'crm_motion_scope'),
     (0x19b48, 0x97fff8fe, 'crm_aim_camera_horizontal'),
     (0x5b2398, 0x97f40db4, 'crm_motion_manual'),
-    (0x2e87b4, 0x940001cf, 'crm_red9_laser'),
-    (0x31dfe4, 0x940075e3, 'crm_red9_fire'),
+    (0x2e87b4, 0x940001cf, 'crm_handgun_laser'),
+    (0x31dfe4, 0x940075e3, 'crm_handgun_fire'),
+    (0x328364, 0x94004d03, 'crm_matilda_fire_repeat'),
+    (0x3284a8, 0x94004cb2, 'crm_matilda_fire_first'),
     (0x3200d8, 0x97ffe3d2, 'crm_knife_draw_layer'),
     (0x3202e0, 0x97ffe350, 'crm_knife_draw_layer'),
 )

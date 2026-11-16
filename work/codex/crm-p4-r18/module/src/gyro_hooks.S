@@ -148,3 +148,21 @@ entry crm_motion_manual
     mov w0, #1
     ret
 .size crm_motion_manual, .-crm_motion_manual
+
+entry crm_camera_lookat_start
+    sub x2, x30, #0x680
+    sub x2, x2, #0x10, lsl #12
+    b crm_lookat_construct
+.size crm_camera_lookat_start, .-crm_camera_lookat_start
+
+entry crm_camera_lookat_transition
+    sub x2, x30, #0x10
+    sub x2, x2, #0x12, lsl #12
+    b crm_lookat_interpolate
+.size crm_camera_lookat_transition, .-crm_camera_lookat_transition
+
+entry crm_camera_render_view
+    sub x1, x30, #0x7c
+    sub x1, x1, #0x12, lsl #12
+    b crm_camera_render
+.size crm_camera_render_view, .-crm_camera_render_view

@@ -25,23 +25,31 @@ crm_red9_grip:
     br x16
 .size crm_red9_grip, .-crm_red9_grip
 
-.global crm_red9_laser
-.hidden crm_red9_laser
-.type crm_red9_laser, %function
-crm_red9_laser:
+.section .text.handgun_ray,"ax",%progbits
+.p2align 2
+.global crm_handgun_laser
+.hidden crm_handgun_laser
+.type crm_handgun_laser, %function
+crm_handgun_laser:
     sub x3, x30, #0x7b8
     sub x3, x3, #0x2e8, lsl #12
-    b crm_red9_laser_ray
-.size crm_red9_laser, .-crm_red9_laser
+    b crm_handgun_laser_ray
+.size crm_handgun_laser, .-crm_handgun_laser
 
-.global crm_red9_fire
-.hidden crm_red9_fire
-.type crm_red9_fire, %function
-crm_red9_fire:
-    sub x5, x30, #0xfe8
-    sub x5, x5, #0x31d, lsl #12
-    b crm_red9_fire_ray
-.size crm_red9_fire, .-crm_red9_fire
+.macro handgun_fire name, page, low
+.global \name
+.hidden \name
+.type \name, %function
+\name:
+    sub x5, x30, #\low
+    sub x5, x5, #\page, lsl #12
+    b crm_handgun_fire_ray
+.size \name, .-\name
+.endm
+
+handgun_fire crm_handgun_fire, 0x31d, 0xfe8
+handgun_fire crm_matilda_fire_repeat, 0x328, 0x368
+handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
 
 .section .rodata.red9_grip,"a",%progbits
 .p2align 3

@@ -10,6 +10,170 @@ from unicorn.arm64_const import *
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
+def test_lookat(m, run):
+    u = m.uc
+    ctrl = MAIN + 0x1131718
+    camera = ctrl + 0x88
+    current = ctrl + 0x58
+    interpolation = ctrl + 0x280
+    processor = ctrl + 0x530
+    smoother = P + 0xc000
+    m.wq(ctrl + 0x7b0, processor)
+    m.wq(MAIN + 0xb25e30, ctrl)
+    m.wq(MAIN + 0xb25e70, smoother)
+    m.w(ctrl + 0x54, b'\x0b')
+    m.w(G + 0xa4, struct.pack('<f', 1.0))
+
+    seed = struct.pack('<8f', -2100, 1700, 4700, 340, 800, 6200, .09, 50)
+    old = struct.pack('<8f', -2300, 1450, 4500, 220, 850, 5500, 0, 45)
+    inf = float('inf')
+    nan = float('nan')
+    # The village capture has a finite follow target, but NaN eye and FOV.
+    failure = struct.pack('<8f', nan, nan, nan, 911.885, 139.704, -5652.936, 0, nan)
+    coincident = struct.pack('<8f', 100, 200, 300, 100, 200, 300, 0, 45)
+    bad_roll = struct.pack('<8f', -2300, 1450, 4500, 220, 850, 5500, inf, 45)
+    constructor_seeds = []
+    poison_native_result = False
+
+    def constructor(uc, address, *_):
+        assert uc.reg_read(UC_ARM64_REG_X0) == processor
+        param = bytes(uc.mem_read(uc.reg_read(UC_ARM64_REG_X1) + 0xa4, 32))
+        constructor_seeds.append(param)
+        m.w(processor + 0xac, failure if poison_native_result else param)
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    u.hook_add(UC_HOOK_CODE, constructor, begin=MAIN + 0x176d0, end=MAIN + 0x176d0)
+    def native_trig(uc, address, *_):
+        angle, = struct.unpack('<f', uc.reg_read(UC_ARM64_REG_S0).to_bytes(4, 'little'))
+        y = math.cos(angle) if address == MAIN + 0x654050 else math.sin(angle)
+        uc.reg_write(UC_ARM64_REG_S0, int.from_bytes(struct.pack('<f', y), 'little'))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    for offset in (0x654050, 0x654060):
+        u.hook_add(UC_HOOK_CODE, native_trig, begin=MAIN + offset, end=MAIN + offset)
+    m.w(G + 0x14c, old)
+    for original, expected, poison_native_result in (
+        (seed, seed, False), (failure, old, False),
+        (coincident, old, False), (bad_roll, old, False), (seed, seed, True),
+    ):
+        m.w(camera + 0xa4, original)
+        run(0x1067c, [(UC_ARM64_REG_X0, processor), (UC_ARM64_REG_X1, camera)])
+        assert constructor_seeds[-1] == expected
+        assert bytes(u.mem_read(processor + 0xac, 32)) == expected
+        assert bytes(u.mem_read(camera + 0xa4, 32)) == original
+
+    def transition():
+        run(0x1200c, [(UC_ARM64_REG_X0, interpolation), (UC_ARM64_REG_X1, current)])
+
+    def recovery(current_pose, previous_pose, last_pose, recent_pose, expected, frames=3.0):
+        m.w(current, current_pose)
+        m.w(interpolation, previous_pose + struct.pack('<2f', frames, frames))
+        m.w(G + 0x14c, last_pose)
+        m.w(smoother + 0x100, recent_pose)
+        m.ww(smoother + 0xf8, 0x80)
+        m.w(processor + 0xac, failure)
+        transition()
+        result = bytes(u.mem_read(interpolation, 32))
+        for actual, wanted in zip(struct.unpack('<8f', result), struct.unpack('<8f', expected)):
+            assert math.isclose(actual, wanted, abs_tol=1.0)
+        assert bytes(u.mem_read(processor + 0xac, 32)) == result
+        assert bytes(u.mem_read(interpolation + 0x20, 8)) == bytes(8)
+        assert bytes(u.mem_read(smoother + 0xf8, 4)) == struct.pack('<I', 0x81)
+        # Execute the actual game smoother. The patched reset must replace both slots.
+        run(0x12040, [(UC_ARM64_REG_X0, smoother), (UC_ARM64_REG_X1, interpolation)])
+        assert bytes(u.mem_read(smoother + 0x100, 32)) == result
+        assert bytes(u.mem_read(smoother + 0x130, 32)) == result
+        assert bytes(u.mem_read(smoother + 0xf8, 4)) == struct.pack('<I', 0x80)
+        m.w(camera + 0xa4, result)
+        run(0x12078, [(UC_ARM64_REG_X0, camera)])
+        assert all(math.isfinite(value)
+                   for value in struct.unpack('<12f', u.mem_read(camera, 48)))
+
+    recovery(failure, failure, failure, old, old)
+    recovery(seed, failure, failure, failure, seed)
+    recovery(coincident, failure, old, failure, old)
+    recovery(seed, old, old, old, seed, frames=nan)
+    reversed_seed = seed[12:24] + seed[:12] + seed[24:]
+    recovery(seed, reversed_seed, old, old, seed, frames=2.0)
+
+    # No usable history, including a poisoned body heading. Use a finite pose at Leon.
+    m.w(P + 0xa4, struct.pack('<3f', 857, 0, -5450))
+    m.wf(P + 0xb4, nan)
+    fallback = struct.pack('<8f', 857, 1900, -7950, 857, 1000, -5450, 0, 45)
+    recovery(failure, failure, failure, failure, fallback)
+
+    # A valid transition keeps the native blend. Compare the patched call site with
+    # the same native routine entered directly from an equivalent initial state.
+    m.w(current, seed)
+    m.w(interpolation, old + struct.pack('<2f', 3.0, 0.0))
+    m.w(smoother + 0x100, old)
+    m.ww(smoother + 0x12c, 0)
+    args = [(UC_ARM64_REG_X0, interpolation), (UC_ARM64_REG_X1, current)]
+    for reg, value in args:
+        u.reg_write(reg, value)
+    u.reg_write(UC_ARM64_REG_X30, STOP)
+    u.emu_start(MAIN + 0x13770, STOP, count=8000)
+    expected = bytes(u.mem_read(interpolation, 40))
+    for mode in (0x0b, 0x0a, 0x0f):
+        m.w(ctrl + 0x54, bytes([mode]))
+        m.w(current, seed)
+        m.w(interpolation, old + struct.pack('<2f', 3.0, 0.0))
+        transition()
+        assert bytes(u.mem_read(interpolation, 40)) == expected
+    print('PASS LookAt constructor, captured NaN recovery, native smoothing and normal transitions')
+
+    def view():
+        run(0x12078, [(UC_ARM64_REG_X0, camera)])
+
+    m.w(G + 0x14c, old)
+    for mode in (0x0a, 0x0b):
+        m.w(ctrl + 0x54, bytes([mode]))
+        for bad_pose in (failure, coincident):
+            m.w(smoother + 0x100, bad_pose)
+            m.w(smoother + 0x130, bad_pose)
+            m.w(camera + 0xa4, bad_pose)
+            view()
+            assert bytes(u.mem_read(camera + 0xa4, 32)) == old
+            assert bytes(u.mem_read(smoother + 0x100, 32)) == old
+            assert bytes(u.mem_read(smoother + 0x130, 32)) == old
+            assert all(math.isfinite(x) for x in struct.unpack('<12f', u.mem_read(camera, 48)))
+
+    # Simulate the legacy view wrapper producing a broken matrix, after the
+    # renderer accepted a healthy smoother pose.
+    damaged_view = False
+
+    def break_aim_view(uc, address, *_):
+        nonlocal damaged_view
+        if damaged_view:
+            damaged_view = False
+            m.wf(camera, nan)
+            m.w(camera + 0xa4, failure)
+            uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    u.hook_add(UC_HOOK_CODE, break_aim_view, begin=MAIN + 0x5793d8, end=MAIN + 0x5793d8)
+    for mode in (0x0a, 0x0b, 0x0f):
+        m.w(ctrl + 0x54, bytes([mode]))
+        m.w(camera, bytes(0xf8))
+        m.w(camera + 0xa4, seed)
+        u.reg_write(UC_ARM64_REG_X0, camera)
+        u.reg_write(UC_ARM64_REG_X30, STOP)
+        u.emu_start(MAIN + 0x5793d8, STOP, count=8000)
+        expected = bytes(u.mem_read(camera, 0xf8))
+        m.w(camera, bytes(0xf8))
+        m.w(camera + 0xa4, seed)
+        view()
+        assert bytes(u.mem_read(camera, 0xf8)) == expected
+        if mode == 0x0f:
+            continue
+        damaged_view = True
+        view()
+        assert not damaged_view
+        assert bytes(u.mem_read(camera + 0xa4, 32)) == seed
+        assert all(math.isfinite(x) for x in struct.unpack('<12f', u.mem_read(camera, 48)))
+    print('PASS late camera recovery after smoothing and legacy aim view; original healthy output preserved')
+
+
+
 def main():
     m = M(Path(sys.argv[1]), Path(sys.argv[2]))
     u = m.uc
@@ -297,7 +461,7 @@ def main():
 
     muzzle, endpoint = P + 0x600, P + 0x610
     native_muzzle, native_endpoint = P + 0x620, P + 0x630
-    ray = struct.pack('<3f', 10, 20, 30), struct.pack('<3f', 50010, 20, 30)
+    native_ray = (bytes(12),) * 2
     shots = []
 
     def laser_vectors(uc, address, *_):
@@ -309,28 +473,59 @@ def main():
     def fire_vectors(uc, address, *_):
         shots.append(tuple(bytes(uc.mem_read(uc.reg_read(reg), 12))
                            for reg in (UC_ARM64_REG_X1, UC_ARM64_REG_X2)))
+        assert uc.reg_read(UC_ARM64_REG_X3) == firing_slot
+        assert uc.reg_read(UC_ARM64_REG_X4) == 2
         assert uc.reg_read(UC_ARM64_REG_S0) == 0x3f800000
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    def capture_laser(slot, pitch):
+        nonlocal ray
+        ray = (struct.pack('<3f', 10, 20, 30),
+               struct.pack('<3f', 50010, 20 + pitch, 30))
+        m.w(G + 0x5034, bytes([slot]))
+        m.ww(MAIN + 0xb2c7e0, 10)
+        m.wq(MAIN + 0x124ec50, 0x10)
+        run(0x2e87b4, [(UC_ARM64_REG_X0, m.gun), (UC_ARM64_REG_X1, muzzle),
+                       (UC_ARM64_REG_X2, endpoint)])
+        assert (bytes(u.mem_read(muzzle, 12)), bytes(u.mem_read(endpoint, 12))) == ray
+
+    def fire(site, slot):
+        nonlocal firing_slot
+        firing_slot = slot
+        run(site, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, native_muzzle),
+                   (UC_ARM64_REG_X2, native_endpoint), (UC_ARM64_REG_X3, slot),
+                   (UC_ARM64_REG_X4, 2), (UC_ARM64_REG_S0, 0x3f800000)])
+        return shots[-1]
 
     for offset, handler in ((0x2e8ef0, laser_vectors), (0x33b770, fire_vectors)):
         u.hook_add(UC_HOOK_CODE, handler, begin=MAIN + offset, end=MAIN + offset)
     m.ww(P + 0x114, 0x01010600)
     m.w(MAIN + 0x113176c, bytes([0x0a]))
-    m.w(G + 0x5034, bytes([3]))
-    m.ww(MAIN + 0xb2c7e0, 10)
-    run(0x2e87b4, [(UC_ARM64_REG_X0, m.gun), (UC_ARM64_REG_X1, muzzle),
-                   (UC_ARM64_REG_X2, endpoint)])
-    for epoch, slot, held, expected in ((10, 3, 0x10, ray), (11, 3, 0x10, ray),
-                                       (12, 3, 0x10, (bytes(12),) * 2),
-                                       (11, 2, 0x10, (bytes(12),) * 2),
-                                       (11, 3, 0, (bytes(12),) * 2)):
+    ray = native_ray
+    firing_slot = 0
+    for slot in (1, 2, 3, 4, 0x11):
+        sites = (0x3284a8, 0x328364) if slot == 0x11 else (0x31dfe4,)
+        for pitch in (-20000, 20000):
+            capture_laser(slot, pitch)
+            for site in sites:
+                assert fire(site, slot) == ray
+
+    capture_laser(3, 20000)
+    for epoch, equipped, slot, held, matches in (
+        (11, 3, 3, 0x10, True),
+        (12, 3, 3, 0x10, False),
+        (11, 3, 2, 0x10, False),
+        (11, 2, 3, 0x10, False),
+        (11, 2, 2, 0x10, False),
+        (11, 3, 3, 0, False),
+    ):
         m.ww(MAIN + 0xb2c7e0, epoch)
+        m.w(G + 0x5034, bytes([equipped]))
         m.wq(MAIN + 0x124ec50, held)
-        run(0x31dfe4, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, native_muzzle),
-                       (UC_ARM64_REG_X2, native_endpoint), (UC_ARM64_REG_X3, slot),
-                       (UC_ARM64_REG_S0, 0x3f800000)])
-        assert shots[-1] == expected
-    print('PASS Red9 native firing ray and stale/other-weapon safeguards')
+        assert fire(0x31dfe4, slot) == (ray if matches else native_ray)
+    capture_laser(7, -20000)
+    assert fire(0x31dfe4, 7) == native_ray
+    print('PASS all five handguns match laser at both pitches, including Matilda burst and native fallback')
 
     knife_weight = []
     def capture_layer(uc, address, *_):
@@ -353,6 +548,7 @@ def main():
     run(0x3200d8, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_S0, 0x3f400000)])
     assert knife_weight[-1] == .75
     print('PASS knife draw fade and native fallback')
+    test_lookat(m, run)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 
