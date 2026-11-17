@@ -45,3 +45,37 @@ crm_knife_draw_layer:
     add x16, x16, #0x20
     br x16
 .size crm_knife_draw_layer, .-crm_knife_draw_layer
+
+.p2align 2
+.global crm_knife_capture_point
+.hidden crm_knife_capture_point
+.type crm_knife_capture_point, %function
+crm_knife_capture_point:
+    // The native frame has the direction of the previous displayed ray and
+    // its distant point. A steep ground hit can be underneath or behind Leon.
+    ldr s7, [sp, #0x34]
+    fmov s6, #-0.5
+    fcmp s7, s6
+    b.ge 1f
+    ldr q0, [sp, #0x20]
+1:
+    str q0, [sp, #0x20]
+    ret
+.size crm_knife_capture_point, .-crm_knife_capture_point
+
+.global crm_knife_capture_yaw
+.hidden crm_knife_capture_yaw
+.type crm_knife_capture_yaw, %function
+crm_knife_capture_yaw:
+    ldr s7, [sp, #0x34]
+    fmov s6, #-0.5
+    fcmp s7, s6
+    b.ge 1f
+    ldr s0, [sp, #0x30]
+    ldr s1, [sp, #0x38]
+1:
+    sub x16, x30, #0xe48
+    add x16, x16, #0x54, lsl #12
+    add x16, x16, #0x90
+    br x16
+.size crm_knife_capture_yaw, .-crm_knife_capture_yaw

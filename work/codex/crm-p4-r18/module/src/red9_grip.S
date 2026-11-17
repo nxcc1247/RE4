@@ -51,6 +51,43 @@ handgun_fire crm_handgun_fire, 0x31d, 0xfe8
 handgun_fire crm_matilda_fire_repeat, 0x328, 0x368
 handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
 
+.macro tmp_spread name, low
+.global \name
+.hidden \name
+.type \name, %function
+\name:
+    sub x3, x30, #\low
+    sub x3, x3, #0x328, lsl #12
+    mov x4, x19
+    b crm_tmp_spread_ray
+.size \name, .-\name
+.endm
+
+tmp_spread crm_tmp_spread_repeat, 0x2c8
+tmp_spread crm_tmp_spread_first, 0x3fc
+
+.global crm_tmp_fire_pose
+.hidden crm_tmp_fire_pose
+.type crm_tmp_fire_pose, %function
+crm_tmp_fire_pose:
+    stp x0, x1, [sp, #-32]!
+    stp x18, x30, [sp, #16]
+    sub x2, x30, #0xfb8
+    sub x2, x2, #0x655, lsl #12
+    bl crm_tmp_keep_held_pose
+    mov w16, w0
+    ldp x18, x30, [sp, #16]
+    ldp x0, x1, [sp], #32
+    cbnz w16, 1f
+    sub x16, x30, #0xfb8
+    sub x16, x16, #0x655, lsl #12
+    add x16, x16, #0x54f, lsl #12
+    add x16, x16, #0xf34
+    br x16
+1:
+    ret
+.size crm_tmp_fire_pose, .-crm_tmp_fire_pose
+
 .section .rodata.red9_grip,"a",%progbits
 .p2align 3
 .Lred9_reference:

@@ -125,6 +125,17 @@ entry crm_motion_scope
     ret
 .size crm_motion_scope, .-crm_motion_scope
 
+// The stationary timeout goes through the anchor calculation one last time.
+// Commit the resulting angles now, for relative aim starting on the next tick.
+entry crm_aim_settle_phase
+    ldr w8, [x20, #0x4c]
+    mov w9, #0x41800000
+    cmp w8, w9
+    mov w8, #2
+    cinc w8, w8, hs
+    ret
+.size crm_aim_settle_phase, .-crm_aim_settle_phase
+
 entry crm_aim_camera_horizontal
     sub x2, x30, #0xb4c
     sub x2, x2, #0x19, lsl #12

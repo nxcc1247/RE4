@@ -174,6 +174,262 @@ def test_lookat(m, run):
 
 
 
+def test_action_camera(m, run):
+    u = m.uc
+    pad, transition = MAIN + 0xb2c740, MAIN + 0xb2cc40
+    position = P + 0xa4
+    source = (-320., 1600., -540., 240., 450., 480.)
+    cam = P + 0x3400
+    matrix = P + 0x3500
+    m.w(matrix, struct.pack('<12f', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0))
+    m.w(G + 0x28, b'\x03')
+    m.ww(G + 0x5020, 0x100)
+    m.ww(G + 0x5028, 900)
+    m.ww(G + 0x5090, 0)
+    m.wf(G + 0xa4, 1.)
+    m.wf(G + 0x168, 45.)
+    m.wf(P + 0xb4, 0.)
+    m.ww(MAIN + 0x113176c, 10)
+
+    def run_hook(site, registers):
+        end = MAIN + site + 4
+        hook = u.hook_add(UC_HOOK_CODE, lambda uc, *_: uc.emu_stop(), begin=end, end=end)
+        try:
+            run(site, registers)
+        finally:
+            u.hook_del(hook)
+
+    def atan2(uc, address, *_):
+        args = [struct.unpack('<f', uc.reg_read(reg).to_bytes(4, 'little'))[0]
+                for reg in (UC_ARM64_REG_S0, UC_ARM64_REG_S1)]
+        uc.reg_write(UC_ARM64_REG_S0, int.from_bytes(struct.pack('<f', math.atan2(*args)), 'little'))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    hook = u.hook_add(UC_HOOK_CODE, atan2, begin=MAIN + 0x654090, end=MAIN + 0x654090)
+    epoch = 50
+    for state, left, invalidation, expect in (
+        (0x0b00, 0, 'none', True),
+        (0x0b00, 1200, 'none', True),
+        (1, 1500, 'none', True),
+        (2, -1700, 'none', True),
+        (3, 2200, 'none', True),
+        (0x0b00, 1200, 'lingering', True),
+        (3, 2200, 'lingering', True),
+        (3, 0, 'none', False),
+        (3, 2200, 'reset', False),
+        (3, 2200, 'expired', False),
+        (1, 1500, 'dead', False),
+        (1, 1500, 'menu', False),
+        (0x0600, 2200, 'none', False),
+    ):
+        epoch += 10
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        m.ww(pad + 0x1c, epoch)
+        m.w(pad + 0x70, struct.pack('<ii', left, 0))
+        m.w(transition, struct.pack('<QIIIIfffI6f', P, 0x100, 5, 0x41, 0,
+                                    .1, -.2, .25, 1, *(1.,) * 6))
+        m.w(G + 0x14c, struct.pack('<6f', *source))
+        m.w(position, struct.pack('<3f', 100, 200, 300))
+        m.ww(P + 0x114, state)
+        m.wq(MAIN + 0x124ec50, 0x10 if state == 0x600 else 0x800 if state == 0xb00 else 0)
+        run_hook(0x216738, [(UC_ARM64_REG_X0, 1), (UC_ARM64_REG_X1, P),
+                       (UC_ARM64_REG_X2, 0x100), (UC_ARM64_REG_X3, transition)])
+        m.ww(MAIN + 0xb2c7e0, epoch + 1)
+        m.ww(P + 0x114, 0)
+        m.wq(MAIN + 0x124ec50, 0)
+        m.w(position, struct.pack('<3f', 160, 200, 320))
+        if invalidation == 'lingering':
+            m.ww(MAIN + 0x113176c, 17)
+            run_hook(0x216738, [(UC_ARM64_REG_X0, 1), (UC_ARM64_REG_X1, P),
+                               (UC_ARM64_REG_X2, 0x100), (UC_ARM64_REG_X3, transition)])
+            m.ww(MAIN + 0x113176c, 10)
+        elif invalidation == 'reset':
+            m.ww(transition + 0xc, 6)
+        elif invalidation == 'expired':
+            m.ww(MAIN + 0xb2c7e0, epoch + 7)
+        elif invalidation == 'dead':
+            m.ww(G + 0x5028, 0)
+        elif invalidation == 'menu':
+            m.ww(G + 0x5090, 0x20)
+        run_hook(0x27e454, [(UC_ARM64_REG_X21, pad), (UC_ARM64_REG_X25, G), (UC_ARM64_REG_X26, P)])
+        flags, = struct.unpack('<I', u.mem_read(transition + 0x10, 4))
+        if not expect:
+            assert flags == 0x41, (hex(state), invalidation, hex(flags))
+            m.ww(G + 0x5028, 900)
+            m.ww(G + 0x5090, 0)
+            continue
+        assert flags == (0x47 if state == 0xb00 else 0x145), (hex(state), hex(flags))
+        assert struct.unpack('<6f', u.mem_read(transition + 0x28, 24)) == source
+
+        # Execute the original shared gun/standing restore after the resume hook.
+        for r, value in ((UC_ARM64_REG_X0, transition), (UC_ARM64_REG_X1, pad),
+                         (UC_ARM64_REG_X2, pad + 0xc0), (UC_ARM64_REG_X3, epoch),
+                         (UC_ARM64_REG_X4, 0), (UC_ARM64_REG_X30, STOP)):
+            u.reg_write(r, value)
+        u.emu_start(MAIN + 0x21fdd4, STOP, count=4000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP and u.reg_read(UC_ARM64_REG_W0) == 1
+        assert m.rf(transition + 0x14) == (18. if state == 0xb00 else 12.)
+        assert m.rf(pad + 0xc0) == .25
+
+        for tick, dx, dz, shifted in ((1, 60, 20, True), (1, 60, 20, False), (2, 75, 40, True)):
+            m.ww(MAIN + 0xb2c7e0, epoch + tick)
+            m.w(position, struct.pack('<3f', 100 + dx, 200, 300 + dz))
+            m.w(cam, struct.pack('<12f', *source[:3], 0, 0, 0, *source[3:], 0, 45, 0))
+            run_hook(0x5cccd4 if tick == 1 else 0x5d2a24,
+                [(UC_ARM64_REG_X0, transition), (UC_ARM64_REG_X1, matrix),
+                 (UC_ARM64_REG_X2, cam), (UC_ARM64_REG_X3, 0), (UC_ARM64_REG_S0, 0x3f800000)])
+            expected = tuple(point + (dx, 0, dz)[i % 3] for i, point in enumerate(source))
+            assert struct.unpack('<6f', u.mem_read(transition + 0x28, 24)) == expected
+            if shifted:
+                assert m.rf(cam) > source[0]
+    u.hook_del(hook)
+    print('PASS knife release, pre-input after hit and melee, moving pose, and native gun/reset exclusions')
+
+
+    # Exercise the display boundary with a 12-degree yaw/pitch jump.
+    turn = MAIN + MODDELTA + m.sym['crm_knife_stabilize_view']
+    m.wf(G + 0xa4, .5)
+    target = cam + 0x0c
+    m.w(cam, struct.pack('<3f', 200., 400., 50.))
+    for state, epoch, destination, hold, expected in (
+            (0, 500, (200., 400., 1050.), False, False),
+            (0xb00, 501, (420., 100., 1500.), True, True),
+            (0xb00, 502, (420., 100., 1500.), False, True),
+            (0x100, 503, (420., 100., 1500.), False, True),
+            (0x100, 539, (420., 100., 1500.), False, False),
+            (0x600, 540, (420., 100., 1500.), False, False)):
+        m.ww(P + 0x114, state)
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        m.w(target, struct.pack('<3f', *destination))
+        for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
+                           (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, hold),
+                           (UC_ARM64_REG_X30, STOP)):
+            u.reg_write(reg, value)
+        u.emu_start(turn, STOP, count=8000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+        assert u.reg_read(UC_ARM64_REG_W0) == expected
+        x, y, z = struct.unpack('<3f', u.mem_read(target, 12))
+        if hold:
+            assert math.isclose(x, 200., abs_tol=0.01) and math.isclose(y, 400., abs_tol=0.01)
+        elif expected:
+            assert 0 < math.atan2(x - 200., z - 50.) < .106
+            assert -.106 < math.atan2(y - 400., math.hypot(x - 200., z - 50.)) < 0
+        else:
+            assert (x, y, z) == destination
+    obstructed = False
+
+    def view_ray(uc, address, *_):
+        uc.reg_write(UC_ARM64_REG_X0, int(obstructed))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    eye = (200., 400., 50.)
+    view = (200., 400., 1050.)
+    ray = MAIN + 0x10940
+    ray_hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=ray, end=ray)
+    try:
+        m.ww(MAIN + 0xb2c7b0, 2000)
+        for state, epoch, pos, camera_eye, output, expected in (
+                (0, 600, 10., 200., 200., False),
+                (0xb00, 601, 10., 200., 200., False),
+                (0x100, 602, 45., 200., 235., True),
+                (0x100, 603, 80., 200., 270., True),
+                (0x100, 604, 80., 800., 430., True),
+                (0x100, 605, 80., 900., 900., False)):
+            obstructed = epoch == 605
+            m.ww(P + 0x114, state)
+            m.ww(MAIN + 0xb2c7e0, epoch)
+            m.wf(P + 0xa4, pos)
+            m.w(cam, struct.pack('<3f', camera_eye, *eye[1:]))
+            m.w(target, struct.pack('<3f', camera_eye, *view[1:]))
+            for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
+                               (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, 0),
+                               (UC_ARM64_REG_X30, STOP)):
+                u.reg_write(reg, value)
+            u.emu_start(turn, STOP, count=8000)
+            assert u.reg_read(UC_ARM64_REG_PC) == STOP
+            assert u.reg_read(UC_ARM64_REG_W0) == expected
+            assert math.isclose(m.rf(cam), output, abs_tol=.01), (epoch, m.rf(cam), output)
+            assert math.isclose(m.rf(target), output, abs_tol=.01)
+    finally:
+        u.hook_del(ray_hook)
+    print('PASS knife display follows movement through native hold, limits position steps and respects walls')
+
+
+def test_draw_handoff(m, run):
+    u = m.uc
+    state, camera = P + 0x4200, P + 0x4000
+    sp = u.reg_read(UC_ARM64_REG_SP)
+    as_bits = lambda f: int.from_bytes(struct.pack('<f', f), 'little')
+    from_bits = lambda bits: struct.unpack('<f', bits.to_bytes(4, 'little'))[0]
+
+    def angles(uc, address, *_):
+        if address == MAIN + 0x5a12c8:
+            x, y, z = struct.unpack('<3f', uc.mem_read(sp, 12))
+            uc.reg_write(UC_ARM64_REG_S0, as_bits(math.atan2(x, z)))
+            uc.reg_write(UC_ARM64_REG_S1, as_bits(math.atan2(y, math.hypot(x, z))))
+            uc.reg_write(UC_ARM64_REG_W0, 1)
+        else:
+            x = from_bits(uc.reg_read(UC_ARM64_REG_S0))
+            z = from_bits(uc.reg_read(UC_ARM64_REG_S1))
+            uc.reg_write(UC_ARM64_REG_S0, as_bits(math.atan2(x, z)))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    hooks = [u.hook_add(UC_HOOK_CODE, angles, begin=MAIN + pc, end=MAIN + pc)
+             for pc in (0x5a12c8, 0x654090)]
+    for timer, wanted_phase in ((15.5, 2), (16., 3), (17., 3)):
+        m.w(camera + 0xa4, struct.pack('<4f', 0, 25, 0, 0))
+        m.w(P + 0xa4, bytes(16))
+        m.w(state + 0x20, struct.pack('<4f', 20, -75, 100, 0))
+        m.w(state + 0x30, bytes(16))
+        m.wf(state + 0x44, 1.3)  # stale calibration from the previous frame
+        m.wf(state + 0x48, -.9)
+        m.wf(state + 0x4c, timer)
+        for r, value in ((UC_ARM64_REG_X19, camera), (UC_ARM64_REG_X20, state), (UC_ARM64_REG_X22, P),
+                         (UC_ARM64_REG_S0, as_bits(timer)), (UC_ARM64_REG_S1, as_bits(16.)),
+                         (UC_ARM64_REG_S8, as_bits(-.2)), (UC_ARM64_REG_S9, as_bits(.15))):
+            u.reg_write(r, value)
+        u.emu_start(MAIN + 0x588c94, MAIN + 0x58a618, count=500)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x58a618
+        phase, = struct.unpack('<I', u.mem_read(state + 0x1c, 4))
+        assert phase == wanted_phase
+        assert math.isclose(m.rf(state + 0x44), math.atan2(20, 100) + .2, abs_tol=1e-6)
+        assert math.isclose(m.rf(state + 0x48), math.atan2(-100, math.hypot(20, 100)) - .15, abs_tol=1e-6)
+    print('PASS ordinary gun timeout commits the angle from the current frame')
+
+    far = struct.pack('<4f', 12000, -30000, 30000, 0)
+    near = struct.pack('<4f', -240, 10, -20, 0)
+    for y, expected in ((-.82, far), (-.25, near)):
+        m.w(sp + 0x20, far)
+        m.w(sp + 0x30, struct.pack('<4f', .2, y, .55, 0))
+        run(0x5ff4d8, [(UC_ARM64_REG_Q0, int.from_bytes(near, 'little'))])
+        assert bytes(u.mem_read(sp + 0x20, 16)) == expected
+        run(0x600e44, [(UC_ARM64_REG_S0, as_bits(-240)), (UC_ARM64_REG_S1, as_bits(-20))])
+        yaw = from_bits(u.reg_read(UC_ARM64_REG_S0))
+        want = math.atan2(.2, .55) if y < -.5 else math.atan2(-240, -20)
+        assert math.isclose(yaw, want, abs_tol=1e-6)
+    for hook in hooks:
+        u.hook_del(hook)
+    print('PASS low knife capture keeps the displayed heading with a near ground hit')
+
+    m.ww(P + 0x114, 0x00030b00)
+    m.wq(MAIN + 0x124ec50, 0)
+    m.wf(G + 0xa4, .5)
+    for epoch, manual, in_pitch, expect in (
+        (200, 0, -1.3, -1.24),
+        (200, 0, -1.3, -1.24),
+        (201, 0, -1.3, -1.18),
+        (202, 1, -1.05, -1.05),
+        (203, 0, -1.3, -.99),
+    ):
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        m.ww(sp + 0x38, manual)
+        run(0x64d5a4, [(UC_ARM64_REG_X21, P), (UC_ARM64_REG_X22, G),
+                       (UC_ARM64_REG_S12, as_bits(in_pitch))])
+        assert math.isclose(from_bits(u.reg_read(UC_ARM64_REG_S12)), expect, abs_tol=1e-6)
+        assert u.reg_read(UC_ARM64_REG_S0) == 0x3fc66666
+    print('PASS knife pitch returns during sheathing, keeps manual input and advances once per tick')
+
+
 def main():
     m = M(Path(sys.argv[1]), Path(sys.argv[2]))
     u = m.uc
@@ -527,6 +783,61 @@ def main():
     assert fire(0x31dfe4, 7) == native_ray
     print('PASS all five handguns match laser at both pitches, including Matilda burst and native fallback')
 
+    # The TMP and Matilda share the first and subsequent shot paths. Run the
+    # native vector transform and check that only the TMP's center is corrected.
+    pose, tmp_muzzle = P + 0x660, P + 0x690
+    tmp_dir = tmp_muzzle + 12
+    m.w(pose, struct.pack('<12f', -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0))
+    m.w(tmp_muzzle, struct.pack('<3f', 10, 20, 30))
+    for site in (0x3282c4, 0x3283f8):
+        for pitch in (-20000, 20000):
+            for spread in ((0., 0.), (140., -230.)):
+                capture_laser(0x0b, pitch)
+                for epoch, slot, expected in ((11, 0x0b, True), (12, 0x0b, False),
+                                              (11, 0x11, False)):
+                    m.ww(MAIN + 0xb2c7e0, epoch)
+                    m.w(G + 0x5034, bytes([slot]))
+                    m.w(tmp_dir, struct.pack('<3f', -50000, *spread))
+                    run(site, [(UC_ARM64_REG_X0, pose), (UC_ARM64_REG_X1, tmp_dir),
+                               (UC_ARM64_REG_X2, tmp_dir), (UC_ARM64_REG_X19, P)])
+                    actual = struct.unpack('<3f', u.mem_read(tmp_dir, 12))
+                    native = (50000., spread[0], -spread[1])
+                    if not expected:
+                        assert actual == native
+                        continue
+                    hyp = math.hypot(50000., pitch)
+                    cosine, sine = 50000. / hyp, pitch / hyp
+                    target = (native[0] * cosine - native[1] * sine,
+                              native[0] * sine + native[1] * cosine, native[2])
+                    assert math.dist(actual, target) < 0.01, (site, pitch, spread, actual, target)
+                    assert math.isclose(math.hypot(*actual), math.hypot(*native), rel_tol=1e-6)
+    print('PASS TMP center follows the laser at both pitches, preserving native random spread')
+
+    shot_pose_calls = []
+
+    def old_shot_pose(uc, address, *_):
+        shot_pose_calls.append(uc.reg_read(UC_ARM64_REG_W1))
+        assert uc.reg_read(UC_ARM64_REG_X0) == P
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    old_pose = MAIN + 0x54ff34
+    pose_hook = u.hook_add(UC_HOOK_CODE, old_shot_pose, begin=old_pose, end=old_pose)
+    for slot, pitch, stale, kind, skip_old in (
+        (0x0b, -20000, False, 3, True),
+        (0x0b, 20000, False, 3, False),
+        (0x0b, -20000, True, 3, False),
+        (0x11, -20000, False, 3, False),
+        (1, -20000, False, 1, False),
+    ):
+        capture_laser(slot, pitch)
+        if stale:
+            m.ww(MAIN + 0xb2c7e0, 12)
+        calls = len(shot_pose_calls)
+        run(0x655fb4, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, kind)])
+        assert len(shot_pose_calls) == calls + (0 if skip_old else 1)
+    u.hook_del(pose_hook)
+    print('PASS downward TMP bypasses the extra shot-only arm solve with a valid beam')
+
     knife_weight = []
     def capture_layer(uc, address, *_):
         bits = uc.reg_read(UC_ARM64_REG_S0)
@@ -549,6 +860,8 @@ def main():
     assert knife_weight[-1] == .75
     print('PASS knife draw fade and native fallback')
     test_lookat(m, run)
+    test_action_camera(m, run)
+    test_draw_handoff(m, run)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

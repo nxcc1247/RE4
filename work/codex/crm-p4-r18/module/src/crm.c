@@ -1271,6 +1271,10 @@ static void restore_native(void)
 // main+FE24: the per-frame CAMERA copy into G (dst = G+0xA8), the last one of the frame;
 // main+120A0: the same copy in one camera mode, earlier in the frame.
 
+#if CRM_V11_GYRO
+int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int hold_draw);
+#endif
+
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 {
     uintptr_t main_base = g_main_base;
@@ -1351,15 +1355,14 @@ int sv_apply = 0;
             eye[k] = ne[k];                       // native collision-safe display eye
             tgt[k] = sv_tgt[k];                   // original display length
         }
-    } else if (state == 1) {
-        crm_camera_shown(ne, nt);                     // blends start from what was really shown
-        crm_record_shown(ne, nt);
-        return;
     } else if (state == 2) {
         eye[0] = g_disp_eye[0]; eye[1] = g_disp_eye[1]; eye[2] = g_disp_eye[2];
         tgt[0] = g_disp_tgt[0]; tgt[1] = g_disp_tgt[1]; tgt[2] = g_disp_tgt[2];
     } else {
-        return;
+        for (int k = 0; k < 3; k++) {
+            eye[k] = ne[k];
+            tgt[k] = nt[k];
+        }
     }
     if (!sv_apply && state == 2 && g_disp_aim && !g_disp_hold) {
         // Aiming: P4R1 (aim-view.S) turns the displayed view after the camera (anchored on the
@@ -1384,6 +1387,24 @@ int sv_apply = 0;
                 for (int k = 0; k < 3; k++)
                     tgt[k] = eye[k] + v[k] / vl * ml;
         }
+    }
+    int knife_adjusted = 0;
+#if CRM_V11_GYRO
+    if (last) {
+        int hold_draw = 0;
+#if CRM_SPECIAL_VIEW
+        if (g_state4[0] == 0 && g_state4[1] == 0x0b && g_state4[2] == 0)
+            hold_draw = !crm_sv_right_stick();
+#endif
+        knife_adjusted = crm_knife_stabilize_view(main_base, eye, tgt, hold_draw);
+    }
+#endif
+    if (!sv_apply && state != 2 && !knife_adjusted) {
+        if (state == 1) {
+            crm_camera_shown(ne, nt);
+            crm_record_shown(ne, nt);
+        }
+        return;
     }
     uint8_t tmp[0x100] __attribute__((aligned(16)));
     memcpy(tmp, dst, CAMERA_SIZE);

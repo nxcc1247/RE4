@@ -42,6 +42,8 @@ def build(out):
         srcs.append(str(HERE / 'src' / 'handgun_ray.c'))
         srcs.append(str(HERE / 'src' / 'camera_lookat.c'))
         srcs.append(str(HERE / 'src' / 'knife_draw.S'))
+        srcs.append(str(HERE / 'src' / 'action_camera.S'))
+        srcs.append(str(HERE / 'src' / 'action_camera.c'))
     if '-DCRM_V11_MENU=1' in extra:
         if '-DCRM_V11_GYRO=1' not in extra:
             raise SystemExit('CRM_V11_MENU requires CRM_V11_GYRO')
@@ -54,6 +56,7 @@ def build(out):
         if '-DCRM_V11_MENU=1' not in extra:
             raise SystemExit('CRM_V11_QTE requires CRM_V11_MENU')
         srcs.append(str(HERE / 'src' / 'qte.S'))
+        srcs.append(str(HERE / 'src' / 'qte_reactions.c'))
     if '-DCRM_DIRECT_PICKUP=1' in extra:
         srcs.append(str(HERE / 'src' / 'pickup_feedback.c'))
         srcs.append(str(HERE / 'src' / 'pickup_hooks.S'))

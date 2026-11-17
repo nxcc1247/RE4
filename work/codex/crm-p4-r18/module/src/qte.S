@@ -46,72 +46,10 @@ crm_boss_mash:
 
 .p2align 2
 crm_scene_quick:
-    stp     x1, x30, [sp, #-16]!
-    add     x9, x30, #0x208
-    blr     x9
-    ldp     x1, x30, [sp], #16
-    tbnz    w0, #0, .Lquick_return
-    adrp    x9, crm_settings_word
-    ldr     w13, [x9, :lo12:crm_settings_word]
-    tbnz    w13, #3, .Lquick_check_button
-    tbz     w13, #1, .Lquick_return
-.Lquick_check_button:
-    ldrb    w10, [x1, #0x1b]
-    cmp     w10, #3
-    b.eq    .Lquick_callback
-    cmp     w10, #4
-    b.eq    .Lquick_callback
-    cmp     w10, #18
-    b.ne    .Lquick_return
-.Lquick_callback:
-    ldrb    w9, [x1, #0x18]
-    ldr     x10, [x1, #8]
-    tbz     w13, #3, .Lquick_scene
-    // Mendez queues these callbacks during his native dodge and duck windows.
-    cmp     w9, #37
-    b.ne    .Lquick_mendez_duck
-    add     x11, x30, #0x14a,lsl #12
-    add     x11, x11, #0xad8  // main+0x1514e0
-    cmp     x10, x11
-    b.eq    .Lquick_accept
-    // r11fs00 schedules this callback to mark the barn intro dodge as successful.
-    add     x11, x30, #0x38c,lsl #12
-    add     x11, x11, #0xac8  // main+0x3934d0
-    cmp     x10, x11
-    b.eq    .Lquick_accept
-    b       .Lquick_scene
-.Lquick_mendez_duck:
-    cmp     w9, #19
-    b.ne    .Lquick_scene
-    add     x11, x30, #0x14a,lsl #12
-    add     x11, x11, #0x28  // main+0x150a30
-    cmp     x10, x11
-    b.eq    .Lquick_accept
-.Lquick_scene:
-    tbz     w13, #1, .Lquick_return
-    cmp     w9, #37
-    b.eq    .Lquick_boulder
-    cmp     w9, #48
-    b.ne    .Lquick_return
-    // LR-relative base of first kind 48 callback (main+0x420260); LR here is main+0x6a08.
-    add     x11, x30, #0x419,lsl #12
-    add     x11, x11, #0x858
-    sub     x12, x10, x11
-    cmp     x12, #0xa0
-    b.hi    .Lquick_return
-    tst     x12, #0x1f
-    b.ne    .Lquick_return
-    b       .Lquick_accept
-.Lquick_boulder:
-    // LR-relative target main+0x1bcfa0; LR here is main+0x6a08.
-    add     x11, x30, #0x1b6,lsl #12
-    add     x11, x11, #0x598
-    cmp     x10, x11
-    b.ne    .Lquick_return
-.Lquick_accept:
-    mov     w0, #1
-.Lquick_return:
-    ret
+    // This BL's return address is main+0x6a08.
+    sub     x2, x30, #0xa08
+    sub     x2, x2, #6, lsl #12
+    b       crm_qte_check_button
 .size crm_scene_quick, .-crm_scene_quick
 
 // The native capture establishes reciprocal actor links and a player damage routine.
@@ -138,7 +76,7 @@ crm_grab_count:
     ldr x11, [x19, #0x478]
     cmp x11, x9
     b.ne .Lgrab_native
-    mov w0, #31
+    mov w0, #127
     ret
 .Lgrab_native:
     add x9, x10, #0x337, lsl #12

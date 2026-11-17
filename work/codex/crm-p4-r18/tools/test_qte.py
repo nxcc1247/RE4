@@ -46,7 +46,7 @@ def main():
             for manual in (0, 0x80000):
                 m.wq(pad + 0x20, manual)
                 active = bool(flags & (1 << bit_by_symbol[name]))
-                want = (31 if active else 9) if name == 'crm_grab_count' else (0xffffffff if active or manual else 0)
+                want = (127 if active else 9) if name == 'crm_grab_count' else (0xffffffff if active or manual else 0)
                 assert run(site, flags) == want, (hex(site), flags, manual, want)
                 assert bytes(u.mem_read(pad + 0x20, 8)) == struct.pack('<Q', manual)
     m.wq(enemy + 0x478, 0)
@@ -88,6 +88,54 @@ def main():
             if button == 3:
                 assert u.mem_read(checkpoint, 1)[0] == 1
     print('PASS boulder and Krauser native checks, callback identity and unrelated actions')
+
+    queued_reactions = {
+        2: {
+            26: (0x2e74c0,),
+            37: (0x1bcfa0, 0x1bd450, 0x2de670, 0x2deb10, 0x3f2f70, 0x4320b0, 0x470070),
+            48: (0x3d1670, *range(0x420260, 0x420320, 0x20)),
+            65: (0x485360,),
+        },
+        8: {
+            19: (0x101c60, 0x150a30),
+            37: (0x101760, 0x1514e0, 0x3934d0),
+        },
+        0: {
+            19: (0x111fc0, 0x146d70),
+            37: (0x111f80, 0x113550, 0x1374b0, 0x145c60, 0x1460a0, 0x146780,
+                 0x168b50, 0x1690b0, 0x169600, 0x17c690, 0x17d350, 0x17dc30,
+                 0x18b5b0, 0x19a480, 0x19a650, 0x19a6a0, 0x1a5c40, 0x1c8d40),
+        },
+    }
+    m.wq(pad + 0x18, 0)
+    m.wq(pad + 0x20, 0)
+    m.wq(work + 0x10, enemy)
+    for setting, kinds in queued_reactions.items():
+        for kind, callbacks in kinds.items():
+            for callback in callbacks:
+                m.wq(work + 8, MAIN + callback)
+                for actor_id in (0x2b, 0x10):
+                    m.w(enemy + 0x118, bytes([actor_id]))
+                    selection = setting or (8 if actor_id == 0x2b else 2)
+                    for button in (3, 4, 17, 18, 1, 2, 11):
+                        for flags in range(16):
+                            m.w(work + 0x18, bytes((kind, 5, 0, button)))
+                            want = bool(flags & selection) and button in (3, 4, 17, 18)
+                            assert bool(run(0x6a04, flags)) == want, (hex(callback), actor_id, button, flags)
+                m.w(work + 0x18, bytes((kind ^ 0x40, 5, 0, 3)))
+                assert run(0x6a04, 14) == 0, hex(callback)
+    m.wq(work + 8, MAIN + 0x111f80)
+    m.wq(work + 0x10, 0)
+    m.w(work + 0x18, bytes((37, 5, 0, 3)))
+    assert run(0x6a04, 14) == 0
+
+    # An input accepted by the original check always reaches the original caller.
+    m.wq(work + 8, MAIN + 0x101760)
+    m.wq(pad + 0x20, 1 << 48)
+    m.w(work + 0x18, bytes((37, 11, 0, 18)))
+    assert run(0x6a04, 0) == 1
+    m.wq(pad + 0x20, 0)
+    print('PASS all 38 timed callback identities, boss IDs, settings and normal-action exclusions')
 
     general_regs = tuple(globals()[f'UC_ARM64_REG_X{i}'] for i in range(30))
     for site, _, _, success in SCENE_REACTIONS:
@@ -159,6 +207,63 @@ def main():
         u.hook_del(hook)
     print('PASS Mendez native dodge and duck registration, dispatch and manual fallback in both layouts')
 
+    # Enter the three original giant registrations and let native dispatch
+    # invoke the verified success callbacks with the original enemy argument.
+    giant_prompts = (
+        (0xfc05c, 0xfc090, 37, 0x101760, (3, 18), UC_ARM64_REG_X19),
+        (0x106100, 0x106134, 37, 0x101760, (3, 18), UC_ARM64_REG_X19),
+        (0xfd5f0, 0xfd624, 19, 0x101c60, (3, 4), UC_ARM64_REG_X20),
+    )
+    for registration, resume, kind, callback, buttons, actor_register in giant_prompts:
+        hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + callback, MAIN + 0x68f8})
+        for style, button in enumerate(buttons):
+            m.ww(styles, style)
+            for flags in (0, 2, 4, 8, 14):
+                for manual in (False, True):
+                    m.w(action, bytes(0x208))
+                    m.wq(pad + 0x18, 0x90 if manual and button == 3 else 0)
+                    masks = {3: 0, 4: 0xc0000, 18: 1 << 48}
+                    m.wq(pad + 0x20, masks[button] if manual else 0)
+                    m.ww(settings, flags)
+                    u.reg_write(actor_register, enemy)
+                    u.emu_start(MAIN + registration, MAIN + resume, count=300)
+                    queued = action + 0x88
+                    assert tuple(u.mem_read(queued + 0x18, 4)) == (kind, 11, 0, button)
+                    assert struct.unpack('<QQ', u.mem_read(queued + 8, 16)) == (MAIN + callback, enemy)
+                    u.reg_write(UC_ARM64_REG_X1, queued)
+                    u.reg_write(UC_ARM64_REG_X20, queued)
+                    u.emu_start(MAIN + 0x6a04, 0, count=600)
+                    dest = callback if manual or flags & 8 else 0x68f8
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + dest, (hex(registration), style, flags, manual)
+                    if dest == callback:
+                        assert u.reg_read(UC_ARM64_REG_X0) == enemy
+                    assert u.reg_read(UC_ARM64_REG_SP) == sp
+        u.hook_del(hook)
+    print('PASS El Gigante native tree swing and other reaction registrations, both layouts')
+
+    escape_checks = (
+        (0xbbdb4, 0xbbdc0, 0xbbf4c),
+        (0x14cf54, 0x14cf60, 0x14d020),
+        (0x197d60, 0x197d8c, 0x197d9c),
+    )
+    m.ww(P + 0x114, 4)
+    for site, success, failure in escape_checks:
+        hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + success, MAIN + failure})
+        for flags in (0, 2, 4, 8, 14):
+            for reciprocal in (False, True):
+                for count in (0, 105):
+                    m.ww(P + 0x684, count)
+                    m.wq(enemy + 0x478, P if reciprocal else 0)
+                    m.ww(settings, flags)
+                    u.reg_write(UC_ARM64_REG_X19, enemy)
+                    u.reg_write(UC_ARM64_REG_X20, MAIN + 0xb1ae08)
+                    u.emu_start(MAIN + site, 0, count=300)
+                    want = success if count or (reciprocal and flags & 4) else failure
+                    assert u.reg_read(UC_ARM64_REG_PC) == MAIN + want, (hex(site), flags, reciprocal, count)
+                    assert bytes(u.mem_read(P + 0x684, 4)) == struct.pack('<I', count)
+        u.hook_del(hook)
+    print('PASS real grab recovery branches, including native thresholds above 31')
+
     # The barn intro uses an EVD callback scheduled by cActionButton type 1.
     game = struct.unpack('<Q', u.mem_read(MAIN + 0xb1ae08, 8))[0]
     intro_result = game + 0x1ac
@@ -198,6 +303,80 @@ def main():
                     assert actual == (0x80000480 if success else 0x480)
     u.hook_del(hook)
     print('PASS barn intro EVD prompt scheduling and native success flag in both layouts')
+
+    # Run the original crank handlers through their actual accumulation branches.
+    # A live register combination bypasses the unrelated sound call.
+    crank_paths = (
+        (0x39af48, 0x39afcc, UC_ARM64_REG_W22, UC_ARM64_REG_W24,
+         UC_ARM64_REG_S8, UC_ARM64_REG_S11, UC_ARM64_REG_S15),
+        (0x3adf2c, 0x3adc2c, UC_ARM64_REG_W26, UC_ARM64_REG_W20,
+         UC_ARM64_REG_S8, UC_ARM64_REG_S11, UC_ARM64_REG_S12),
+        (0x3bf0b4, 0x3bf138, UC_ARM64_REG_W19, UC_ARM64_REG_W24,
+         UC_ARM64_REG_S10, UC_ARM64_REG_S13, UC_ARM64_REG_S15),
+        (0x3e9efc, 0x3e9c0c, UC_ARM64_REG_W19, UC_ARM64_REG_W21,
+         UC_ARM64_REG_S8, UC_ARM64_REG_S11, UC_ARM64_REG_S12),
+    )
+
+    def f32(v):
+        return int.from_bytes(struct.pack('<f', v), 'little')
+
+    for site, resume, prev, cur, progress, step, cap in crank_paths:
+        for flags in range(16):
+            for manual in (False, True):
+                m.ww(settings, flags)
+                m.wq(pad + 0x20, 0x80000 if manual else 0)
+                for reg, value in ((prev, 1.), (cur, 1.), (progress, 20.),
+                                   (step, 8.), (cap, 100.)):
+                    u.reg_write(reg, f32(value))
+                u.reg_write(UC_ARM64_REG_X0, 0x80000)
+                u.reg_write(UC_ARM64_REG_X1, 0x4000000000000)
+                u.emu_start(MAIN + site, MAIN + resume, count=300)
+                assert u.reg_read(UC_ARM64_REG_PC) == MAIN + resume
+                assert u.reg_read(progress) == f32(28. if manual or flags & 2 else 20.)
+                assert u.reg_read(UC_ARM64_REG_SP) == sp
+    print('PASS cannon and all four native one-way crank progress branches')
+
+    # Follow the cannon's native accumulator-to-motion loop and final height clamp.
+    cannon, linkage, barrel, platform, counterweight = (P + i for i in
+        (0xb000, 0xc000, 0xd000, 0xe000, 0xf000))
+    m.wq(cannon + 0x180, linkage)
+    for offset, obj in ((0x1a8, platform), (0x1b0, barrel), (0x1c0, counterweight)):
+        m.wq(linkage + offset, obj)
+    for offset in (0x1d0, 0x1d4, 0x1d8):
+        m.wf(linkage + offset, 480.)
+    m.wf(game + 0xa4, 1.)
+    hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + 0x39afcc, MAIN + 0x39b030})
+    for flags in (0, 2, 4, 8):
+        m.ww(settings, flags)
+        m.wq(pad + 0x20, 0)
+        for obj in (barrel, platform, counterweight):
+            m.wf(obj + 0xa8, 0.)
+        u.reg_write(UC_ARM64_REG_X25, cannon)
+        u.reg_write(UC_ARM64_REG_X28, MAIN + 0xb1ae08)
+        u.reg_write(UC_ARM64_REG_S8, f32(0.))
+        for frame in range(80):
+            u.reg_write(UC_ARM64_REG_S11, f32(8.))
+            u.reg_write(UC_ARM64_REG_S14, f32(3.))
+            u.reg_write(UC_ARM64_REG_S15, f32(160.))
+            u.reg_write(UC_ARM64_REG_W22, f32(1.))
+            u.reg_write(UC_ARM64_REG_W24, f32(1.))
+            u.emu_start(MAIN + 0x39ac50, MAIN + 0x39ac68, count=30)
+            u.emu_start(MAIN + 0x39ae98, MAIN + 0x39af24, count=150)
+            u.emu_start(MAIN + 0x39af28, 0, count=300)
+            dest = u.reg_read(UC_ARM64_REG_PC)
+            assert dest in {MAIN + 0x39afcc, MAIN + 0x39b030}
+            if dest == MAIN + 0x39b030:
+                # Disable the breakpoint at the clamp block's entrance.
+                u.hook_del(hook)
+                u.emu_start(dest, MAIN + 0x39b05c, count=50)
+                hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + 0x39afcc, MAIN + 0x39b030})
+                break
+        assert (dest == MAIN + 0x39b030) == bool(flags & 2)
+        height = m.rf(barrel + 0xa8)
+        assert height == (480. if flags & 2 else 240.), (flags, height)
+    u.hook_del(hook)
+    print('PASS cannon reaches and clamps to the final height with only Scene QTE enabled')
+
 
     for (site, _, _, success), failure in zip(SCENE_REACTIONS, failures, strict=True):
         hook = u.hook_add(UC_HOOK_CODE, stop_at_result, {MAIN + success, MAIN + failure})
