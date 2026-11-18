@@ -62,6 +62,7 @@ void crm_camera_reset(void);
 // from it (the native filter between the camera and the display moves it a little). If the
 // picture carries the v1.1 knife offset, this call converts it back to the un-lifted base pose.
 void crm_camera_shown(const float *eye_w, const float *tgt_w);
+int crm_camera_renderable(const uint8_t *camera);
 // Display copy hook (crm.c), entered from crt0's crm_hook_display.
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret);
 float crm_sinf(float x);

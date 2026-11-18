@@ -59,6 +59,7 @@ class C9(M):
         self.hit = [0.0, 0.0, 1000.0]
         self.ray_calls = 0
         self.view_calls = 0
+        self.view_nan = False
         self.uc.hook_add(UC_HOOK_CODE, self._hook, begin=RAY, end=RAY)
         self.uc.hook_add(UC_HOOK_CODE, self._hook, begin=VIEW, end=VIEW)
         # Telemetry builds emit exactly one known diagnostic instruction,
@@ -87,6 +88,13 @@ class C9(M):
         self.ww(G + 0x5020, 0x12345678)
         self.ww(P + 0x544, 0)
         self.wq(P + 0x668, 0)
+        # The special anchor reads the real right stick through the shipped
+        # right_camera_vector (main+0x2B5A68), whose data pointers are
+        # main+B25DD0 (layout) and main+B25DA8 (PAD).  This fixture leaves no
+        # mapping, so the module must skip the helper and rely on its other
+        # anchor exits; the anchor-takeover test installs a real PAD instead.
+        self.wq(MAIN + 0xB25DD0, 0)
+        self.wq(MAIN + 0xB25DA8, 0)
         self.ww(P + 0x114, 0)
         self.ww(P + 0x116, 0)
         self.ww(P + 0x117, 0)
@@ -102,6 +110,8 @@ class C9(M):
             uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
         elif address == VIEW:
             self.view_calls += 1
+            if self.view_nan:
+                uc.mem_write(uc.reg_read(UC_ARM64_REG_X0), struct.pack('<f', float('nan')))
             uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
     def set_aim(self, on, phase=0, sub=0, mode=10):
@@ -137,6 +147,7 @@ class C9(M):
             b[:] = base
         for k, v in ((0xA4, 0.0), (0xA8, 0.0), (0xAC, 0.0)):
             struct.pack_into('<f', b, k, v)
+        struct.pack_into('<f', b, 0xC0, 45.0)
         cp = math.cos(pitch)
         struct.pack_into('<fff', b, 0xB0,
                          math.sin(yaw) * cp * r, math.sin(pitch) * r,
@@ -268,6 +279,12 @@ def main():
     y, p, _ = m.display(2, d2r(36.0), d2r(-0.5))
     check('display anchors to prepress shown while native is 36/-0.5',
           near(y, 21.4, 0.25) and near(p, 17.4, 0.25), f'{y:.3f}/{p:.3f}')
+    m.view_nan = True
+    native = m.camera(d2r(36.0), d2r(-0.5))
+    _, _, displayed = m.display(2, d2r(36.0), d2r(-0.5))
+    check('discard a non-finite display override while preserving native frame',
+          displayed == native)
+    m.view_nan = False
     # 4. Scope handoff: mode 0x11 does not add the third-person offset.
     m.set_aim(True, phase=1, sub=1, mode=0x11)
     m.tick()

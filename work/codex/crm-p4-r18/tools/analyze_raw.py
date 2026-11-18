@@ -20,7 +20,7 @@ NUM = re.compile(r'^-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d*)?|\.\d+)$')
 
 VEC = {'wi', 'co', 'cl', 'ti', 'to', 'pe', 'pt', 'fe', 'ft', 'fw', 'tw', 'd1', 'd2', 'k', 'lf',
        'gy', 'yw', 'st', 'sb', 'dr', 'sd', 'qp', 'dv', 'dc', 'va', 'vp', 'rz', 'yb', 'pos',
-       'qfps', 'ap', 'cq', 'cw', 'fx'}
+       'qfps', 'ap', 'cq', 'cw', 'fx', 'kd'}
 INT = {'ai', 'cm', 'keys', 'p', 'gc', 'wc', 'cp', 'gz', 'raw', 'sbraw'}
 
 

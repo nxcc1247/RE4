@@ -16,6 +16,15 @@ SECTIONS
     .text : {
         KEEP(*(.text.crt0))
         KEEP(*(.text.c7_clear))
+        KEEP(*(.text.gyro_hooks))
+        KEEP(*(.text.red9_grip))
+        KEEP(*(.text.handgun_ray))
+        KEEP(*(.text.action_camera))
+        KEEP(*(.text.knife_draw))
+        KEEP(*(.text.settings_menu))
+        KEEP(*(.text.control_layout))
+        KEEP(*(.text.qte))
+        KEEP(*(.text.pickup_hooks))
         *(.text .text.*)
     } :text
 
@@ -36,7 +45,10 @@ SECTIONS
     . = ALIGN(0x1000);
     .dynamic : { *(.dynamic) } :data :dyn
     .got : { *(.got) *(.got.plt) } :data
-    .data : { *(.data .data.*) } :data
+    .data : {
+        KEEP(*(.data.crm_settings))
+        *(.data .data.*)
+    } :data
     .bss (NOLOAD) : {
         HIDDEN(__bss_start = .);
         *(.bss .bss.*)

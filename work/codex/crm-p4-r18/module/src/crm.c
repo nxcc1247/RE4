@@ -49,13 +49,15 @@
 #ifndef CRM_SPECIAL_VIEW
 #define CRM_SPECIAL_VIEW 0  // candidate only: independent display-only special aim session
 #endif
+#ifndef CRM_V11_GYRO
+#define CRM_V11_GYRO 0      // v1.1: runtime gyro aiming switch (replaces the blanket NoGyro build)
+#endif
 
 #define NNMAIN_OFFSET  0x4F8300u        // nnMain in RE4 1.0.2 main
 #define CHECK_OFFSET   0x19CC8u         // native "mov x0, x19" in the aim camera
 #define CHECK_WORD     0xAA1303E0u
 #define RAY_OFFSET     0x10940u         // native camera ray cast
 #define GATE_OFFSET    0x5A1B28u        // P4R1: returns the player while aiming, else 0
-#define GYRO_STATE     0xB2C780u        // P4R1/DS4 gyro: yaw delta f32, pitch delta f32, ..., active u32 @ +0x14
 #define AIM_REL_YAW    0x524u           // player: aim yaw relative to the body (native 0x33DF80)
 #define BODY_YAW       0xB4u            // player: body yaw
 #define CAM_MODE       0x113176Cu       // camera mode byte (0xA chase)
@@ -121,10 +123,47 @@ extern char nnMain[] __attribute__((visibility("default")));
 extern char __module_start[];
 
 // volatile so the stores survive optimisation and a debugger can read them back
+#if defined(CRM_V11_QTE) && CRM_V11_QTE
+volatile uintptr_t g_main_base;
+#else
 static volatile uintptr_t g_main_base;
+#endif
 static volatile int g_main_ok;
 static volatile uint32_t g_init_calls;
 static volatile uint32_t g_wall_calls;
+
+#if CRM_V11_GYRO
+// Bit 0 enables gyro aim. Bits 1–3 enable scene, grab and boss QTE assistance.
+// Bit 4 selects the modern button preset.
+__attribute__((section(".data.crm_settings"), used))
+uint32_t crm_settings_word = 1u;
+void crm_gyro_report(float result[3]);
+int crm_gyro_aim_active(uintptr_t main);
+
+void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
+{
+    ((void (*)(uintptr_t, float *))(main + 0x17f40))(camera, basis);
+
+    uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
+    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
+        !(*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) ||
+        *(const uint16_t *)(player + 0x114) != STATE_GUN ||
+        *(const uint8_t *)(player + 0x116) == 0)
+        return;
+
+    // Turn the camera basis with the current aim. Its position, native pitch
+    // and local shoulder offsets still go through the regular camera solver.
+    float yaw = *(const float *)(player + AIM_REL_YAW);
+    if (yaw == 0.0f || !(yaw >= -0.8f && yaw <= 0.8f))
+        return;
+    float sine = crm_sinf(yaw), cosine = crm_cosf(yaw);
+    for (int axis = 0; axis < 3; ++axis) {
+        float x = basis[axis], z = basis[8 + axis];
+        basis[axis] = cosine * x + sine * z;
+        basis[8 + axis] = cosine * z - sine * x;
+    }
+}
+#endif
 
 #if CRM_TELEMETRY
 // svcOutputDebugString: Eden prints it (Debug.Emulated). Debug builds only; release builds
@@ -909,6 +948,60 @@ static int crm_sv_read_snapshot(uintptr_t G, struct crm_sv_snapshot *s)
     return 1;
 }
 
+// Real right stick for the special anchor.  P4R1's own aim anchor decides manual
+// camera input with `bl right_camera_vector` (aim-view.S): the mapped physical
+// pair after the SDK poll, with the native radial dead zone (8/63), shared by the
+// free-look camera.  That helper is installed in main by the P4R1 main patch, so
+// this module calls the shipped code instead of re-reading the PAD, re-mapping the
+// layout or re-implementing the dead zone.
+//
+// Addresses are the ones the current product actually carries (verified on the
+// patched base this module ships with): entry main+0x2B5A68 (the DS4-authored
+// gate wrapper around the shared response, main+0x2B5A6C is its inner tail, not a
+// callable entry), data pointers main+B25DD0 (layout int) and main+B25DA8 (PAD).
+// The two entry words below are the build fingerprint: if main does not carry
+// exactly them, the helper is treated as unavailable and the anchor keeps its
+// other exits.  The helper returns w0=1 only outside the dead zone and also fills
+// s0/s1 (unused here); it dereferences both pointers, so they are validated
+// (non-null, word aligned) before the call.
+#define RIGHT_CAMERA_ENTRY  0x2B5A68u
+#define RIGHT_CAMERA_WORD0  0x17F5322Bu
+#define RIGHT_CAMERA_WORD1  0x14000046u
+#define RIGHT_LAYOUT_PTR    0xB25DD0u
+#define RIGHT_PAD_PTR       0xB25DA8u
+
+typedef int (*sv_right_stick_fn)(void);
+
+static sv_right_stick_fn crm_sv_right_stick_fn(void)
+{
+    static int resolved;                 // 0 unknown, 1 usable, -1 not this build
+    static sv_right_stick_fn fn;
+    if (resolved)
+        return resolved > 0 ? fn : 0;
+    resolved = -1;
+    if (!g_main_ok)
+        return 0;
+    const volatile uint32_t *w =
+        (const volatile uint32_t *)(g_main_base + RIGHT_CAMERA_ENTRY);
+    if (w[0] != RIGHT_CAMERA_WORD0 || w[1] != RIGHT_CAMERA_WORD1)
+        return 0;
+    fn = (sv_right_stick_fn)(g_main_base + RIGHT_CAMERA_ENTRY);
+    resolved = 1;
+    return fn;
+}
+
+static int crm_sv_right_stick(void)
+{
+    sv_right_stick_fn fn = crm_sv_right_stick_fn();
+    if (!fn)
+        return 0;
+    uintptr_t layout = *(const volatile uintptr_t *)(g_main_base + RIGHT_LAYOUT_PTR);
+    uintptr_t pad = *(const volatile uintptr_t *)(g_main_base + RIGHT_PAD_PTR);
+    if (!layout || (layout & 3u) || !pad || (pad & 3u))
+        return 0;                        // no valid mapping for the helper to read
+    return fn() != 0;
+}
+
 #if CRM_TELEMETRY
 static void crm_sv_log_begin(int ok);
 #endif
@@ -1178,6 +1271,12 @@ static void restore_native(void)
 // main+FE24: the per-frame CAMERA copy into G (dst = G+0xA8), the last one of the frame;
 // main+120A0: the same copy in one camera mode, earlier in the frame.
 
+#if CRM_V11_GYRO
+int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int hold_draw, float fov);
+int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
+                        const float *native_eye, const float *native_target, int (*manual)(void));
+#endif
+
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 {
     uintptr_t main_base = g_main_base;
@@ -1234,6 +1333,12 @@ int sv_apply = 0;
             }
             si.scope = mode == AIM_MODE_SCOPE;
             si.camera_tick = last;
+            if (last && crm_sv_report()->phase == CRM_SV_ANCHOR) {
+                si.right_stick = crm_sv_right_stick();
+#if CRM_V11_GYRO
+                si.right_stick = si.right_stick || crm_gyro_aim_active(main_base);
+#endif
+            }
             si.frame = g_frame_starts;
             float sy, sp;
             if (crm_sv_direction(&si, (cam_ray_fn)(main_base + RAY_OFFSET), &sy, &sp)
@@ -1252,15 +1357,14 @@ int sv_apply = 0;
             eye[k] = ne[k];                       // native collision-safe display eye
             tgt[k] = sv_tgt[k];                   // original display length
         }
-    } else if (state == 1) {
-        crm_camera_shown(ne, nt);                     // blends start from what was really shown
-        crm_record_shown(ne, nt);
-        return;
     } else if (state == 2) {
         eye[0] = g_disp_eye[0]; eye[1] = g_disp_eye[1]; eye[2] = g_disp_eye[2];
         tgt[0] = g_disp_tgt[0]; tgt[1] = g_disp_tgt[1]; tgt[2] = g_disp_tgt[2];
     } else {
-        return;
+        for (int k = 0; k < 3; k++) {
+            eye[k] = ne[k];
+            tgt[k] = nt[k];
+        }
     }
     if (!sv_apply && state == 2 && g_disp_aim && !g_disp_hold) {
         // Aiming: P4R1 (aim-view.S) turns the displayed view after the camera (anchored on the
@@ -1286,13 +1390,39 @@ int sv_apply = 0;
                     tgt[k] = eye[k] + v[k] / vl * ml;
         }
     }
-    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
-    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
+    int adjusted = 0;
+#if CRM_V11_GYRO
+    if (last) {
+        int hold_draw = 0;
+        int (*manual)(void) = 0;
+#if CRM_SPECIAL_VIEW
+        manual = crm_sv_right_stick;
+        if (g_state4[0] == 0 && g_state4[1] == 0x0b && g_state4[2] == 0)
+            hold_draw = !manual();
+#endif
+        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, hold_draw, *(const float *)(src + 0xc0));
+        adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
+    }
+#endif
+    if (!sv_apply && state != 2 && !adjusted) {
+        if (state == 1) {
+            crm_camera_shown(ne, nt);
+            crm_record_shown(ne, nt);
+        }
+        return;
+    }
     uint8_t tmp[0x100] __attribute__((aligned(16)));
     memcpy(tmp, dst, CAMERA_SIZE);
     memcpy(tmp + 0xA4, eye, 12);
     memcpy(tmp + 0xB0, tgt, 12);
     ((void (*)(uint8_t *))(main_base + VIEW_FN))(tmp);
+#if CRM_V11_GYRO
+    // A failed display-only solve must not replace the native camera or seed another blend.
+    if (!crm_camera_renderable(tmp) || !crm_camera_renderable(dst))
+        return;
+#endif
+    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
+    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
     for (int k = 0; k < 6; k++)
         g_restore_nat[k] = ((const float *)(dst + 0xA4))[k];
     memcpy(dst, tmp, 0x30);                           // view matrix rows (translation = our eye)
@@ -1460,9 +1590,10 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         float d1[3] = {rep.d_want, rep.d_native, rep.d_probe}, d2[3] = {rep.d_smooth, rep.d_final, rep.blend * 100.0f};
         float k[3] = {(float)rep.aim, (float)rep.blends, (float)rep.resets};
         float lf[3] = {rep.lift * 57.29578f, rep.lift_goal * 57.29578f, (float)rep.switches};
-        // gyro deltas this frame (milliradians) and active flag; aim/body yaw (milliradians)
-        const volatile float *gyro = (const volatile float *)(main_base + GYRO_STATE);
-        float gy[3] = {gyro[0] * 1000.0f, gyro[1] * 1000.0f, (float)*(const volatile uint32_t *)(main_base + GYRO_STATE + 0x14)};
+        float gy[3] = {0.0f, 0.0f, 0.0f};
+#if CRM_V11_GYRO
+        crm_gyro_report(gy);
+#endif
         float yw[3] = {0.0f, 0.0f, 0.0f};
         // Aim-entry state that decides whether P4R1 turns the body to the camera (aim_produce):
         // camera mode byte (0xA chase), player state bytes +114..+117, held / previous buttons,
@@ -1567,6 +1698,18 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
                        *(const volatile float *)(main_base + AIM_VERT2) * 1000.0f};
         i = put_vec(b, i, " qp=", qp);
         i = put_vec(b, i, " qfps=", qp);                     // explicit alias for the raw-state reader
+        if (state16 == STATE_KNIFE) {
+            uintptr_t layer = *(const volatile uintptr_t *)(main_base + 0xb27dc0);
+            uintptr_t control = *(const volatile uintptr_t *)(owner + WEAPON_STATE);
+            if (layer && control) {
+                float draw[3] = {
+                    *(const volatile float *)(layer + 8) * 1000.0f,
+                    *(const volatile float *)(control + WEAPON_CONTROL) * 1000.0f,
+                    *(const volatile float *)(owner + 0x2fc),
+                };
+                i = put_vec(b, i, " kd=", draw);
+            }
+        }
         float sp[3] = {0.0f, 0.0f, 0.0f};
         if (owner) {
             sp[0] = *(const volatile float *)(owner + 0x524) * 1000.0f;

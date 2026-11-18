@@ -37,6 +37,8 @@ static struct {
     uint32_t frames;
     uint32_t stable;
     float prev_nat_yaw, prev_nat_pitch;
+    float held_yaw, held_pitch;         // last ANCHOR calibration (previous camera tick)
+    int calib_set;
     float off_yaw, off_pitch;
     float out_yaw, out_pitch;
     float nat_yaw, nat_pitch;
@@ -216,6 +218,8 @@ int crm_sv_begin(const struct crm_sv_identity *id,
     S.frames = 0;
     S.stable = 0;
     S.prev_nat_yaw = S.prev_nat_pitch = 0.0f;
+    S.held_yaw = S.held_pitch = 0.0f;
+    S.calib_set = 0;
     S.off_yaw = S.off_pitch = 0.0f;
     S.out_yaw = S.out_pitch = 0.0f;
     S.nat_yaw = S.nat_pitch = 0.0f;
@@ -403,42 +407,82 @@ int crm_sv_direction(const struct crm_sv_input *in, cam_ray_fn ray,
     S.nat_yaw = nat_y;
     S.nat_pitch = nat_p;
 
-    if (S.phase == CRM_SV_ANCHOR) {
-        // Calibrate only during the short initialization.  RELATIVE must keep
-        // this frozen offset; writing desired-native every frame would pin the
-        // display to desired and freeze native RS/gyro input.
+    if (S.phase == CRM_SV_ANCHOR && !in->camera_tick) {
+        // An intermediate display copy of the same camera frame: keep the
+        // picture pinned, but only the frame's last copy may decide the handoff
+        // calibration (and therefore what a handoff freezes).
         S.off_yaw = off_y;
         S.off_pitch = off_p;
         S.out_yaw = des_y;
         S.out_pitch = des_p;
-        if (in->camera_tick) {
-            int freeze = 0;
-            if (!S.control_seeded) {
-                S.control_seed = in->control;   // after the native 318F50 seed
-                S.control_seeded = 1;
-            } else if (sv_finite(S.control_seed)
-                       && __builtin_fabsf(in->control - S.control_seed) > SV_CONTROL_EPS) {
-                freeze = 1;                     // real native RS / gyro input
-            }
-            if (S.frames == 0) {
+    } else if (S.phase == CRM_SV_ANCHOR) {
+        // Calibrate only during the short initialization.  RELATIVE must keep
+        // this frozen offset; writing desired-native every frame would pin the
+        // display to desired and freeze native RS/gyro input.
+        int taken = 0;
+        if (!S.control_seeded) {
+            S.control_seed = in->control;   // after the native 318F50 seed
+            S.control_seeded = 1;
+        } else if (sv_finite(S.control_seed)
+                   && __builtin_fabsf(in->control - S.control_seed) > SV_CONTROL_EPS) {
+            taken = 1;                      // real native vertical control (RS/gyro)
+        }
+        // A held horizontal stick is input too, but native yaw alone cannot prove
+        // it: the automatic ready/raise camera turns the picture on its own.  The
+        // caller therefore supplies the P4R1-verified mapped right-stick flag
+        // (right_camera_vector, already dead-zoned and layout-mapped); 1 means the
+        // player is really pushing.  Noise and native animation never set it.
+        if (in->right_stick)
+            taken = 1;
+        if (S.frames == 0) {
+            S.stable = 0;
+        } else {
+            float d = __builtin_fabsf(nat_y - S.prev_nat_yaw)
+                    + __builtin_fabsf(nat_p - S.prev_nat_pitch);
+            if (sv_finite(d) && d < SV_SETTLE_EPS)
+                S.stable++;
+            else
                 S.stable = 0;
+        }
+        S.prev_nat_yaw = nat_y;
+        S.prev_nat_pitch = nat_p;
+        S.frames++;
+        int settled = S.frames >= SV_FRAME_MIN && S.stable >= SV_SETTLE_MIN;
+        if (!taken && !settled && S.frames < SV_FRAME_MAX) {
+            S.off_yaw = off_y;
+            S.off_pitch = off_p;
+            S.held_yaw = off_y;             // handoff calibration of this frame
+            S.held_pitch = off_p;
+            S.calib_set = 1;
+            S.out_yaw = des_y;
+            S.out_pitch = des_p;
+        } else {
+            // Handoff.  Only a real input takeover freezes the calibration of the
+            // previous camera frame, so the native step produced by the input that
+            // triggered it is displayed instead of being absorbed into a fresh
+            // offset (a real input step must never be swallowed).  Everything else
+            // (settle, 90-frame timeout, or the very first camera tick where there
+            // is no previous frame) keeps this frame's own calibration: the first
+            // usable frame still shows the prepress target, and only the next
+            // frame follows native motion.
+            if (taken && S.calib_set) {
+                S.off_yaw = S.held_yaw;
+                S.off_pitch = S.held_pitch;
             } else {
-                float d = __builtin_fabsf(nat_y - S.prev_nat_yaw)
-                        + __builtin_fabsf(nat_p - S.prev_nat_pitch);
-                if (sv_finite(d) && d < SV_SETTLE_EPS)
-                    S.stable++;
-                else
-                    S.stable = 0;
+                S.off_yaw = off_y;
+                S.off_pitch = off_p;
             }
-            S.prev_nat_yaw = nat_y;
-            S.prev_nat_pitch = nat_p;
-            S.frames++;
-            if (S.frames >= SV_FRAME_MAX)
-                freeze = 1;
-            else if (S.frames >= SV_FRAME_MIN && S.stable >= SV_SETTLE_MIN)
-                freeze = 1;
-            if (freeze)
-                S.phase = CRM_SV_RELATIVE;
+            S.phase = CRM_SV_RELATIVE;
+            float oy = nat_y + S.off_yaw;
+            float op = nat_p + S.off_pitch;
+            if (op > SV_PITCH_LIMIT)
+                op = SV_PITCH_LIMIT;
+            else if (op < -SV_PITCH_LIMIT)
+                op = -SV_PITCH_LIMIT;
+            if (!sv_finite(oy) || !sv_finite(op))
+                return 0;
+            S.out_yaw = oy;
+            S.out_pitch = op;
         }
     } else {
         float oy = nat_y + S.off_yaw;

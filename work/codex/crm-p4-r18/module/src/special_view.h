@@ -8,6 +8,21 @@
 // settles, then keeps a constant angular offset on top of the still-live native
 // aim.  It never writes player/weapon/camera control fields and never widens the
 // shared camera classifier.
+//
+// Anchor lifetime (CRM_SV_ANCHOR).  The anchor exists only to hide the automatic
+// aim-entry/ready camera.  It therefore ends at the first of:
+//   * the native vertical control (wstate+0x28) moves by more than SV_CONTROL_EPS
+//     - that accumulator carries the RS/gyro pitch input,
+//   * the caller's verified real right-stick flag (in->right_stick) is set - the
+//     mapped physical pair outside the native radial dead zone, exactly the
+//     judgement P4R1's aim anchor uses.  Native yaw motion alone is NEVER input:
+//     the ready/raise camera turns the picture by itself,
+//   * the native camera settled (unchanged),
+//   * the SV_FRAME_MAX guard.
+// The handoff freezes the previous camera frame's calibration, so the native step
+// produced by the input that triggered the takeover is shown rather than folded
+// into the new offset.  Scope keeps its own optics (no third-person offset) and
+// the session never re-adopts a post-press ray after release/scope/failed begin.
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
@@ -49,6 +64,11 @@ struct crm_sv_input {
     float g_tgt[3];         // current native display Target (world)
     int scope;              // camera mode 0x11
     int camera_tick;        // 1 only on the last display copy of a camera frame
+    // Verified real right stick for this frame: the w0 of P4R1's
+    // right_camera_vector (main+0x2B5A68), i.e. the mapped physical pair outside
+    // its native radial dead zone (8/63).  The caller supplies it; 0 also means
+    // the helper is not available for this build.  Never derived from the camera.
+    int right_stick;
     uint32_t frame;
 };
 
@@ -80,7 +100,8 @@ int crm_sv_begin(const struct crm_sv_identity *id,
 // Per-frame identity/scope/release lifetime.  Returns 1 while the session lives.
 int crm_sv_tick(const struct crm_sv_identity *id, int scope, uint32_t frame);
 // Captures (once), anchors or applies the constant offset.  Returns 1 when a
-// finite display direction is available.
+// finite display direction is available.  camera_tick marks the last display copy
+// of a camera frame; only that copy advances the anchor lifetime.
 int crm_sv_direction(const struct crm_sv_input *in, cam_ray_fn ray,
                      float *yaw, float *pitch);
 // Once-only body/control seed source for the C6/C8 call boundary.  It returns

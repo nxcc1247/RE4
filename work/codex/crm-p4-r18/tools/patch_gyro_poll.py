@@ -1,0 +1,135 @@
+"""Replace the old gyro paths with the module's own six-axis input."""
+import argparse
+import shutil
+import struct
+from pathlib import Path
+
+import crm_build as cb
+import patchdiff as pd
+
+MOD_DELTA = 0x23B8000
+NOP = 0xD503201F
+
+
+def symbol(elf, name):
+    data = Path(elf).read_bytes()
+    table, = struct.unpack_from('<Q', data, 0x28)
+    size, count = struct.unpack_from('<HH', data, 0x3a)
+    sections = [struct.unpack_from('<IIQQQQIIQQ', data, table + i * size)
+                for i in range(count)]
+    for section in sections:
+        if section[1] != 2:
+            continue
+        strings = sections[section[6]][4]
+        for offset in range(section[4], section[4] + section[5], 24):
+            index, _, _, _, value, _ = struct.unpack_from('<IBBHQQ', data, offset)
+            start = strings + index
+            if data[start:data.index(b'\0', start)].decode() == name:
+                return value
+    raise ValueError(f'{name} missing from {elf}')
+
+
+def _bl(site, target):
+    delta = target - site
+    assert delta % 4 == 0 and -(1 << 27) <= delta < (1 << 27), hex(delta)
+    return 0x94000000 | ((delta >> 2) & 0x3ffffff)
+
+
+# The Leon-specific ready-grip dispatcher has already handled slots 1, 2 and
+# 4–6. Tail-branch from its fallback so the Red9 can supply its own geometry.
+RED9_GRIP_SITE = 0x55B9A8
+RED9_HAND_LAYER = (
+    (0x56B9A4, 0x5100114A, 0x51000D4A),
+    (0x56B9A8, 0x7100095F, 0x71000D5F),
+)
+
+
+LEGACY = (
+    (0x33e304, 0x140c5eaf, 0x1e2328a4),
+    (0x33e3c0, 0x140c5e86, 0xbd452667),
+    (0x33e3d8, 0x140c5e86, 0xbd052661),
+    (0x33e888, 0x140c5d6e, 0x1e2528e5),
+    (0x33e918, 0x140c5d50, 0xbd00b662),
+    (0x655d6c, 0xd63f0100, NOP),
+)
+
+CAMERA_HANDOFF = (
+    (0x588c98, 0x54008102, NOP),  # neutral timeout falls through to the current-frame anchor
+)
+
+HOOKS = (
+    (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
+    (0x1200c, 0x940005d9, 'crm_camera_lookat_transition'),
+    (0x12078, 0x94159cd8, 'crm_camera_render_view'),
+    (0x655ce8, 0x97f02666, 'crm_motion_after_pad'),
+    (0x33e0fc, 0x29402a89, 'crm_motion_moving'),
+    (0x33e7bc, 0x29402aa9, 'crm_motion_standing'),
+    (0x155f4, 0xf946e16b, 'crm_motion_scope'),
+    (0x19b48, 0x97fff8fe, 'crm_aim_camera_horizontal'),
+    (0x5b2398, 0x97f40db4, 'crm_motion_manual'),
+    (0x2e87b4, 0x940001cf, 'crm_handgun_laser'),
+    (0x31dfe4, 0x940075e3, 'crm_handgun_fire'),
+    (0x328364, 0x94004d03, 'crm_matilda_fire_repeat'),
+    (0x3284a8, 0x94004cb2, 'crm_matilda_fire_first'),
+    (0x3282c4, 0x97fd45fb, 'crm_tmp_spread_repeat'),
+    (0x3283f8, 0x97fd45ae, 'crm_tmp_spread_first'),
+    (0x655fb4, 0x97fbe7e0, 'crm_tmp_fire_pose'),
+    (0x3200d8, 0x97ffe3d2, 'crm_knife_draw_layer'),
+    (0x3202e0, 0x97ffe350, 'crm_knife_draw_layer'),
+    (0x216738, 0x940f16f3, 'crm_action_observe_hook'),
+    (0x27e454, 0x940dc01c, 'crm_action_resume_hook'),
+    (0x5cccd4, 0x97f20044, 'crm_action_ease_hook'),
+    (0x589c84, 0x52800048, 'crm_aim_settle_phase'),
+    (0x5ff4d8, 0x3d800be0, 'crm_knife_capture_point'),
+    (0x600e44, 0x94014c93, 'crm_knife_capture_yaw'),
+    (0x64d5a4, 0x1c024420, 'crm_knife_lower_hook'),
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('src', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('elf', type=Path)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    if args.src.resolve() == args.out.resolve():
+        parser.error('source and output packages must differ')
+
+    vanilla = pd.flat('main')
+    expected = pd.apply('main', args.src)
+    edits = [*LEGACY, *CAMERA_HANDOFF]
+    edits.extend((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)))
+                 for site, old, name in HOOKS)
+    ease_tail = 0x5d2a24
+    ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
+    edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
+    edits.extend(RED9_HAND_LAYER)
+    grip = MOD_DELTA + symbol(args.elf, 'crm_red9_grip')
+    edits.append((RED9_GRIP_SITE, 0x2A1F03E0, _bl(RED9_GRIP_SITE, grip) ^ 0x80000000))
+    for site, old, new in edits:
+        actual, = struct.unpack_from('<I', expected, site)
+        assert actual == old, (hex(site), hex(actual), hex(old))
+        if (site, old, new) in LEGACY and new != NOP:
+            assert struct.unpack_from('<I', vanilla, site)[0] == new, hex(site)
+        struct.pack_into('<I', expected, site, new)
+
+    other_files = [f'{stem}.ips' for name, stem in pd.MODULES.items()
+                   if name != 'main'] + ['subsdk1']
+    if not args.check:
+        args.out.mkdir(parents=True, exist_ok=True)
+        records = []
+        for start, end in pd.diff_ranges(vanilla, expected, gap=0):
+            for pos in range(start, end, 0xffff):
+                records.append((pos + 0x100, bytes(expected[pos:min(pos + 0xffff, end)])))
+        cb.write_ips(args.out / f'{pd.MODULES["main"]}.ips', records)
+        for filename in other_files:
+            shutil.copy2(args.src / filename, args.out / filename)
+    assert pd.apply('main', args.out) == expected
+    for filename in other_files:
+        assert (args.out / filename).read_bytes() == (args.src / filename).read_bytes(), filename
+    print('Independent six-axis aim patch: PASS')
+
+
+if __name__ == '__main__':
+    main()

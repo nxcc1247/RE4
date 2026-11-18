@@ -199,6 +199,216 @@ int main(void)
     input(&in, &id, 0.0f, 0.0f, 1); in.g_tgt[2] = NAN;
     check("NaN native display fails closed", crm_sv_direction(&in, ray_stub, &yaw, &pitch) == 0);
 
+    /* ---- ANCHOR takeover from the verified real right stick (C9 regression) ----
+       The anchor may only hide the automatic ready camera.  The caller supplies
+       in->right_stick = the shipped right_camera_vector w0 (mapped pair, native
+       dead zone) for the same camera frame; native camera motion alone is never
+       input:
+       - native yaw moving with right_stick=0 must keep the full inherit,
+       - a held stick must hand over on its first usable frame, with that frame's
+         own native step already visible. */
+    {
+        struct crm_sv_identity ih = ident(CRM_SV_KIND_GRENADE);
+
+        /* Native yaw moving every frame, no stick: this is the ready camera. */
+        for (int dir = 0; dir < 2; dir++) {
+            float step = dir ? d2r(-1.5f) : d2r(1.5f);
+            crm_sv_reset();
+            g_ray_result = 0;
+            snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+            snap(&g, d2r(30.0f), d2r(12.0f), 1000.0f);
+            check("native motion begin", crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1) == 1);
+            float y = d2r(30.0f);
+            int held = 0;
+            for (int f = 0; f < 20; f++) {
+                input(&in, &ih, y, d2r(12.0f), 1);
+                in.right_stick = 0;
+                if (crm_sv_direction(&in, ray_stub, &yaw, &pitch) != 1) {
+                    held = -1;
+                    break;
+                }
+                if (crm_sv_report()->phase != CRM_SV_ANCHOR || !nearf(r2d(yaw), 21.4f, 0.05f)) {
+                    held = f + 1;
+                    break;
+                }
+                y += step;
+            }
+            check(dir ? "native yaw motion alone is not input (-)"
+                      : "native yaw motion alone is not input (+)",
+                  held == 0);
+        }
+
+        /* Held stick, both directions: take over on the first usable frame. */
+        for (int dir = 0; dir < 2; dir++) {
+            float step = dir ? d2r(-1.5f) : d2r(1.5f);
+            crm_sv_reset();
+            g_ray_result = 0;
+            snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+            snap(&g, d2r(30.0f), d2r(12.0f), 1000.0f);
+            crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+            float y = d2r(30.0f);
+            int took = 0;
+            for (int f = 0; f < 6; f++) {
+                input(&in, &ih, y, d2r(12.0f), 1);
+                in.right_stick = 1;
+                if (crm_sv_direction(&in, ray_stub, &yaw, &pitch) != 1) {
+                    took = -1;
+                    break;
+                }
+                if (crm_sv_report()->phase == CRM_SV_RELATIVE) {
+                    took = f + 1;
+                    break;
+                }
+                y += step;
+            }
+            check(dir ? "held -yaw stick leaves the anchor at once"
+                      : "held +yaw stick leaves the anchor at once",
+                  took == 1);
+            /* Constant offset on live native yaw afterwards. */
+            float a0 = 0.0f, a1 = 0.0f, b0 = 0.0f, b1 = 0.0f;
+            input(&in, &ih, y, d2r(12.0f), 1);
+            in.right_stick = 1;
+            crm_sv_direction(&in, ray_stub, &a0, &b0);
+            input(&in, &ih, y + step, d2r(12.0f), 1);
+            in.right_stick = 1;
+            crm_sv_direction(&in, ray_stub, &a1, &b1);
+            check(dir ? "held -yaw handoff follows native 1:1"
+                      : "held +yaw handoff follows native 1:1",
+                  nearf(r2d(a1 - a0), r2d(step), 0.02f) && nearf(r2d(b1 - b0), 0.0f, 0.02f));
+            for (int k = 0; k < 5; k++) {
+                y += d2r(3.0f);
+                input(&in, &ih, y, d2r(12.0f), 1);
+                in.right_stick = 1;
+                crm_sv_direction(&in, ray_stub, &a1, &b1);
+            }
+            check(dir ? "held -yaw is not pinned to the prepress target"
+                      : "held +yaw is not pinned to the prepress target",
+                  __builtin_fabsf(r2d(a1) - 21.4f) > 8.0f);
+        }
+
+        /* Stick already held at the press: the first camera tick still shows the
+           prepress target (21.4/17.4), and only the next frame follows the real
+           native delta. */
+        crm_sv_reset();
+        g_ray_result = 0;
+        snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+        snap(&g, d2r(30.0f), d2r(12.0f), 1000.0f);
+        crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+        input(&in, &ih, d2r(31.5f), d2r(10.5f), 1);
+        in.right_stick = 1;
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        check("stick held at the press hands over on the first tick",
+              crm_sv_report()->phase == CRM_SV_RELATIVE);
+        check("first-tick handoff inherits the prepress view",
+              nearf(r2d(yaw), 21.4f, 0.05f) &&
+              nearf(r2d(pitch), 17.4f, 0.05f));
+        input(&in, &ih, d2r(33.0f), d2r(10.5f), 1);
+        in.right_stick = 1;
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        check("second frame follows the real native delta",
+              nearf(r2d(yaw), 21.4f + 1.5f, 0.05f) &&
+              nearf(r2d(pitch), 17.4f, 0.05f));
+
+        /* Same camera frame, intermediate copy then final copy: only the final
+           copy updates the frame calibration used by a later handoff. */
+        crm_sv_reset();
+        g_ray_result = 0;
+        snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+        snap(&g, d2r(21.4f), d2r(17.4f), 1000.0f);
+        crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+        input(&in, &ih, d2r(30.0f), d2r(17.4f), 1);
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        input(&in, &ih, d2r(40.0f), d2r(17.4f), 0);
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        input(&in, &ih, d2r(41.0f), d2r(17.4f), 1);
+        in.right_stick = 1;
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        check("intermediate copy does not replace the handoff calibration",
+              crm_sv_report()->phase == CRM_SV_RELATIVE &&
+              nearf(r2d(yaw), 41.0f - (30.0f - 21.4f), 0.05f));
+
+        /* Neutral stick, native yaw moving every frame past the 90-frame cap:
+           the timeout frame keeps the shown view; the next frame follows. */
+        crm_sv_reset();
+        g_ray_result = 0;
+        snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+        snap(&g, d2r(21.4f), d2r(17.4f), 1000.0f);
+        crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+        float yt = d2r(21.4f);
+        int timed = 0;
+        for (int f = 0; f < 91; f++) {
+            input(&in, &ih, yt, d2r(17.4f), 1);
+            in.right_stick = 0;
+            crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+            if (crm_sv_report()->phase == CRM_SV_RELATIVE) {
+                timed = f + 1;
+                break;
+            }
+            yt += d2r(1.5f);
+        }
+        check("neutral native motion times out at the 90-frame cap", timed == 90);
+        check("timeout frame keeps the shown view",
+              nearf(r2d(yaw), 21.4f, 0.05f));
+        input(&in, &ih, yt + d2r(1.5f), d2r(17.4f), 1);
+        in.right_stick = 0;
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        check("frame after the timeout follows native",
+              nearf(r2d(yaw), 21.4f + 1.5f, 0.05f));
+
+        /* Vertical control step: the triggering frame already shows the native
+           pitch step (no swallowed first input frame). */
+        crm_sv_reset();
+        g_ray_result = 0;
+        snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+        snap(&g, d2r(21.4f), d2r(17.4f), 1000.0f);
+        crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+        for (int f = 0; f < 4; f++) {
+            input(&in, &ih, d2r(21.4f + (float)f), d2r(17.4f), 1);
+            crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        }
+        check("vertical: still anchored before the control step",
+              crm_sv_report()->phase == CRM_SV_ANCHOR);
+        input(&in, &ih, d2r(25.4f), d2r(15.4f), 1);
+        in.control = 0.25f + 0.05f;
+        crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+        check("vertical control step leaves the anchor",
+              crm_sv_report()->phase == CRM_SV_RELATIVE);
+        check("vertical takeover frame shows its own native step",
+              nearf(r2d(pitch), 15.4f, 0.05f) && nearf(r2d(yaw), 25.4f - 3.0f, 0.05f));
+
+        /* Automatic ready turn: native motion with no stick is inherited, then
+           the settled handoff keeps the shown direction. */
+        crm_sv_reset();
+        g_ray_result = 0;
+        snap(&shown, d2r(21.4f), d2r(17.4f), 1000.0f);
+        snap(&g, d2r(21.4f), d2r(17.4f), 1000.0f);
+        crm_sv_begin(&ih, &shown, &g, player, 0.25f, 1);
+        float yr = d2r(21.4f);
+        const float dec[] = {3.0f, 1.5f, 0.75f, 0.38f, 0.19f, 0.09f, 0.05f, 0.02f};
+        int early = 0;
+        for (int f = 0; f < 8; f++) {
+            input(&in, &ih, yr, d2r(17.4f), 1);
+            crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+            if (crm_sv_report()->phase != CRM_SV_ANCHOR)
+                early = f + 1;
+            else if (!nearf(r2d(yaw), 21.4f, 0.05f))
+                early = -(f + 1);
+            yr += d2r(dec[f]);
+        }
+        check("decaying automatic ready turn keeps the inherit", early == 0);
+        int settled = 0;
+        for (int f = 0; f < 8 && !settled; f++) {
+            input(&in, &ih, yr, d2r(17.4f), 1);
+            crm_sv_direction(&in, ray_stub, &yaw, &pitch);
+            if (crm_sv_report()->phase == CRM_SV_RELATIVE)
+                settled = f + 1;
+        }
+        check("settled automatic ready turn hands off", settled > 0);
+        check("settled handoff keeps the shown direction",
+              nearf(r2d(yaw), 21.4f, 0.1f));
+        crm_sv_reset();
+    }
+
     printf("RESULT %s\n", fails ? "FAIL" : "ALL PASS");
     return fails ? 1 : 0;
 }
