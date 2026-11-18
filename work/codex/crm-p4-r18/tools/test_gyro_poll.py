@@ -220,6 +220,7 @@ def test_action_camera(m, run):
         (3, 2200, 'expired', False),
         (1, 1500, 'dead', False),
         (1, 1500, 'menu', False),
+        (0x03010004, 2200, 'none', False),  # Farm kick uses the base camera handoff.
         (0x0600, 2200, 'none', False),
     ):
         epoch += 10
@@ -283,7 +284,7 @@ def test_action_camera(m, run):
             if shifted:
                 assert m.rf(cam) > source[0]
     u.hook_del(hook)
-    print('PASS knife release, pre-input after hit and melee, moving pose, and native gun/reset exclusions')
+    print('PASS knife release, action movement handoff, and preservation of the native farm kick camera')
 
 
     # Exercise the display boundary with a 12-degree yaw/pitch jump.
@@ -362,8 +363,52 @@ def test_action_camera(m, run):
         assert u.reg_read(UC_ARM64_REG_PC) == STOP
         return u.reg_read(UC_ARM64_REG_W0)
 
+    # Replay the farm reaction with a static display eye, normal Chase
+    # movement, a camera collision, and an immediate weapon transition.
+    for scenario in ('freeze', 'replay', 'healthy', 'wall', 'gun', 'kick'):
+        obstructed = scenario == 'wall'
+        camera_ray = MAIN + 0x10940
+        rh = u.hook_add(UC_HOOK_CODE, view_ray, begin=camera_ray, end=camera_ray)
+        try:
+            m.ww(MAIN + 0xb2c7b0, 2100)
+            m.wq(MAIN + 0x124ec50, 0)
+            for t, (state, px, ex) in enumerate(((0x05010001, 0., 0.), (0x10100, 32., 0.),
+                                                  (0x10100, 64., 0.), (0x10100, 96., 96.))):
+                if scenario == 'replay' and t == 2:
+                    ex = 32.
+                if scenario == 'healthy':
+                    ex = px
+                if scenario == 'gun' and t:
+                    state = 0x600
+                if scenario == 'kick' and not t:
+                    state = 0x03010004
+                m.ww(P + 0x114, state)
+                m.ww(MAIN + 0xb2c7e0, 609+t)
+                m.w(position, struct.pack('<3f', px, 0., 0.))
+                m.w(cam, struct.pack('<6f', ex, 1800., -1500., ex, 1450., 0.))
+                changed = call('crm_hit_return_view', (UC_ARM64_REG_X0, MAIN),
+                               (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
+                expect = scenario in ('freeze', 'replay') and t in (1,2)
+                assert changed == expect, (scenario,t,changed)
+                assert m.rf(cam) == (px if expect else ex)
+        finally:
+            u.hook_del(rh)
+    print('PASS stalled farm hit exit tracks Leon; unobstructed Chase, walls, kick and guns retain native output')
+
     def float_bits(value):
         return struct.unpack('<I', struct.pack('<f', value))[0]
+
+    reader = MAIN + 0x2b5a68
+    def mapped_stick(uc, address, *_):
+        uc.reg_write(UC_ARM64_REG_W0, active)
+        uc.reg_write(UC_ARM64_REG_S1, float_bits(vertical))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+    reader_hook = u.hook_add(UC_HOOK_CODE, mapped_stick, begin=reader, end=reader)
+    try:
+        for active, vertical, expected in ((0, 0., 1), (1, 0., 2), (1, -.2, 0), (1, .3, 0)):
+            assert call('crm_knife_stick_mode', (UC_ARM64_REG_X0, reader)) == expected
+    finally:
+        u.hook_del(reader_hook)
 
     m.w(position, struct.pack('<3f', 0., 0., 0.))
     m.w(cam, struct.pack('<3f', 0., 1500., -1000.))
@@ -374,6 +419,91 @@ def test_action_camera(m, run):
                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
                 (UC_ARM64_REG_X3, 0), (UC_ARM64_REG_S0, float_bits(50.)))
     assert 25 < math.degrees(math.atan2(m.rf(target), m.rf(target + 8) + 1000.)) < 35
+
+    def shoulder_x(eye, ray, fov):
+        yaw = math.atan2(ray[0], ray[2])
+        pitch = math.atan2(ray[1], math.hypot(ray[0], ray[2]))
+        x, y, z = -eye[0], 1550. - eye[1], -eye[2]
+        depth = ((x * math.sin(yaw) + z * math.cos(yaw)) * math.cos(pitch)
+                 + y * math.sin(pitch))
+        return (x * math.cos(yaw) - z * math.sin(yaw)) / (depth * math.tan(math.radians(fov / 2)) * 16 / 9)
+
+    # Both shoulders and steep pitch. Move the eye across Leon and change
+    # FOV while he draws, then reverse the native ray while holding the knife.
+    for sign, epoch in ((-1, 625), (1, 635)):
+        for frame, (offset, pan, fov) in enumerate(((240, .04, 57), (140, -.1, 48),
+                                                    (0, -.2, 48), (-120, .25, 52))):
+            eye = (sign * offset, 2250., -1250.)
+            ray = (sign * pan * 1000., -630., 1000.)
+            m.w(cam, struct.pack('<3f', *eye))
+            m.w(target, struct.pack('<3f', *(a + b for a, b in zip(eye, ray))))
+            m.ww(P + 0x114, 0 if frame == 0 else 0xb00)
+            m.ww(MAIN + 0xb2c7e0, epoch + frame)
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, 0), (UC_ARM64_REG_S0, float_bits(fov)))
+            if frame == 0:
+                anchor = shoulder_x(eye, ray, fov)
+            else:
+                shown = struct.unpack('<3f', u.mem_read(target, 12))
+                assert abs(shoulder_x(eye, [b-a for a,b in zip(eye, shown)], fov) - anchor) < .001
+
+    # An idle Leon at the typewriter: the native ready and lower tables move
+    # closer and turn toward Ashley. None of these transitions is stick input.
+    m.ww(MAIN + 0xb2c7b0, 0)
+    m.ww(MAIN + 0xb2c7b4, 0)
+    stable_eye = (100., 2200., -1200.)
+    stable_ray = (-100., -650., 1200.)
+    ray_hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=MAIN + 0x10940, end=MAIN + 0x10940)
+    try:
+        for tick, phase in enumerate((0, 0xb00, 0x4010b00, 0x1010b00, 0x00030b00)):
+            obstructed = False
+            if phase == 0x00030b00:
+                m.ww(MAIN + 0xb2c7b0, 18000)  # walking input before the first position change
+            native_eye = stable_eye if not tick else (320., 2000., -820.)
+            native_ray = stable_ray if not tick else (500., -810., 700.)
+            m.w(cam, struct.pack('<3f', *native_eye))
+            m.w(target, struct.pack('<3f', *(a + b for a, b in zip(native_eye, native_ray))))
+            m.ww(P + 0x114, phase)
+            m.ww(MAIN + 0xb2c7e0, 642 + tick)
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, 1), (UC_ARM64_REG_S0, float_bits(50.)))
+            assert struct.unpack('<3f', u.mem_read(cam, 12)) == stable_eye
+            shown = struct.unpack('<3f', u.mem_read(target, 12))
+            direction = [b-a for a,b in zip(stable_eye, shown)]
+            for got, want in zip(direction, stable_ray):
+                assert abs(got / math.dist(direction,(0,0,0)) -
+                           want / math.dist(stable_ray,(0,0,0))) < .001
+        # A horizontal pan can orbit during the sheathing animation without
+        # following the native table's up/down swing. Vertical input still
+        # leaves the original elevation available.
+        for mode, tick in ((2, 647), (0, 648)):
+            m.ww(MAIN + 0xb2c7e0, tick)
+            m.w(cam, struct.pack('<3f', *native_eye))
+            m.w(target, struct.pack('<3f', *(a + b for a, b in zip(native_eye, native_ray))))
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, mode), (UC_ARM64_REG_S0, float_bits(50.)))
+            eye = struct.unpack('<3f', u.mem_read(cam, 12))
+            shown = struct.unpack('<3f', u.mem_read(target, 12))
+            ray3 = [b-a for a,b in zip(eye,shown)]
+            pitch = math.atan2(ray3[1],math.hypot(ray3[0],ray3[2]))
+            if mode == 2:
+                assert abs(pitch - math.atan2(stable_ray[1],math.hypot(stable_ray[0],stable_ray[2]))) < .001
+            else:
+                assert abs(pitch - math.atan2(stable_ray[1], math.hypot(stable_ray[0], stable_ray[2]))) > .005
+        # A blocked view immediately yields the eye to collision.
+        obstructed = True
+        m.ww(MAIN + 0xb2c7e0, 649)
+        m.w(cam, struct.pack('<3f', *native_eye))
+        m.w(target, struct.pack('<3f', *(a + b for a, b in zip(native_eye, native_ray))))
+        call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+             (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+             (UC_ARM64_REG_X3, 1), (UC_ARM64_REG_S0, float_bits(50.)))
+        assert struct.unpack('<3f', u.mem_read(cam, 12)) == native_eye
+    finally:
+        u.hook_del(ray_hook)
 
     m.ww(MAIN + 0xb2c7b0, 0)
     m.wq(MAIN + 0x124ec50, 0x800)
@@ -402,26 +532,28 @@ def test_action_camera(m, run):
     hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=manual, end=manual)
     try:
         obstructed = True  # reuse the boolean return stub as a pressed stick
-        for i in range(6):
-            m.ww(P + 0x114, 0x600 if i == 0 else 0x10100)
-            m.wq(MAIN + 0x124ec50, 0x10 if i == 0 else 0)
-            m.ww(MAIN + 0xb2c7e0, 670 + i)
-            native_angle = math.radians(i * 1.5)
-            m.w(native_target, struct.pack('<3f', 1000 * math.sin(native_angle), 1500.,
-                                           1000 * math.cos(native_angle) - 1000.))
-            m.w(target, struct.pack('<3f', 1000 * math.sin(math.radians(5)), 1500.,
-                                    1000 * math.cos(math.radians(5)) - 1000.))
-            changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
-                           (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
-                           (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
-                           (UC_ARM64_REG_X5, manual))
-            assert changed == bool(i)
-            angle = math.degrees(math.atan2(m.rf(target), m.rf(target + 8) + 1000.))
-            if i == 1:
-                assert math.isclose(angle, 6.5, abs_tol=.01)
-            if i > 1:
-                assert 1.19 < angle - last_angle <= 1.51
-            last_angle = angle
+        for slot in (1, 2, 3, 4, 0x11, 0x0b):
+            m.w(G + 0x5034, bytes([slot]))
+            for i in range(6):
+                m.ww(P + 0x114, 0x600 if i == 0 else 0x10100)
+                m.wq(MAIN + 0x124ec50, 0x10 if i == 0 else 0)
+                m.ww(MAIN + 0xb2c7e0, 670 + 10 * slot + i)
+                native_angle = math.radians(i * 1.5)
+                m.w(native_target, struct.pack('<3f', 1000 * math.sin(native_angle), 1500.,
+                                               1000 * math.cos(native_angle) - 1000.))
+                m.w(target, struct.pack('<3f', 1000 * math.sin(math.radians(5)), 1500.,
+                                        1000 * math.cos(math.radians(5)) - 1000.))
+                changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                               (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                               (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                               (UC_ARM64_REG_X5, manual))
+                assert changed == bool(i)
+                angle = math.degrees(math.atan2(m.rf(target), m.rf(target + 8) + 1000.))
+                if i == 1:
+                    assert math.isclose(angle, 6.5, abs_tol=.01)
+                if i > 1:
+                    assert 1.19 < angle - last_angle <= 1.51
+                last_angle = angle
     finally:
         u.hook_del(hook)
     print('PASS held-knife framing and distributed body turn; gun return keeps first-frame right stick')
@@ -909,6 +1041,53 @@ def main():
         assert len(shot_pose_calls) == calls + (0 if skip_old else 1)
     u.hook_del(pose_hook)
     print('PASS downward TMP bypasses the extra shot-only arm solve with a valid beam')
+
+    # The live game refreshes the TMP beam six polls apart during a burst.
+    # A stale displayed beam may only be replaced by a fresh transform of
+    # Leon's active firing gun with its recoil basis verified.
+    aim = MAIN + 0xb2cd20
+    for character, owns, preset, expected in ((0, True, 0, 1), (0, True, 2, 2),
+                                             (1, True, 0, 0), (0, False, 0, 0)):
+        capture_laser(0x0b, -20000)
+        m.w(G + 0x503c, bytes([character]))
+        m.wq(aim, P if owns else 0)
+        m.wq(aim + 8, m.gun)
+        m.ww(aim + 0x6c, preset)
+        run(0x655fb4, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, 3)])
+        assert int.from_bytes(u.mem_read(aim + 0x6c, 4), 'little') == expected
+    for site, character, phase, basis, held, owner, corrected in (
+        (0x3282c4, 0, 2, 2, 16, True, True),
+        (0x3283f8, 0, 2, 2, 16, True, False),  # released and pressed again
+        (0x3282c4, 0, 1, 2, 16, True, False),
+        (0x3282c4, 0, 2, 2, 0, True, False),
+        (0x3282c4, 0, 2, 2, 16, False, False), # different equipped gun
+        (0x3282c4, 0, 2, 0, 16, True, False),
+        (0x3282c4, 1, 2, 2, 16, True, False),
+    ):
+        m.w(G + 0x503c, bytes(1))
+        m.w(P + 0x116, bytes([2]))
+        m.w(G + 0xa8, struct.pack('<12f', 1,0,0,10, 0,1,0,20, 0,0,1,30))
+        capture_laser(0x0b, -20000)
+        # Rotate the displayed view between consecutive rounds. The target
+        # must follow the turn rather than the earlier world-space endpoint.
+        m.w(G + 0xa8, struct.pack('<12f', .8,0,-.6,10, 0,1,0,20, .6,0,.8,30))
+        m.ww(MAIN + 0xb2c7e0, 16)
+        m.wq(MAIN + 0x124ec50, held)
+        m.w(P + 0x116, bytes([phase]))
+        m.w(G + 0x503c, bytes([character]))
+        m.wq(aim, P)
+        m.wq(aim + 8, m.gun if owner else 0)
+        m.ww(aim + 0x6c, basis)
+        m.w(tmp_dir, struct.pack('<3f', -50000, 0, 0))
+        run(site, [(UC_ARM64_REG_X0, pose), (UC_ARM64_REG_X1, tmp_dir),
+                   (UC_ARM64_REG_X2, tmp_dir), (UC_ARM64_REG_X19, P)])
+        actual = struct.unpack('<3f', u.mem_read(tmp_dir, 12))
+        target = (40000., -20000., 30000.) if corrected else (50000., 0., 0.)
+        expected = tuple(x * 50000 / math.hypot(*target) for x in target)
+        assert math.dist(actual, expected) < .01, (site, actual, expected)
+    m.w(G + 0x503c, bytes(1))
+    m.wq(aim, 0)
+    print('PASS TMP downward recoil basis and fresh repeat-shot aim after turning')
 
     knife_weight = []
     def capture_layer(uc, address, *_):

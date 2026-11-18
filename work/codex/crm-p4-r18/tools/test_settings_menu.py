@@ -7,7 +7,7 @@ import sys
 import elf2nso
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
-from test_c6_special import M, MAIN, MODDELTA, P
+from test_c6_special import M, MAIN, MODDELTA, P, G, STOP
 
 
 def main():
@@ -127,6 +127,73 @@ def main():
     m.ww(settings, 0x11)
     run(0x1bf9c8, 0x1e2544, {})
     print('PASS both presets route native sprint, R/R3 and reload independently')
+
+    # Both rifles share a handler. Another scoped weapon has no reload
+    # dispatch, so it must never enter phase 4 through the modern binding.
+    for slot, handler, character, eligible in (
+        (9, 0x332cc0, 0, True), (10, 0x332cc0, 0, True),
+        (9, 0x333df0, 0, False), (11, 0x332cc0, 0, False),
+        (9, 0x332cc0, 1, False), (10, 0x332cc0, 2, False),
+    ):
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(G + 0x503c, bytes([character]))
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        run(0x655f24, 0x655f2c if eligible else 0x655f5c, {
+            UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + handler,
+            UC_ARM64_REG_X9: MAIN + 0x3270f0,
+        })
+        for flags in (1, 0x11):
+            m.ww(settings, flags)
+            for site in (0x332dcc, 0x333068):
+                # These sites belong exclusively to the reload-capable handler.
+                modern = flags == 0x11 and character == 0 and slot in (9, 10)
+                run(site, 0x3446d4 if modern else 0x316b00, {})
+        for phase, sub, held in product(range(6), range(4), (0, 16)):
+            m.w(P + 0x114, bytes((0, 6, phase, sub)))
+            m.wq(MAIN + 0x124ec50, held)
+            m.w(MAIN + 0x113176c, bytes([10]))
+            wanted = eligible and phase == 4 and sub <= 1
+            reg = {UC_ARM64_REG_X2: P, UC_ARM64_REG_X3: G, UC_ARM64_REG_X30: STOP}
+            run(0x336f58, STOP - MAIN, reg)
+            assert u.reg_read(UC_ARM64_REG_X11) == ((1 if held else 3) if wanted else 0)
+            run(0x1aa0a4, 0x1aa344 if wanted else 0x1b3c18, {
+                UC_ARM64_REG_X0: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + handler,
+                UC_ARM64_REG_X9: MAIN + 0x3270f0,
+            })
+    print('PASS Leon rifle reload: two slots, both layouts, native scope and other characters')
+
+    # Execute the movement consumer and game translation function on a unit
+    # transform. The real poller supplies the verified SDK pointer and epoch.
+    import patchdiff
+    sdk = MAIN + 0x4000000
+    m.w(sdk, bytes(patchdiff.apply('sdk', Path(sys.argv[1]))))
+    state = MAIN + 0xb2c780
+    m.wq(state + 0x20, sdk + 0x4e7960)
+    m.wq(state + 0x58, P)
+    m.w(state + 0x70, struct.pack('<ii', 0, 4096))
+    m.w(P + 0x18, struct.pack('<12f', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0))
+    m.w(P + 0x352, struct.pack('<H', 0x300))
+    m.wf(P + 0x348, 10.0)
+    m.wf(G + 0xa4, 1.0)
+    m.set_view(0.0, 0.0, 1000.0)
+    m.wq(MAIN + 0x1265a28, MAIN + 0x332cc0)
+    m.w(G + 0x503c, bytes([0]))
+    for slot, held, sub in product((9, 10), (0, 16), (0, 1)):
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(P + 0x114, bytes((0, 6, 4, sub)))
+        m.w(P + 0xa4, bytes(12))
+        m.wq(MAIN + 0x124ec50, held)
+        m.ww(state + 0x60, 4)
+        m.ww(state + 0x64, 3)
+        regs = {UC_ARM64_REG_X0: 1, UC_ARM64_REG_X1: MAIN,
+                UC_ARM64_REG_X2: P, UC_ARM64_REG_X30: STOP}
+        dispatch = 0x1cc0000 + 0x3418cc
+        run(dispatch, STOP - MAIN, regs)
+        travelled = abs(m.rf(P + 0xac))
+        assert abs(travelled - (30 if held else 58)) < 0.001, (slot, held, sub, travelled)
+        run(dispatch, STOP - MAIN, regs)
+        assert abs(m.rf(P + 0xac)) == travelled
+    print('PASS native movement once per poll during rifle reload')
 
     action = P + 0x9000
     message = P + 0xa000

@@ -51,7 +51,7 @@ handgun_fire crm_handgun_fire, 0x31d, 0xfe8
 handgun_fire crm_matilda_fire_repeat, 0x328, 0x368
 handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
 
-.macro tmp_spread name, low
+.macro tmp_spread name, low, repeat
 .global \name
 .hidden \name
 .type \name, %function
@@ -59,12 +59,13 @@ handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
     sub x3, x30, #\low
     sub x3, x3, #0x328, lsl #12
     mov x4, x19
+    mov w5, #\repeat
     b crm_tmp_spread_ray
 .size \name, .-\name
 .endm
 
-tmp_spread crm_tmp_spread_repeat, 0x2c8
-tmp_spread crm_tmp_spread_first, 0x3fc
+tmp_spread crm_tmp_spread_repeat, 0x2c8, 1
+tmp_spread crm_tmp_spread_first, 0x3fc, 0
 
 .global crm_tmp_fire_pose
 .hidden crm_tmp_fire_pose

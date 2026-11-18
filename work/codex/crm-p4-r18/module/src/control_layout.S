@@ -75,6 +75,72 @@ entry crm_buttons_reload_held
     br x16
 .size crm_buttons_reload_held, .-crm_buttons_reload_held
 
+// The two rifle initializers install the same handler. The other scoped
+// controller has no native reload entry. Limit this path to Leon's rifles.
+.macro rifle_slot game, fail
+    add x9, \game, #5, lsl #12
+    ldrb w8, [x9, #0x3c]
+    cbnz w8, \fail
+    ldrb w8, [x9, #0x34]
+    sub w8, w8, #9
+    cmp w8, #1
+    b.hi \fail
+.endm
+
+// x8 is the live handler, x9 is the native TMP handler. Each caller
+// immediately branches on NE; preserve LR, SP and all other live registers.
+.macro reload_compare name, game, player, resume
+entry \name
+    cmp x8, x9
+    b.eq 3f
+    add x9, x9, #0xb, lsl #12
+    add x9, x9, #0xbd0
+    cmp x8, x9
+    b.ne 3f
+    rifle_slot \game, 2f
+.ifnb \player
+    ldrh w9, [\player, #0x114]
+    cmp w9, #0x600
+    b.ne 3f
+    ldrh w9, [\player, #0x116]
+    bic w9, w9, #0x100
+    cmp w9, #4              // native reload substate 0 or 1
+    b 3f
+.else
+    cmp wzr, wzr
+    b 3f
+.endif
+2:  mov w9, #1
+    cmp w9, #0
+3:  adrp x9, __module_start
+    sub x9, x9, #0xfff, lsl #12
+    sub x9, x9, #0xfff, lsl #12
+    sub x9, x9, #0x3ba, lsl #12
+    add x9, x9, #(\resume >> 12), lsl #12
+    add x9, x9, #(\resume & 0xfff)
+    br x9
+.size \name, .-\name
+.endm
+reload_compare crm_rifle_reload_entry, x1, , 0x655f28
+reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8
+reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8
+
+entry crm_rifle_reload_held
+    adrp x9, __module_start
+    sub x9, x9, #0xfff, lsl #12
+    sub x9, x9, #0x89f, lsl #12
+    ldr x9, [x9, #0xe08]    // main+0xb1ae08, current game
+    cbz x9, 1f
+    rifle_slot x9, 1f
+    b crm_buttons_reload_held
+1:  adrp x9, __module_start
+    sub x9, x9, #0xfff, lsl #12
+    sub x9, x9, #0xfff, lsl #12
+    sub x9, x9, #0xa4, lsl #12
+    add x9, x9, #0xb00      // main+0x316b00
+    br x9
+.size crm_rifle_reload_held, .-crm_rifle_reload_held
+
 // cActionButton::disp still selects the localized action text.
 entry crm_ashley_prompt
     sub sp, sp, #32

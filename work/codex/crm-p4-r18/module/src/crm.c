@@ -990,7 +990,7 @@ static sv_right_stick_fn crm_sv_right_stick_fn(void)
     return fn;
 }
 
-static int crm_sv_right_stick(void)
+static sv_right_stick_fn valid_right_stick_reader(void)
 {
     sv_right_stick_fn fn = crm_sv_right_stick_fn();
     if (!fn)
@@ -999,8 +999,16 @@ static int crm_sv_right_stick(void)
     uintptr_t pad = *(const volatile uintptr_t *)(g_main_base + RIGHT_PAD_PTR);
     if (!layout || (layout & 3u) || !pad || (pad & 3u))
         return 0;                        // no valid mapping for the helper to read
-    return fn() != 0;
+    return fn;
 }
+
+static int crm_sv_right_stick(void)
+{
+    sv_right_stick_fn fn = valid_right_stick_reader();
+    return fn && fn();
+}
+
+int crm_knife_stick_mode(sv_right_stick_fn fn);
 
 #if CRM_TELEMETRY
 static void crm_sv_log_begin(int ok);
@@ -1272,7 +1280,8 @@ static void restore_native(void)
 // main+120A0: the same copy in one camera mode, earlier in the frame.
 
 #if CRM_V11_GYRO
-int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int hold_draw, float fov);
+int crm_hit_return_view(uintptr_t main, float *eye, float *target);
+int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knife_look_idle, float fov);
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
@@ -1393,14 +1402,19 @@ int sv_apply = 0;
     int adjusted = 0;
 #if CRM_V11_GYRO
     if (last) {
-        int hold_draw = 0;
+        int knife_look_idle = 0;
         int (*manual)(void) = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
-        if (g_state4[0] == 0 && g_state4[1] == 0x0b && g_state4[2] == 0)
-            hold_draw = !manual();
+        const uint8_t *player = *(const uint8_t *const *)(main_base + 0x113b398);
+        if (player && *(const uint16_t *)(player + 0x114) == 0x0b00)
+        {
+            sv_right_stick_fn fn = valid_right_stick_reader();
+            knife_look_idle = fn ? crm_knife_stick_mode(fn) : 0;
+        }
 #endif
-        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, hold_draw, *(const float *)(src + 0xc0));
+        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, knife_look_idle, *(const float *)(src + 0xc0));
+        adjusted |= crm_hit_return_view(main_base, eye, tgt);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }
 #endif

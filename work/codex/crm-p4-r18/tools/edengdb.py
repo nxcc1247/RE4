@@ -135,7 +135,7 @@ class Gdb:
         while n:
             k = min(n, 0x800)
             r = self.cmd(f'm{addr:x},{k:x}')
-            if r.startswith('E'):
+            if len(r) != 2 * k:
                 raise IOError(f'read {addr:#x}: {r}')
             out += binascii.unhexlify(r)
             addr, n = addr + k, n - k

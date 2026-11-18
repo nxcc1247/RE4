@@ -9,6 +9,8 @@ static struct {
     uint32_t epoch;
     Point muzzle, endpoint;
     unsigned slot;
+    Point view_endpoint;
+    unsigned firing_beam;
 } laser;
 
 enum {
@@ -17,9 +19,13 @@ enum {
     INPUT_EPOCH = 0xb2c7e0,
     HELD_INPUT = 0x124ec50,
     CAMERA_MODE = 0x113176c,
+    VIEW_MATRIX = 0xa8,
     WEAPON_SLOT = 0x5034,
     TMP_SLOT = 0x0b,
     MATILDA_SLOT = 0x11,
+    CHARACTER = 0x503c,
+    AIM_POSE = 0xb2cd20,
+    RECOIL_BASIS = 0x6c,
 };
 
 static unsigned equipped_slot(uintptr_t main)
@@ -39,6 +45,35 @@ static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
     uintptr_t state = *(const uintptr_t *)(player + 0x938);
     uintptr_t gun = state ? *(const uintptr_t *)(state + 0x38) : 0;
     return gun && *(const uintptr_t *)(gun + 0x3f8) == player ? gun : 0;
+}
+
+// Camera-to-world matrix used by the displayed view. Store the last
+// firing beam in camera coordinates so it follows the next turn or strafe.
+static int view_basis_ok(const float *m)
+{
+    for (unsigned row = 0; row < 3; ++row) {
+        const float *r = m + row * 4;
+        float length2 = r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
+        if (!(length2 > .99f && length2 < 1.01f))
+            return 0;
+    }
+    return 1;
+}
+
+static void record_firing_beam(uintptr_t main, uintptr_t player)
+{
+    laser.firing_beam = 0;
+    if (laser.slot != TMP_SLOT || *(const uint8_t *)(player + 0x116) != 2)
+        return;
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    const float *m = (const float *)(game + VIEW_MATRIX);
+    if (*(const uint8_t *)(game + CHARACTER) || !view_basis_ok(m))
+        return;
+    Point p = {laser.endpoint.x-m[3], laser.endpoint.y-m[7], laser.endpoint.z-m[11]};
+    laser.view_endpoint = (Point){p.x*m[0] + p.y*m[4] + p.z*m[8],
+                                  p.x*m[1] + p.y*m[5] + p.z*m[9],
+                                  p.x*m[2] + p.y*m[6] + p.z*m[10]};
+    laser.firing_beam = 1;
 }
 
 void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintptr_t main)
@@ -65,6 +100,7 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
     laser.muzzle = *muzzle;
     laser.endpoint = *endpoint;
     laser.slot = slot;
+    record_firing_beam(main, player);
 }
 
 static int current_laser(uintptr_t main, uintptr_t player, unsigned slot)
@@ -74,13 +110,27 @@ static int current_laser(uintptr_t main, uintptr_t player, unsigned slot)
            ready_gun(main, player) == laser.gun;
 }
 
+static int leon_tmp_pose(uintptr_t main, uintptr_t player)
+{
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    const uintptr_t *pose = (const uintptr_t *)(main + AIM_POSE);
+    return game && *(const uint8_t *)(game + CHARACTER) == 0 &&
+           pose[0] == player && pose[1] == laser.gun;
+}
+
 int crm_tmp_keep_held_pose(uintptr_t player, unsigned weapon_class, uintptr_t main)
 {
-    // Near the floor the old shot-only solve can alternately accept and
-    // reject its close target during a burst. With the downward TMP beam
-    // available, use the existing held pose and correct the shot ray below.
-    return weapon_class == 3 && equipped_slot(main) == TMP_SLOT &&
-           current_laser(main, player, TMP_SLOT) && laser.endpoint.y < laser.muzzle.y;
+    if (weapon_class != 3 || equipped_slot(main) != TMP_SLOT ||
+        !current_laser(main, player, TMP_SLOT) || laser.endpoint.y >= laser.muzzle.y)
+        return 0;
+    // The first firing clip has a different neutral transform from ready.
+    // Ask the existing pose solver to align that clip once before drawing.
+    if (leon_tmp_pose(main, player)) {
+        uint32_t *basis = (uint32_t *)(main + AIM_POSE + RECOIL_BASIS);
+        if (*basis == 0)
+            *basis = 1;
+    }
+    return 1;
 }
 
 void crm_handgun_fire_ray(uintptr_t player, const Point *muzzle, const Point *endpoint,
@@ -111,19 +161,38 @@ static Point scale(Point p, float factor)
 }
 
 void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
-                        Point *world_direction, uintptr_t main, uintptr_t player)
+                        Point *world_direction, uintptr_t main, uintptr_t player, unsigned repeat)
 {
     // The two native TMP shot paths put the world-space muzzle immediately
     // before the in-place direction. The next game instructions own aim assist.
     ((void (*)(const float *, const Point *, Point *))(main + 0x279ab0))
         (muzzle_pose, direction, world_direction);
-    if (equipped_slot(main) != TMP_SLOT || !current_laser(main, player, TMP_SLOT))
+    if (equipped_slot(main) != TMP_SLOT)
         return;
+    Point endpoint = laser.endpoint;
+    if (!current_laser(main, player, TMP_SLOT)) {
+        // Six poll ticks separate consecutive TMP rounds. Only the native
+        // repeat path may use a beam recorded during this same firing clip.
+        uint32_t age = *(const uint32_t *)(main + INPUT_EPOCH) - laser.epoch;
+        if (!repeat || !laser.firing_beam || age > 6 || !laser.gun ||
+            laser.player != player || laser.slot != TMP_SLOT || !leon_tmp_pose(main, player) ||
+            ready_gun(main, player) != laser.gun || *(const uint8_t *)(player + 0x116) != 2 ||
+            *(const uint32_t *)(main + AIM_POSE + RECOIL_BASIS) != 2)
+            return;
+        uintptr_t game = *(const uintptr_t *)(main + GAME);
+        const float *m = (const float *)(game + VIEW_MATRIX);
+        if (!view_basis_ok(m))
+            return;
+        Point p = laser.view_endpoint;
+        endpoint = (Point){m[0]*p.x + m[1]*p.y + m[2]*p.z + m[3],
+                           m[4]*p.x + m[5]*p.y + m[6]*p.z + m[7],
+                           m[8]*p.x + m[9]*p.y + m[10]*p.z + m[11]};
+    }
 
     const Point *muzzle = (const Point *)((uintptr_t)world_direction - sizeof(Point));
     Point from = { -muzzle_pose[0], -muzzle_pose[4], -muzzle_pose[8] };
-    Point to = { laser.endpoint.x - muzzle->x, laser.endpoint.y - muzzle->y,
-                 laser.endpoint.z - muzzle->z };
+    Point to = { endpoint.x - muzzle->x, endpoint.y - muzzle->y,
+                 endpoint.z - muzzle->z };
     float from2 = dot(from, from), to2 = dot(to, to);
     if (!(from2 > 0.25f && from2 < 4.f && to2 > 100.f && to2 < 1.e12f))
         return;

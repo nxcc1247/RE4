@@ -27,11 +27,20 @@ EDITS = (
     (0x20020, 0x9409b280, 'crm_ashley_icon'),
     (0x1bf9c8, 0x94008adf, 'crm_buttons_run'),
     (0x315f0c, 0x940cfff1, 'crm_buttons_reload_free'),
+    (0x332dcc, _bl(0x332dcc, 0x316b00), 'crm_rifle_reload_held'),
+    (0x333068, _bl(0x333068, 0x316b00), 'crm_rifle_reload_held'),
     (0x3271d0, 0x94007541, 'crm_buttons_reload_held'),
     (0x32747c, 0x94007496, 'crm_buttons_reload_held'),
     (0x335264, 0x94003d1c, 'crm_buttons_reload_held'),
     (0x3354e8, 0x94003c7b, 'crm_buttons_reload_held'),
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
+)
+
+# These leaf classifiers own LR. Tail-branch and replay the comparison.
+RIFLE_COMPARE = (
+    (0x655f24, 'crm_rifle_reload_entry'),
+    (0x1aa0a4, 'crm_rifle_reload_free'),
+    (0x3388b4, 'crm_rifle_reload_intent'),
 )
 
 # The controller page starts at row 3 on a 720p viewport. A sixth visible row
@@ -63,6 +72,11 @@ def main():
             f'{name} @ 0x{site:x}: expected 0x{old:08x}, got 0x{cur:08x}')
         struct.pack_into('<I', expected, site,
                          _bl(site, MOD_DELTA + symbol(elf, name)))
+
+    for site, name in RIFLE_COMPARE:
+        assert struct.unpack_from('<I', expected, site)[0] == 0xeb09011f, hex(site)
+        target = MOD_DELTA + symbol(elf, name)
+        struct.pack_into('<I', expected, site, _bl(site, target) & ~(1 << 31))
 
     other_files = [f'{stem}.ips' for module, stem in pd.MODULES.items()
                    if module != 'main'] + ['subsdk1']
