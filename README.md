@@ -4,14 +4,13 @@
 
 ## 当前版本
 
-- 正式版：**RE4 Modern Controls v1.0**（2026-11-08，内部构建 P4R18 V6，tag `modern-controls-v1.0`）。加入全向移动、自由视角、移动瞄准射击和移动换弹，优化右肩取景、贴墙镜头及动作衔接；关闭体感瞄准。已安装到 Switch，五个载荷回读一致（安装事务 `c26dda00`）。
-- 开发中：**v1.1**，进度见 [V1.1 检查点](docs/V1.1-CHECKPOINT.md)。
-- 文档：[正式版说明](work/codex/crm-p4-r18/README.md)、[功能与视频简介](work/codex/crm-p4-r18/RELEASE-NOTES.txt)、[验证范围](work/codex/crm-p4-r18/VALIDATION.md)。模拟器覆盖范围与主机安装校验不等于全部场景的实机体验验证。
+- 正式版为 **v1.1.1**。包含体感瞄准、标准与现代键位、自动 QTE 和直接拾取。v1.1.1 还修复了村庄灰屏和手枪弹道偏差。详见[正式版说明](work/codex/crm-p4-r18/RELEASE-v1.1.1.md)和[兼容说明](work/codex/crm-p4-r18/COMPATIBILITY-v1.1.1.md)。
+- `main` 还包含后续的自动 QTE、TMP 弹道及镜头复测修复。镜头复测已在 Eden 验证，Switch 城堡场景待实机复测。
 - 旧版本名（P3R9、P4R1、DS4、P4R17……）对应什么，见 [版本对照](docs/版本对照.md)。
 
 ## 协作开发
 
-`main` 包含 v1.1 开发源码和 P4R1 冻结基线。从 `main` 新建个人分支，再用 Pull Request 提交修改。从 P4R1 开始改时，先看[开发地图](handoff/开发地图.md)和[交接说明](handoff/README.md)。
+`main` 包含现代操作的最新源码和 P4R1 冻结基线。已完成的工作按[协作约定](AGENTS.md)合并并推送到 `main`。从 P4R1 开始改时，先看[开发地图](handoff/开发地图.md)和[交接说明](handoff/README.md)。
 
 | 要找的内容 | 位置 |
 | --- | --- |
