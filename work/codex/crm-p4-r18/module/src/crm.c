@@ -1272,7 +1272,9 @@ static void restore_native(void)
 // main+120A0: the same copy in one camera mode, earlier in the frame.
 
 #if CRM_V11_GYRO
-int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int hold_draw);
+int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int hold_draw, float fov);
+int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
+                        const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
 
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
@@ -1388,18 +1390,21 @@ int sv_apply = 0;
                     tgt[k] = eye[k] + v[k] / vl * ml;
         }
     }
-    int knife_adjusted = 0;
+    int adjusted = 0;
 #if CRM_V11_GYRO
     if (last) {
         int hold_draw = 0;
+        int (*manual)(void) = 0;
 #if CRM_SPECIAL_VIEW
+        manual = crm_sv_right_stick;
         if (g_state4[0] == 0 && g_state4[1] == 0x0b && g_state4[2] == 0)
-            hold_draw = !crm_sv_right_stick();
+            hold_draw = !manual();
 #endif
-        knife_adjusted = crm_knife_stabilize_view(main_base, eye, tgt, hold_draw);
+        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, hold_draw, *(const float *)(src + 0xc0));
+        adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }
 #endif
-    if (!sv_apply && state != 2 && !knife_adjusted) {
+    if (!sv_apply && state != 2 && !adjusted) {
         if (state == 1) {
             crm_camera_shown(ne, nt);
             crm_record_shown(ne, nt);

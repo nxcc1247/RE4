@@ -74,8 +74,16 @@ crm_knife_capture_yaw:
     ldr s0, [sp, #0x30]
     ldr s1, [sp, #0x38]
 1:
-    sub x16, x30, #0xe48
-    add x16, x16, #0x54, lsl #12
+    stp x18, x30, [sp, #-32]!
+    sub x0, x30, #0xe48
+    sub x0, x0, #0x600, lsl #12
+    str x0, [sp, #16]
+    add x16, x0, #0x654, lsl #12
     add x16, x16, #0x90
-    br x16
+    blr x16
+    ldr x0, [sp, #16]
+    mov x1, x19
+    bl crm_knife_body_seed
+    ldp x18, x30, [sp], #32
+    ret
 .size crm_knife_capture_yaw, .-crm_knife_capture_yaw

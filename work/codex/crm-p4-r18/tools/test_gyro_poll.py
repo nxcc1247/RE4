@@ -303,7 +303,7 @@ def test_action_camera(m, run):
         m.w(target, struct.pack('<3f', *destination))
         for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
                            (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, hold),
-                           (UC_ARM64_REG_X30, STOP)):
+                           (UC_ARM64_REG_X30, STOP), (UC_ARM64_REG_S0, 0)):
             u.reg_write(reg, value)
         u.emu_start(turn, STOP, count=8000)
         assert u.reg_read(UC_ARM64_REG_PC) == STOP
@@ -343,7 +343,7 @@ def test_action_camera(m, run):
             m.w(target, struct.pack('<3f', camera_eye, *view[1:]))
             for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
                                (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, 0),
-                               (UC_ARM64_REG_X30, STOP)):
+                               (UC_ARM64_REG_X30, STOP), (UC_ARM64_REG_S0, 0)):
                 u.reg_write(reg, value)
             u.emu_start(turn, STOP, count=8000)
             assert u.reg_read(UC_ARM64_REG_PC) == STOP
@@ -353,6 +353,78 @@ def test_action_camera(m, run):
     finally:
         u.hook_del(ray_hook)
     print('PASS knife display follows movement through native hold, limits position steps and respects walls')
+
+
+    def call(name, *regs):
+        for reg, value in (*regs, (UC_ARM64_REG_X30, STOP)):
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + MODDELTA + m.sym[name], STOP, count=8000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+        return u.reg_read(UC_ARM64_REG_W0)
+
+    def float_bits(value):
+        return struct.unpack('<I', struct.pack('<f', value))[0]
+
+    m.w(position, struct.pack('<3f', 0., 0., 0.))
+    m.w(cam, struct.pack('<3f', 0., 1500., -1000.))
+    m.w(target, struct.pack('<3f', 1000., 1500., -1000.))
+    m.ww(P + 0x114, 0x00010b00)
+    m.ww(MAIN + 0xb2c7e0, 620)
+    assert call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                (UC_ARM64_REG_X3, 0), (UC_ARM64_REG_S0, float_bits(50.)))
+    assert 25 < math.degrees(math.atan2(m.rf(target), m.rf(target + 8) + 1000.)) < 35
+
+    m.ww(MAIN + 0xb2c7b0, 0)
+    m.wq(MAIN + 0x124ec50, 0x800)
+    m.wf(P + 0xb4, 0.)
+    m.ww(P + 0x114, 0)
+    m.ww(MAIN + 0xb2c7e0, 650)
+    call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
+         (UC_ARM64_REG_S0, float_bits(.2)))
+    assert u.reg_read(UC_ARM64_REG_S0) == 0
+    m.ww(P + 0x114, 0x1000b00)
+    for epoch in range(651, 656):
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        prev = m.rf(P + 0xb4)
+        call('crm_knife_body_tick', (UC_ARM64_REG_X0, MAIN))
+        assert 0 <= m.rf(P + 0xb4) - prev <= .058
+        if epoch == 651:
+            assert .055 < m.rf(P + 0xb4) < .058
+        call('crm_knife_body_tick', (UC_ARM64_REG_X0, MAIN))
+        assert m.rf(P + 0xb4) - prev <= .058
+    assert math.isclose(m.rf(P + 0xb4), .2, abs_tol=1e-5)
+
+    native_eye, native_target = matrix + 0x40, matrix + 0x50
+    m.w(cam, struct.pack('<3f', 0., 1500., -1000.))
+    m.w(native_eye, struct.pack('<3f', 0., 1500., -1000.))
+    manual = MAIN + 0x10940
+    hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=manual, end=manual)
+    try:
+        obstructed = True  # reuse the boolean return stub as a pressed stick
+        for i in range(6):
+            m.ww(P + 0x114, 0x600 if i == 0 else 0x10100)
+            m.wq(MAIN + 0x124ec50, 0x10 if i == 0 else 0)
+            m.ww(MAIN + 0xb2c7e0, 670 + i)
+            native_angle = math.radians(i * 1.5)
+            m.w(native_target, struct.pack('<3f', 1000 * math.sin(native_angle), 1500.,
+                                           1000 * math.cos(native_angle) - 1000.))
+            m.w(target, struct.pack('<3f', 1000 * math.sin(math.radians(5)), 1500.,
+                                    1000 * math.cos(math.radians(5)) - 1000.))
+            changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                           (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                           (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                           (UC_ARM64_REG_X5, manual))
+            assert changed == bool(i)
+            angle = math.degrees(math.atan2(m.rf(target), m.rf(target + 8) + 1000.))
+            if i == 1:
+                assert math.isclose(angle, 6.5, abs_tol=.01)
+            if i > 1:
+                assert 1.19 < angle - last_angle <= 1.51
+            last_angle = angle
+    finally:
+        u.hook_del(hook)
+    print('PASS held-knife framing and distributed body turn; gun return keeps first-frame right stick')
 
 
 def test_draw_handoff(m, run):

@@ -19,7 +19,11 @@ entry crm_motion_after_pad
     blr x16
     str x0, [sp, #16]
     mov x0, x19
+    str x18, [sp, #24]
     bl crm_gyro_sample
+    mov x0, x19
+    bl crm_knife_body_tick
+    ldr x18, [sp, #24]
     ldr x0, [sp, #16]
     ldp x19, x30, [sp], #32
     ret
