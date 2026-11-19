@@ -715,8 +715,21 @@ int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knif
     }
     int follow_pose = same && state == KNIFE && knife_view.shoulder_valid &&
         (horizontal || knife_look_idle == 3 || (knife_look_idle == 1 && !(sheathing && knife_view.sheathing))) &&
-        __builtin_fabsf(turn) < 1.f &&
-        knife_follow_body(main, position, turn, pitch_step, knife_view.yaw + turn, eye);
+        __builtin_fabsf(turn) < 1.f;
+    if (follow_pose && !knife_follow_body(main, position, turn, pitch_step, knife_view.yaw + turn, eye)) {
+        // At a rock face a diagonal input may still have one clear axis.
+        // Keep the last clear angle if both are blocked. Returning to the
+        // native eye here restarts the same blocked orbit every few ticks.
+        if (turn && pitch_step && knife_follow_body(main, position, 0.f, pitch_step, knife_view.yaw, eye)) {
+            turn = 0.f;
+        } else if (turn && pitch_step && knife_follow_body(main, position, turn, 0.f, knife_view.yaw + turn, eye)) {
+            pitch_step = 0.f;
+        } else {
+            follow_pose = (turn || pitch_step) &&
+                knife_follow_body(main, position, 0.f, 0.f, knife_view.yaw, eye);
+            turn = pitch_step = 0.f;
+        }
+    }
     if (follow_pose) {
         yaw = wrap_angle(knife_view.yaw + turn);
         pitch = knife_view.pitch + pitch_step;

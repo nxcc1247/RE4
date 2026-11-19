@@ -43,7 +43,7 @@ static struct {
     uintptr_t sdk, aim_owner;
     uint64_t sequence;
     uint32_t id, style, handle;
-    int started, seeded, mode, used;
+    int started, seeded, mode, used, warming;
     AimMotion pending;
 } motion;
 
@@ -141,11 +141,21 @@ void crm_gyro_sample(uintptr_t main)
     motion.used = 0;
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
     int mode = aim_mode(main, player);
-    if (mode != motion.mode || player != motion.aim_owner)
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    // Warm the device during Leon's draw. Sample sequence is the only
+    // information carried out of this phase; no input is queued from it.
+    int warming = !mode && (crm_settings_word & 1u) && game && player &&
+                  !*(const uint8_t *)(game + 0x503c) &&
+                  (*(const uint64_t *)(main + CURRENT_BUTTONS) & 0x10u) &&
+                  *(const uint8_t *)(main + CAMERA_MODE) == CAMERA_AIM &&
+                  *(const uint16_t *)(player + 0x114) == 0x600 &&
+                  *(const uint8_t *)(player + 0x116) <= 1;
+    if (player != motion.aim_owner || (mode != motion.mode && !(mode == 1 && motion.warming)))
         motion.seeded = 0;
+    motion.warming = warming;
     motion.mode = mode;
     motion.aim_owner = player;
-    if (!mode) {
+    if (!mode && !warming) {
         if (!(crm_settings_word & 1u))
             stop_sensor();
         return;
@@ -174,10 +184,9 @@ void crm_gyro_sample(uintptr_t main)
     int seeded = motion.seeded;
     motion.sequence = sample.sequence;
     motion.seeded = 1;
-    if (!seeded || sample.sequence <= previous)
+    if (!mode || !seeded || sample.sequence <= previous)
         return;
 
-    uintptr_t game = *(const uintptr_t *)(main + GAME);
     float elapsed = game ? *(const float *)(game + 0xa4) : 0.0f;
     if (!(elapsed > 0.0f && elapsed <= 3.0f))
         return;
@@ -240,9 +249,27 @@ const RightStick *crm_gyro_stick(const RightStick *native, uintptr_t main,
     return &aim_stick;
 }
 
+// The weapon calibration and shoulder camera check manual input at different
+// points in the frame. Both need the same decision, including before the
+// native stick consumer runs. An early query never consumes motion.
+int crm_gyro_manual_input(uintptr_t main)
+{
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    uintptr_t player = *(const uintptr_t *)(main + PLAYER);
+    if (!game || *(const uint8_t *)(game + 0x503c) || motion.mode != 1 ||
+        motion.aim_owner != player || aim_mode(main, player) != 1)
+        return 0;
+    if (motion.used)
+        return aim_stick.x || aim_stick.y;
+    return combine_axis(0, -motion.pending.yaw) || combine_axis(0, motion.pending.pitch);
+}
+
 int crm_gyro_aim_active(uintptr_t main)
 {
-    uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-    return motion.used && (aim_stick.x || aim_stick.y) && motion.aim_owner == player &&
-           aim_mode(main, player) == 1;
+    if (motion.used) {
+        uintptr_t player = *(const uintptr_t *)(main + PLAYER);
+        return (aim_stick.x || aim_stick.y) && motion.aim_owner == player &&
+               aim_mode(main, player) == 1;
+    }
+    return crm_gyro_manual_input(main);
 }

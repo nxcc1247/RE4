@@ -146,23 +146,28 @@ entry crm_aim_camera_horizontal
     b crm_aim_camera_basis
 .size crm_aim_camera_horizontal, .-crm_aim_camera_horizontal
 
-// The early aim handoff uses the same manual-input decision for gyro and stick.
-entry crm_motion_manual
+.macro manual_check name, return_pc, predicate
+entry \name
     preserve
-    sub x0, x30, #0x39c
-    sub x0, x0, #0x5b2, lsl #12
-    bl crm_gyro_aim_active
+    sub x0, x30, #(\return_pc & 0xfff)
+    sub x0, x0, #(\return_pc >> 12), lsl #12
+    bl \predicate
     cbnz w0, 1f
     restore
-    movz x16, #0xc934
-    movk x16, #0x2f, lsl #16
+    movz x16, #((\return_pc - 0x2b5a68) & 0xffff)
+    movk x16, #((\return_pc - 0x2b5a68) >> 16), lsl #16
     sub x16, x30, x16
     br x16
 1:
     restore
     mov w0, #1
     ret
-.size crm_motion_manual, .-crm_motion_manual
+.size \name, .-\name
+.endm
+
+manual_check crm_motion_manual, 0x5b239c, crm_gyro_aim_active
+manual_check crm_motion_calibration_manual, 0x50edac, crm_gyro_manual_input
+manual_check crm_motion_view_manual, 0x586bbc, crm_gyro_manual_input
 
 entry crm_camera_lookat_start
     sub x2, x30, #0x680

@@ -566,6 +566,46 @@ def test_action_camera(m, run):
         u.hook_del(unobstructed)
     m.w(position, struct.pack('<3f', 0., 0., 0.))
 
+    # Pan into a rock face for several ticks. A rejected step must not send
+    # the camera back to its starting point to repeat the same pan.
+    def rock_face(uc, address, *_):
+        to_x = struct.unpack('<f', struct.pack('<I', uc.reg_read(UC_ARM64_REG_S3)))[0]
+        uc.reg_write(UC_ARM64_REG_W0, int(to_x >= wall_x))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+    rock = u.hook_add(UC_HOOK_CODE, rock_face, begin=MAIN + 0x10940, end=MAIN + 0x10940)
+    try:
+        m.wf(P + 0xb4, 0.)
+        wall_x = 150.
+        last_x = 0.
+        for tick in range(31):
+            axis = 32767 if tick <= 24 else -32767
+            vertical_axis = -32767 if 15 <= tick <= 24 else 0
+            native_x = 0.
+            if tick == 30:
+                # The former shoulder pose is no longer safe.
+                wall_x, native_x = -90., -200.
+            m.w(poll, struct.pack('<13i', 9000+tick, 2, axis, vertical_axis, axis, vertical_axis,
+                                  axis, vertical_axis, 0, 0, 9000+tick, 1, 0))
+            m.ww(MAIN + 0xb2c7e0, 9000 + tick)
+            m.ww(P + 0x114, 0x01010b00 if tick else 0)
+            m.w(cam, struct.pack('<6f', native_x, 1550., -1000., native_x, 1550., 0.))
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, 1), (UC_ARM64_REG_S0, float_bits(50.)))
+            x = m.rf(cam)
+            assert x < wall_x
+            if 0 < tick < 15:
+                assert x >= last_x - .01, (tick, last_x, x)
+            if tick == 24:
+                assert x > 110.
+                assert m.rf(cam+4) > 1600.  # Pan down along the wall while yaw is blocked.
+            if 25 <= tick < 30:
+                assert x < last_x - 20.
+            last_x = x
+    finally:
+        m.w(poll, bytes(52))
+        u.hook_del(rock)
+
     m.ww(MAIN + 0xb2c7b0, 0)
     m.wq(MAIN + 0x124ec50, 0x800)
     m.wf(P + 0xb4, 0.)
@@ -754,6 +794,7 @@ def main():
     m.wf(scope + 0x130, 1.0)
     m.wf(scope + 0x118, .99)
     sequence, attributes = 0, 1
+    pitch_rate, yaw_rate = .5, .25
     stick = P + 0x500
     stick_data = (13, -7, 0x1111, 0x2222, 0x3333, 0x8)
     m.w(stick, struct.pack('<ii4I', *stick_data))
@@ -788,8 +829,8 @@ def main():
             result = 0
         elif address == sdk + 0x4db220:
             m.wq(x0 + 8, sequence)
-            m.wf(x0 + 0x1c, 0.5)
-            m.wf(x0 + 0x20, 0.25)
+            m.wf(x0 + 0x1c, pitch_rate)
+            m.wf(x0 + 0x20, yaw_rate)
             m.ww(x0 + 0x58, attributes)
             result = 0
         else:
@@ -838,24 +879,47 @@ def main():
 
     standing, moving, scoped = 0x33e7bc, 0x33e0fc, 0x155f4
     physical, combined = stick_data[:2], (-47, 63)
-    for _ in range(3):
+    manual_sites = (0x50eda8, 0x586bb8, 0x5b2398)
+    def check_manual(expected):
+        for site in manual_sites:
+            run(site)
+            assert u.reg_read(UC_ARM64_REG_W0) == expected, (hex(site), expected)
+
+    for state in (0x01000600, 0x04010600, 0x00010600):
+        m.ww(P + 0x114, state)
         frame(0x0a)
         assert aim_source(standing) == physical
+        check_manual(0)
     m.ww(P + 0x114, 0x01010600)
-    frame(0x0a)
+    pitch_rate, yaw_rate = 0., 0.
+    frame(0x0a, advance=False)  # Last sample from the raise cannot steer the camera.
+    check_manual(0)
     assert aim_source(standing) == physical
+    frame(0x0a)  # Stopping the controller before readiness leaves the view alone.
+    check_manual(0)
+    assert aim_source(standing) == physical
+    pitch_rate, yaw_rate = .5, .25
     frame(0x0a)
+    check_manual(1)
     assert aim_source(standing) == combined
     assert aim_source(standing) == physical
-    run(0x5b2398)
-    assert u.reg_read(UC_ARM64_REG_W0) == 1
+    check_manual(1)
     frame(0x0a, advance=False)
     assert aim_source(standing) == physical
-    run(0x5b2398)
-    assert u.reg_read(UC_ARM64_REG_W0) == 0
+    check_manual(0)
     frame(0x0a)
     assert aim_source(moving) == combined
     assert aim_source(standing) == physical
+    # A new press can respond on its first ready frame, even after a long
+    # controller movement during the animation. Discard every draw sample.
+    m.ww(P + 0x114, 0x04010600)
+    for _ in range(6):
+        frame(0x0a)
+        check_manual(0)
+    m.ww(P + 0x114, 0x01010600)
+    frame(0x0a)
+    check_manual(1)
+    assert aim_source(moving) == combined
 
     # Enter the scope with the same native setup call used by both rifles.
     u.reg_write(UC_ARM64_REG_X0, camera)

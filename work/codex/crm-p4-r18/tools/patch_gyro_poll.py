@@ -67,6 +67,8 @@ HOOKS = (
     (0x155f4, 0xf946e16b, 'crm_motion_scope'),
     (0x19b48, 0x97fff8fe, 'crm_aim_camera_horizontal'),
     (0x5b2398, 0x97f40db4, 'crm_motion_manual'),
+    (0x50eda8, 0x97f69b30, 'crm_motion_calibration_manual'),
+    (0x586bb8, 0x97f4bbac, 'crm_motion_view_manual'),
     (0x2e87b4, 0x940001cf, 'crm_handgun_laser'),
     (0x31dfe4, 0x940075e3, 'crm_handgun_fire'),
     (0x328364, 0x94004d03, 'crm_matilda_fire_repeat'),
