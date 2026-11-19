@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stddef.h>
+#include "gyro_settings.h"
 
 typedef struct { uint64_t lo, hi; } crm_uid;
 
@@ -17,7 +18,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 #define CRM_MOUNT "crmopt"
 #define CRM_PATH  "crmopt:/settings.bin"
 #define CRM_SIZE  8u
-#define CRM_VER   2u
+#define CRM_VER   3u
 #define CRM_DEF   0x1u     /* gyro default on (bit0) */
 
 #define SDK(base,offset,type) ((type)((base)+(offset)))
@@ -58,12 +59,17 @@ static int crm_get_uid(uintptr_t base, crm_uid *out) {
 
 static int crm_parse(const uint8_t *b, uint32_t *word) {
     if (b[0] != 'C' || b[1] != 'R' || b[2] != 'M') return 0;
-    if (b[3] != 1u && b[3] != CRM_VER) return 0;
+    if (b[3] < 1u || b[3] > CRM_VER) return 0;
     uint8_t w = b[4];
     if (w & (b[3] == 1u ? 0xF0u : 0xE0u)) return 0;
     if (b[5] != (uint8_t)(0xFFu ^ w)) return 0;
-    if (b[6] != 0 || b[7] != 0) return 0;
-    *word = (uint32_t)w;
+    if (b[3] < 3u) {
+        if (b[6] != 0 || b[7] != 0) return 0;
+        *word = w;
+    } else {
+        if (b[6] < 1 || b[6] > CRM_SENSITIVITY_MAX || b[7] != (uint8_t)~b[6]) return 0;
+        *word = w | ((uint32_t)b[6] << 8);
+    }
     return 1;
 }
 
@@ -73,7 +79,8 @@ static void crm_build(uint8_t *b, uint32_t word) {
     b[3] = CRM_VER;
     b[4] = w;
     b[5] = (uint8_t)(0xFFu ^ w);
-    b[6] = 0; b[7] = 0;
+    b[6] = (uint8_t)crm_sensitivity(word);
+    b[7] = (uint8_t)~b[6];
 }
 
 static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *out)
@@ -151,18 +158,29 @@ void crm_settings_load(uintptr_t base)
     settings_for_uid(base, &uid);
 }
 
-void crm_settings_toggle(uintptr_t base, unsigned bit)
+/* Settings 0..4 are switches. Setting 5 uses -1/+1 for the arrows and
+ * zero for Confirm, which cycles back to 1 after the last level. */
+int crm_settings_change(uintptr_t base, unsigned setting, int step)
 {
     crm_uid uid;
     int have = 0;
 
-    if (bit > 4)
-        return;
+    if (setting > 5)
+        return 0;
     if (base != 0 && crm_get_uid(base, &uid))
         have = 1;
     if (have)
         settings_for_uid(base, &uid);
-    crm_settings_word ^= 1u << bit;
+    if (setting == 5) {
+        int current = (int)crm_sensitivity(crm_settings_word);
+        int level = step ? current + step : current % CRM_SENSITIVITY_MAX + 1;
+        if (level < 1 || level > CRM_SENSITIVITY_MAX)
+            return 0;
+        crm_settings_word = (crm_settings_word & ~0xf00u) | ((uint32_t)level << 8);
+    } else {
+        crm_settings_word ^= 1u << setting;
+    }
     if (have)
         crm_do_save(base, &uid, crm_settings_word);
+    return 1;
 }

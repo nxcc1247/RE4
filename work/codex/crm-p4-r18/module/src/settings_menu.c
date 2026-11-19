@@ -8,12 +8,14 @@
  */
 
 #include <stdint.h>
+#include "gyro_settings.h"
 
 /* Extern bits from settings word. Bit0 = gyro aim, bit1 = auto scene QTE,
  * bit2 = auto grab escape, bit3 = auto boss QTE. Provided by the settings hook
  * module. */
 extern uint32_t crm_settings_word;
-uint32_t crm_qte_page;
+uint32_t crm_controls_page;
+enum { PAGE_QTE = 1, PAGE_GYRO = 2 };
 void crm_settings_load(uintptr_t base);
 
 /* Native function signatures. */
@@ -80,6 +82,20 @@ static const char *label_layout(int lang)
     case LANG_TRADITIONAL: return "按鍵配置";
     default:               return "Button Preset";
     }
+}
+
+static const char *label_sensitivity(int lang)
+{
+    if (lang == LANG_SIMPLIFIED) return "体感灵敏度";
+    if (lang == LANG_TRADITIONAL) return "體感靈敏度";
+    return "Gyro Sensitivity";
+}
+
+static const char *tip_sensitivity(int lang)
+{
+    if (lang == LANG_SIMPLIFIED) return "左右调整体感灵敏度";
+    if (lang == LANG_TRADITIONAL) return "左右調整體感靈敏度";
+    return "Adjust motion sensitivity left or right. Default: 5";
 }
 
 static const char *layout_value(int lang)
@@ -204,7 +220,7 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
                    const char *value, uint32_t flags, uint32_t style,
                    const void *dict, float alignment)
 {
-    if (crm_qte_page)
+    if (crm_controls_page)
         return;
     native_draw(base, menu, label, value, flags, style, alignment);
 
@@ -219,11 +235,10 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
     crm_settings_load(base);
 
     native_draw(base, menu, label_layout(lang), layout_value(lang), flags, style, alignment);
-    native_draw(base, menu, label_gyro(lang),
-                value_for_bit(base, dict, 1u << 0),
-                flags, style, alignment);
-    ((void (*)(void *, const char *, uint32_t))(base + OFF_DRAW_SINGLE))
-        (menu, label_auto_qte(lang), flags);
+    typedef void (*DrawSingle)(void *, const char *, uint32_t);
+    DrawSingle draw_single = (DrawSingle)(base + OFF_DRAW_SINGLE);
+    draw_single(menu, label_gyro(lang), flags);
+    draw_single(menu, label_auto_qte(lang), flags);
 }
 
 void crm_menu_first(uintptr_t base, void *menu, const char *label,
@@ -231,11 +246,18 @@ void crm_menu_first(uintptr_t base, void *menu, const char *label,
 {
     typedef void (*DrawSingle)(void *, const char *, uint32_t);
     DrawSingle draw_single = (DrawSingle)(base + OFF_DRAW_SINGLE);
-    if (!crm_qte_page) {
+    if (!crm_controls_page) {
         draw_single(menu, label, flags);
         return;
     }
     int lang = active_language(base);
+    if (crm_controls_page == PAGE_GYRO) {
+        static const char levels[][3] = {"1","2","3","4","5","6","7","8","9","10"};
+        native_draw(base, menu, label_gyro(lang), value_for_bit(base, dict, 1u), 1, 1, 0);
+        native_draw(base, menu, label_sensitivity(lang), levels[crm_sensitivity(crm_settings_word) - 1], 1, 1, 0);
+        draw_single(menu, label_back(lang), 1);
+        return;
+    }
     native_draw(base, menu, label_scene_qte(lang), value_for_bit(base, dict, 1u << 1), 1, 1, 0);
     native_draw(base, menu, label_grab_qte(lang), value_for_bit(base, dict, 1u << 2), 1, 1, 0);
     native_draw(base, menu, label_boss_qte(lang), value_for_bit(base, dict, 1u << 3), 1, 1, 0);
@@ -249,7 +271,13 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
 {
     if (menu != 0) {
         uint8_t idx = *(const uint8_t *)((uintptr_t)menu + MENU_SELECTED_INDEX);
-        if (crm_qte_page) {
+        if (crm_controls_page == PAGE_GYRO) {
+            int lang = active_language(base);
+            if (idx == 0) return tip_gyro(lang);
+            if (idx == 1) return tip_sensitivity(lang);
+            return label_back(lang);
+        }
+        if (crm_controls_page == PAGE_QTE) {
             int lang = active_language(base);
             switch (idx) {
             case 0: return tip_scene_qte(lang);
@@ -264,8 +292,12 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
             if (lang == LANG_TRADITIONAL) return "切換標準或現代按鍵";
             return "Switch between official and modern buttons";
         }
-        if (idx == 4u)
-            return tip_gyro(active_language(base));
+        if (idx == 4u) {
+            int lang = active_language(base);
+            if (lang == LANG_SIMPLIFIED) return "设置体感瞄准";
+            if (lang == LANG_TRADITIONAL) return "設定體感瞄準";
+            return "Configure gyro aiming";
+        }
         if (idx == 5u) {
             int lang = active_language(base);
             if (lang == LANG_SIMPLIFIED) return "设置自动 QTE";

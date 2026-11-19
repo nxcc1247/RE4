@@ -1,4 +1,4 @@
-"""Verify the two native options pages and their input routing."""
+"""Verify the native Controls menu, its submenus and input routing."""
 from itertools import product
 from pathlib import Path
 import struct
@@ -8,6 +8,67 @@ import elf2nso
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
 from test_c6_special import M, MAIN, MODDELTA, P, G, STOP
+
+
+def check_settings_store(m, module, settings):
+    u = m.uc
+    mgr = P + 0x7600
+    files = {1: b'CRM\x01\x0a\xf5\0\0', 2: b'CRM\x02\x19\xe6\0\0',
+             4: b'CRM\x03\x00\xff\x0b\xf4', 5: b'CRM\x03\x00\xff\x07\x00'}
+    uid = 0
+    writes = []
+    def sdk(uc, address, *_):
+        a, b, c, d = (uc.reg_read(r) for r in (UC_ARM64_REG_X0, UC_ARM64_REG_X1,
+                                               UC_ARM64_REG_X2, UC_ARM64_REG_X3))
+        offset = address - MAIN
+        result = 0
+        if offset == 0x21fd60:
+            result = mgr
+        elif offset == 0x654810:  # Open file for the active Switch user.
+            if uid not in files:
+                result = 0x202
+            else:
+                m.wq(a, uid)
+        elif offset == 0x654850:
+            m.wq(a, len(files[b]))
+        elif offset == 0x654820:
+            m.wq(a, len(files[b]))
+            m.w(d, files[b])
+        elif offset == 0x654840:
+            files[uid] = bytes(b)
+        elif offset == 0x654870:
+            files[a] = bytes(u.mem_read(c, d))
+        elif offset == 0x6547f0:
+            writes.append(uid)
+        uc.reg_write(UC_ARM64_REG_X0, result)
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    hooks = [u.hook_add(UC_HOOK_CODE, sdk, begin=MAIN + n, end=MAIN + n)
+             for n in (0x21fd60, 0x6547c0, 0x654800, 0x654810, 0x654820,
+                       0x654830, 0x654840, 0x654850, 0x654870, 0x6547f0)]
+    def call(name, setting=0, step=0):
+        for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_W1, setting),
+                           (UC_ARM64_REG_W2, step), (UC_ARM64_REG_X30, STOP)):
+            u.reg_write(reg, value)
+        u.emu_start(module + m.sym[name], STOP, count=5000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+        return int.from_bytes(u.mem_read(settings, 4), 'little')
+
+    try:
+        for uid, expected in ((1, 0x0a), (2, 0x19), (3, 1), (4, 1), (5, 1)):
+            m.wq(mgr + 0x10, uid)
+            assert call('crm_settings_load') == expected
+            if uid in (1, 2, 3):
+                assert call('crm_settings_change', 5, 1) == expected | (6 << 8)
+                assert files[uid] == b'CRM\x03' + bytes([expected, 255 ^ expected, 6, 249])
+        for uid, expected in ((2,0x19), (1,0x0a), (3,1)):
+            m.wq(mgr + 0x10, uid)
+            assert call('crm_settings_load') == expected | 6 << 8
+        assert writes == [1,2,3]
+    finally:
+        for hook in hooks:
+            u.hook_del(hook)
+    print('PASS v1/v2 migration, default values, corruption checks and per-user v3 save/reload')
 
 
 def main():
@@ -21,7 +82,7 @@ def main():
         if info == 1027:
             m.wq(module + addr, module + addend)
     settings = module + m.sym['crm_settings_word']
-    page = module + m.sym['crm_qte_page']
+    page = module + m.sym['crm_controls_page']
     menu, pad, sysobj, dictslot, dictionary = (P+i*0x1000 for i in range(2, 7))
     label, value, other = (P+i*0x100 for i in range(0x70, 0x73))
     m.w(label, b'Native\0')
@@ -69,7 +130,7 @@ def main():
         (8, ('按鍵配置', '標準', '體感瞄準', '自動 QTE'), ('自動關卡 QTE', '自動解圍 QTE', '自動頭目 QTE', '返回')),
         (2, ('Button Preset', 'Official', 'Gyro Aim', 'Auto QTE'), ('Auto Scene QTE', 'Auto Grab Escape', 'Auto Boss QTE', 'Back')),
     ):
-        for active in (0, 1):
+        for active in (0, 1, 2):
             rows.clear()
             m.ww(page, active)
             m.ww(menu + 0x1f4, 0)
@@ -77,14 +138,17 @@ def main():
             run(0x2efce8, 0x2efcec, draw | {UC_ARM64_REG_X2: 1})
             run(0x2efe88, 0x2efe8c, draw)
             run(0x2f0024, 0x2f0028, draw)
-            if active:
+            if active == 2:
+                sensitivity = {7: '体感灵敏度', 8: '體感靈敏度', 2: 'Gyro Sensitivity'}[lang]
+                assert rows == [(parent[2], 'Enabled'), (sensitivity, '5'), (child[3], '')]
+            elif active == 1:
                 assert rows == [(name, 'Disabled') for name in child[:3]] + [(child[3], '')]
             else:
                 assert rows == [('Native', ''), ('Native', 'Disabled'), ('Native', 'Disabled'),
-                                (parent[0], parent[1]), (parent[2], 'Enabled'), (parent[3], '')]
+                                (parent[0], parent[1]), (parent[2], ''), (parent[3], '')]
     select = {UC_ARM64_REG_X26: pad, UC_ARM64_REG_X20: menu}
-    for active, index, edges in product(range(2), range(6), range(8)):
-        if active and index > 3:
+    for active, index, edges in product(range(3), range(6), range(8)):
+        if index >= (6, 4, 3)[active]:
             continue
         m.ww(page, active)
         m.ww(menu + 0x1e8, index)
@@ -93,22 +157,37 @@ def main():
         dest, bits, next_page = 0x2ee2a8, 1, active
         if not active and index < 3:
             dest = 0x2f13a4
-        elif index == (3 if active else 5):
+        elif (not active and index in (4, 5)) or (active and index == 4 - active):
             if edges & 4:
-                dest, next_page = 0x2eb7e4, 1 - active
+                dest, next_page = 0x2eb7e4, 0 if active else 6 - index
+        elif active == 2 and index == 1:
+            step = (edges & 1) - ((edges >> 1) & 1)
+            if step or edges & 4:
+                dest, bits = 0x2eb7e4, 1 | ((5 + (step or 1)) << 8)
         elif edges.bit_count() & 1:
-            bit = index + 1 if active else 4 if index == 3 else 0
+            bit = index + 1 if active == 1 else 4 if not active else 0
             dest, bits = 0x2eb7e4, 1 ^ (1 << bit)
         run(0x2f13a0, dest, select)
         assert word(settings) == bits and word(page) == next_page
         if next_page != active:
-            assert word(MAIN + 0x1265380) == (0 if next_page else 5)
+            assert word(MAIN + 0x1265380) == (0 if next_page else 6 - active)
     for active, cancel, dest in ((0, 0, 0x2f12c4), (0, 1, 0x2f11e4),
-                                 (1, 0, 0x2f12c4), (1, 1, 0x2eb7e4)):
+                                 (1, 0, 0x2f12c4), (1, 1, 0x2eb7e4),
+                                 (2, 0, 0x2f12c4), (2, 1, 0x2eb7e4)):
         m.ww(page, active)
         run(0x2f11e0, dest, select | {UC_ARM64_REG_X0: cancel})
-        assert word(page) == (active and not cancel)
-    print('PASS both pages, localized labels, focus, Cancel and independent switches')
+        assert word(page) == (0 if cancel else active)
+        if active and cancel:
+            assert word(MAIN + 0x1265380) == 6 - active
+    for level, edge, expected in ((1, 27, 1), (10, 26, 10), (10, 31, 1)):
+        m.ww(page, 2)
+        m.ww(menu + 0x1e8, 1)
+        m.ww(settings, 0x1e | (level << 8))
+        m.ww(pad + 0x20, 1 << edge)
+        run(0x2f13a0, 0x2eb7e4 if expected != level else 0x2ee2a8, select)
+        assert word(settings) == 0x1e | (expected << 8)
+    print('PASS Controls, gyro and QTE pages, localized labels, focus, Cancel and independent values')
+    check_settings_store(m, module, settings)
 
     for flags, route, free, held in (
         (1, 0x1bcd78, 0x338230, 0x316b00),

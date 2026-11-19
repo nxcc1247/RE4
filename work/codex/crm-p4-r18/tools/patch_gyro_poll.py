@@ -54,6 +54,9 @@ LEGACY = (
 )
 
 CAMERA_HANDOFF = (
+    (0x5d3164, 0x37200048, 0xb5000048),  # identity below validates the held weapon
+    # Skip the blade's legacy sheath target. The shared aim exit owns the view.
+    (0x63e888, 0x54007300, 0x54000000 | (((0x650238 - 0x63e888) >> 2) << 5)),
     (0x588c98, 0x54008102, NOP),  # neutral timeout falls through to the current-frame anchor
 )
 
@@ -84,7 +87,9 @@ HOOKS = (
     (0x589c84, 0x52800048, 'crm_aim_settle_phase'),
     (0x5ff4d8, 0x3d800be0, 'crm_knife_capture_point'),
     (0x600e44, 0x94014c93, 'crm_knife_capture_yaw'),
-    (0x64d5a4, 0x1c024420, 'crm_knife_lower_hook'),
+    (0x5d3638, 0x97ff393c, 'crm_held_frame_identity'),
+    (0x5da058, 0x97ff1eb4, 'crm_held_frame_identity'),
+    (0x63e8b8, 0x97f1dc6c, 'crm_knife_anchor_manual'),
 )
 
 

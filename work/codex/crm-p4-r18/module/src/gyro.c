@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include "gyro_settings.h"
 
 extern uint32_t crm_settings_word;
 
@@ -214,7 +215,8 @@ static int32_t combine_axis(int32_t physical, float rate)
 {
     if (rate == 0.0f)
         return physical;
-    float mapped = (float)physical + rate * 240.0f;
+    float gain = (240.0f / CRM_SENSITIVITY_DEFAULT) * crm_sensitivity(crm_settings_word);
+    float mapped = (float)physical + rate * gain;
     if (mapped <= -63.0f)
         return -63;
     if (mapped >= 63.0f)

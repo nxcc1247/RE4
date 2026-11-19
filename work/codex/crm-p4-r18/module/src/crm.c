@@ -139,6 +139,7 @@ __attribute__((section(".data.crm_settings"), used))
 uint32_t crm_settings_word = 1u;
 void crm_gyro_report(float result[3]);
 int crm_gyro_aim_active(uintptr_t main);
+int crm_knife_aim_camera(uintptr_t main, const uint8_t *player);
 
 void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
 {
@@ -146,9 +147,11 @@ void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
 
     uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
     if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
-        !(*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) ||
-        *(const uint16_t *)(player + 0x114) != STATE_GUN ||
         *(const uint8_t *)(player + 0x116) == 0)
+        return;
+    int gun = (*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) &&
+              *(const uint16_t *)(player + 0x114) == STATE_GUN;
+    if (!gun && !crm_knife_aim_camera(main, (const uint8_t *)player))
         return;
 
     // Turn the camera basis with the current aim. Its position, native pitch
@@ -1008,8 +1011,6 @@ static int crm_sv_right_stick(void)
     return fn && fn();
 }
 
-int crm_knife_stick_mode(sv_right_stick_fn fn, float *vertical);
-
 #if CRM_TELEMETRY
 static void crm_sv_log_begin(int ok);
 #endif
@@ -1281,7 +1282,6 @@ static void restore_native(void)
 
 #if CRM_V11_GYRO
 int crm_hit_return_view(uintptr_t main, float *eye, float *target);
-int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knife_look_idle, float fov, float vertical);
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
@@ -1402,19 +1402,10 @@ int sv_apply = 0;
     int adjusted = 0;
 #if CRM_V11_GYRO
     if (last) {
-        int knife_look_idle = 0;
-        float vertical = 0.f;
         int (*manual)(void) = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
-        const uint8_t *player = *(const uint8_t *const *)(main_base + 0x113b398);
-        if (player && *(const uint16_t *)(player + 0x114) == 0x0b00)
-        {
-            sv_right_stick_fn fn = valid_right_stick_reader();
-            knife_look_idle = fn ? crm_knife_stick_mode(fn, &vertical) : 0;
-        }
 #endif
-        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, knife_look_idle, *(const float *)(src + 0xc0), vertical);
         adjusted |= crm_hit_return_view(main_base, eye, tgt);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }
@@ -1513,9 +1504,13 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
     if (!held_aim || !mode_aim || owner != g_special_owner || gun_ctl != g_special_ctl)
         g_special_armed = 0;
 #endif
-    // The aim camera remains exactly P4R1's r8_view_identity result. The fire-grace idea
-    // was disproved by the 840-frame baseline (aim never dropped on fire).
+    // Guns use the original R8 identity. The guarded blade camera joins the
+    // same shoulder solver without entering any native gun or gyro path.
     int aim_cam = native_aim;
+#if CRM_V11_GYRO
+    if (!aim_cam && g_main_ok && state16 == STATE_KNIFE)
+        aim_cam = crm_knife_aim_camera(main_base, pl);
+#endif
     g_native_aim = native_aim ? 1u : 0u;
     g_intent = intent ? 1u : 0u;
     g_owner = owner;

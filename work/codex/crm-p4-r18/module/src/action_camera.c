@@ -27,7 +27,6 @@ enum {
     FREE_PITCH = 64,
     ACTION_EASE = 256,
     MAX_RETURN_TICKS = 6,
-    KNIFE_FOLLOW_TICKS = 36,
 };
 
 typedef struct {
@@ -55,21 +54,6 @@ static struct {
 
 static struct {
     const uint8_t *player, *game;
-    uint32_t room, generation, epoch;
-    float pitch;
-} knife_lower;
-
-static struct {
-    const uint8_t *player, *game;
-    uint32_t room, generation, epoch, knife_epoch;
-    float yaw, pitch, standing_pitch;
-    float shoulder_x, body_yaw;
-    float eye[3], native_eye[3], position[3];
-    unsigned knife, standing_valid, shoulder_valid, sheathing;
-} knife_view;
-
-static struct {
-    const uint8_t *player, *game;
     uint32_t generation, room, epoch;
     float destination, angle;
 } knife_body;
@@ -79,6 +63,7 @@ static struct {
     uint32_t room, generation, aim_epoch, epoch;
     float correction_yaw, correction_pitch, blend_time;
     float native_yaw, native_pitch, shown_yaw, shown_pitch;
+    unsigned state;
     int manual;
 } gun_return;
 
@@ -391,402 +376,34 @@ void crm_knife_body_tick(uintptr_t main)
         knife_body.player = 0;
 }
 
-float crm_knife_lower_pitch(uintptr_t main, const uint8_t *player, const uint8_t *game,
-                           unsigned manual, float pitch)
+// The blade has its own animation/attack state. Only a normal held Leon
+// blade in Chase may request the ordinary shoulder camera. The original
+// knife identity also checks the ticket, room, reset generation and stance.
+int crm_knife_aim_camera(uintptr_t main, const uint8_t *player)
 {
-    const Transition *transition = (const Transition *)(main + TRANSITION);
-    if (!gameplay(player, game) || player != *(const uint8_t *const *)(main + PLAYER) ||
-        game != *(const uint8_t *const *)(main + GAME) ||
-        *(const uint16_t *)(player + PLAYER_STATE) != KNIFE || player[0x116] != 3 ||
-        (*(const uint64_t *)(main + HELD) & 0x800u) || !(__builtin_fabsf(pitch) < 6.3f)) {
-        knife_lower.player = 0;
-        return pitch;
-    }
-    uint32_t room = *(const uint32_t *)(game + ROOM);
-    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
-    if (knife_lower.player != player || knife_lower.game != game ||
-        knife_lower.room != room || knife_lower.generation != transition->generation ||
-        epoch - knife_lower.epoch > 1) {
-        knife_lower.player = player;
-        knife_lower.game = game;
-        knife_lower.room = room;
-        knife_lower.generation = transition->generation;
-        knife_lower.epoch = epoch - 1;
-        knife_lower.pitch = pitch;
-    }
-    if (manual) {
-        knife_lower.epoch = epoch;
-        knife_lower.pitch = pitch;
-        return pitch;
-    }
-    if (knife_lower.epoch == epoch)
-        return knife_lower.pitch;
-    knife_lower.epoch = epoch;
-
-    float free = 0.f;
-    if ((transition->flags & FREE_PITCH) && transition->player == (uintptr_t)player &&
-        transition->room == room && __builtin_fabsf(transition->pitch) <= 1.f)
-        free = transition->pitch;
-    // Same free-camera pitch conversion used by the gun lowering path.
-    float sine = free * (free >= 0.f ? .65f : .5f) - .35f;
-    float target = crm_atan2f(sine, __builtin_sqrtf(1.f - sine * sine));
-    if (knife_view.player == player && knife_view.game == game && knife_view.room == room &&
-        knife_view.generation == transition->generation && epoch - knife_view.epoch <= 2 &&
-        knife_view.knife && knife_view.standing_valid)
-        target = knife_view.standing_pitch;
-    float elapsed = *(const float *)(game + 0xa4);
-    if (!(elapsed > 0.f && elapsed <= 3.f))
-        return knife_lower.pitch;
-    float step = .12f * elapsed;
-    float delta = target - knife_lower.pitch;
-    if (delta > step)
-        delta = step;
-    else if (delta < -step)
-        delta = -step;
-    knife_lower.pitch += delta;
-    return knife_lower.pitch;
+    if (!player || *(const uint16_t *)(player + PLAYER_STATE) != KNIFE ||
+        player[0x116] > 2 || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        (*(const uint64_t *)(main + HELD) & (0x800u | 0x10u)) != 0x800u)
+        return 0;
+    const uint8_t *(*identity)(void) = (const uint8_t *(*)(void))(main + 0x63a7f4);
+    return identity() == player;
 }
 
-
-static int knife_eye_step(uintptr_t main, const float *position, float *eye, float *target,
-                          float dt, int follow)
+int crm_knife_manual_aim(uintptr_t main)
 {
-    float adjusted[3];
-    if (follow && eye[0] == knife_view.native_eye[0] &&
-        eye[1] == knife_view.native_eye[1] && eye[2] == knife_view.native_eye[2]) {
-        // The native exit may hold the camera still even after Leon moves.
-        // Carry the last displayed pose by his movement until Chase updates.
-        for (int axis = 0; axis < 3; ++axis) {
-            float delta = position[axis] - knife_view.position[axis];
-            if (!(__builtin_fabsf(delta) < 300.f))
-                return 0;
-            adjusted[axis] = knife_view.eye[axis] + delta;
-        }
-        if (adjusted[0] == eye[0] && adjusted[1] == eye[1] && adjusted[2] == eye[2])
-            return 0;
-    } else {
-        float d[3] = {eye[0] - knife_view.eye[0], eye[1] - knife_view.eye[1],
-                      eye[2] - knife_view.eye[2]};
-        float distance = __builtin_sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        float limit = 320.f * dt;
-        if (!(distance > limit && distance < 1600.f))
-            return 0;
-        float fraction = 1.f - limit / distance;
-        for (int axis = 0; axis < 3; ++axis)
-            adjusted[axis] = eye[axis] - d[axis] * fraction;
-    }
-
-    cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
-    float hit[4], normal[4];
-    // Keep an immediate collision correction whenever the eased camera would
-    // cross a surface or put a surface between the camera and Leon.
-    if ((ray(hit, normal, eye[0], eye[1], eye[2], adjusted[0], adjusted[1], adjusted[2]) & 1u) ||
-        (ray(hit, normal, position[0], position[1] + 1450.f, position[2],
-             adjusted[0], adjusted[1], adjusted[2]) & 1u))
-        return 0;
-
-    for (int axis = 0; axis < 3; ++axis) {
-        target[axis] += adjusted[axis] - eye[axis];
-        eye[axis] = adjusted[axis];
-    }
-    return 1;
-}
-
-
-// Carry the clear shoulder camera in Leon's coordinate frame while no look
-// input is present. His attack can rotate or translate him without stick input.
-static int knife_follow_body(uintptr_t main, const float *position, float turn, float pitch_step, float yaw, float *eye)
-{
-    float dx = knife_view.eye[0] - knife_view.position[0];
-    float dz = knife_view.eye[2] - knife_view.position[2];
-    float sn = turn ? crm_sinf(turn) : 0.f;
-    float cs = turn ? crm_cosf(turn) : 1.f;
-    float next[3] = {
-        position[0] + dx * cs + dz * sn,
-        position[1] + (knife_view.eye[1] - knife_view.position[1]),
-        position[2] + dz * cs - dx * sn
-    };
-    if (pitch_step != 0.f) {
-        // Orbit the eye and its ray together around shoulder height.
-        float sy = crm_sinf(yaw), cy = crm_cosf(yaw);
-        float depth = (next[0]-position[0])*sy + (next[2]-position[2])*cy;
-        float height = next[1]-position[1]-1550.f;
-        float snp = crm_sinf(pitch_step), csp = crm_cosf(pitch_step);
-        float shift = depth*(csp-1.f) - height*snp;
-        next[0] += shift*sy;
-        next[2] += shift*cy;
-        next[1] = position[1]+1550.f + depth*snp + height*csp;
-    }
-    for (int i = 0; i < 3; ++i)
-        if (!(__builtin_fabsf(position[i] - knife_view.position[i]) < 300.f))
-            return 0;
-    if (eye[0] != next[0] || eye[1] != next[1] || eye[2] != next[2]) {
-        cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
-        float hit[4], normal[4];
-        if ((ray(hit, normal, eye[0], eye[1], eye[2], next[0], next[1], next[2]) & 1u) ||
-            (ray(hit, normal, position[0], position[1] + 1450.f, position[2],
-                 next[0], next[1], next[2]) & 1u))
-            return 0;
-    }
-    for (int i = 0; i < 3; ++i)
-        eye[i] = next[i];
-    return 1;
-}
-
-// While panning horizontally through a sheath, the native table lowers the
-// eye before lifting it again. Carry its previous elevation relative to the
-// shoulders, using the native horizontal orbit and collision-safe fallback.
-static int knife_pan_elevation(uintptr_t main, const float *position, float *eye)
-{
-    float x = knife_view.position[0] - knife_view.eye[0];
-    float z = knife_view.position[2] - knife_view.eye[2];
-    float before = __builtin_sqrtf(x*x + z*z);
-    x = position[0] - eye[0];
-    z = position[2] - eye[2];
-    float after = __builtin_sqrtf(x*x + z*z);
-    if (!(before > 1.f && after > 1.f))
-        return 0;
-    float shoulder = position[1] + 1550.f;
-    float height = shoulder + (knife_view.eye[1] - knife_view.position[1] - 1550.f) * after / before;
-    if (!(__builtin_fabsf(height - eye[1]) < 5000.f))
-        return 0;
-    if (__builtin_fabsf(height - eye[1]) > .01f) {
-        cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
-        float hit[4], normal[4];
-        if ((ray(hit, normal, eye[0], eye[1], eye[2], eye[0], height, eye[2]) & 1u) ||
-            (ray(hit, normal, position[0], shoulder, position[2], eye[0], height, eye[2]) & 1u))
-            return 0;
-    }
-    eye[1] = height;
-    return 1;
-}
-
-static float horizontal_fov_scale(float fov)
-{
-    float half = fov * .00872664626f;
-    return (16.f / 9.f) * crm_sinf(half) / crm_cosf(half);
-}
-
-static int standing_shoulder_x(const float *eye, const float *position, float yaw,
-                               float pitch, float fov, float *screen_x)
-{
-    if (!(fov >= 20.f && fov <= 95.f))
-        return 0;
-    float x = position[0] - eye[0], z = position[2] - eye[2];
-    float y = position[1] + 1550.f - eye[1];
-    float sy = crm_sinf(yaw), cy = crm_cosf(yaw);
-    float depth = (x * sy + z * cy) * crm_cosf(pitch) + y * crm_sinf(pitch);
-    if (!(depth > 1.f && depth < 10000.f))
-        return 0;
-    float normalized = (x * cy - z * sy) / (depth * horizontal_fov_scale(fov));
-    if (!(__builtin_fabsf(normalized) <= 1.f))
-        return 0;
-    *screen_x = clamp_angle(normalized, .74f);
-    return 1;
-}
-
-static int knife_frame_leon(const float *eye, const float *position, float fov, int vertical_input, float *yaw, float *pitch)
-{
-    if (!(fov >= 20.f && fov <= 95.f))
-        return 0;
-    float x = position[0] - eye[0], z = position[2] - eye[2];
-    float distance = __builtin_sqrtf(x * x + z * z);
-    if (!(distance > 1.f && distance < 7000.f))
-        return 0;
-    // Frame Leon's shoulders, with space above for his head when the eye
-    // is compressed by nearby geometry or another character.
-    float half_fov = fov * .00872664626f;
-    float vertical = crm_sinf(half_fov) / crm_cosf(half_fov);
-    float max_yaw = crm_atan2f(vertical * (16.f / 9.f) * .74f, 1.f);
-    float max_pitch = crm_atan2f(vertical * .46f, 1.f);
-    float body_yaw = crm_atan2f(x, z);
-    float delta_yaw = wrap_angle(*yaw - body_yaw);
-    float framed_yaw = clamp_angle(delta_yaw, max_yaw);
-    float y = position[1] + 1550.f - eye[1];
-    float body_pitch = crm_atan2f(y, distance * crm_cosf(framed_yaw));
-    float delta_pitch = *pitch - body_pitch;
-    float framed_pitch = vertical_input ? delta_pitch : clamp_angle(delta_pitch, max_pitch);
-    float next_pitch = body_pitch + framed_pitch;
-    if (knife_view.shoulder_valid) {
-        // Match the previous standing projection even when pitch, FOV or the
-        // collision eye changes. Screen X divides by the pitched view depth.
-        float k = knife_view.shoulder_x * vertical * (16.f / 9.f);
-        float a = k * crm_cosf(next_pitch);
-        float b = k * crm_sinf(next_pitch) * (y / distance);
-        float radicand = 1.f + a * a - b * b;
-        if (radicand > 0.f) {
-            float offset = crm_atan2f(a, 1.f) + crm_atan2f(b, __builtin_sqrtf(radicand));
-            float depth = distance * crm_cosf(offset) * crm_cosf(next_pitch) + y * crm_sinf(next_pitch);
-            if (depth > 1.f && __builtin_fabsf(offset) < 1.56f)
-                framed_yaw = -offset;
-        }
-    }
-    if (__builtin_fabsf(framed_yaw - delta_yaw) < .00001f && framed_pitch == delta_pitch)
-        return 0;
-    *yaw = wrap_angle(body_yaw + framed_yaw);
-    *pitch = next_pitch;
-    return 1;
-}
-
-// In the native swapped-stick route the common camera helper publishes the
-// left stick. Leon's knife still needs the physical right pair captured by
-// the same successful poll (R6 frame snapshot at +0x18).
-static int knife_physical_input(uintptr_t main, int mode, float *horizontal, float *vertical)
-{
+    // The gun and blade use the same native stick response. In the swapped
+    // layout the native camera helper sees the left pair; use the physical
+    // right pair published by that same poll for the anchor handoff.
     const uint32_t *poll = (const uint32_t *)(main + 0xb2ccc0);
     uint32_t generation = __atomic_load_n(poll + 10, __ATOMIC_ACQUIRE);
-    if (!generation || generation != poll[0] || poll[1] != 2 || !poll[11])
-        return mode;
-    int32_t x = (int32_t)poll[6], y = (int32_t)poll[7];
-    if (x < -32768 || x > 32767 || y < -32768 || y > 32767 ||
-        generation != __atomic_load_n(poll, __ATOMIC_ACQUIRE))
-        return mode;
-    float radius = __builtin_sqrtf((float)x*x + (float)y*y);
-    const float dead = 32767.f * (8.f / 63.f);
-    *horizontal = *vertical = 0.f;
-    if (radius <= dead)
-        return 1;
-    float travel = (__builtin_fminf(radius, 32767.f) - dead) / (32767.f - dead);
-    float gain = travel * (.5f + .5f * travel) / radius;
-    *horizontal = x * gain;
-    *vertical = y * gain;
-    return y ? 3 : 2;
-}
-
-int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knife_look_idle, float fov, float vertical)
-{
-    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
-    const uint8_t *player = *(const uint8_t *const *)(main + PLAYER);
-    unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
-    if ((mode != CHASE && mode != ACTION_VIEW) || !gameplay(player, game) ||
-        (*(const uint64_t *)(main + HELD) & 0x10u)) {
-        knife_view.player = 0;
-        return 0;
+    if (generation && generation == poll[0] && poll[1] == 2 && poll[11]) {
+        float x = (int32_t)poll[6], y = (int32_t)poll[7];
+        float dead = 32767.f * (8.f / 63.f);
+        if (__builtin_fabsf(x) <= 32768.f && __builtin_fabsf(y) <= 32768.f &&
+            generation == __atomic_load_n(poll, __ATOMIC_ACQUIRE))
+            return x*x + y*y > dead*dead;
     }
-    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
-    uint32_t room = *(const uint32_t *)(game + ROOM);
-    const Transition *transition = (const Transition *)(main + TRANSITION);
-    unsigned state = *(const uint16_t *)(player + PLAYER_STATE);
-    int same = knife_view.player == player && knife_view.game == game &&
-               knife_view.room == room && knife_view.generation == transition->generation &&
-               epoch - knife_view.epoch <= 2;
-    int recovery = same && knife_view.knife &&
-                   epoch - knife_view.knife_epoch <= KNIFE_FOLLOW_TICKS &&
-                   (state & 0xfcffu) == 0;
-
-    float x = target[0] - eye[0], y = target[1] - eye[1], z = target[2] - eye[2];
-    float h = __builtin_sqrtf(x * x + z * z);
-    float length = __builtin_sqrtf(h * h + y * y);
-    float dt = *(const float *)(game + 0xa4);
-    if (!(h > 1.f && length < 1.e6f && dt > 0.f && dt <= 3.f)) {
-        knife_view.player = 0;
-        return 0;
-    }
-    float yaw = crm_atan2f(x, z);
-    float pitch = crm_atan2f(y, h);
-    if (state == KNIFE && (!same || !knife_view.knife)) {
-        knife_view.standing_pitch = knife_view.pitch;
-        knife_view.standing_valid = same;
-    }
-    int changed = 0;
-    float native_eye[3] = {eye[0], eye[1], eye[2]};
-    const float *position = (const float *)(player + PLAYER_POS);
-    if (!same)
-        knife_view.shoulder_valid = 0;
-    float horizontal = 0.f;
-    if (state == KNIFE)
-        knife_look_idle = knife_physical_input(main, knife_look_idle, &horizontal, &vertical);
-    float body_yaw = *(const float *)(player + PLAYER_YAW);
-    float turn = wrap_angle(body_yaw - knife_view.body_yaw);
-    int sheathing = state == KNIFE && player[0x116] == 3;
-    float pitch_step = 0.f;
-    if (knife_look_idle == 3 && epoch != knife_view.epoch && __builtin_fabsf(vertical) <= 1.f)
-        pitch_step = clamp_angle(knife_view.pitch + vertical * .02f * dt, 1.35f) - knife_view.pitch;
-    if (horizontal && epoch != knife_view.epoch) {
-        // While Leon turns more slowly than the stick, an accumulated
-        // stick-only orbit can cross his shoulder and finish in front of him.
-        float dx = knife_view.position[0] - knife_view.eye[0];
-        float dz = knife_view.position[2] - knife_view.eye[2];
-        float orbit = crm_atan2f(dx, dz);
-        float relative = wrap_angle(orbit - body_yaw);
-        float wanted = wrap_angle(relative - .06f * horizontal * dt);
-        float behind = clamp_angle(wanted, 1.f);
-        turn = clamp_angle(wrap_angle(behind - relative), .10f * dt);
-    }
-    int follow_pose = same && state == KNIFE && knife_view.shoulder_valid &&
-        (horizontal || knife_look_idle == 3 || (knife_look_idle == 1 && !(sheathing && knife_view.sheathing))) &&
-        __builtin_fabsf(turn) < 1.f;
-    if (follow_pose && !knife_follow_body(main, position, turn, pitch_step, knife_view.yaw + turn, eye)) {
-        // At a rock face a diagonal input may still have one clear axis.
-        // Keep the last clear angle if both are blocked. Returning to the
-        // native eye here restarts the same blocked orbit every few ticks.
-        if (turn && pitch_step && knife_follow_body(main, position, 0.f, pitch_step, knife_view.yaw, eye)) {
-            turn = 0.f;
-        } else if (turn && pitch_step && knife_follow_body(main, position, turn, 0.f, knife_view.yaw + turn, eye)) {
-            pitch_step = 0.f;
-        } else {
-            follow_pose = (turn || pitch_step) &&
-                knife_follow_body(main, position, 0.f, 0.f, knife_view.yaw, eye);
-            turn = pitch_step = 0.f;
-        }
-    }
-    if (follow_pose) {
-        yaw = wrap_angle(knife_view.yaw + turn);
-        pitch = knife_view.pitch + pitch_step;
-        set_view_ray(eye, target, yaw, pitch, length);
-        changed = 1;
-    } else if (same && (state == KNIFE || recovery)) {
-        changed = knife_eye_step(main, position, eye, target, dt,
-                                 recovery && mode == CHASE && left_active(main));
-        // The native camera table can also replace the viewing direction
-        // during a draw or sheath. Keep the aim direction continuous.
-        float dy = wrap_angle(yaw - knife_view.yaw);
-        float dp = pitch - knife_view.pitch;
-        // The draw has the same held view as raising a gun until the
-        // player pans. The knife table takes over as soon as it is ready.
-        int drawing = state == KNIFE && player[0x116] == 0;
-        float limit = knife_look_idle == 1 && drawing ? 0.f : .105f * dt;
-        float step = __builtin_fmaxf(__builtin_fabsf(dy), __builtin_fabsf(dp));
-        if (step > limit) {
-            yaw = wrap_angle(knife_view.yaw + dy * (limit / step));
-            if (knife_look_idle != 3)
-                pitch = knife_view.pitch + dp * (limit / step);
-            set_view_ray(eye, target, yaw, pitch, length);
-            changed = 1;
-        }
-    }
-    if (same && state == KNIFE && player[0x116] == 3 &&
-        knife_look_idle == 2 && !horizontal && knife_view.shoulder_valid &&
-        knife_pan_elevation(main, position, eye)) {
-        pitch = knife_view.pitch;
-        set_view_ray(eye, target, yaw, pitch, length);
-        changed = 1;
-    }
-    if (state == KNIFE && knife_frame_leon(eye, position, fov, knife_look_idle == 3, &yaw, &pitch)) {
-        set_view_ray(eye, target, yaw, pitch, length);
-        changed = 1;
-    }
-    if (state != KNIFE)
-        knife_view.shoulder_valid = mode == CHASE && (state & 0xfcffu) == 0 &&
-            standing_shoulder_x(eye, position, yaw, pitch, fov, &knife_view.shoulder_x);
-    knife_view.player = player;
-    knife_view.game = game;
-    knife_view.room = room;
-    knife_view.generation = transition->generation;
-    knife_view.epoch = epoch;
-    knife_view.sheathing = sheathing;
-    knife_view.body_yaw = body_yaw;
-    knife_view.yaw = yaw;
-    knife_view.pitch = pitch;
-    for (int axis = 0; axis < 3; ++axis) {
-        knife_view.eye[axis] = eye[axis];
-        knife_view.native_eye[axis] = native_eye[axis];
-        knife_view.position[axis] = position[axis];
-    }
-    knife_view.knife = recovery || state == KNIFE;
-    if (state == KNIFE)
-        knife_view.knife_epoch = epoch;
-    return changed;
+    return ((int (*)(void))(main + 0x2b5a68))();
 }
 
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
@@ -806,13 +423,14 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
     unsigned state = *(const uint16_t *)(player + PLAYER_STATE);
     uint64_t buttons = *(const uint64_t *)(main + HELD);
     // Mode 17 can be an ordinary gun's outgoing camera, or an active scope.
-    // Arm the handoff only from an ordinary held gun in Chase.
-    int aiming = (buttons & 0x10u) && state == 0x600 && mode == CHASE;
+    // Both held stances use this handoff when they return to Chase.
+    int aiming = ((buttons & 0x10u) && state == 0x600 && mode == CHASE) ||
+                 crm_knife_aim_camera(main, player);
     int same = gun_return.player == player && gun_return.game == game &&
                gun_return.room == room && gun_return.generation == transition->generation &&
                epoch - gun_return.epoch <= 2;
     int returning = same && !(buttons & (0x10u | 0x800u)) &&
-                    (state == 0x600 || (state & 0xfcffu) == 0) &&
+                    (state == gun_return.state || (state & 0xfcffu) == 0) &&
                     (epoch - gun_return.aim_epoch <= 48 || gun_return.manual);
     if (!aiming && !returning) {
         gun_return.player = 0;
@@ -834,6 +452,7 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
     float yaw = crm_atan2f(x, z), pitch = crm_atan2f(y, h);
     float native_yaw = crm_atan2f(nx, nz), native_pitch = crm_atan2f(ny, nh);
     if (aiming) {
+        gun_return.state = state;
         gun_return.aim_epoch = epoch;
         gun_return.manual = 0;
     } else if (!gun_return.manual && manual && manual()) {

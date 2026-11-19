@@ -74,45 +74,44 @@ crm_action_ease_hook:
     br x16
 .size crm_action_ease_hook, .-crm_action_ease_hook
 
-.global crm_knife_lower_hook
-.hidden crm_knife_lower_hook
-.type crm_knife_lower_hook, %function
-crm_knife_lower_hook:
-    ldr w3, [sp, #0x38]       // actual right-stick update on this render
+// The pre-collision shoulder preset validates the owner and session twice.
+// Adapt its camera-only identity result to a bound Leon blade.
+.global crm_held_frame_identity
+.hidden crm_held_frame_identity
+.type crm_held_frame_identity, %function
+crm_held_frame_identity:
+    main_base x16, x8
+    add x8, x16, #0xfff, lsl #12
+    native_address x8, x8, 0x24f, 0xc50
+    ldr x8, [x8]
+    tbnz x8, #4, 1f
+    tbz x8, #11, 2f
+    stp x18, x30, [sp, #-16]!
+    native_address x8, x16, 0x63a, 0x7f4
+    blr x8
+    ldp x18, x30, [sp], #16
+    cbz x0, 2f
+    ldrb w8, [x0, #0x116]
+    cmp w8, #2
+    b.hi 2f
+    ldr x2, [x0, #0x938]
+    main_base x16, x8
+    native_address x8, x16, 0xb2c, 0xfc8
+    ldp w3, w4, [x8]
+    ret
+1:  native_address x16, x16, 0x5a1, 0xb28
+    br x16
+2:  mov x0, xzr
+    ret
+.size crm_held_frame_identity, .-crm_held_frame_identity
+
+.global crm_knife_anchor_manual
+.hidden crm_knife_anchor_manual
+.type crm_knife_anchor_manual, %function
+crm_knife_anchor_manual:
     stp x18, x30, [sp, #-16]!
     main_base x0, x16
-    mov x1, x21
-    mov x2, x22
-    fmov s0, s12
-    bl crm_knife_lower_pitch
-    fmov s12, s0
-    mov w8, #0x6666
-    movk w8, #0x3fc6, lsl #16
-    fmov s0, w8              // replay the original optical pitch limit
+    bl crm_knife_manual_aim
     ldp x18, x30, [sp], #16
     ret
-.size crm_knife_lower_hook, .-crm_knife_lower_hook
-
-// Read both outputs from the installed mapped-stick helper. Return 1 for
-// neutral, 2 for a horizontal pan, and 3 for active vertical input.
-.section .text.action_camera,"ax",%progbits
-.p2align 2
-.global crm_knife_stick_mode
-.hidden crm_knife_stick_mode
-.type crm_knife_stick_mode, %function
-crm_knife_stick_mode:
-    stp x29, x30, [sp, #-16]!
-    str x1, [sp, #-16]!
-    blr x0
-    ldr x1, [sp], #16
-    str s1, [x1]
-    ldp x29, x30, [sp], #16
-    cbnz w0, 1f
-    mov w0, #1
-    ret
-1:  fcmp s1, #0.0
-    mov w0, #2
-    mov w8, #3
-    csel w0, w0, w8, eq
-    ret
-.size crm_knife_stick_mode, .-crm_knife_stick_mode
+.size crm_knife_anchor_manual, .-crm_knife_anchor_manual
