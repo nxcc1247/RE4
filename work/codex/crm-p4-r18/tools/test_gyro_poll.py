@@ -419,9 +419,13 @@ def test_action_camera(m, run):
         assert m.rf(P + 0xb4) - prev <= .058
     assert math.isclose(m.rf(P + 0xb4), .2, abs_tol=1e-5)
 
-    # The collision-safe eye slides sideways during the draw. At entry the
-    # torso should still be at the old screen angle. At native ready time it
-    # must be the ordinary shoulder solve, including its current stick input.
+    # The native Eye/Target may already be levelled at the input poll.
+    # The previous render matrix is the authority for visible pitch.
+    def set_render_pitch(pitch):
+        c, s = math.cos(pitch), math.sin(pitch)
+        m.w(G + 0xa8, struct.pack('<12f', -1,0,0,0, 0,c,-s,1450, 0,-s,-c,-1000))
+
+    set_render_pitch(0.)
     m.w(G + 0x14c, struct.pack('<6f', 0., 1450., -1000., 0., 1450., 0.))
     m.w(cam, struct.pack('<3f', 500., 1450., -1000.))
     wanted = struct.pack('<3f', 500., 1450., 0.)
@@ -430,6 +434,18 @@ def test_action_camera(m, run):
         return call('crm_knife_draw_view', (UC_ARM64_REG_X0, MAIN),
                     (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
 
+    options = P+0x1c010
+    snapshot = MAIN+0xb2cc00
+    m.wq(MAIN+0xb1ae10, options)
+    m.wq(snapshot, P)
+    m.wq(snapshot+0x10, P+16)
+    m.ww(snapshot+0x28, 1)
+    m.ww(snapshot+0xc0, 27)
+    m.ww(snapshot+0xe8, 27)
+    m.ww(snapshot+0xc4, 1)
+    m.wq(snapshot+0xd8, 0)
+    m.ww(options, 0)
+    rh = u.hook_add(UC_HOOK_CODE, view_ray, begin=camera_ray, end=camera_ray)
     for dt, frames in ((.5, 20), (1., 10)):
         m.wf(G + 0xa4, dt)
         m.ww(MAIN + 0xb2c7e0, 800)
@@ -447,9 +463,40 @@ def test_action_camera(m, run):
             assert draw_view() and abs(math.atan2(m.rf(target) - 500.,
                 m.rf(target + 8) + 1000.) - angle) < .001
         m.ww(MAIN + 0xb2c7e0, 800 + frames)
-        assert not draw_view() and bytes(u.mem_read(target, 12)) == wanted
+        assert draw_view() and abs(m.rf(target) - 500.) < .02
+
+    # Body and shoulder move vertically on ready. With no vertical input,
+    # the horizon stays fixed during draw, ready and strike. Moving the
+    # stick on the next tick changes pitch exactly once, even on a repeat copy.
+    try:
+        for pitch in (-1., 0., .5):
+            set_render_pitch(pitch)
+            inverted = pitch > 0
+            m.ww(options, 0x80000000 if inverted else 0)
+            m.ww(snapshot+0xc4, 2 if inverted else 1)
+            m.w(snapshot+0x20, struct.pack('<ii', 0, -32767))
+            m.ww(P + 0x114, 0xb00)
+            m.ww(MAIN + 0xb2c7e0, 850)
+            call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
+                 (UC_ARM64_REG_S0, float_bits(.2)))
+            expected = pitch
+            for tick in range(35):
+                m.ww(P + 0x114, [0xb00, 0x10b00, 0x20b00][min(2,tick//15)])
+                m.ww(MAIN + 0xb2c7e0, 850+tick)
+                stick_y = 32767 if tick in (1, 12, 23) else 0
+                m.ww(snapshot+0xe8, 26 if tick == 12 else 27)
+                m.w(snapshot+0xd8, struct.pack('<ii',0,stick_y))
+                if tick in (1, 23):
+                    expected += -.02 if inverted else .02
+                for repeat in range(2):
+                    m.w(cam, struct.pack('<3f',500.,1800.,-1000.))
+                    assert draw_view()
+                    v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
+                    assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
+    finally:
+        u.hook_del(rh)
     for held, state, skip in ((0, 0xb00, 1), (0x10, 0x600, 1),
-                              (0x800, 0x020b00, 1), (0x800, 0xb00, 3)):
+                              (0x800, 0x030b00, 1), (0x800, 0xb00, 3)):
         m.wq(MAIN + 0x124ec50, 0x800)
         m.ww(MAIN + 0xb2c7e0, 900)
         call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
@@ -458,7 +505,7 @@ def test_action_camera(m, run):
         m.ww(P + 0x114, state)
         m.ww(MAIN + 0xb2c7e0, 900 + skip)
         assert not draw_view() and bytes(u.mem_read(target, 12)) == wanted
-    print('PASS blade draw framing follows the moving eye, expires at ready, and yields on interruption')
+    print('PASS blade preserves actual display pitch through draw, ready and strike and yields on interruption')
 
     # At 60 Hz the outgoing 26-frame draw goes 25.5 -> 0. Sampling zero
     # moves the hand back to the holster for a frame. Only intercept this
@@ -474,7 +521,8 @@ def test_action_camera(m, run):
     try:
         for frame, dt, actor, state, held, result in (
             (25.5, .5, 0, 0x4010b00, 0x800, 1), (25., 1., 0, 0x4010b00, 0x800, 1),
-            (25., .5, 0, 0x4010b00, 0x800, 4), (25.5, .5, 0, 0x2010b00, 0x800, 4),
+            (25., .5, 0, 0x4010b00, 0x800, 1), (24.5003, .5, 0, 0x4010b00, 0x800, 4),
+            (25.0003, .5, 0, 0x4010b00, 0x800, 1), (25.5, .5, 0, 0x2010b00, 0x800, 4),
             (25.5, .5, 0, 0x4010b00, 0, 4), (25.5, .5, 1, 0x4010b00, 0x800, 4),
         ):
             m.wf(G + 0xa4, dt)
@@ -485,7 +533,7 @@ def test_action_camera(m, run):
             m.w(P + 0x27e, bytes(2))
             run_hook(0x320784, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, 0)])
             assert u.reg_read(UC_ARM64_REG_W0) == result
-            assert m.rf(P + 0x2fc) == frame
+            assert math.isclose(m.rf(P + 0x2fc), frame, abs_tol=2.e-6)
             assert u.mem_read(P + 0x27e, 1)[0] == (result == 1)
             run_hook(0x320360, [(UC_ARM64_REG_X19, P)])
             assert u.reg_read(UC_ARM64_REG_W6) == (10 if actor == 0 and state == 0x4010b00 and held else 3)
@@ -1125,15 +1173,15 @@ def main():
     m.wq(MAIN + 0xb2cfc0, P)
     m.ww(MAIN + 0xb2cfd4, 2)
     for site in (0x3200d8, 0x3202e0):
-        for age, expected in ((0.0, 0.0), (5.0, -.375), (10.0, -.75)):
+        for age in (0., 5., 10.):
             m.wf(P + 0x2fc, age)
             run(site, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_S0, 0xbf400000)])
-            assert math.isclose(knife_weight[-1], expected)
+            assert knife_weight[-1] == -.75
     m.wq(MAIN + 0xb2cfc0, 0)
     m.wf(P + 0x2fc, 0.0)
     run(0x3200d8, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_S0, 0x3f400000)])
     assert knife_weight[-1] == .75
-    print('PASS knife draw fade and native fallback')
+    print('PASS knife draw uses the chosen blade elevation from the first animation frame')
     test_lookat(m, run)
     test_action_camera(m, run)
     test_draw_handoff(m, run)

@@ -1,52 +1,5 @@
 .section .text.knife_draw,"ax",%progbits
 .p2align 2
-.global crm_knife_draw_layer
-.hidden crm_knife_draw_layer
-.type crm_knife_draw_layer, %function
-crm_knife_draw_layer:
-    adrp x16, __module_start
-    movz x17, #0x8000
-    movk x17, #0x23b, lsl #16
-    sub x16, x16, x17
-
-    // The two original draw callers have Leon in x19. A successful knife
-    // capture owns the upper-body seed for this draw.
-    add x8, x16, #0xb2c, lsl #12
-    add x8, x8, #0xfc0
-    ldar x9, [x8]
-    cbz x9, .Ldraw_native
-    cmp x9, x19
-    b.ne .Ldraw_native
-    ldrh w9, [x19, #0x114]
-    cmp w9, #0xb00
-    b.ne .Ldraw_native
-    ldr w9, [x8, #0x14]
-    cmp w9, #2
-    b.lo .Ldraw_native
-
-    // Keep full precision in the native controller. Only fade the draw
-    // animation's vertical layer, reaching full weight at its ready frame.
-    ldr s1, [x19, #0x2fc]
-    fmov s2, #10.0
-    fdiv s1, s1, s2
-    fmov s2, wzr
-    fmaxnm s1, s1, s2
-    fmov s2, #1.0
-    fmin s1, s1, s2
-    fadd s2, s1, s1
-    fmov s3, #3.0
-    fsub s2, s3, s2
-    fmul s1, s1, s1
-    fmul s1, s1, s2
-    fmul s0, s0, s1
-
-.Ldraw_native:
-    add x16, x16, #0x319, lsl #12
-    add x16, x16, #0x20
-    br x16
-.size crm_knife_draw_layer, .-crm_knife_draw_layer
-
-.p2align 2
 .global crm_knife_capture_point
 .hidden crm_knife_capture_point
 .type crm_knife_capture_point, %function
@@ -87,6 +40,74 @@ crm_knife_capture_yaw:
     ldp x18, x30, [sp], #32
     ret
 .size crm_knife_capture_yaw, .-crm_knife_capture_yaw
+
+// The legacy free-look PAD pair can be neutral during a held knife. Use
+// the confirmed Npad right stick under either native route. Route 2 is
+// also selected by the game itself on knife entry with standard controls.
+// Apply the shared radial curve and the user's vertical inversion.
+.global crm_knife_stick_y
+.hidden crm_knife_stick_y
+.type crm_knife_stick_y, %function
+crm_knife_stick_y:
+    stp x19, x30, [sp, #-16]!
+    mov x19, x0
+    add x8, x19, #0xb2c, lsl #12
+    add x8, x8, #0xc00
+    ldar x9, [x8]
+    cbz x9, 2f
+    ldr x10, [x8, #0x10]
+    cbz x10, 2f
+    ldr w11, [x8, #0x28]
+    cmp w11, #1
+    b.ne 2f
+    add x12, x8, #0xc0
+    ldar w11, [x12]
+    cbz w11, 2f
+    ldr w13, [x8, #0xe8]
+    cmp w13, w11
+    b.ne 2f
+    ldr w15, [x8, #0xc4]
+    sub w13, w15, #1
+    cmp w13, #1
+    b.hi 2f
+    ldr x14, [x8, #0xd8]
+    dmb ishld
+    ldar x13, [x8]
+    cmp x13, x9
+    b.ne 2f
+    ldr x13, [x8, #0x10]
+    cmp x13, x10
+    b.ne 2f
+    ldr w13, [x8, #0xc4]
+    cmp w13, w15
+    b.ne 2f
+    ldr w13, [x8, #0x28]
+    cmp w13, #1
+    b.ne 2f
+    ldar w13, [x12]
+    cmp w11, w13
+    b.ne 2f
+    ldr w13, [x8, #0xe8]
+    cmp w11, w13
+    b.ne 2f
+    mov w8, w14
+    lsr x9, x14, #32
+    mov w10, #32767
+    add x16, x19, #0x2a5, lsl #12
+    add x16, x16, #0xcf8
+    blr x16
+    fmov s0, s1
+    add x8, x19, #0xb1a, lsl #12
+    ldr x8, [x8, #0xe10]
+    cbz x8, 1f
+    ldr w8, [x8]
+    tbz w8, #31, 1f
+    fneg s0, s0
+1:  ldp x19, x30, [sp], #16
+    ret
+2:  fmov s0, wzr
+    b 1b
+.size crm_knife_stick_y, .-crm_knife_stick_y
 
 .global crm_knife_draw_end_hook
 .hidden crm_knife_draw_end_hook

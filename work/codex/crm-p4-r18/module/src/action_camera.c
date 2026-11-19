@@ -62,7 +62,7 @@ static struct {
 static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, epoch;
-    float yaw_offset, pitch_offset, elapsed;
+    float yaw_offset, pitch_offset, pitch, elapsed;
 } knife_draw;
 
 // Consumed by the native ready-clip initializer immediately after draw wait.
@@ -137,8 +137,10 @@ unsigned crm_knife_draw_end(uint8_t *p, void *argument, uintptr_t main)
         float speed = *(const float *)(p + 0x304);
         float dt = *(const float *)(g + 0xa4);
         float step = speed * dt;
+        // Between the last key and the wrap, the native interpolator can
+        // already sample key zero (e.g. 25.5 in a 26-key clip).
         if (count > 1 && frame >= 0.f && frame < count && dt > 0.f && dt <= 3.f &&
-            step > 0.f && step < count && frame + step >= count) {
+            step > 0.f && step < count && frame + step > (float)(count - 1) + .001f) {
             uint16_t *flags = (uint16_t *)(p + 0x27e);
             *flags |= 1u;
             return *flags;
@@ -373,7 +375,39 @@ static int knife_angles(const float *eye, const float *point, float height,
     return 1;
 }
 
-int crm_knife_draw_view(uintptr_t main, const float *eye, float *target)
+// Rotate the collision-resolved shoulder boom about Leon, so keeping the
+// horizon also keeps his upper body in the picture. Clip the new boom to
+// scenery and check the path from the existing eye before moving it.
+static void knife_eye_pitch(uintptr_t main, float *eye, const float *pos, float pitch)
+{
+    float x = eye[0] - pos[0], z = eye[2] - pos[2];
+    float y = pos[1] + DRAW_FRAMING_HEIGHT, dy = eye[1] - y;
+    float h = __builtin_sqrtf(x*x + z*z), length = __builtin_sqrtf(h*h + dy*dy);
+    if (!(h > 1.f && length < 1.e5f))
+        return;
+    float scale = crm_cosf(pitch) / h;
+    float dir[3] = {x * scale, -crm_sinf(pitch), z * scale};
+    float dest[3] = {pos[0] + length*dir[0], y + length*dir[1], pos[2] + length*dir[2]};
+    if (__builtin_fabsf(dest[1] - eye[1]) < 1.f)
+        return;
+    const cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
+    float hit[4], normal[4];
+    if (ray(hit, normal, pos[0], y, pos[2], dest[0], dest[1], dest[2]) & 1u) {
+        float clear = (hit[0]-pos[0])*dir[0] + (hit[1]-y)*dir[1] + (hit[2]-pos[2])*dir[2] - 45.f;
+        if (!(clear > 1.f && clear < length))
+            return;
+        dest[0] = pos[0] + clear*dir[0];
+        dest[1] = y + clear*dir[1];
+        dest[2] = pos[2] + clear*dir[2];
+    }
+    if (!(ray(hit, normal, eye[0], eye[1], eye[2], dest[0], dest[1], dest[2]) & 1u))
+        for (unsigned i = 0; i < 3; ++i)
+            eye[i] = dest[i];
+}
+
+float crm_knife_stick_y(uintptr_t main);
+
+int crm_knife_draw_view(uintptr_t main, float *eye, float *target)
 {
     const uint8_t *p = knife_draw.player;
     if (!p)
@@ -386,7 +420,7 @@ int crm_knife_draw_view(uintptr_t main, const float *eye, float *target)
         ((const Transition *)(main + TRANSITION))->generation != knife_draw.generation ||
         gap > 2 || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u ||
-        *(const uint16_t *)(p + PLAYER_STATE) != KNIFE || p[0x116] > 1) {
+        *(const uint16_t *)(p + PLAYER_STATE) != KNIFE || p[0x116] > 2) {
         knife_draw.player = 0;
         return 0;
     }
@@ -396,20 +430,24 @@ int crm_knife_draw_view(uintptr_t main, const float *eye, float *target)
         return 0;
     }
     knife_draw.epoch = epoch;
-    knife_draw.elapsed += gap * dt;
-    float t = knife_draw.elapsed / 10.f;  // native draw animation becomes ready at frame 10
-    if (t >= 1.f) {
-        knife_draw.player = 0;
-        return 0;
+    if (gap) {
+        knife_draw.elapsed = __builtin_fminf(10.f, knife_draw.elapsed + gap * dt);
+        // Same mapped stick response and pitch rate as the knife release path.
+        float delta = crm_knife_stick_y(main) * .02f * dt * gap;
+        knife_draw.pitch = clamp_angle(knife_draw.pitch + delta, 1.5f);
     }
-    float yaw, pitch, length, body_yaw, body_pitch, distance;
-    if (!knife_angles(eye, target, 0.f, &yaw, &pitch, &length) ||
-        !knife_angles(eye, (const float *)(p + PLAYER_POS), DRAW_FRAMING_HEIGHT, &body_yaw, &body_pitch, &distance))
+    float yaw, pitch, length;
+    if (!knife_angles(eye, target, 0.f, &yaw, &pitch, &length))
         return 0;
-    float keep = 1.f - t*t*(3.f - 2.f*t);
-    yaw += keep * wrap_angle(body_yaw + knife_draw.yaw_offset - yaw);
-    pitch += keep * (body_pitch + knife_draw.pitch_offset - pitch);
-    set_view_ray(eye, target, yaw, clamp_angle(pitch, 1.55f), length);
+    const float *pos = (const float *)(p + PLAYER_POS);
+    knife_eye_pitch(main, eye, pos, clamp_angle(knife_draw.pitch - knife_draw.pitch_offset, 1.5f));
+    float t = knife_draw.elapsed / 10.f;
+    float body_yaw, body_pitch, distance;
+    if (t < 1.f && knife_angles(eye, pos, DRAW_FRAMING_HEIGHT, &body_yaw, &body_pitch, &distance)) {
+        float keep = 1.f - t*t*(3.f - 2.f*t);
+        yaw += keep * wrap_angle(body_yaw + knife_draw.yaw_offset - yaw);
+    }
+    set_view_ray(eye, target, yaw, knife_draw.pitch, length);
     return 1;
 }
 
@@ -424,10 +462,17 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
     const Transition *transition = (const Transition *)(main + TRANSITION);
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     uint32_t room = *(const uint32_t *)(game + ROOM);
-    const float *eye = (const float *)(game + CAMERA_POS);
-    float yaw, pitch, body_yaw, body_pitch, length;
-    if (knife_angles(eye, eye + 3, 0.f, &yaw, &pitch, &length) &&
+    // At the start of the input poll the native Eye/Target are restored.
+    // The preceding frame's rendered transform still contains the shown view.
+    const float *matrix = (const float *)(game + 0xa8);
+    float eye[3] = {matrix[3], matrix[7], matrix[11]};
+    float horizontal = __builtin_sqrtf(matrix[2]*matrix[2] + matrix[10]*matrix[10]);
+    float norm2 = horizontal*horizontal + matrix[6]*matrix[6];
+    float body_yaw, body_pitch, length;
+    if (horizontal > .01f && norm2 > .98f && norm2 < 1.02f &&
         knife_angles(eye, (const float *)(player + PLAYER_POS), DRAW_FRAMING_HEIGHT, &body_yaw, &body_pitch, &length)) {
+        float yaw = crm_atan2f(-matrix[2], -matrix[10]);
+        float pitch = crm_atan2f(-matrix[6], horizontal);
         knife_draw.player = player;
         knife_draw.game = game;
         knife_draw.room = room;
@@ -435,6 +480,7 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
         knife_draw.epoch = epoch;
         knife_draw.yaw_offset = wrap_angle(yaw - body_yaw);
         knife_draw.pitch_offset = pitch - body_pitch;
+        knife_draw.pitch = pitch;
         knife_draw.elapsed = 0.f;
     }
     if (left_active(main))
