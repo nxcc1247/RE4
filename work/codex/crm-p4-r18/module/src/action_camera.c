@@ -77,7 +77,7 @@ static struct {
 static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, aim_epoch, epoch;
-    float correction_yaw, correction_pitch;
+    float correction_yaw, correction_pitch, blend_time;
     float native_yaw, native_pitch, shown_yaw, shown_pitch;
     int manual;
 } gun_return;
@@ -702,8 +702,17 @@ int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knif
     float pitch_step = 0.f;
     if (knife_look_idle == 3 && epoch != knife_view.epoch && __builtin_fabsf(vertical) <= 1.f)
         pitch_step = clamp_angle(knife_view.pitch + vertical * .02f * dt, 1.35f) - knife_view.pitch;
-    if (horizontal && epoch != knife_view.epoch)
-        turn = -.06f * horizontal * dt;
+    if (horizontal && epoch != knife_view.epoch) {
+        // While Leon turns more slowly than the stick, an accumulated
+        // stick-only orbit can cross his shoulder and finish in front of him.
+        float dx = knife_view.position[0] - knife_view.eye[0];
+        float dz = knife_view.position[2] - knife_view.eye[2];
+        float orbit = crm_atan2f(dx, dz);
+        float relative = wrap_angle(orbit - body_yaw);
+        float wanted = wrap_angle(relative - .06f * horizontal * dt);
+        float behind = clamp_angle(wanted, 1.f);
+        turn = clamp_angle(wrap_angle(behind - relative), .10f * dt);
+    }
     int follow_pose = same && state == KNIFE && knife_view.shoulder_valid &&
         (horizontal || knife_look_idle == 3 || (knife_look_idle == 1 && !(sheathing && knife_view.sheathing))) &&
         __builtin_fabsf(turn) < 1.f &&
@@ -819,36 +828,24 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
         // Fade only the existing offset, leaving the stick response intact.
         gun_return.correction_yaw = wrap_angle(gun_return.shown_yaw - gun_return.native_yaw);
         gun_return.correction_pitch = gun_return.shown_pitch - gun_return.native_pitch;
+        gun_return.blend_time = 0.f;
         gun_return.manual = 1;
-    } else if (gun_return.manual && epoch != gun_return.epoch && epoch - gun_return.aim_epoch <= 48) {
-        float step = .025f * dt;
-        float dy = __builtin_fabsf(wrap_angle(native_yaw - gun_return.native_yaw));
-        float dp = __builtin_fabsf(native_pitch - gun_return.native_pitch);
-        float yaw_step = dy > 1.e-4f ? __builtin_fminf(step, dy * .2f) : step;
-        float pitch_step = dp > 1.e-4f ? __builtin_fminf(step, dp * .2f) : step;
-        gun_return.correction_yaw -= clamp_angle(gun_return.correction_yaw, yaw_step);
-        gun_return.correction_pitch -= clamp_angle(gun_return.correction_pitch, pitch_step);
+    } else if (gun_return.manual && epoch != gun_return.epoch) {
+        gun_return.blend_time += dt;
     }
-    if (gun_return.manual && epoch - gun_return.aim_epoch > 48) {
-        // Finish on the composed Chase pose. Dropping the correction at a
-        // fixed tick switches from native to shoulder coordinates in one frame.
-        float goal_yaw = wrap_angle(yaw - native_yaw);
-        float goal_pitch = pitch - native_pitch;
-        float dy = wrap_angle(goal_yaw - gun_return.correction_yaw);
-        float dp = goal_pitch - gun_return.correction_pitch;
-        float step = .035f * dt;
-        if (__builtin_fabsf(dy) <= step && __builtin_fabsf(dp) <= step) {
+    if (gun_return.manual) {
+        // Blend directly to the current shoulder view. Going via the raw
+        // Chase axis first adds a second turn even on steady stick input.
+        float t = gun_return.blend_time / 18.f;
+        if (t >= 1.f) {
             gun_return.player = 0;
             return 0;
         }
-        if (epoch != gun_return.epoch) {
-            gun_return.correction_yaw = wrap_angle(gun_return.correction_yaw + clamp_angle(dy, step));
-            gun_return.correction_pitch += clamp_angle(dp, step);
-        }
-    }
-    if (gun_return.manual) {
-        yaw = wrap_angle(native_yaw + gun_return.correction_yaw);
-        pitch = __builtin_fmaxf(-1.56f, __builtin_fminf(1.56f, native_pitch + gun_return.correction_pitch));
+        float remaining = 1.f - t * t * (3.f - 2.f * t);
+        float start_yaw = wrap_angle(native_yaw + gun_return.correction_yaw);
+        yaw = wrap_angle(yaw + remaining * wrap_angle(start_yaw - yaw));
+        pitch += remaining * (native_pitch + gun_return.correction_pitch - pitch);
+        pitch = __builtin_fmaxf(-1.56f, __builtin_fminf(1.56f, pitch));
         set_view_ray(eye, target, yaw, pitch, length);
     }
 

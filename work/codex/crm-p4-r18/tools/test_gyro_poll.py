@@ -543,6 +543,24 @@ def test_action_camera(m, run):
                 pitch = math.atan2(point[1]-eye[1], math.hypot(point[0]-eye[0], point[2]-eye[2]))
                 assert -.012 < pitch < -.008
                 assert eye[1] > 1557.
+        # Keep the stick fully deflected past a half-turn. With a stationary
+        # body the orbit must stay behind Leon, and reverse on fresh input.
+        for tick in range(180):
+            axis = 32767 if tick < 90 else -32767
+            m.w(poll, struct.pack('<13i', 2480+tick, 2, axis, 0, axis, 0,
+                                  axis, 0, 0, 0, 2480+tick, 1, 0))
+            m.ww(MAIN + 0xb2c7e0, 8004+tick)
+            m.w(cam, struct.pack('<3f', 0., 1550., -1000.))
+            m.w(target, struct.pack('<3f', 0., 1550., 0.))
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, 1), (UC_ARM64_REG_S0, float_bits(50.)),
+                 (UC_ARM64_REG_S1, float_bits(0.)))
+            eye = struct.unpack('<3f', u.mem_read(cam, 12))
+            angle = math.atan2(18.-eye[0], -eye[2]) - .1
+            assert abs(angle) < 1.01
+            if tick in (89,179):
+                assert abs(angle - (-1. if tick == 89 else 1.)) < .02
     finally:
         m.w(MAIN + 0xb2ccc0, bytes(52))
         u.hook_del(unobstructed)
@@ -597,26 +615,33 @@ def test_action_camera(m, run):
                 if i > 1:
                     assert 1.19 < angle - last_angle <= 1.51
                 last_angle = angle
-        # At the old 48-tick deadline the composed shoulder pose can still
-        # differ from native Chase. Check every frame through final release.
-        recent = []
-        completed = False
-        for frame in range(90):
-            m.ww(P + 0x114, 0x600 if frame == 0 else 0x100)
-            m.wq(MAIN + 0x124ec50, 0x10 if frame == 0 else 0)
-            m.ww(MAIN + 0xb2c7e0, 9000 + frame)
-            base = frame * .01
-            for addr, a in ((native_target, base), (target, base + .24)):
-                m.w(addr, struct.pack('<3f', 1000*math.sin(a), 1500., 1000*math.cos(a)-1000.))
-            changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
-                           (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
-                           (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
-                           (UC_ARM64_REG_X5, manual))
-            recent.append(math.atan2(m.rf(target), m.rf(target+8)+1000.))
-            if frame >= 48:
-                assert abs(recent[-1] - recent[-2]) < .035, (frame, recent[-2:])
-                completed |= not changed
-        assert completed
+        # The player turns, reverses, then stops. With a constant shoulder
+        # offset, the handoff should add no movement of its own on either axis.
+        for tick, dt in enumerate((.5, 1.)):
+            m.wf(G + 0xa4, dt)
+            base = 2.9  # Cross the yaw wrap while turning.
+            for frame in range(90):
+                m.ww(P + 0x114, 0x600 if frame == 0 else 0x100)
+                m.wq(MAIN + 0x124ec50, 0x10 if frame == 0 else 0)
+                m.ww(MAIN + 0xb2c7e0, 9000 + 100 * tick + frame)
+                if 0 < frame <= 16:
+                    base += .03
+                elif 16 < frame <= 30:
+                    base -= .03
+                pitch = (base - 2.9) * .3
+                for addr, a, p in ((native_target, base, pitch), (target, base + .24, pitch - .08)):
+                    m.w(addr, struct.pack('<3f', 1000 * math.sin(a), 1500. + 1000 * math.tan(p),
+                                          1000 * math.cos(a) - 1000.))
+                changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                               (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                               (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                               (UC_ARM64_REG_X5, manual))
+                x, y, z = struct.unpack('<3f', u.mem_read(target, 12))
+                yaw_error = math.remainder(math.atan2(x, z + 1000.) - (base + .24), 2 * math.pi)
+                actual_pitch = math.atan2(y - 1500., math.hypot(x, z + 1000.))
+                assert abs(yaw_error) < .001 and abs(actual_pitch - (pitch - .08)) < .001, (dt, frame)
+                if frame >= 48:
+                    assert not changed
     finally:
         u.hook_del(hook)
     print('PASS held-knife framing and distributed body turn; gun return keeps first-frame right stick')
