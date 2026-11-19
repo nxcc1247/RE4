@@ -355,6 +355,33 @@ def test_action_camera(m, run):
     m.ww(ticket + 8, 0x100)
     m.ww(ticket + 12, int.from_bytes(u.mem_read(MAIN + 0xb2cc4c, 4), 'little'))
     m.ww(ticket + 0x14, 2)
+    motion_table = P + 0x7400
+    saved_table = bytes(u.mem_read(G + 0x70, 8))
+    m.wq(G + 0x70, motion_table)
+    m.ww(MAIN + 0xb2c7e0, 640)
+    m.ww(motion_table + 0x20c, 0x400)
+    try:
+        for actor, owner, phase, age, down in (
+            (0, P, 2, 0, 0x600), (0, P, 2, 4, 0x600), (0, P, 2, 5, 0x600),
+            (1, P, 2, 0, 0x600), (0, 0, 2, 0, 0x600),
+            (0, P, 1, 0, 0x600), (0, P, 2, 0, 0),
+        ):
+            m.w(G + 0x503c, bytes([actor]))
+            m.wq(ticket, owner)
+            m.ww(ticket + 0x10, 640 - age)
+            m.ww(ticket + 0x14, phase)
+            m.ww(motion_table + 0x214, down)
+            run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, 0x1234),
+                                (UC_ARM64_REG_X3, 0x1234), (UC_ARM64_REG_X5, 0x5678),
+                                (UC_ARM64_REG_W8, 4)])
+            active = not actor and owner == P and phase == 2 and age <= 4 and down
+            assert u.reg_read(UC_ARM64_REG_X3) == (motion_table + 0x400 if active else 0x1234)
+            assert u.reg_read(UC_ARM64_REG_X4) == (motion_table + down if active else 0x1234)
+            assert u.reg_read(UC_ARM64_REG_X2) == 0x1234 and u.reg_read(UC_ARM64_REG_X5) == 0x5678
+            assert u.reg_read(UC_ARM64_REG_W8) == 4
+    finally:
+        m.w(G + 0x70, saved_table)
+    print('PASS Leon draw uses directional ready tracks and retains the native draw/event clock')
     m.wq(P + 0x108, head)
     m.w(P + 0x11a, bytes([6]))
     m.wf(head + 0x84, m.rf(P+0xa8) + 1550.)
@@ -493,6 +520,25 @@ def test_action_camera(m, run):
                     assert draw_view()
                     v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
                     assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
+            # The sheath camera switches to a level table well before Chase
+            # restores its free pitch. Both copies must keep the shown ray.
+            m.wq(MAIN + 0x124ec50, 0)
+            for tick in range(35, 81):
+                m.ww(MAIN + 0xb2c7e0, 850 + tick)
+                m.ww(P + 0x114, 0x1030b00 if tick < 76 else 0)
+                for _ in range(2):
+                    m.w(cam, struct.pack('<6f', 500.,1800.,-1000.,500.,1800.,0.))
+                    assert not draw_view()
+                    assert call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
+                                (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                                (UC_ARM64_REG_X3, 0))
+                    v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
+                    assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
+            m.wq(MAIN + 0x124ec50, 0x10)
+            assert not call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
+                            (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                            (UC_ARM64_REG_X3, 0))
+            m.wq(MAIN + 0x124ec50, 0x800)
     finally:
         u.hook_del(rh)
     for held, state, skip in ((0, 0xb00, 1), (0x10, 0x600, 1),

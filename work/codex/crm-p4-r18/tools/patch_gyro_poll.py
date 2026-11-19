@@ -81,6 +81,7 @@ HOOKS = (
     (0x3282c4, 0x97fd45fb, 'crm_tmp_spread_repeat'),
     (0x3283f8, 0x97fd45ae, 'crm_tmp_spread_first'),
     (0x655fb4, 0x97fbe7e0, 'crm_tmp_fire_pose'),
+    (0x3200bc, 0xaa0203e4, 'crm_knife_draw_tracks'),
     (0x320784, 0x97fe5d37, 'crm_knife_draw_end_hook'),
     (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),

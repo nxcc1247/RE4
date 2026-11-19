@@ -9,6 +9,8 @@ enum {
     INPUT_EPOCH = 0xb2c7e0,
     LEFT_XY = 0xb2c7b0,
     TRANSITION = 0xb2cc40,
+    ORBIT_LOCK = 0xb2c740,
+    ORBIT_PITCH = 0xb2c800,
     ROOM = 0x5020,
     HEALTH = 0x5028,
     CHARACTER = 0x503c,
@@ -63,7 +65,17 @@ static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, epoch;
     float yaw_offset, pitch_offset, pitch, elapsed;
+    float free_distance, held_eye[3];
+    const uint8_t *held_owner;
 } knife_draw;
+
+static struct {
+    const uint8_t *player, *game;
+    uint32_t room, generation, epoch;
+    float time, join, orbit_join, pitch, yaw_offset, distance, pitch_offset;
+    float start[3], previous_eye[3];
+    int manual, seeded;
+} knife_sheath;
 
 // Consumed by the native ready-clip initializer immediately after draw wait.
 __attribute__((visibility("hidden"))) struct {
@@ -92,6 +104,12 @@ static float wrap_angle(float angle)
 static float clamp_angle(float angle, float limit)
 {
     return __builtin_fmaxf(-limit, __builtin_fminf(limit, angle));
+}
+
+static float free_pitch_control(float pitch)
+{
+    float y = crm_sinf(pitch) + .35f;
+    return clamp_angle(y / (y >= 0.f ? .65f : .5f), 1.f);
 }
 
 static void set_view_ray(const float *eye, float *target, float yaw, float pitch, float length)
@@ -225,6 +243,13 @@ void crm_action_camera_resume(const uint8_t *player, const uint8_t *game, uintpt
         transition->eye_target[i] = pose[i];
     transition->flags = (transition->flags & FREE_PITCH) | HAVE | PENDING |
                         (kind == KNIFE ? AIM : ACTION_EASE);
+    if (kind == KNIFE && knife_sheath.player == player && knife_sheath.game == game &&
+        knife_sheath.room == action.room && knife_sheath.generation == action.generation) {
+        // Invert the native free-look curve (sin pitch is -0.35 at centre).
+        // Also hand back vertical movement made while the blade was raised.
+        transition->pitch = free_pitch_control(knife_sheath.pitch);
+        transition->flags |= FREE_PITCH;
+    }
 
     follow.player = player;
     follow.game = game;
@@ -448,6 +473,142 @@ int crm_knife_draw_view(uintptr_t main, float *eye, float *target)
         yaw += keep * wrap_angle(body_yaw + knife_draw.yaw_offset - yaw);
     }
     set_view_ray(eye, target, yaw, knife_draw.pitch, length);
+    for (unsigned i = 0; i < 3; ++i)
+        knife_draw.held_eye[i] = eye[i] - pos[i];
+    knife_draw.held_owner = p;
+    return 1;
+}
+
+// Move from the last shoulder eye straight to the free orbit. Native Chase
+// briefly selects a level camera table while Leon puts the knife away.
+// The free orbit is measured before the draw, including any wall clearance.
+int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manual)(void))
+{
+    if (!knife_draw.held_owner && !knife_sheath.player)
+        return 0;
+    const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    uint32_t gen = ((const Transition *)(main + TRANSITION))->generation;
+    unsigned held = *(const uint64_t *)(main + HELD) & 0x810u;
+    if (held || !gameplay(p, g) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        (state == KNIFE ? p[0x116] > 3 : (state & 0xfcffu) != 0)) {
+        knife_sheath.player = 0;
+        if (held != 0x800u)
+            knife_draw.held_owner = 0;
+        return 0;
+    }
+    uint32_t room = *(const uint32_t *)(g + ROOM);
+    if (knife_draw.held_owner) {
+        if (p == knife_draw.held_owner &&
+            g == knife_draw.game && room == knife_draw.room && gen == knife_draw.generation &&
+            epoch - knife_draw.epoch <= 2) {
+            knife_sheath.player = p;
+            knife_sheath.game = g;
+            knife_sheath.room = room;
+            knife_sheath.generation = gen;
+            knife_sheath.epoch = epoch;
+            knife_sheath.time = knife_sheath.join = knife_sheath.orbit_join = 0.f;
+            knife_sheath.manual = knife_sheath.seeded = 0;
+            knife_sheath.pitch = knife_draw.pitch;
+            knife_sheath.distance = knife_draw.free_distance;
+            knife_sheath.yaw_offset = knife_draw.yaw_offset;
+            knife_sheath.pitch_offset = knife_draw.pitch_offset;
+            const float *pos = (const float *)(p + PLAYER_POS);
+            for (unsigned i = 0; i < 3; ++i) {
+                knife_sheath.start[i] = knife_draw.held_eye[i];
+                knife_sheath.previous_eye[i] = pos[i] + knife_draw.held_eye[i];
+            }
+        }
+        knife_draw.held_owner = 0;
+    }
+    uint32_t gap = epoch - knife_sheath.epoch;
+    float dt = *(const float *)(g + 0xa4);
+    if (knife_sheath.player != p || knife_sheath.game != g || knife_sheath.room != room ||
+        knife_sheath.generation != gen || gap > 2 || !(dt > 0.f && dt <= 3.f)) {
+        knife_sheath.player = 0;
+        return 0;
+    }
+    float yaw, pitch, length;
+    if (!knife_angles(eye, target, 0.f, &yaw, &pitch, &length))
+        return 0;
+    knife_sheath.epoch = epoch;
+    knife_sheath.time += gap * dt;
+    knife_sheath.manual |= left_active(main) || (manual && manual());
+    // A real stick movement during the sheath must not expose the level
+    // table either. Accept that input now and join the free ray after its
+    // native filter recovers. The moving player can steer the orbit sooner.
+    if (gap && knife_sheath.manual)
+        knife_sheath.pitch = clamp_angle(knife_sheath.pitch + crm_knife_stick_y(main)*.02f*dt*gap, 1.5f);
+    if (state != KNIFE && knife_sheath.manual && !knife_sheath.seeded && knife_sheath.time >= 29.f) {
+        // An early stick turn can initialize free look from the temporary
+        // level sheath table. Seed the live orbit once, after its owner has
+        // returned to Chase. Never wait on, or release, someone else's lock.
+        uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
+        uint32_t expected = 0;
+        if (__atomic_compare_exchange_n(lock, &expected, 1u, 1, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
+            uint8_t *orbit = (uint8_t *)(main + ORBIT_PITCH);
+            const Transition *tr = (const Transition *)(main + TRANSITION);
+            if (*(const uint8_t **)(orbit+8) == p && *(uint32_t *)(orbit+4) == 1 &&
+                tr->player == (uintptr_t)p && tr->generation == gen && tr->room == room) {
+                *(float *)orbit = free_pitch_control(knife_sheath.pitch);
+                knife_sheath.seeded = 1;
+            }
+            __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
+        }
+    }
+    if (state != KNIFE && knife_sheath.time >= 42.f && (knife_sheath.join > 0.f ||
+        __builtin_fabsf(pitch - knife_sheath.pitch) < .01f ||
+        (knife_sheath.seeded && knife_sheath.time >= 70.f)))
+        knife_sheath.join += gap * dt / 12.f;
+    if (knife_sheath.manual)
+        knife_sheath.orbit_join = __builtin_fminf(1.f, knife_sheath.orbit_join + gap*dt/9.f);
+    if (knife_sheath.join >= 1.f) {
+        knife_sheath.player = 0;
+        return 0;
+    }
+    float t = __builtin_fminf(1.f, knife_sheath.time / 15.f);
+    t *= t * (3.f - 2.f*t);
+    float mix = knife_sheath.join;
+    mix *= mix * (3.f - 2.f*mix);
+    float orbit = __builtin_fmaxf(knife_sheath.orbit_join, knife_sheath.join);
+    orbit *= orbit * (3.f - 2.f*orbit);
+    const float *pos = (const float *)(p + PLAYER_POS);
+    float next[3], hit[4], normal[4];
+    // Follow the live native heading, including a horizontal stick turn.
+    // Restoring the pre-draw world heading would turn the view sideways
+    // a second time when Leon had turned to face the blade.
+    float boom_yaw = yaw - knife_sheath.yaw_offset;
+    float boom_pitch = clamp_angle(knife_sheath.pitch - knife_sheath.pitch_offset, 1.5f);
+    float horizontal = knife_sheath.distance * crm_cosf(boom_pitch);
+    float end[3] = {-horizontal * crm_sinf(boom_yaw),
+                    DRAW_FRAMING_HEIGHT - knife_sheath.distance * crm_sinf(boom_pitch),
+                    -horizontal * crm_cosf(boom_yaw)};
+    for (unsigned i = 0; i < 3; ++i) {
+        float v = knife_sheath.start[i] + t * (end[i] - knife_sheath.start[i]);
+        next[i] = pos[i] + v + orbit * (eye[i] - pos[i] - v);
+    }
+    cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
+    // Both endpoints use a collision-resolved eye. Sweep the eye's actual
+    // movement between them, so a rock beside Leon cannot pull the camera
+    // against his neck while there is still a clear path behind him.
+    float *prev = knife_sheath.previous_eye;
+    float dx = next[0]-prev[0], dy = next[1]-prev[1], dz = next[2]-prev[2];
+    float distance2 = dx*dx + dy*dy + dz*dz;
+    if (distance2 > 1.f &&
+        (ray(hit, normal, prev[0], prev[1], prev[2], next[0], next[1], next[2]) & 1u)) {
+        float t_hit = ((hit[0]-prev[0])*dx + (hit[1]-prev[1])*dy + (hit[2]-prev[2])*dz) / distance2;
+        if (t_hit >= 0.f && t_hit <= 1.f) {
+            float t_clear = __builtin_fmaxf(0.f, t_hit - 10.f/__builtin_sqrtf(distance2));
+            for (unsigned i = 0; i < 3; ++i)
+                next[i] = prev[i] + t_clear * (next[i] - prev[i]);
+        }
+    }
+    for (unsigned i = 0; i < 3; ++i)
+        prev[i] = eye[i] = next[i];
+    pitch = knife_sheath.pitch + mix * (pitch - knife_sheath.pitch);
+    set_view_ray(eye, target, yaw, pitch, length);
     return 1;
 }
 
@@ -455,6 +616,8 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
 {
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
     knife_draw.player = 0;
+    knife_draw.held_owner = 0;
+    knife_sheath.player = 0;
     knife_body.player = 0;
     if (player != *(const uint8_t *const *)(main + PLAYER) || !gameplay(player, game) ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u)
@@ -479,6 +642,7 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
         knife_draw.generation = transition->generation;
         knife_draw.epoch = epoch;
         knife_draw.yaw_offset = wrap_angle(yaw - body_yaw);
+        knife_draw.free_distance = length;
         knife_draw.pitch_offset = pitch - body_pitch;
         knife_draw.pitch = pitch;
         knife_draw.elapsed = 0.f;

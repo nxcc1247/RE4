@@ -109,6 +109,56 @@ crm_knife_stick_y:
     b 1b
 .size crm_knife_stick_y, .-crm_knife_stick_y
 
+// Draw keeps its original base clip (x2), event data (x5) and frame clock.
+// Vanilla passes x2 for both elevation tracks too, so even a full downward
+// controller weight gives the level draw until ready installs its own tracks.
+.global crm_knife_draw_tracks
+.hidden crm_knife_draw_tracks
+.type crm_knife_draw_tracks, %function
+crm_knife_draw_tracks:
+    mov x4, x2
+    sub x9, x30, #0xc0
+    sub x9, x9, #0x320, lsl #12
+    add x10, x9, #0xb2c, lsl #12
+    add x11, x10, #0xfc0
+    ldar x12, [x11]
+    cmp x12, x19
+    b.ne 1f
+    ldr w12, [x11, #0x14]
+    cmp w12, #2                 // just accepted by this draw's FCV initializer
+    b.ne 1f
+    add x9, x9, #0xb1a, lsl #12
+    ldr x9, [x9, #0xe08]
+    cbz x9, 1f
+    mov w12, #0x503c
+    ldrb w12, [x9, x12]
+    cbnz w12, 1f
+    mov w12, #0x5020
+    ldr w12, [x9, x12]
+    ldr w13, [x11, #8]
+    cmp w12, w13
+    b.ne 1f
+    ldr w12, [x10, #0xc4c]
+    ldr w13, [x11, #12]
+    cmp w12, w13
+    b.ne 1f
+    ldr w12, [x10, #0x7e0]
+    ldr w13, [x11, #16]
+    sub w12, w12, w13
+    cmp w12, #4
+    b.hi 1f
+    ldr x9, [x9, #0x70]
+    cbz x9, 1f
+    // The native ready mixer at 0x320330 selects these two pointers.
+    ldr w10, [x9, #0x20c]
+    ldr w11, [x9, #0x214]
+    cbz w10, 1f
+    cbz w11, 1f
+    add x3, x9, x10
+    add x4, x9, x11
+1:  ret
+.size crm_knife_draw_tracks, .-crm_knife_draw_tracks
+
 .global crm_knife_draw_end_hook
 .hidden crm_knife_draw_end_hook
 .type crm_knife_draw_end_hook, %function

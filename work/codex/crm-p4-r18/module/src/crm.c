@@ -1289,6 +1289,7 @@ static void restore_native(void)
 #if CRM_V11_GYRO
 int crm_hit_return_view(uintptr_t main, float *eye, float *target);
 int crm_knife_draw_view(uintptr_t main, float *eye, float *target);
+int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manual)(void));
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
@@ -1416,6 +1417,7 @@ int sv_apply = 0;
         adjusted |= crm_knife_draw_view(main_base, eye, tgt);
         adjusted |= crm_hit_return_view(main_base, eye, tgt);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
+        adjusted |= crm_knife_sheath_view(main_base, eye, tgt, manual);
     }
 #endif
     if (!sv_apply && state != 2 && !adjusted) {
