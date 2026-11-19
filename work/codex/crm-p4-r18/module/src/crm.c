@@ -1008,7 +1008,7 @@ static int crm_sv_right_stick(void)
     return fn && fn();
 }
 
-int crm_knife_stick_mode(sv_right_stick_fn fn);
+int crm_knife_stick_mode(sv_right_stick_fn fn, float *vertical);
 
 #if CRM_TELEMETRY
 static void crm_sv_log_begin(int ok);
@@ -1281,7 +1281,7 @@ static void restore_native(void)
 
 #if CRM_V11_GYRO
 int crm_hit_return_view(uintptr_t main, float *eye, float *target);
-int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knife_look_idle, float fov);
+int crm_knife_stabilize_view(uintptr_t main, float *eye, float *target, int knife_look_idle, float fov, float vertical);
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
@@ -1403,6 +1403,7 @@ int sv_apply = 0;
 #if CRM_V11_GYRO
     if (last) {
         int knife_look_idle = 0;
+        float vertical = 0.f;
         int (*manual)(void) = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
@@ -1410,10 +1411,10 @@ int sv_apply = 0;
         if (player && *(const uint16_t *)(player + 0x114) == 0x0b00)
         {
             sv_right_stick_fn fn = valid_right_stick_reader();
-            knife_look_idle = fn ? crm_knife_stick_mode(fn) : 0;
+            knife_look_idle = fn ? crm_knife_stick_mode(fn, &vertical) : 0;
         }
 #endif
-        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, knife_look_idle, *(const float *)(src + 0xc0));
+        adjusted = crm_knife_stabilize_view(main_base, eye, tgt, knife_look_idle, *(const float *)(src + 0xc0), vertical);
         adjusted |= crm_hit_return_view(main_base, eye, tgt);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }
@@ -1544,6 +1545,7 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         .tick = ticks(),
         .tick_hz = 19200000,
         .aiming = aim_cam,
+        .leon_return = CRM_V11_GYRO && owner && g && g[0x503c] == 0,
         .melee = (owner && g_main_ok && state16 == STATE_KNIFE),
     };
     struct cam_report rep;

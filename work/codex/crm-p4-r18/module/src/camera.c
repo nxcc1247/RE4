@@ -836,6 +836,15 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     int ret = S.ret_armed && !aim && !reset && S.since_aim < (int)T->ret_window;
     if (ret && S.ret_on && !cut) {
         float k = 1.0f - crm_expneg(T->ret_w * dt * 60.0f);
+#if CRM_V11_CAMERA
+        if (env->leon_return) {
+            // A moving Chase pose has a nonzero filtering error even after
+            // a full second. Reach native gain before expiring the filter.
+            float tail = maxf(2.f, T->ret_window * .3f);
+            float progress = (S.since_aim - (T->ret_window - tail)) / (tail - 1.f);
+            k += (1.f - k) * smoothstep01(progress);
+        }
+#endif
         S.ret_rel = add(S.ret_rel, mul(sub(sub(eye_w, piv_w), S.ret_rel), k));
         S.ret_trel = add(S.ret_trel, mul(sub(sub(tgt_w, piv_w), S.ret_trel), k));
         eye_w = add(piv_w, S.ret_rel);

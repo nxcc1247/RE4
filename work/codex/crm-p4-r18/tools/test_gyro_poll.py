@@ -405,8 +405,9 @@ def test_action_camera(m, run):
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
     reader_hook = u.hook_add(UC_HOOK_CODE, mapped_stick, begin=reader, end=reader)
     try:
-        for active, vertical, expected in ((0, 0., 1), (1, 0., 2), (1, -.2, 0), (1, .3, 0)):
-            assert call('crm_knife_stick_mode', (UC_ARM64_REG_X0, reader)) == expected
+        for active, vertical, expected in ((0, 0., 1), (1, 0., 2), (1, -.2, 3), (1, .3, 3)):
+            assert call('crm_knife_stick_mode', (UC_ARM64_REG_X0, reader), (UC_ARM64_REG_X1, matrix)) == expected
+            assert abs(m.rf(matrix) - vertical) < 1.e-6
     finally:
         u.hook_del(reader_hook)
 
@@ -505,6 +506,48 @@ def test_action_camera(m, run):
     finally:
         u.hook_del(ray_hook)
 
+    # Start in Chase, then slash while translating and turning. No right
+    # stick input still means the shoulder camera must travel with the body.
+    m.ww(MAIN + 0xb2c7b0, 0)
+    m.wf(P + 0xb4, 0.)
+    unobstructed = u.hook_add(UC_HOOK_CODE, view_ray, begin=MAIN + 0x10940, end=MAIN + 0x10940)
+    try:
+        obstructed = False
+        for tick, (state, body, px, mode, native_pitch) in enumerate((
+            (0, 0., 0., 1, 0.), (0x10b00, 0., 0., 1, 0.),
+            (0x20b00, .10, 18., 1, 0.), (0x10b00, .10, 18., 3, -.95))):
+            m.ww(MAIN + 0xb2c7e0, 8000 + tick)
+            m.ww(P + 0x114, state)
+            if tick == 3:
+                # Actual Eden knife capture: mapped left neutral, physical
+                # right fully down, published in the same poll generation.
+                poll = MAIN + 0xb2ccc0
+                m.w(poll, struct.pack('<13i', 2477, 2, 0, -32766, 0, -32766,
+                                      0, -32766, 0, 0, 2477, 1, 0))
+                mode = 1
+            m.wf(P + 0xb4, body)
+            m.w(position, struct.pack('<3f', px, 0., 0.))
+            m.w(cam, struct.pack('<3f', 0., 1550., -1000.))
+            m.w(target, struct.pack('<3f', 0., 1550.+1000.*math.sin(native_pitch),
+                                    -1000.+1000.*math.cos(native_pitch)))
+            call('crm_knife_stabilize_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, mode), (UC_ARM64_REG_S0, float_bits(50.)),
+                 (UC_ARM64_REG_S1, float_bits(0.)))
+            eye = struct.unpack('<3f', u.mem_read(cam, 12))
+            point = struct.unpack('<3f', u.mem_read(target, 12))
+            if tick == 2:
+                assert abs(eye[0] - (px - 1000.*math.sin(body))) < .1
+                assert abs(eye[2] + 1000.*math.cos(body)) < .1
+            if tick == 3:
+                pitch = math.atan2(point[1]-eye[1], math.hypot(point[0]-eye[0], point[2]-eye[2]))
+                assert -.012 < pitch < -.008
+                assert eye[1] > 1557.
+    finally:
+        m.w(MAIN + 0xb2ccc0, bytes(52))
+        u.hook_del(unobstructed)
+    m.w(position, struct.pack('<3f', 0., 0., 0.))
+
     m.ww(MAIN + 0xb2c7b0, 0)
     m.wq(MAIN + 0x124ec50, 0x800)
     m.wf(P + 0xb4, 0.)
@@ -554,6 +597,26 @@ def test_action_camera(m, run):
                 if i > 1:
                     assert 1.19 < angle - last_angle <= 1.51
                 last_angle = angle
+        # At the old 48-tick deadline the composed shoulder pose can still
+        # differ from native Chase. Check every frame through final release.
+        recent = []
+        completed = False
+        for frame in range(90):
+            m.ww(P + 0x114, 0x600 if frame == 0 else 0x100)
+            m.wq(MAIN + 0x124ec50, 0x10 if frame == 0 else 0)
+            m.ww(MAIN + 0xb2c7e0, 9000 + frame)
+            base = frame * .01
+            for addr, a in ((native_target, base), (target, base + .24)):
+                m.w(addr, struct.pack('<3f', 1000*math.sin(a), 1500., 1000*math.cos(a)-1000.))
+            changed = call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                           (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                           (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                           (UC_ARM64_REG_X5, manual))
+            recent.append(math.atan2(m.rf(target), m.rf(target+8)+1000.))
+            if frame >= 48:
+                assert abs(recent[-1] - recent[-2]) < .035, (frame, recent[-2:])
+                completed |= not changed
+        assert completed
     finally:
         u.hook_del(hook)
     print('PASS held-knife framing and distributed body turn; gun return keeps first-frame right stick')

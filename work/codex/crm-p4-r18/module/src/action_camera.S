@@ -94,7 +94,7 @@ crm_knife_lower_hook:
 .size crm_knife_lower_hook, .-crm_knife_lower_hook
 
 // Read both outputs from the installed mapped-stick helper. Return 1 for
-// neutral, 2 for a horizontal pan, and 0 for active vertical input.
+// neutral, 2 for a horizontal pan, and 3 for active vertical input.
 .section .text.action_camera,"ax",%progbits
 .p2align 2
 .global crm_knife_stick_mode
@@ -102,13 +102,17 @@ crm_knife_lower_hook:
 .type crm_knife_stick_mode, %function
 crm_knife_stick_mode:
     stp x29, x30, [sp, #-16]!
+    str x1, [sp, #-16]!
     blr x0
+    ldr x1, [sp], #16
+    str s1, [x1]
     ldp x29, x30, [sp], #16
     cbnz w0, 1f
     mov w0, #1
     ret
 1:  fcmp s1, #0.0
     mov w0, #2
-    csel w0, w0, wzr, eq
+    mov w8, #3
+    csel w0, w0, w8, eq
     ret
 .size crm_knife_stick_mode, .-crm_knife_stick_mode

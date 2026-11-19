@@ -79,7 +79,7 @@ static struct out step(const float *wi, const float *cl, const float *ti, int ai
     setv(0x28, wi[0], wi[1], wi[2]); setv(0x34, cl[0], cl[1], cl[2]); setv(0x40, ti[0], ti[1], ti[2]);
     setv(0x08, co[0], co[1], co[2]); setv(0x14, to[0], to[1], to[2]);
     memcpy(frame + 0x58, M, sizeof M);
-    struct cam_env env = {ray, store, tick, 19200000, aim, melee_mode};
+    struct cam_env env = {ray, store, tick, 19200000, aim, melee_mode, 1};
     tick += 320000;   // 1/60 s
     struct out o;
     crm_camera_frame(frame, &env, &o.r);
@@ -1224,10 +1224,31 @@ int main(void)
     CHECK("teleport after aiming: no glide, native at once", dist3(o.eye, follow_eye) < 0.01f);
     M[3] -= 7000.0f;
 
+#if CRM_V11_CAMERA
+    // Keep moving the input eye through the final tick of the gun-return
+    // filter. An abrupt cutoff releases several frames of accumulated lag.
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 20; ++i) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    for (int i = 0; i < 30; ++i) o = step(aim_eye, aim_cl, aim_tgt, 1);
+    float moving_eye[3], moving_target[3];
+    memcpy(moving_eye, follow_eye, sizeof moving_eye);
+    memcpy(moving_target, follow_tgt, sizeof moving_target);
+    float previous_x = 0.f, late_step_error = 0.f;
+    for (int i = 0; i < 66; ++i) {
+        moving_eye[0] += 4.f;
+        moving_target[0] += 4.f;
+        o = step(moving_eye, follow_cl, moving_target, 0);
+        if (i >= 58)
+            late_step_error = fmaxf(late_step_error, fabsf(o.eye[0] - previous_x - 4.f));
+        previous_x = o.eye[0];
+    }
+    CHECK("moving gun exit keeps Chase velocity through filter expiry", late_step_error < 1.f);
+#endif
+
     // 9. garbage input is refused, frame left alone
     float nanv = nanf("");
     setv(0x28, nanv, 0, 0);
-    struct cam_env env = {ray, store, tick, 19200000, 0, 0};
+    struct cam_env env = {ray, store, tick, 19200000, 0, 0, 1};
     float before[3]; getv(0x08, before);
     int r = crm_camera_frame(frame, &env, NULL);
     float after[3]; getv(0x08, after);
