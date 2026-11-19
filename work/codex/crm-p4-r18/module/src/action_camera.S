@@ -104,14 +104,3 @@ crm_held_frame_identity:
 2:  mov x0, xzr
     ret
 .size crm_held_frame_identity, .-crm_held_frame_identity
-
-.global crm_knife_anchor_manual
-.hidden crm_knife_anchor_manual
-.type crm_knife_anchor_manual, %function
-crm_knife_anchor_manual:
-    stp x18, x30, [sp, #-16]!
-    main_base x0, x16
-    bl crm_knife_manual_aim
-    ldp x18, x30, [sp], #16
-    ret
-.size crm_knife_anchor_manual, .-crm_knife_anchor_manual

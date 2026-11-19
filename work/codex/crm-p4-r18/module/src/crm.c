@@ -140,24 +140,30 @@ uint32_t crm_settings_word = 1u;
 void crm_gyro_report(float result[3]);
 int crm_gyro_aim_active(uintptr_t main);
 int crm_knife_aim_camera(uintptr_t main, const uint8_t *player);
+float crm_knife_draw_basis_yaw(uintptr_t main, const uint8_t *player);
 
 void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
 {
     ((void (*)(uintptr_t, float *))(main + 0x17f40))(camera, basis);
 
     uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
-    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
-        *(const uint8_t *)(player + 0x116) == 0)
+    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE)
         return;
-    int gun = (*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) &&
-              *(const uint16_t *)(player + 0x114) == STATE_GUN;
-    if (!gun && !crm_knife_aim_camera(main, (const uint8_t *)player))
-        return;
-
     // Turn the camera basis with the current aim. Its position, native pitch
     // and local shoulder offsets still go through the regular camera solver.
-    float yaw = *(const float *)(player + AIM_REL_YAW);
-    if (yaw == 0.0f || !(yaw >= -0.8f && yaw <= 0.8f))
+    float yaw;
+    if (*(const uint8_t *)(player + 0x116) == 0) {
+        yaw = crm_knife_draw_basis_yaw(main, (const uint8_t *)player);
+    } else {
+        int gun = (*(const uint64_t *)(main + HELD_NOW) & *(const uint64_t *)(main + HELD_PREV) & 0x10u) &&
+                  *(const uint16_t *)(player + 0x114) == STATE_GUN;
+        if (!gun && !crm_knife_aim_camera(main, (const uint8_t *)player))
+            return;
+        yaw = *(const float *)(player + AIM_REL_YAW);
+        if (!(yaw >= -0.8f && yaw <= 0.8f))
+            return;
+    }
+    if (yaw == 0.f)
         return;
     float sine = crm_sinf(yaw), cosine = crm_cosf(yaw);
     for (int axis = 0; axis < 3; ++axis) {
@@ -1282,6 +1288,7 @@ static void restore_native(void)
 
 #if CRM_V11_GYRO
 int crm_hit_return_view(uintptr_t main, float *eye, float *target);
+int crm_knife_draw_view(uintptr_t main, const float *eye, float *target);
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
@@ -1406,6 +1413,7 @@ int sv_apply = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
 #endif
+        adjusted |= crm_knife_draw_view(main_base, eye, tgt);
         adjusted |= crm_hit_return_view(main_base, eye, tgt);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }

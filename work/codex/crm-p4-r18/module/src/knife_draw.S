@@ -87,3 +87,38 @@ crm_knife_capture_yaw:
     ldp x18, x30, [sp], #32
     ret
 .size crm_knife_capture_yaw, .-crm_knife_capture_yaw
+
+.global crm_knife_draw_end_hook
+.hidden crm_knife_draw_end_hook
+.type crm_knife_draw_end_hook, %function
+crm_knife_draw_end_hook:
+    sub x2, x30, #0x788
+    sub x2, x2, #0x320, lsl #12
+    b crm_knife_draw_end
+.size crm_knife_draw_end_hook, .-crm_knife_draw_end_hook
+
+// The native pose mixer takes its interpolation count in w6. Only the first
+// ready clip after this Leon draw gets the longer arm/torso transition.
+.global crm_knife_ready_blend
+.hidden crm_knife_ready_blend
+.type crm_knife_ready_blend, %function
+crm_knife_ready_blend:
+    mov w6, #3
+    adrp x9, crm_knife_ready
+    add x9, x9, :lo12:crm_knife_ready
+    ldr x10, [x9]
+    cbz x10, 1f
+    cmp x10, x19
+    b.ne 1f
+    str xzr, [x9]
+    sub x10, x30, #0x364
+    sub x10, x10, #0x320, lsl #12
+    add x10, x10, #0xb2c, lsl #12
+    ldr w10, [x10, #0x7e0]
+    ldr w9, [x9, #8]
+    sub w10, w10, w9
+    cmp w10, #2
+    b.hi 1f
+    mov w6, #10
+1:  ret
+.size crm_knife_ready_blend, .-crm_knife_ready_blend

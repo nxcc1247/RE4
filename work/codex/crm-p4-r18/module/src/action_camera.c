@@ -27,6 +27,7 @@ enum {
     FREE_PITCH = 64,
     ACTION_EASE = 256,
     MAX_RETURN_TICKS = 6,
+    DRAW_FRAMING_HEIGHT = 1450,  // stable upper-body landmark in player space
 };
 
 typedef struct {
@@ -57,6 +58,18 @@ static struct {
     uint32_t generation, room, epoch;
     float destination, angle;
 } knife_body;
+
+static struct {
+    const uint8_t *player, *game;
+    uint32_t room, generation, epoch;
+    float yaw_offset, pitch_offset, elapsed;
+} knife_draw;
+
+// Consumed by the native ready-clip initializer immediately after draw wait.
+__attribute__((visibility("hidden"))) struct {
+    const uint8_t *player;
+    uint32_t epoch;
+} crm_knife_ready;
 
 static struct {
     const uint8_t *player, *game;
@@ -105,6 +118,33 @@ static int left_active(uintptr_t main)
 {
     const int32_t *left = (const int32_t *)(main + LEFT_XY);
     return left[0] || left[1];
+}
+
+// The outgoing draw loops one frame before the native ready handler installs
+// its clip. Keep the last sampled pose for that tick; the caller consumes
+// the completion flag and performs its usual state change.
+unsigned crm_knife_draw_end(uint8_t *p, void *argument, uintptr_t main)
+{
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    crm_knife_ready.player = 0;
+    if (p == *(const uint8_t *const *)(main + PLAYER) && gameplay(p, g) &&
+        *(const uint32_t *)(p + PLAYER_STATE) == 0x04010b00u && !g[0x86ff] &&
+        (*(const uint64_t *)(main + HELD) & 0x810u) == 0x800u) {
+        crm_knife_ready.player = p;
+        crm_knife_ready.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+        float frame = *(const float *)(p + 0x2fc);
+        unsigned count = *(const uint16_t *)(p + 0x300);
+        float speed = *(const float *)(p + 0x304);
+        float dt = *(const float *)(g + 0xa4);
+        float step = speed * dt;
+        if (count > 1 && frame >= 0.f && frame < count && dt > 0.f && dt <= 3.f &&
+            step > 0.f && step < count && frame + step >= count) {
+            uint16_t *flags = (uint16_t *)(p + 0x27e);
+            *flags |= 1u;
+            return *flags;
+        }
+    }
+    return ((unsigned (*)(uint8_t *, void *))(main + 0x2b7c60))(p, argument);
 }
 
 void crm_action_camera_observe(unsigned classification, const uint8_t *player,
@@ -317,25 +357,96 @@ int crm_hit_return_view(uintptr_t main, float *eye, float *target)
     return changed;
 }
 
+// Keep Leon's framing through the draw while the native eye changes shoulder
+// and his body turns. Store the angular separation from his upper body, so
+// turning or walking during the draw can still move the camera immediately.
+static int knife_angles(const float *eye, const float *point, float height,
+                        float *yaw, float *pitch, float *length)
+{
+    float x = point[0] - eye[0], y = point[1] + height - eye[1], z = point[2] - eye[2];
+    float h = __builtin_sqrtf(x*x + z*z);
+    *length = __builtin_sqrtf(h*h + y*y);
+    if (!(h > 1.f && *length < 1.e6f))
+        return 0;
+    *yaw = crm_atan2f(x, z);
+    *pitch = crm_atan2f(y, h);
+    return 1;
+}
+
+int crm_knife_draw_view(uintptr_t main, const float *eye, float *target)
+{
+    const uint8_t *p = knife_draw.player;
+    if (!p)
+        return 0;
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    uint32_t gap = epoch - knife_draw.epoch;
+    if (p != *(const uint8_t *const *)(main + PLAYER) || g != knife_draw.game ||
+        !gameplay(p, g) || *(const uint32_t *)(g + ROOM) != knife_draw.room ||
+        ((const Transition *)(main + TRANSITION))->generation != knife_draw.generation ||
+        gap > 2 || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u ||
+        *(const uint16_t *)(p + PLAYER_STATE) != KNIFE || p[0x116] > 1) {
+        knife_draw.player = 0;
+        return 0;
+    }
+    float dt = *(const float *)(g + 0xa4);
+    if (!(dt > 0.f && dt <= 3.f)) {
+        knife_draw.player = 0;
+        return 0;
+    }
+    knife_draw.epoch = epoch;
+    knife_draw.elapsed += gap * dt;
+    float t = knife_draw.elapsed / 10.f;  // native draw animation becomes ready at frame 10
+    if (t >= 1.f) {
+        knife_draw.player = 0;
+        return 0;
+    }
+    float yaw, pitch, length, body_yaw, body_pitch, distance;
+    if (!knife_angles(eye, target, 0.f, &yaw, &pitch, &length) ||
+        !knife_angles(eye, (const float *)(p + PLAYER_POS), DRAW_FRAMING_HEIGHT, &body_yaw, &body_pitch, &distance))
+        return 0;
+    float keep = 1.f - t*t*(3.f - 2.f*t);
+    yaw += keep * wrap_angle(body_yaw + knife_draw.yaw_offset - yaw);
+    pitch += keep * (body_pitch + knife_draw.pitch_offset - pitch);
+    set_view_ray(eye, target, yaw, clamp_angle(pitch, 1.55f), length);
+    return 1;
+}
+
 float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
 {
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    knife_draw.player = 0;
+    knife_body.player = 0;
     if (player != *(const uint8_t *const *)(main + PLAYER) || !gameplay(player, game) ||
-        !(*(const uint64_t *)(main + HELD) & 0x800u) || left_active(main)) {
-        knife_body.player = 0;
+        (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u)
         return wanted;
+    const Transition *transition = (const Transition *)(main + TRANSITION);
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    uint32_t room = *(const uint32_t *)(game + ROOM);
+    const float *eye = (const float *)(game + CAMERA_POS);
+    float yaw, pitch, body_yaw, body_pitch, length;
+    if (knife_angles(eye, eye + 3, 0.f, &yaw, &pitch, &length) &&
+        knife_angles(eye, (const float *)(player + PLAYER_POS), DRAW_FRAMING_HEIGHT, &body_yaw, &body_pitch, &length)) {
+        knife_draw.player = player;
+        knife_draw.game = game;
+        knife_draw.room = room;
+        knife_draw.generation = transition->generation;
+        knife_draw.epoch = epoch;
+        knife_draw.yaw_offset = wrap_angle(yaw - body_yaw);
+        knife_draw.pitch_offset = pitch - body_pitch;
+        knife_draw.elapsed = 0.f;
     }
-
+    if (left_active(main))
+        return wanted;
     float actual = *(const float *)(player + PLAYER_YAW);
     if (!(__builtin_fabsf(actual) <= 3.142f && __builtin_fabsf(wanted) <= 3.142f))
         return wanted;
-    uint32_t room = *(const uint32_t *)(game + ROOM);
-    const Transition *transition = (const Transition *)(main + TRANSITION);
     knife_body.player = player;
     knife_body.game = game;
     knife_body.room = room;
     knife_body.generation = transition->generation;
-    knife_body.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    knife_body.epoch = epoch;
     knife_body.angle = actual;
     knife_body.destination = wanted;
     return actual;
@@ -376,6 +487,24 @@ void crm_knife_body_tick(uintptr_t main)
         knife_body.player = 0;
 }
 
+float crm_knife_draw_basis_yaw(uintptr_t main, const uint8_t *p)
+{
+    if (knife_body.player != p || !p || *(const uint16_t *)(p + PLAYER_STATE) != KNIFE ||
+        p[0x116] != 0 || (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u ||
+        *(const uint32_t *)(main + INPUT_EPOCH) - knife_body.epoch > 2 ||
+        *(const uint8_t *const *)(main + GAME) != knife_body.game ||
+        ((const Transition *)(main + TRANSITION))->generation != knife_body.generation ||
+        *(const uint32_t *)(knife_body.game + ROOM) != knife_body.room)
+        return 0.f;
+    // The body turns over several frames. Building the shoulder around each
+    // intermediate heading swings the eye towards Leon's old facing, then
+    // back. Let the boom use the destination without changing the animation.
+    float body = *(const float *)(p + PLAYER_YAW);
+    if (!(__builtin_fabsf(body) <= 3.142f))
+        return 0.f;
+    return wrap_angle(knife_body.destination - body);
+}
+
 // The blade has its own animation/attack state. Only a normal held Leon
 // blade in Chase may request the ordinary shoulder camera. The original
 // knife identity also checks the ticket, room, reset generation and stance.
@@ -387,23 +516,6 @@ int crm_knife_aim_camera(uintptr_t main, const uint8_t *player)
         return 0;
     const uint8_t *(*identity)(void) = (const uint8_t *(*)(void))(main + 0x63a7f4);
     return identity() == player;
-}
-
-int crm_knife_manual_aim(uintptr_t main)
-{
-    // The gun and blade use the same native stick response. In the swapped
-    // layout the native camera helper sees the left pair; use the physical
-    // right pair published by that same poll for the anchor handoff.
-    const uint32_t *poll = (const uint32_t *)(main + 0xb2ccc0);
-    uint32_t generation = __atomic_load_n(poll + 10, __ATOMIC_ACQUIRE);
-    if (generation && generation == poll[0] && poll[1] == 2 && poll[11]) {
-        float x = (int32_t)poll[6], y = (int32_t)poll[7];
-        float dead = 32767.f * (8.f / 63.f);
-        if (__builtin_fabsf(x) <= 32768.f && __builtin_fabsf(y) <= 32768.f &&
-            generation == __atomic_load_n(poll, __ATOMIC_ACQUIRE))
-            return x*x + y*y > dead*dead;
-    }
-    return ((int (*)(void))(main + 0x2b5a68))();
 }
 
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,

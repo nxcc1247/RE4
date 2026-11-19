@@ -55,8 +55,10 @@ LEGACY = (
 
 CAMERA_HANDOFF = (
     (0x5d3164, 0x37200048, 0xb5000048),  # identity below validates the held weapon
-    # Skip the blade's legacy sheath target. The shared aim exit owns the view.
-    (0x63e888, 0x54007300, 0x54000000 | (((0x650238 - 0x63e888) >> 2) << 5)),
+    # The shoulder solver already produced the blade view. The old optical
+    # anchor rotates that view towards a near wall again as the eye moves.
+    # Exit after the knife identity check, keeping the native hit/pose ticket.
+    (0x63e888, 0x54007300, 0x14000000 | ((0x650238 - 0x63e888) >> 2)),
     (0x588c98, 0x54008102, NOP),  # neutral timeout falls through to the current-frame anchor
 )
 
@@ -81,6 +83,8 @@ HOOKS = (
     (0x655fb4, 0x97fbe7e0, 'crm_tmp_fire_pose'),
     (0x3200d8, 0x97ffe3d2, 'crm_knife_draw_layer'),
     (0x3202e0, 0x97ffe350, 'crm_knife_draw_layer'),
+    (0x320784, 0x97fe5d37, 'crm_knife_draw_end_hook'),
+    (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),
     (0x27e454, 0x940dc01c, 'crm_action_resume_hook'),
     (0x5cccd4, 0x97f20044, 'crm_action_ease_hook'),
@@ -89,7 +93,6 @@ HOOKS = (
     (0x600e44, 0x94014c93, 'crm_knife_capture_yaw'),
     (0x5d3638, 0x97ff393c, 'crm_held_frame_identity'),
     (0x5da058, 0x97ff1eb4, 'crm_held_frame_identity'),
-    (0x63e8b8, 0x97f1dc6c, 'crm_knife_anchor_manual'),
 )
 
 

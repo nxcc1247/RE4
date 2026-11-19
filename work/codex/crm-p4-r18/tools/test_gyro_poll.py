@@ -388,13 +388,12 @@ def test_action_camera(m, run):
         m.wq(ticket, 0)
         u.hook_del(head_hook)
 
-    # A swapped layout must release the held blade's optical anchor on the
-    # same physical right stick the weapon uses, even with the left pair idle.
-    poll = MAIN + 0xb2ccc0
-    for x, y, active in ((0, 0, 0), (1200, 0, 0), (0, -25000, 1), (23000, 0, 1)):
-        m.w(poll, struct.pack('<13i', 21, 2, 0, 0, 0, 0, x, y, 0, 0, 21, 1, 0))
-        assert call('crm_knife_anchor_manual') == active
-    m.w(poll, bytes(52))
+    # Draw, hold, attack and sheath all leave the collision-resolved shoulder
+    # pose intact, independently of which stick or near surface was captured.
+    for phase in range(4):
+        u.reg_write(UC_ARM64_REG_W8, phase)
+        u.emu_start(MAIN + 0x63e884, MAIN + 0x650238, count=2)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x650238
     m.wf(G + 0xa4, .5)
     m.ww(MAIN + 0xb2c7b0, 0)
     m.w(position, struct.pack('<3f', 0., 0., 0.))
@@ -413,10 +412,91 @@ def test_action_camera(m, run):
         assert 0 <= m.rf(P + 0xb4) - prev <= .058
         if epoch == 651:
             assert .055 < m.rf(P + 0xb4) < .058
+            call('crm_knife_draw_basis_yaw', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P))
+            remaining, = struct.unpack('<f', struct.pack('<I', u.reg_read(UC_ARM64_REG_S0)))
+            assert abs(m.rf(P + 0xb4) + remaining - .2) < .0001
         call('crm_knife_body_tick', (UC_ARM64_REG_X0, MAIN))
         assert m.rf(P + 0xb4) - prev <= .058
     assert math.isclose(m.rf(P + 0xb4), .2, abs_tol=1e-5)
 
+    # The collision-safe eye slides sideways during the draw. At entry the
+    # torso should still be at the old screen angle. At native ready time it
+    # must be the ordinary shoulder solve, including its current stick input.
+    m.w(G + 0x14c, struct.pack('<6f', 0., 1450., -1000., 0., 1450., 0.))
+    m.w(cam, struct.pack('<3f', 500., 1450., -1000.))
+    wanted = struct.pack('<3f', 500., 1450., 0.)
+    def draw_view():
+        m.w(target, wanted)
+        return call('crm_knife_draw_view', (UC_ARM64_REG_X0, MAIN),
+                    (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
+
+    for dt, frames in ((.5, 20), (1., 10)):
+        m.wf(G + 0xa4, dt)
+        m.ww(MAIN + 0xb2c7e0, 800)
+        call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
+             (UC_ARM64_REG_S0, float_bits(.2)))
+        previous = -1.
+        for tick in range(frames):
+            m.ww(MAIN + 0xb2c7e0, 800 + tick)
+            assert draw_view()
+            angle = math.atan2(m.rf(target) - 500., m.rf(target + 8) + 1000.)
+            if not tick:
+                assert abs(angle - math.atan2(-500., 1000.)) < .002
+            assert previous <= angle + .001 and angle <= .002
+            previous = angle
+            assert draw_view() and abs(math.atan2(m.rf(target) - 500.,
+                m.rf(target + 8) + 1000.) - angle) < .001
+        m.ww(MAIN + 0xb2c7e0, 800 + frames)
+        assert not draw_view() and bytes(u.mem_read(target, 12)) == wanted
+    for held, state, skip in ((0, 0xb00, 1), (0x10, 0x600, 1),
+                              (0x800, 0x020b00, 1), (0x800, 0xb00, 3)):
+        m.wq(MAIN + 0x124ec50, 0x800)
+        m.ww(MAIN + 0xb2c7e0, 900)
+        call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
+             (UC_ARM64_REG_S0, float_bits(.2)))
+        m.wq(MAIN + 0x124ec50, held)
+        m.ww(P + 0x114, state)
+        m.ww(MAIN + 0xb2c7e0, 900 + skip)
+        assert not draw_view() and bytes(u.mem_read(target, 12)) == wanted
+    print('PASS blade draw framing follows the moving eye, expires at ready, and yields on interruption')
+
+    # At 60 Hz the outgoing 26-frame draw goes 25.5 -> 0. Sampling zero
+    # moves the hand back to the holster for a frame. Only intercept this
+    # boundary; an ordinary update, interrupted hold or strike stays native.
+    native_step = MAIN + 0x2b7c60
+    def animation_step(uc, *_):
+        assert uc.reg_read(UC_ARM64_REG_X0) == P
+        assert uc.reg_read(UC_ARM64_REG_X1) == 0
+        uc.reg_write(UC_ARM64_REG_W0, 4)
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    hook = u.hook_add(UC_HOOK_CODE, animation_step, begin=native_step, end=native_step)
+    try:
+        for frame, dt, actor, state, held, result in (
+            (25.5, .5, 0, 0x4010b00, 0x800, 1), (25., 1., 0, 0x4010b00, 0x800, 1),
+            (25., .5, 0, 0x4010b00, 0x800, 4), (25.5, .5, 0, 0x2010b00, 0x800, 4),
+            (25.5, .5, 0, 0x4010b00, 0, 4), (25.5, .5, 1, 0x4010b00, 0x800, 4),
+        ):
+            m.wf(G + 0xa4, dt)
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(P + 0x114, state)
+            m.wq(MAIN + 0x124ec50, held)
+            m.w(P + 0x2fc, struct.pack('<fIf', frame, 26, 1.))
+            m.w(P + 0x27e, bytes(2))
+            run_hook(0x320784, [(UC_ARM64_REG_X0, P), (UC_ARM64_REG_X1, 0)])
+            assert u.reg_read(UC_ARM64_REG_W0) == result
+            assert m.rf(P + 0x2fc) == frame
+            assert u.mem_read(P + 0x27e, 1)[0] == (result == 1)
+            run_hook(0x320360, [(UC_ARM64_REG_X19, P)])
+            assert u.reg_read(UC_ARM64_REG_W6) == (10 if actor == 0 and state == 0x4010b00 and held else 3)
+            run_hook(0x320360, [(UC_ARM64_REG_X19, P)])
+            assert u.reg_read(UC_ARM64_REG_W6) == 3
+    finally:
+        u.hook_del(hook)
+        m.w(G + 0x503c, bytes(1))
+    print('PASS held Leon blade retains the last draw pose at the native ready boundary')
+
+    m.wf(G + 0xa4, .5)
     native_eye, native_target = matrix + 0x40, matrix + 0x50
     m.w(cam, struct.pack('<3f', 0., 1500., -1000.))
     m.w(native_eye, struct.pack('<3f', 0., 1500., -1000.))
