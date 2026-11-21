@@ -76,15 +76,42 @@ entry crm_buttons_reload_held
 .size crm_buttons_reload_held, .-crm_buttons_reload_held
 
 // The two rifle initializers install the same handler. The other scoped
-// controller has no native reload entry. Limit this path to Leon's rifles.
-.macro rifle_slot game, fail
+// controller has no native reload entry. Ada's campaign rifle uses slot 10.
+.macro reload_slot game, ada_slot, rifles, fail
     add x9, \game, #5, lsl #12
     ldrb w8, [x9, #0x3c]
-    cbnz w8, \fail
+.if \rifles
+    cbz w8, .Lleon_rifle\@
+.endif
+    cmp w8, #2
+    b.ne \fail
+    ldrb w8, [x9, #0x34]
+    cmp w8, #\ada_slot
+    b.ne \fail
+    sub x9, x9, #5, lsl #12
+    ldrb w8, [x9, #0x28]
+    cmp w8, #3
+    b.ne \fail
+    ldr w8, [x9, #0x1a8]
+    tst w8, #0xc0000000
+    b.ne \fail
+    tbnz w8, #28, \fail
+    ldr w8, [x9, #0x78]
+    tbnz w8, #30, \fail
+    tbnz w8, #31, .Lassignment_rifle\@
+    tbz w8, #12, \fail
+    b .Lrifle_ok\@
+.Lassignment_rifle\@:
+    tbnz w8, #12, \fail
+.if \rifles
+    b .Lrifle_ok\@
+.Lleon_rifle\@:
     ldrb w8, [x9, #0x34]
     sub w8, w8, #9
     cmp w8, #1
     b.hi \fail
+.endif
+.Lrifle_ok\@:
 .endm
 
 // x8 is the live handler, x9 is the native TMP handler. Each caller
@@ -97,7 +124,7 @@ entry \name
     add x9, x9, #0xbd0
     cmp x8, x9
     b.ne 3f
-    rifle_slot \game, 2f
+    reload_slot \game, 10, 1, 2f
 .ifnb \player
     ldrh w9, [\player, #0x114]
     cmp w9, #0x600
@@ -125,13 +152,14 @@ reload_compare crm_rifle_reload_entry, x1, , 0x655f28
 reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8
 reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8
 
-entry crm_rifle_reload_held
+.macro held_reload name, ada_slot, rifles
+entry \name
     adrp x9, __module_start
     sub x9, x9, #0xfff, lsl #12
     sub x9, x9, #0x89f, lsl #12
     ldr x9, [x9, #0xe08]    // main+0xb1ae08, current game
     cbz x9, 1f
-    rifle_slot x9, 1f
+    reload_slot x9, \ada_slot, \rifles, 1f
     b crm_buttons_reload_held
 1:  adrp x9, __module_start
     sub x9, x9, #0xfff, lsl #12
@@ -139,7 +167,10 @@ entry crm_rifle_reload_held
     sub x9, x9, #0xa4, lsl #12
     add x9, x9, #0xb00      // main+0x316b00
     br x9
-.size crm_rifle_reload_held, .-crm_rifle_reload_held
+.size \name, .-\name
+.endm
+held_reload crm_rifle_reload_held, 10, 1
+held_reload crm_ada_bow_reload_held, 48, 0
 
 // cActionButton::disp still selects the localized action text.
 entry crm_ashley_prompt
@@ -187,6 +218,15 @@ entry crm_ashley_icon
     br x16
 2:  ret
 .size crm_ashley_icon, .-crm_ashley_icon
+
+// The ordinary case cursor calls selPiece(player, board, allow_wrap).
+// x20 still holds the case menu at this site; the combine submenu has its own call.
+entry crm_case_select_entry
+    mov x3, x20
+    sub x4, x30, #0xaec
+    sub x4, x4, #0x4d0, lsl #12
+    b crm_case_select
+.size crm_case_select_entry, .-crm_case_select_entry
 
 .section .bss.control_layout,"aw",%nobits
 crm_ashley_last_label:

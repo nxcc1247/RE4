@@ -23,6 +23,7 @@ SECTIONS
         KEEP(*(.text.knife_draw))
         KEEP(*(.text.settings_menu))
         KEEP(*(.text.control_layout))
+        KEEP(*(.text.quick_equip_hooks))
         KEEP(*(.text.qte))
         KEEP(*(.text.pickup_hooks))
         *(.text .text.*)

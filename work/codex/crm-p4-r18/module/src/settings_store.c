@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "gyro_settings.h"
+#include "quick_slots.h"
 
 typedef struct { uint64_t lo, hi; } crm_uid;
 
@@ -83,57 +84,145 @@ static void crm_build(uint8_t *b, uint32_t word) {
     b[7] = (uint8_t)~b[6];
 }
 
-static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *out)
+/* The SDK closes files before committing the mount. A missing file is the
+ * only read error that permits starting a new shortcut table. */
+enum file_result { FILE_ERROR, FILE_MISSING, FILE_OK };
+
+static enum file_result read_record(uintptr_t base, const crm_uid *uid,
+                                    const char *path, void *buf, size_t length)
 {
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return 1;
-
+        return FILE_ERROR;
     uint64_t handle;
-    int result = 1;
-
-    if (SDK(base, CRM_OFF_OPEN, open_fn)(&handle, CRM_PATH, 1) == 0) {
+    uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 1);
+    enum file_result result = FILE_ERROR;
+    if (rc == 0) {
         int64_t size;
-        uint8_t buf[CRM_SIZE];
-        size_t got;
-
+        size_t got = 0;
         if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0 &&
-            size == CRM_SIZE &&
-            SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, CRM_SIZE) == 0 &&
-            got == CRM_SIZE &&
-            crm_parse(buf, out))
-            result = 0;
-
+            size == (int64_t)length &&
+            SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length) == 0 && got == length)
+            result = FILE_OK;
         SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
+    } else if ((rc & 0x3fffffu) == 0x202u) {
+        result = FILE_MISSING;
     }
-
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return result;
 }
 
-static void crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
+static int write_record(uintptr_t base, const crm_uid *uid, const char *path,
+                        const void *buf, size_t length)
 {
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return;
-
+        return 0;
     uint64_t handle;
-    uint32_t result = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, CRM_PATH, 2);
-    if ((result & 0x3fffffu) == 0x202u &&
-        SDK(base, CRM_OFF_CREATE, create_fn)(CRM_PATH, CRM_SIZE) == 0)
-        result = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, CRM_PATH, 2);
-    if (result == 0) {
+    uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2);
+    if ((rc & 0x3fffffu) == 0x202u &&
+        SDK(base, CRM_OFF_CREATE, create_fn)(path, length) == 0)
+        rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2);
+    int ok = 0;
+    if (rc == 0) {
         int64_t size;
-        int wrote = 0;
-        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0 && size == CRM_SIZE) {
-            uint8_t buf[CRM_SIZE];
-            const uint32_t flush = 1;
-            crm_build(buf, word);
-            wrote = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, CRM_SIZE, &flush) == 0;
-        }
+        const uint32_t flush = 1;
+        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0 && size == (int64_t)length)
+            ok = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush) == 0;
         SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
-        if (wrote)
-            SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT);
+        if (ok)
+            ok = SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
     }
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    return ok;
+}
+
+static void crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
+{
+    uint8_t buf[CRM_SIZE];
+    if (read_record(base, uid, CRM_PATH, buf, sizeof(buf)) == FILE_OK)
+        (void)crm_parse(buf, word);
+}
+
+static void crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
+{
+    uint8_t buf[CRM_SIZE];
+    crm_build(buf, word);
+    (void)write_record(base, uid, CRM_PATH, buf, sizeof(buf));
+}
+
+#define SHORTCUT_PATH "crmopt:/shortcuts.bin"
+struct shortcut_record {
+    uint8_t magic[4];
+    uint16_t slots[CRM_SHORTCUT_PROFILES][CRM_SHORTCUT_SLOTS]; /* item ID + 1, or zero */
+    uint32_t checksum;
+};
+_Static_assert(offsetof(struct shortcut_record, checksum) == 52, "shortcut checksum offset");
+_Static_assert(sizeof(struct shortcut_record) == 56, "shortcut record size");
+
+static struct shortcut_record shortcuts;
+static crm_uid shortcut_uid;
+static int shortcuts_loaded;
+
+static uint32_t shortcut_checksum(const struct shortcut_record *r)
+{
+    const uint8_t *bytes = (const uint8_t *)r;
+    uint32_t h = 2166136261u;
+    for (unsigned i = 0; i < offsetof(struct shortcut_record, checksum); ++i)
+        h = (h ^ bytes[i]) * 16777619u;
+    return h;
+}
+
+static int load_shortcuts(uintptr_t base)
+{
+    crm_uid uid;
+    if (!base || !crm_get_uid(base, &uid))
+        return 0;
+    if (shortcuts_loaded && crm_uid_eq(&shortcut_uid, &uid))
+        return 1;
+    shortcuts_loaded = 0;
+    struct shortcut_record fresh;
+    enum file_result result = read_record(base, &uid, SHORTCUT_PATH, &fresh, sizeof(fresh));
+    if (result == FILE_MISSING) {
+        fresh = (struct shortcut_record){.magic = {'C', 'R', 'S', 1}};
+    } else if (result != FILE_OK || fresh.magic[0] != 'C' || fresh.magic[1] != 'R' ||
+               fresh.magic[2] != 'S' || fresh.magic[3] != 1 || fresh.checksum != shortcut_checksum(&fresh)) {
+        return 0;
+    }
+    shortcut_uid = uid;
+    shortcuts = fresh;
+    shortcuts_loaded = 1;
+    return 1;
+}
+
+unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
+{
+    if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS || !load_shortcuts(base))
+        return CRM_SHORTCUT_EMPTY;
+    uint16_t encoded = shortcuts.slots[profile][slot];
+    return encoded ? (unsigned)encoded - 1u : CRM_SHORTCUT_EMPTY;
+}
+
+int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned item_id)
+{
+    if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS ||
+        item_id > CRM_SHORTCUT_EMPTY || !load_shortcuts(base))
+        return 0;
+    uint16_t encoded = (uint16_t)(item_id + 1u);
+    if (shortcuts.slots[profile][slot] == encoded)
+        return 1;
+    struct shortcut_record next = shortcuts;
+    if (encoded) {
+        for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i)
+            if (next.slots[profile][i] == encoded)
+                next.slots[profile][i] = 0;
+    }
+    next.slots[profile][slot] = encoded;
+    next.checksum = shortcut_checksum(&next);
+    if (!write_record(base, &shortcut_uid, SHORTCUT_PATH, &next, sizeof(next))) {
+        shortcuts_loaded = 0;
+        return 0;
+    }
+    shortcuts = next;
+    return 1;
 }
 
 static void settings_for_uid(uintptr_t base, const crm_uid *uid)

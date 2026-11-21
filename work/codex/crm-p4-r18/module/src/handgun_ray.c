@@ -1,12 +1,14 @@
 #include <stdint.h>
+#include "campaign.h"
 
 typedef struct {
     float x, y, z;
 } Point;
 
 static struct {
-    uintptr_t player, gun;
-    uint32_t epoch;
+    uintptr_t player, gun, game;
+    uint32_t epoch, room;
+    enum CrmCampaign campaign;
     Point muzzle, endpoint;
     unsigned slot;
     Point view_endpoint;
@@ -21,6 +23,7 @@ enum {
     CAMERA_MODE = 0x113176c,
     VIEW_MATRIX = 0xa8,
     WEAPON_SLOT = 0x5034,
+    ROOM = 0x5020,
     TMP_SLOT = 0x0b,
     MATILDA_SLOT = 0x11,
     CHARACTER = 0x503c,
@@ -36,7 +39,9 @@ static unsigned equipped_slot(uintptr_t main)
 
 static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
 {
+    const void *game = *(const void *const *)(main + GAME);
     if (!player || player != *(const uintptr_t *)(main + PLAYER) ||
+        (crm_is_ada_campaign(game) && !crm_ada_controls_available(game)) ||
         *(const uint8_t *)(main + CAMERA_MODE) != 0x0a ||
         !(*(const uint64_t *)(main + HELD_INPUT) & 0x10u) ||
         *(const uint16_t *)(player + 0x114) != 0x600)
@@ -96,6 +101,9 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
 
     laser.player = player;
     laser.gun = gun;
+    laser.game = *(const uintptr_t *)(main + GAME);
+    laser.campaign = crm_campaign((const void *)laser.game);
+    laser.room = *(const uint32_t *)(laser.game + ROOM);
     laser.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     laser.muzzle = *muzzle;
     laser.endpoint = *endpoint;
@@ -103,9 +111,16 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
     record_firing_beam(main, player);
 }
 
+static int same_context(uintptr_t main)
+{
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    return game && laser.game == game && laser.room == *(const uint32_t *)(game + ROOM) &&
+           laser.campaign == crm_campaign((const void *)game);
+}
+
 static int current_laser(uintptr_t main, uintptr_t player, unsigned slot)
 {
-    return laser.gun && laser.player == player && laser.slot == slot &&
+    return laser.gun && laser.player == player && laser.slot == slot && same_context(main) &&
            *(const uint32_t *)(main + INPUT_EPOCH) - laser.epoch <= 1u &&
            ready_gun(main, player) == laser.gun;
 }
@@ -174,7 +189,7 @@ void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
         // Six poll ticks separate consecutive TMP rounds. Only the native
         // repeat path may use a beam recorded during this same firing clip.
         uint32_t age = *(const uint32_t *)(main + INPUT_EPOCH) - laser.epoch;
-        if (!repeat || !laser.firing_beam || age > 6 || !laser.gun ||
+        if (!repeat || !laser.firing_beam || age > 6 || !laser.gun || !same_context(main) ||
             laser.player != player || laser.slot != TMP_SLOT || !leon_tmp_pose(main, player) ||
             ready_gun(main, player) != laser.gun || *(const uint8_t *)(player + 0x116) != 2 ||
             *(const uint32_t *)(main + AIM_POSE + RECOIL_BASIS) != 2)

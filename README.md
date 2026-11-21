@@ -5,7 +5,8 @@
 ## 当前版本
 
 - 正式版为 **v1.1.1**。包含体感瞄准、标准与现代键位、自动 QTE 和直接拾取。v1.1.1 还修复了村庄灰屏和手枪弹道偏差。详见[正式版说明](work/codex/crm-p4-r18/RELEASE-v1.1.1.md)和[兼容说明](work/codex/crm-p4-r18/COMPATIBILITY-v1.1.1.md)。
-- 最新测试版改善了艾什莉在身后时里昂低头举刀、收刀的镜头，以及受击后立刻走动时镜头停住再追上来的问题。TMP 朝下开第一枪时激光突然下跳、转向连射时子弹偏离激光的问题也已修正。栓动步枪和半自动步枪都支持边走边换弹，现代键位下走动时按 B 即可。测试包也包含先前的自动 QTE 修复。[Switch 测试包与更新说明](https://github.com/nxcc1247/RE4/releases/tag/modern-controls-leon-rifle-camera-20261119)
+- **v1.2 测试版**新增艾达两个篇章适配、十字键八槽换武器和一键整理背包。里昂与艾达两个篇章分别记住自己的快捷栏。包内有 Switch 和 Eden 两种安装目录。[按键与测试说明](work/codex/crm-p4-r18/RELEASE-v1.2-test.md) · [测试版安装包](https://github.com/nxcc1247/RE4/releases/tag/test-v1.2-ada-shortcuts-20261121)
+- 之前的里昂测试版改善了艾什莉在身后时里昂低头举刀、收刀的镜头，以及受击后立刻走动时镜头停住再追上来的问题。TMP 朝下开第一枪时激光突然下跳、转向连射时子弹偏离激光的问题也已修正。栓动步枪和半自动步枪都支持边走边换弹，现代键位下走动时按 B 即可。测试包也包含先前的自动 QTE 修复。[Switch 测试包与更新说明](https://github.com/nxcc1247/RE4/releases/tag/modern-controls-leon-rifle-camera-20261119)
 - 旧版本名（P3R9、P4R1、DS4、P4R17……）对应什么，见 [版本对照](docs/版本对照.md)。
 
 ## 协作开发

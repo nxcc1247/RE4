@@ -8,6 +8,7 @@ import elf2nso
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
 from test_c6_special import M, MAIN, MODDELTA, P, G, STOP
+from test_quick_slots import check_quick_slots
 
 
 def check_settings_store(m, module, settings):
@@ -69,6 +70,66 @@ def check_settings_store(m, module, settings):
         for hook in hooks:
             u.hook_del(hook)
     print('PASS v1/v2 migration, default values, corruption checks and per-user v3 save/reload')
+
+
+def check_case_controls(m, module):
+    """Replay the patched idle cursor call. Distinguish sorting from slot chords."""
+    u = m.uc
+    puzzle, board, menu, joy = (P + n for n in (0x2000, 0x3000, 0x4000, 0x5000))
+    m.wq(MAIN + 0xb25dc0, joy)
+    m.wq(puzzle + 0x20, 0)
+    m.wq(puzzle + 0x28, 0)
+    m.ww(menu + 0x2c, 0)
+    calls = []
+
+    def intercept(uc, address, _size, kind):
+        calls.append(kind)
+        a, b, c = (uc.reg_read(reg) for reg in (UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2))
+        if kind == 'bind':
+            assert (a, b, c) == (MAIN, puzzle, board)
+            held = uc.reg_read(UC_ARM64_REG_X3)
+            result = int(bool(held & 0xc000 and held & 15))
+        elif kind == 'sort':
+            assert (a, b, c) == (puzzle, board, MAIN)
+            result = 1
+        else:
+            assert (a, b, c) == (puzzle, board, 1)
+            result = 3
+        uc.reg_write(UC_ARM64_REG_X0, result)
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    hooks = [u.hook_add(UC_HOOK_CODE, intercept, kind, begin=addr, end=addr)
+             for kind, addr in [('bind', module + m.sym['crm_quick_bind']),
+                                ('sort', module + m.sym['crm_case_sort']), ('cursor', MAIN + 0x356030)]]
+
+    def frame(previous, held):
+        calls.clear()
+        for off, value in ((0x10, previous), (0x14, held), (0x18, held & ~previous)):
+            m.ww(joy + off, value)
+        for reg, value in ((UC_ARM64_REG_X0, puzzle), (UC_ARM64_REG_X1, board),
+                           (UC_ARM64_REG_X2, 1), (UC_ARM64_REG_X20, menu)):
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + 0x4d0ae8, MAIN + 0x4d0aec, count=800)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x4d0aec
+        return list(calls)
+
+    try:
+        assert frame(0, 8) == ['bind', 'cursor']
+        assert frame(0, 0x8000) == ['bind', 'cursor']
+        assert frame(0x8000, 0) == ['bind', 'sort']
+        assert frame(0, 0) == ['bind', 'cursor']
+        assert frame(0, 0x8000) == ['bind', 'cursor']
+        assert frame(0x8000, 0x8008) == ['bind']
+        assert frame(0x8008, 0x8000) == ['bind', 'cursor']
+        assert frame(0x8000, 0) == ['bind', 'cursor']
+        for addr, flag in ((menu + 0x2c, 4), (puzzle + 0x20, 1), (puzzle + 0x28, 1)):
+            m.ww(addr, flag)
+            assert frame(0, 0x8000) == ['cursor'] and frame(0x8000, 0) == ['cursor']
+            m.ww(addr, 0)
+    finally:
+        for hook in hooks:
+            u.hook_del(hook)
+    print('PASS inventory navigation, sort-on-release, binding chords and pending pickups')
 
 
 def main():
@@ -188,6 +249,8 @@ def main():
         assert word(settings) == 0x1e | (expected << 8)
     print('PASS Controls, gyro and QTE pages, localized labels, focus, Cancel and independent values')
     check_settings_store(m, module, settings)
+    check_quick_slots(m, module)
+    check_case_controls(m, module)
 
     for flags, route, free, held in (
         (1, 0x1bcd78, 0x338230, 0x316b00),
@@ -209,11 +272,18 @@ def main():
 
     # Both rifles share a handler. Another scoped weapon has no reload
     # dispatch, so it must never enter phase 4 through the modern binding.
-    for slot, handler, character, eligible in (
-        (9, 0x332cc0, 0, True), (10, 0x332cc0, 0, True),
-        (9, 0x333df0, 0, False), (11, 0x332cc0, 0, False),
-        (9, 0x332cc0, 1, False), (10, 0x332cc0, 2, False),
+    m.w(G + 0x28, bytes([3]))
+    for slot, handler, character, story, stop, allowed_slot in (
+        (9, 0x332cc0, 0, 0, 0, True), (10, 0x332cc0, 0, 0, 0, True),
+        (9, 0x333df0, 0, 0, 0, True), (11, 0x332cc0, 0, 0, 0, False),
+        (9, 0x332cc0, 1, 0, 0, False), (10, 0x332cc0, 2, 0, 0, False),
+        (10, 0x332cc0, 2, 0x1000, 0, True), (10, 0x332cc0, 2, 0x80000000, 0, True),
+        (10, 0x332cc0, 2, 0x40000000, 0, False), (10, 0x332cc0, 2, 0x80001000, 0, False),
+        (9, 0x332cc0, 2, 0x1000, 0, False), (10, 0x332cc0, 2, 0x1000, 0x80000000, False),
     ):
+        eligible = allowed_slot and handler == 0x332cc0
+        m.ww(G + 0x78, story)
+        m.ww(G + 0x1a8, stop)
         m.w(G + 0x5034, bytes([slot]))
         m.w(G + 0x503c, bytes([character]))
         m.wq(MAIN + 0x1265a28, MAIN + handler)
@@ -225,7 +295,7 @@ def main():
             m.ww(settings, flags)
             for site in (0x332dcc, 0x333068):
                 # These sites belong exclusively to the reload-capable handler.
-                modern = flags == 0x11 and character == 0 and slot in (9, 10)
+                modern = flags == 0x11 and allowed_slot
                 run(site, 0x3446d4 if modern else 0x316b00, {})
         for phase, sub, held in product(range(6), range(4), (0, 16)):
             m.w(P + 0x114, bytes((0, 6, phase, sub)))
@@ -239,7 +309,23 @@ def main():
                 UC_ARM64_REG_X0: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + handler,
                 UC_ARM64_REG_X9: MAIN + 0x3270f0,
             })
-    print('PASS Leon rifle reload: two slots, both layouts, native scope and other characters')
+    m.ww(G + 0x78, 0)
+    m.ww(G + 0x1a8, 0)
+    print('PASS moving rifle reload for Leon and both Ada campaigns, with event and handler guards')
+    for story, slot, actor, stop, layout in product(
+            (0x1000, 0x80000000, 0x80001000, 0x40000000), (48, 10), (0, 2),
+            (0, 0x80000000), (1, 0x11)):
+        m.ww(G + 0x78, story)
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x1a8, stop)
+        m.ww(settings, layout)
+        modern = story in (0x1000, 0x80000000) and actor == 2 and slot == 48 and not stop and layout == 0x11
+        for site in (0x314544, 0x3147d4):
+            run(site, 0x3446d4 if modern else 0x316b00, {})
+    m.ww(G + 0x78, 0)
+    m.ww(G + 0x1a8, 0)
+    print('PASS both dedicated Ada bowgun reload callers select the current layout only in playable chapters')
 
     # Execute the movement consumer and game translation function on a unit
     # transform. The real poller supplies the verified SDK pointer and epoch.

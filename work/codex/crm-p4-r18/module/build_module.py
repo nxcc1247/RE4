@@ -52,6 +52,8 @@ def build(out):
         srcs.append(str(HERE / 'src' / 'control_layout.S'))
         srcs.append(str(HERE / 'src' / 'control_prompt.c'))
         srcs.append(str(HERE / 'src' / 'settings_store.c'))
+        srcs.extend(str(HERE / 'src' / name) for name in (
+            'quick_equip.c', 'quick_equip_hooks.S', 'case_sort.c', 'case_input.c'))
     if '-DCRM_V11_QTE=1' in extra:
         if '-DCRM_V11_MENU=1' not in extra:
             raise SystemExit('CRM_V11_QTE requires CRM_V11_MENU')

@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include "campaign.h"
 #include "gyro_settings.h"
 
 extern uint32_t crm_settings_word;
@@ -45,6 +46,7 @@ static struct {
     uint64_t sequence;
     uint32_t id, style, handle;
     int started, seeded, mode, used, warming;
+    enum CrmCampaign campaign;
     AimMotion pending;
 } motion;
 
@@ -117,6 +119,9 @@ static int aim_mode(uintptr_t main, uintptr_t player)
          *(const uint64_t *)(main + PREVIOUS_BUTTONS) & 0x10u) == 0 ||
         *(const uint16_t *)(player + 0x114) != 0x600)
         return 0;
+    const void *game = *(const void *const *)(main + GAME);
+    if (crm_is_ada_campaign(game) && !crm_ada_controls_available(game))
+        return 0;
     uint8_t camera = *(const uint8_t *)(main + CAMERA_MODE);
     int mode = camera == CAMERA_AIM ? 1 : camera == CAMERA_RIFLE_SCOPE ? 2 : 0;
     if (!mode)
@@ -129,8 +134,12 @@ static int aim_mode(uintptr_t main, uintptr_t player)
     }
 
     uint8_t phase = *(const uint8_t *)(player + 0x116);
-    if (phase == 1 && (mode == 2 || *(const uint8_t *)(player + 0x117) == 1))
-        return mode;
+    if (phase == 1) {
+        uint8_t substate = *(const uint8_t *)(player + 0x117);
+        if (mode == 2 || substate == 1 ||
+            (substate >= 2 && substate <= 4 && crm_ada_bow_owner(main, game, (const uint8_t *)player)))
+            return mode;
+    }
     // Firing may keep an established aim. A transition cannot start one.
     return phase == 2 && motion.mode == mode && motion.aim_owner == player ? mode : 0;
 }
@@ -141,12 +150,18 @@ void crm_gyro_sample(uintptr_t main)
     motion.pending = (AimMotion){0};
     motion.used = 0;
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-    int mode = aim_mode(main, player);
     uintptr_t game = *(const uintptr_t *)(main + GAME);
-    // Warm the device during Leon's draw. Sample sequence is the only
-    // information carried out of this phase; no input is queued from it.
+    enum CrmCampaign campaign = crm_campaign((const void *)game);
+    if (campaign != motion.campaign) {
+        motion.seeded = motion.warming = motion.mode = 0;
+        motion.campaign = campaign;
+    }
+    int mode = aim_mode(main, player);
+    // Warm on draw without queuing motion. Ada's hook shot and other
+    // native camera events retain input ownership until the key stop clears.
     int warming = !mode && (crm_settings_word & 1u) && game && player &&
-                  !*(const uint8_t *)(game + 0x503c) &&
+                  (!*(const uint8_t *)(game + 0x503c) ||
+                   (crm_is_ada_campaign((const void *)game) && crm_ada_controls_available((const void *)game))) &&
                   (*(const uint64_t *)(main + CURRENT_BUTTONS) & 0x10u) &&
                   *(const uint8_t *)(main + CAMERA_MODE) == CAMERA_AIM &&
                   *(const uint16_t *)(player + 0x114) == 0x600 &&
@@ -234,6 +249,7 @@ const RightStick *crm_gyro_stick(const RightStick *native, uintptr_t main,
         player = *(const uintptr_t *)(main + PLAYER);
     }
     if (!native || motion.used || motion.mode != mode || motion.aim_owner != player ||
+        motion.campaign != crm_campaign(*(const void *const *)(main + GAME)) ||
         aim_mode(main, player) != mode)
         return native;
 
@@ -258,7 +274,8 @@ int crm_gyro_manual_input(uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-    if (!game || *(const uint8_t *)(game + 0x503c) || motion.mode != 1 ||
+    if (!game || (*(const uint8_t *)(game + 0x503c) && !crm_is_ada_campaign((const void *)game)) ||
+        motion.campaign != crm_campaign((const void *)game) || motion.mode != 1 ||
         motion.aim_owner != player || aim_mode(main, player) != 1)
         return 0;
     if (motion.used)

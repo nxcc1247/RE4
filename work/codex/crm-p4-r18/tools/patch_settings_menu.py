@@ -27,6 +27,8 @@ EDITS = (
     (0x20020, 0x9409b280, 'crm_ashley_icon'),
     (0x1bf9c8, 0x94008adf, 'crm_buttons_run'),
     (0x315f0c, 0x940cfff1, 'crm_buttons_reload_free'),
+    (0x314544, _bl(0x314544, 0x316b00), 'crm_ada_bow_reload_held'),
+    (0x3147d4, _bl(0x3147d4, 0x316b00), 'crm_ada_bow_reload_held'),
     (0x332dcc, _bl(0x332dcc, 0x316b00), 'crm_rifle_reload_held'),
     (0x333068, _bl(0x333068, 0x316b00), 'crm_rifle_reload_held'),
     (0x3271d0, 0x94007541, 'crm_buttons_reload_held'),
@@ -34,6 +36,9 @@ EDITS = (
     (0x335264, 0x94003d1c, 'crm_buttons_reload_held'),
     (0x3354e8, 0x94003c7b, 'crm_buttons_reload_held'),
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
+    (0x2608e0, _bl(0x2608e0, 0x362b90), 'crm_quick_pad_entry'),
+    (0x315f28, _bl(0x315f28, 0x338330), 'crm_quick_field_entry'),
+    (0x4d0ae8, _bl(0x4d0ae8, 0x356030), 'crm_case_select_entry'),
 )
 
 # These leaf classifiers own LR. Tail-branch and replay the comparison.

@@ -1,5 +1,6 @@
 """Exercise both aim consumers and the SDK failure/disconnect paths."""
 import math
+from itertools import product
 from pathlib import Path
 import struct
 import sys
@@ -303,7 +304,10 @@ def test_action_camera(m, run):
 
     # Replay the farm reaction with a static display eye, normal Chase
     # movement, a camera collision, and an immediate weapon transition.
-    for scenario in ('freeze', 'replay', 'healthy', 'wall', 'gun', 'kick'):
+    for story, scenario in product((0, 0x1000, 0x80000000),
+                                   ('freeze', 'replay', 'healthy', 'wall', 'gun', 'kick')):
+        m.ww(G + 0x78, story)
+        m.w(G + 0x503c, bytes([2 if story else 0]))
         obstructed = scenario == 'wall'
         camera_ray = MAIN + 0x10940
         rh = u.hook_add(UC_HOOK_CODE, view_ray, begin=camera_ray, end=camera_ray)
@@ -331,7 +335,9 @@ def test_action_camera(m, run):
                 assert m.rf(cam) == (px if expect else ex)
         finally:
             u.hook_del(rh)
-    print('PASS stalled farm hit exit tracks Leon; unobstructed Chase, walls, kick and guns retain native output')
+    m.ww(G + 0x78, 0)
+    m.w(G + 0x503c, bytes(1))
+    print('PASS stalled hit recovery for Leon and both Ada chapters; walls, kick and guns retain native output')
 
     def float_bits(value):
         return struct.unpack('<I', struct.pack('<f', value))[0]
@@ -410,7 +416,48 @@ def test_action_camera(m, run):
             assert results[0][12:] == bytes(32)
         m.w(G + 0x503c, bytes([1]))
         assert not call('crm_knife_aim_camera', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P))
+        m.w(G + 0x503c, bytes([2]))
+        m.wq(ticket, 0)
+        m.w(G + 0x28, bytes([3]))
+        for story in (0x1000, 0x80000000):
+            m.ww(G + 0x78, story)
+            for state, stop, quick, expected in (
+                (0x01010b00, 0, 0, 1), (0x00010b00, 0, 0, 1), (0x00020b00, 0, 0, 0),
+                (0x00000b00, 0, 0, 0), (0x01010b00, 0, 1, 0), (0x01010b00, 0x40000000, 0, 0)
+            ):
+                m.ww(P + 0x114, state)
+                m.w(m.wstate + 0x4e, bytes([quick]))
+                m.ww(G + 0x1a8, stop)
+                assert call('crm_knife_aim_camera', (UC_ARM64_REG_X0, MAIN),
+                            (UC_ARM64_REG_X1, P)) == expected
+        print('PASS both Ada knife ready states, native draw, swings, quick knife and script handoff')
+        m.wq(MAIN + 0x124ec50, 0x10)
+        m.ww(G + 0x1a8, 0)
+        for story, slot, ctl, phase, sub, owner, expected in (
+            (0x1000, 48, 0x3144a0, 1, 1, P, True),
+            (0x80000000, 48, 0x3144a0, 1, 2, P, True),
+            (0x1000, 48, 0x3144a0, 2, 1, P, True),
+            (0x1000, 48, 0x3144a0, 0, 1, P, False),
+            (0x1000, 48, 0x3144a0, 4, 1, P, False),
+            (0x1000, 48, 0x3144a0, 1, 1, 0, False),
+            (0x1000, 4, 0x3144a0, 1, 1, P, False),
+            (0x1000, 48, 0x31cc60, 1, 1, P, False),
+            (0x40000000, 48, 0x3144a0, 1, 1, P, False),
+        ):
+            m.ww(G + 0x78, story)
+            m.w(G + 0x5034, bytes([slot]))
+            m.wq(MAIN + 0x1265a28, MAIN + ctl)
+            m.w(P + 0x114, bytes([0, 6, phase, sub]))
+            m.wq(m.gun + 0x3f8, owner)
+            assert call('crm_ada_bow_aim_camera', (UC_ARM64_REG_X0, MAIN),
+                        (UC_ARM64_REG_X1, P)) == expected
+        print('PASS registered Ada bowgun shoulder, standing, strafe and fire; draw and reload stay native')
     finally:
+        m.wq(m.gun + 0x3f8, P)
+        m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+        m.ww(G + 0x1a8, 0)
+        m.ww(G + 0x78, 0)
+        m.w(m.wstate + 0x4e, bytes(1))
         m.w(G + 0x503c, bytes(1))
         m.wq(ticket, 0)
         u.hook_del(head_hook)
@@ -598,10 +645,12 @@ def test_action_camera(m, run):
     hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=manual, end=manual)
     try:
         obstructed = True  # reuse the boolean return stub as a pressed stick
-        for slot in (1, 2, 3, 4, 0x11, 0x0b, None):
+        for story, slot in product((0, 0x1000, 0x80000000), (1, 2, 3, 4, 0x11, 0x0b, None)):
             blade = slot is None
+            m.w(G + 0x503c, bytes([2 if story else 0]))
+            m.ww(G + 0x78, story)
             m.w(G + 0x5034, bytes([slot or 1]))
-            m.wq(ticket, P if blade else 0)
+            m.wq(ticket, P if blade and not story else 0)
             for i in range(6):
                 held_state = 0x01010b00 if blade else 0x600
                 m.ww(P + 0x114, held_state if i == 0 else 0x10100)
@@ -623,6 +672,8 @@ def test_action_camera(m, run):
                 if i > 1:
                     assert 1.19 < angle - last_angle <= 1.51
                 last_angle = angle
+        m.ww(G + 0x78, 0)
+        m.w(G + 0x503c, bytes(1))
         # The player turns, reverses, then stops. With a constant shoulder
         # offset, the handoff should add no movement of its own on either axis.
         for tick, dt in enumerate((.5, 1.)):
@@ -871,6 +922,46 @@ def main():
     check_manual(1)
     assert aim_source(moving) == combined
 
+    # Both native Ada chapter initializers publish actor 2. A hook shot can
+    # take the keys between poll and stick consumption without changing stance.
+    m.w(G + 0x28, b'\x03')
+    m.w(G + 0x503c, b'\x02')
+    for story in (0x1000, 0x80000000):
+        m.ww(G + 0x78, story)
+        m.ww(P + 0x114, 0x04010600)
+        frame(0x0a)
+        assert aim_source(standing) == physical
+        m.ww(P + 0x114, 0x01010600)
+        frame(0x0a)
+        check_manual(1)
+        assert aim_source(standing) == combined
+        for stop in (0x80000000, 0x40000000, 0x10000000):
+            frame(0x0a)
+            m.ww(G + 0x1a8, stop)
+            check_manual(0)
+            assert aim_source(standing) == physical
+            frame(0x0a)
+            m.ww(G + 0x1a8, 0)
+            frame(0x0a)
+            assert aim_source(moving) == physical
+            frame(0x0a)
+            assert aim_source(moving) == combined
+        m.w(G + 0x5034, bytes([48]))
+        m.wq(MAIN + 0x1265a28, MAIN + 0x3144a0)
+        for substate in (2, 3, 4):
+            m.w(P + 0x114, bytes([0, 6, 1, substate]))
+            frame(0x0a)
+            assert aim_source(moving) == combined
+        m.w(P + 0x114, bytes([0, 6, 0, 2]))
+        frame(0x0a)
+        assert aim_source(standing) == physical
+    m.w(G + 0x503c, b'\x00')
+    m.ww(P + 0x114, 0x01010600)
+    m.w(G + 0x5034, bytes([4]))
+    m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+    m.ww(G + 0x78, 0)
+    print('PASS both Ada campaigns: first ready sample, hook-shot/camera lock and resume')
+
     # Enter the scope with the same native setup call used by both rifles.
     u.reg_write(UC_ARM64_REG_X0, camera)
     u.reg_write(UC_ARM64_REG_X30, STOP)
@@ -1087,6 +1178,21 @@ def main():
             capture_laser(slot, pitch)
             for site in sites:
                 assert fire(site, slot) == ray
+
+    m.w(G + 0x503c, b'\x02')
+    for story in (0x1000, 0x80000000):
+        m.ww(G + 0x78, story)
+        for pitch in (20000, -20000):
+            capture_laser(4, pitch)
+            assert fire(0x31dfe4, 4) == ray
+        m.ww(G + 0x1a8, 0x80000000)
+        assert fire(0x31dfe4, 4) == native_ray
+        m.ww(G + 0x1a8, 0)
+        m.ww(G + 0x78, story ^ 0x80001000)
+        assert fire(0x31dfe4, 4) == native_ray
+    m.w(G + 0x503c, b'\x00')
+    m.ww(G + 0x78, 0)
+    print('PASS Ada Blacktail visible beam at both pitches; reject stale chapter and hook shot')
 
     capture_laser(3, 20000)
     for epoch, equipped, slot, held, matches in (

@@ -1,0 +1,28 @@
+.section .text.quick_equip_hooks,"ax",%progbits
+.p2align 2
+
+// Both replaced BL targets take no arguments. Preserve the game's return address
+// and tail-call the displaced function to deliver its original return value.
+.macro quick_call name, helper, return_offset, native_offset, pad_frame=0
+.global \name
+.hidden \name
+.type \name, %function
+\name:
+    movz w9, #(\return_offset & 0xffff)
+    movk w9, #(\return_offset >> 16), lsl #16
+    sub x0, x30, x9
+    stp x0, x30, [sp, #-16]!
+    mov x1, x19
+.if \pad_frame
+    ldr x2, [x29, #8]  // caller saved by PadRead at 25fb28 (frame at 25fb2c)
+.endif
+    bl \helper
+    ldp x16, x30, [sp], #16
+    add x16, x16, #(\native_offset >> 12), lsl #12
+    add x16, x16, #(\native_offset & 0xfff)
+    br x16
+.size \name, .-\name
+.endm
+
+quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
+quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330

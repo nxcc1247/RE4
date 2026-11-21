@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "camera.h"
+#include "campaign.h"
 #if CRM_SPECIAL_VIEW
 #include "special_view.h"
 #endif
@@ -140,6 +141,7 @@ uint32_t crm_settings_word = 1u;
 void crm_gyro_report(float result[3]);
 int crm_gyro_aim_active(uintptr_t main);
 int crm_knife_aim_camera(uintptr_t main, const uint8_t *player);
+int crm_ada_bow_aim_camera(uintptr_t main, const uint8_t *player);
 float crm_knife_draw_basis_yaw(uintptr_t main, const uint8_t *player);
 
 void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
@@ -147,7 +149,10 @@ void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
     ((void (*)(uintptr_t, float *))(main + 0x17f40))(camera, basis);
 
     uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
-    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE)
+    const void *game = *(const void *const *)(main + G_PTR);
+    if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
+        (crm_is_ada_campaign(game) && (!crm_ada_controls_available(game) ||
+         *(const uint16_t *)(player + 0x114) == STATE_KNIFE)))
         return;
     // Turn the camera basis with the current aim. Its position, native pitch
     // and local shoulder offsets still go through the regular camera solver.
@@ -1314,6 +1319,11 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
         return;
     int last = (ret & 0xFFF) == 0xE24;
     int state = g_disp_state;
+#if CRM_V11_GYRO
+    const void *display_game = *(const void *const *)(main_base + G_PTR);
+    if (crm_is_ada_campaign(display_game) && !crm_ada_controls_available(display_game))
+        state = g_disp_state = 0;
+#endif
     g_disp_count++;
     if (g_disp_count - g_disp_set > 2)                // at most two copies per camera frame
         state = 0;
@@ -1479,6 +1489,15 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
     uintptr_t gun_ctl = 0, weapon = 0;
     if (g_main_ok) {
         g = *(const uint8_t *const volatile *)(main_base + G_PTR);
+#if CRM_V11_GYRO && CRM_CAMERA
+        if (crm_is_ada_campaign(g) && !crm_ada_controls_available(g)) {
+            crm_camera_reset();
+#if CRM_SPECIAL_VIEW
+            crm_sv_reset();
+#endif
+            return 1;  // retain the native collision exit during Ada's scripted camera
+        }
+#endif
         held = *(const volatile uint32_t *)(main_base + HELD_NOW);
         held_prev = *(const volatile uint32_t *)(main_base + HELD_PREV);
         mode = *(const volatile uint8_t *)(main_base + CAM_MODE);
@@ -1520,6 +1539,8 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
 #if CRM_V11_GYRO
     if (!aim_cam && g_main_ok && state16 == STATE_KNIFE)
         aim_cam = crm_knife_aim_camera(main_base, pl);
+    if (!aim_cam && g_main_ok && state16 == STATE_GUN && gun_ctl == main_base + CRM_ADA_BOW_MOVE)
+        aim_cam = crm_ada_bow_aim_camera(main_base, pl);
 #endif
     g_native_aim = native_aim ? 1u : 0u;
     g_intent = intent ? 1u : 0u;
@@ -1550,8 +1571,9 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         .tick = ticks(),
         .tick_hz = 19200000,
         .aiming = aim_cam,
-        .leon_return = CRM_V11_GYRO && owner && g && g[0x503c] == 0,
-        .melee = (owner && g_main_ok && state16 == STATE_KNIFE),
+        .leon_return = CRM_V11_GYRO && owner && g &&
+                       (g[0x503c] == 0 || (crm_is_ada_campaign(g) && crm_ada_controls_available(g))),
+        .melee = (owner && g_main_ok && state16 == STATE_KNIFE && !crm_is_ada_campaign(g)),
     };
     struct cam_report rep;
 #if CRM_RAISE_FIX && !CRM_PASSTHROUGH
