@@ -304,6 +304,7 @@ def test_action_camera(m, run):
 
     # Replay the farm reaction with a static display eye, normal Chase
     # movement, a camera collision, and an immediate weapon transition.
+    m.ww(MAIN+0xb2c804, 0)
     for story, scenario in product((0, 0x1000, 0x80000000),
                                    ('freeze', 'replay', 'healthy', 'wall', 'gun', 'kick')):
         m.ww(G + 0x78, story)
@@ -329,15 +330,69 @@ def test_action_camera(m, run):
                 m.w(position, struct.pack('<3f', px, 0., 0.))
                 m.w(cam, struct.pack('<6f', ex, 1800., -1500., ex, 1450., 0.))
                 changed = call('crm_hit_return_view', (UC_ARM64_REG_X0, MAIN),
-                               (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
+                               (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, 0))
                 expect = scenario in ('freeze', 'replay') and t in (1,2)
                 assert changed == expect, (scenario,t,changed)
                 assert m.rf(cam) == (px if expect else ex)
         finally:
             u.hook_del(rh)
+    orbit = MAIN + 0xb2c800
+    reader = MAIN + 0x10940
+    rh = u.hook_add(UC_HOOK_CODE, view_ray, begin=reader, end=reader)
+    try:
+        for story, guard in product((0, 0x1000, 0x80000000), ('free', 'stick', 'busy', 'owner')):
+            m.ww(G + 0x78, story)
+            m.w(G + 0x503c, bytes([2 if story else 0]))
+            m.ww(G + 0x5020, 0x100)
+            m.wq(transition, P)
+            m.ww(transition + 8, 0x100)
+            m.ww(transition + 0x10, 65)
+            m.ww(transition + 0x24, 0)
+            m.ww(orbit+4, 1)
+            m.wq(orbit+8, P+8 if guard=='owner' else P)
+            m.ww(pad, int(guard=='busy'))
+            m.wf(orbit, 0.)
+            m.wf(transition+0x20, 0.)
+            obstructed = guard=='stick'
+            for t,state in enumerate((0x10001,0x10000)):
+                m.ww(P+0x114, state)
+                m.ww(MAIN+0xb2c7e0, 700+t)
+                m.w(cam, struct.pack('<6f',0.,300.,-1000.,0.,150. if t==0 else 0.,0.))
+                call('crm_hit_return_view', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
+                     (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, reader))
+                if t and guard=='free':
+                    assert abs(m.rf(target+4)-150.) < .001
+            expected = (.35 - 150./math.hypot(150.,1000.))/.65 if guard=='free' else 0.
+            for address in (orbit, transition+0x20):
+                assert math.isclose(m.rf(address),expected,abs_tol=.0001), (story,guard,m.rf(address))
+            assert int.from_bytes(u.mem_read(pad,4),'little')==int(guard=='busy')
+            if guard=='free':
+                # A shortened camera boom may still be well above or below
+                # the player's view after the native transition timer ends.
+                last = math.atan2(-150.,1000.)
+                for frame in range(702, 723):
+                    m.ww(MAIN+0xb2c7e0, frame)
+                    m.wf(target+4, -280.)
+                    call('crm_hit_return_view', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
+                         (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, reader))
+                    shown = math.atan2(m.rf(target+4)-300.,1000.)
+                    assert abs(shown-last) <= .0151
+                    last = shown
+                # Stick input immediately releases the display hold.
+                for frame in (723, 724):
+                    obstructed = frame == 723
+                    m.ww(MAIN+0xb2c7e0, frame)
+                    m.wf(target+4, 0.)
+                    call('crm_hit_return_view', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, cam),
+                         (UC_ARM64_REG_X2, target), (UC_ARM64_REG_X3, reader))
+                    assert m.rf(target+4) == 0.
+    finally:
+        u.hook_del(rh)
+    m.ww(pad, 0)
+    obstructed = False
     m.ww(G + 0x78, 0)
     m.w(G + 0x503c, bytes(1))
-    print('PASS stalled hit recovery for Leon and both Ada chapters; walls, kick and guns retain native output')
+    print('PASS hit recovery position and pitch for Leon and both Ada chapters, stick, walls, kick and gun transitions')
 
     def float_bits(value):
         return struct.unpack('<I', struct.pack('<f', value))[0]
@@ -567,6 +622,7 @@ def test_action_camera(m, run):
                     assert draw_view()
                     v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
                     assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
+            held_yaw = math.atan2(v[0], v[2])
             # The sheath camera switches to a level table well before Chase
             # restores its free pitch. Both copies must keep the shown ray.
             m.wq(MAIN + 0x124ec50, 0)
@@ -574,13 +630,15 @@ def test_action_camera(m, run):
                 m.ww(MAIN + 0xb2c7e0, 850 + tick)
                 m.ww(P + 0x114, 0x1030b00 if tick < 76 else 0)
                 for _ in range(2):
-                    m.w(cam, struct.pack('<6f', 500.,1800.,-1000.,500.,1800.,0.))
+                    m.w(cam, struct.pack('<6f', 500.,1800.,-1000.,620.,1800.,0.))
                     assert not draw_view()
                     assert call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
                                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
                                 (UC_ARM64_REG_X3, 0))
                     v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
                     assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
+                    if tick < 76:
+                        assert abs(math.atan2(v[0], v[2]) - held_yaw) < .001
             m.wq(MAIN + 0x124ec50, 0x10)
             assert not call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
                             (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
@@ -644,6 +702,64 @@ def test_action_camera(m, run):
     manual = MAIN + 0x10940
     hook = u.hook_add(UC_HOOK_CODE, view_ray, begin=manual, end=manual)
     try:
+        # A settled gun should return to its last visible pitch even when
+        # the player releases aim without touching the right stick.
+        for story, degrees in product((0, 0x1000, 0x80000000), (-35, -4, 12)):
+            m.w(G + 0x503c, bytes([2 if story else 0]))
+            m.ww(G + 0x78, story)
+            m.ww(G + 0x5020, 0x100)
+            m.wq(transition, P)
+            m.ww(transition + 8, 0x100)
+            m.ww(transition + 0x24, 2)
+            m.wq(MAIN + 0x124ec50, 0x10)
+            pitch = math.radians(degrees)
+            m.w(target, struct.pack('<3f', 0., 1500. + 1000. * math.tan(pitch), 0.))
+            m.w(native_target, struct.pack('<3f', 0., 1500., 0.))
+            y = math.sin(pitch) + .35
+            expected = max(-1., min(1., y / (.65 if y >= 0 else .5)))
+            for lock, room, state, mode, want in (
+                (0, 0x100, 0x1010600, 10, expected), (1, 0x100, 0x1010600, 10, -.9),
+                (0, 0x101, 0x1010600, 10, -.9), (0, 0x100, 0x600, 10, -.9),
+                (0, 0x100, 0x4010600, 10, -.9),
+                (0, 0x100, 0x1010600, 17, -.9)):
+                m.ww(pad, lock)
+                m.ww(transition + 8, room)
+                m.ww(transition + 0x10, 67)
+                m.wf(transition + 0x20, -.9)
+                m.ww(MAIN + 0x113176c, mode)
+                m.ww(P + 0x114, state)
+                call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                     (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                     (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                     (UC_ARM64_REG_X5, 0))
+                assert math.isclose(m.rf(transition + 0x20), want, abs_tol=.0001)
+                assert int.from_bytes(u.mem_read(pad, 4), 'little') == lock
+        m.ww(MAIN + 0x113176c, 10)
+        rear = MAIN + 0xb2cde0
+        def publish():
+            call('crm_gun_return_view', (UC_ARM64_REG_X0, MAIN),
+                 (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
+                 (UC_ARM64_REG_X3, native_eye), (UC_ARM64_REG_X4, native_target),
+                 (UC_ARM64_REG_X5, 0))
+        for reason, owner, fresh, wanted in ((2, P, 1, .24), (1, P, 1, -.8),
+                                             (2, P + 4, 1, -.8), (2, P, 0, -.8)):
+            m.ww(rear + 0x8c, 7)
+            m.ww(P + 0x114, 0x1010600)
+            m.wq(MAIN + 0x124ec50, 0x10)
+            m.ww(MAIN + 0xb2c7e0, 610)
+            m.w(target, struct.pack('<3f', 1000.*math.sin(.24), 1500., 1000.*math.cos(.24)-1000.))
+            publish()
+            m.wq(rear + 0x58, owner)
+            m.w(rear + 0x60, bytes(u.mem_read(transition + 8, 8)))
+            m.ww(rear + 0x68, reason)
+            m.ww(rear + 0x8c, 7 + fresh)
+            m.wf(rear + 0x6c, -.8)
+            m.wq(MAIN + 0x124ec50, 0)
+            m.ww(P + 0x114, 0x10000)
+            m.ww(MAIN + 0xb2c7e0, 611)
+            publish()
+            assert math.isclose(m.rf(rear + 0x6c), wanted, abs_tol=.0001)
+        print('PASS ordinary gun release pitch in all campaigns, draw, scope, room and busy-lock guards')
         obstructed = True  # reuse the boolean return stub as a pressed stick
         for story, slot in product((0, 0x1000, 0x80000000), (1, 2, 3, 4, 0x11, 0x0b, None)):
             blade = slot is None

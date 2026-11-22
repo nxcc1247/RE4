@@ -12,6 +12,7 @@ enum {
     TRANSITION = 0xb2cc40,
     ORBIT_LOCK = 0xb2c740,
     ORBIT_PITCH = 0xb2c800,
+    REAR_TURN = 0xb2cde0,
     ROOM = 0x5020,
     HEALTH = 0x5028,
     CHARACTER = 0x503c,
@@ -66,7 +67,8 @@ static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, epoch;
     float yaw_offset, pitch_offset, pitch, elapsed;
-    float free_distance, held_eye[3];
+    float free_distance, held_eye[3], held_yaw;
+    uint32_t rear_serial;
     const uint8_t *held_owner;
 } knife_draw;
 
@@ -90,8 +92,10 @@ static struct {
     enum CrmCampaign campaign;
     float correction_yaw, correction_pitch, blend_time;
     float native_yaw, native_pitch, shown_yaw, shown_pitch;
+    float last_gun_yaw;
     unsigned state;
-    int manual;
+    int manual, have_gun_yaw;
+    uint32_t rear_serial;
 } gun_return;
 
 static float wrap_angle(float angle)
@@ -306,14 +310,15 @@ void crm_action_camera_follow(Transition *transition, uintptr_t main)
 // A native hit reaction may leave its last display eye fixed briefly while
 // Chase has already allowed Leon to walk. Observe the final display copy so
 // camera-table movement and earlier copies cannot seed a second correction.
-int crm_hit_return_view(uintptr_t main, float *eye, float *target)
+int crm_hit_return_view(uintptr_t main, float *eye, float *target, int (*manual)(void))
 {
     static struct {
         const uint8_t *player, *game;
         uint32_t room, generation, hit_epoch, epoch;
         enum CrmCampaign campaign;
         float pos[3], native[3], shown[3];
-        int carrying;
+        float release_pitch, shown_pitch, pitch_time;
+        int carrying, pitch_pending, pitch_seeded;
     } view;
     const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
@@ -332,16 +337,80 @@ int crm_hit_return_view(uintptr_t main, float *eye, float *target)
     uint32_t gen = ((const Transition *)(main + TRANSITION))->generation;
     enum CrmCampaign campaign = crm_campaign(g);
     if (!hit && (view.player != p || view.game != g || view.campaign != campaign || room != view.room ||
-        gen != view.generation || epoch - view.epoch > 2 || epoch - view.hit_epoch > 72)) {
+        gen != view.generation || epoch - view.epoch > 2 || (epoch - view.hit_epoch > 72 && !view.pitch_seeded))) {
         view.player = 0;
         return 0;
     }
     float native[3] = {eye[0], eye[1], eye[2]};
-    int changed = 0;
+    int changed = 0, pitch_changed = 0;
     if (hit) {
         view.hit_epoch = epoch;
         view.campaign = campaign;
+        float x = target[0] - eye[0], y = target[1] - eye[1], z = target[2] - eye[2];
+        float h = __builtin_sqrtf(x*x + z*z);
+        view.pitch_seeded = 0;
+        view.pitch_time = 0.f;
+        view.pitch_pending = campaign != CRM_CAMPAIGN_OTHER && h > 1.f && h < 1.e6f &&
+                             __builtin_fabsf(y) < 2.f*h;
+        if (view.pitch_pending) {
+            view.shown_pitch = crm_atan2f(y, h);
+            view.release_pitch = free_pitch_control(view.shown_pitch);
+        }
     } else {
+        if ((view.pitch_pending || view.pitch_seeded) && manual && manual())
+            view.pitch_pending = view.pitch_seeded = 0;
+        if (epoch - view.hit_epoch > MAX_RETURN_TICKS)
+            view.pitch_pending = 0;
+        // Chase allocates a fresh, level orbit after damage. Seed that orbit
+        // once from the actual last reaction frame, before its filter settles.
+        if (view.pitch_pending) {
+            uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
+            uint32_t expected = 0;
+            if (__atomic_compare_exchange_n(lock, &expected, 1u, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
+                uint8_t *orbit = (uint8_t *)(main + ORBIT_PITCH);
+                Transition *tr = (Transition *)(main + TRANSITION);
+                if (*(const uint8_t *const *)(orbit + 8) == p && *(const uint32_t *)(orbit + 4) == 1 &&
+                    tr->player == (uintptr_t)p && tr->room == room && tr->generation == gen &&
+                    tr->action == 0 && (tr->flags & HAVE)) {
+                    *(float *)orbit = tr->pitch = view.release_pitch;
+                    tr->flags |= FREE_PITCH;
+                    view.pitch_pending = 0;
+                    view.pitch_seeded = 1;
+                }
+                __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
+            }
+        }
+        // The first neutral Chase tables are already tilted for the hit.
+        // Applying the newly seeded orbit to those tables tilts them twice.
+        // Publish the reaction slope until the free table has taken over.
+        if (view.pitch_seeded) {
+            float dt = *(const float *)(g + 0xa4);
+            float step = (epoch - view.epoch) * dt;
+            view.pitch_time += step;
+            if (!(dt > 0.f && dt <= 3.f)) {
+                view.pitch_seeded = 0;
+            } else {
+                float x = target[0] - eye[0], z = target[2] - eye[2];
+                float h = __builtin_sqrtf(x*x + z*z);
+                if (h > 1.f && h < 1.e6f) {
+                    if (view.pitch_time > 12.f) {
+                        // A short camera boom can take longer to settle. Join
+                        // its live direction at a bounded rate instead of
+                        // exposing whatever angle it has on a timeout frame.
+                        float delta = crm_atan2f(target[1] - eye[1], h) - view.shown_pitch;
+                        if (__builtin_fabsf(delta) <= .0005f)
+                            view.pitch_seeded = 0;
+                        else
+                            view.shown_pitch += clamp_angle(delta, .015f * step);
+                    }
+                    if (view.pitch_seeded) {
+                        target[1] = eye[1] + h * crm_sinf(view.shown_pitch) / crm_cosf(view.shown_pitch);
+                        pitch_changed = 1;
+                    }
+                } else
+                    view.pitch_seeded = 0;
+            }
+        }
         float step[3], diff[3], d2 = 0.f, lag2 = 0.f, advance2 = 0.f, from_shown2 = 0.f;
         for (int i = 0; i < 3; ++i) {
             step[i] = pos[i] - view.pos[i];
@@ -394,7 +463,7 @@ int crm_hit_return_view(uintptr_t main, float *eye, float *target)
         view.native[i] = native[i];
         view.shown[i] = eye[i];
     }
-    return changed;
+    return changed || pitch_changed;
 }
 
 // Keep Leon's framing through the draw while the native eye changes shoulder
@@ -486,10 +555,35 @@ int crm_knife_draw_view(uintptr_t main, float *eye, float *target)
         yaw += keep * wrap_angle(body_yaw + knife_draw.yaw_offset - yaw);
     }
     set_view_ray(eye, target, yaw, knife_draw.pitch, length);
+    knife_draw.held_yaw = yaw;
+    knife_draw.rear_serial = *(const uint32_t *)(main + REAR_TURN + 0x8c);
     for (unsigned i = 0; i < 3; ++i)
         knife_draw.held_eye[i] = eye[i] - pos[i];
     knife_draw.held_owner = p;
     return 1;
+}
+
+// The native routine queues a turn towards the body when an aim ends.
+// A separate request from the recenter button must keep its own target.
+static int settle_release_yaw(uintptr_t main, const uint8_t *player, uint32_t room,
+                              uint32_t generation, uint32_t serial, float yaw)
+{
+    uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
+    uint32_t expected = 0;
+    if (!__atomic_compare_exchange_n(lock, &expected, 1u, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+        return 0;
+    uint8_t *turn = (uint8_t *)(main + REAR_TURN);
+    int reason = 0;
+    if (*(const uint32_t *)(turn + 0x8c) != serial &&
+        *(const uint8_t *const *)(turn + 0x58) == player &&
+        *(const uint32_t *)(turn + 0x60) == room &&
+        *(const uint32_t *)(turn + 0x64) == generation) {
+        reason = *(const uint32_t *)(turn + 0x68);
+        if (reason == 2)
+            *(float *)(turn + 0x6c) = yaw;
+    }
+    __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
+    return reason;
 }
 
 // Move from the last shoulder eye straight to the free orbit. Native Chase
@@ -549,6 +643,9 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manua
     knife_sheath.epoch = epoch;
     knife_sheath.time += gap * dt;
     knife_sheath.manual |= left_active(main) || (manual && manual());
+    if (!knife_sheath.manual && settle_release_yaw(main, p, room, gen, knife_draw.rear_serial,
+                                                   knife_draw.held_yaw) == 1)
+        knife_sheath.manual = 1;
     // A real stick movement during the sheath must not expose the level
     // table either. Accept that input now and join the free ray after its
     // native filter recovers. The moving player can steer the orbit sooner.
@@ -589,9 +686,9 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manua
     orbit *= orbit * (3.f - 2.f*orbit);
     const float *pos = (const float *)(p + PLAYER_POS);
     float next[3], hit[4], normal[4];
-    // Follow the live native heading, including a horizontal stick turn.
-    // Restoring the pre-draw world heading would turn the view sideways
-    // a second time when Leon had turned to face the blade.
+    // Keep the final blade heading through the shoulder animation. User
+    // movement and the recenter button still join the live native heading.
+    yaw = wrap_angle(knife_draw.held_yaw + orbit * wrap_angle(yaw - knife_draw.held_yaw));
     float boom_yaw = yaw - knife_sheath.yaw_offset;
     float boom_pitch = clamp_angle(knife_sheath.pitch - knife_sheath.pitch_offset, 1.5f);
     float horizontal = knife_sheath.distance * crm_cosf(boom_pitch);
@@ -761,6 +858,24 @@ int crm_ada_bow_aim_camera(uintptr_t main, const uint8_t *player)
     return (phase == 1 && substate <= 4) || (phase == 2 && substate <= 1);
 }
 
+/* The original Chase return restores the pitch it saved before the draw.
+ * Keep that snapshot current while an ordinary gun owns the visible ray. */
+static void save_gun_return_pitch(uintptr_t main, const uint8_t *player,
+                                  uint32_t room, uint32_t generation, float pitch)
+{
+    uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
+    uint32_t expected = 0;
+    if (!__atomic_compare_exchange_n(lock, &expected, 1u, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+        return;
+    Transition *tr = (Transition *)(main + TRANSITION);
+    if (tr->player == (uintptr_t)player && tr->room == room && tr->generation == generation &&
+        tr->action == 2 && (tr->flags & (HAVE | AIM)) == (HAVE | AIM)) {
+        tr->pitch = free_pitch_control(pitch);
+        tr->flags |= FREE_PITCH;
+    }
+    __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
+}
+
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void))
 {
@@ -808,6 +923,14 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
     float yaw = crm_atan2f(x, z), pitch = crm_atan2f(y, h);
     float native_yaw = crm_atan2f(nx, nz), native_pitch = crm_atan2f(ny, nh);
     if (aiming) {
+        gun_return.have_gun_yaw = campaign != CRM_CAMPAIGN_OTHER && state == 0x600 &&
+            ((player[0x116] == 1 && (player[0x117] == 1 || crm_ada_bow_owner(main, game, player))) ||
+             player[0x116] == 2);
+        if (gun_return.have_gun_yaw) {
+            save_gun_return_pitch(main, player, room, transition->generation, pitch);
+            gun_return.last_gun_yaw = yaw;
+            gun_return.rear_serial = *(const uint32_t *)(main + REAR_TURN + 0x8c);
+        }
         gun_return.state = state;
         gun_return.aim_epoch = epoch;
         gun_return.manual = 0;
@@ -821,6 +944,10 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
     } else if (gun_return.manual && epoch != gun_return.epoch) {
         gun_return.blend_time += dt;
     }
+    if (!aiming && gun_return.have_gun_yaw && !gun_return.manual && mode == CHASE &&
+        settle_release_yaw(main, player, room, gun_return.generation, gun_return.rear_serial,
+                           gun_return.last_gun_yaw))
+        gun_return.have_gun_yaw = 0;
     if (gun_return.manual) {
         // Blend directly to the current shoulder view. Going via the raw
         // Chase axis first adds a second turn even on steady stick input.

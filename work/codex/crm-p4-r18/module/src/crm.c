@@ -1292,7 +1292,7 @@ static void restore_native(void)
 // main+120A0: the same copy in one camera mode, earlier in the frame.
 
 #if CRM_V11_GYRO
-int crm_hit_return_view(uintptr_t main, float *eye, float *target);
+int crm_hit_return_view(uintptr_t main, float *eye, float *target, int (*manual)(void));
 int crm_knife_draw_view(uintptr_t main, float *eye, float *target);
 int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manual)(void));
 int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
@@ -1425,7 +1425,7 @@ int sv_apply = 0;
         manual = crm_sv_right_stick;
 #endif
         adjusted |= crm_knife_draw_view(main_base, eye, tgt);
-        adjusted |= crm_hit_return_view(main_base, eye, tgt);
+        adjusted |= crm_hit_return_view(main_base, eye, tgt, manual);
         adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
         adjusted |= crm_knife_sheath_view(main_base, eye, tgt, manual);
     }
