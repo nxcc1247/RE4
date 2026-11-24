@@ -64,7 +64,7 @@ static struct {
 static struct {
     const uint8_t *player, *game;
     uint32_t generation, room, epoch;
-    float destination, angle;
+    float destination, angle, turn_origin, turn_ticks;
 } knife_body;
 
 static struct {
@@ -1007,6 +1007,7 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
     knife_body.epoch = epoch;
     knife_body.angle = actual;
     knife_body.destination = wanted;
+    knife_body.turn_ticks = *(const uint16_t *)(player + PLAYER_STATE) == 0x400 ? 0.f : -1.f;
     return actual;
 }
 
@@ -1031,10 +1032,24 @@ void crm_knife_body_tick(uintptr_t main)
         return;
     float *body = (float *)(player + PLAYER_YAW);
     float dt = *(const float *)(game + 0xa4);
-    // If a native move or right-stick turn already owns the body, yield it.
-    if (!(__builtin_fabsf(wrap_angle(*body - knife_body.angle)) < .012f &&
+    // The outgoing standing turn commits its last animation step after the
+    // input poll that seeds the draw. Start from that actual heading.
+    float tolerance = knife_body.turn_ticks == 0.f ? .08f : .012f;
+    if (!(__builtin_fabsf(wrap_angle(*body - knife_body.angle)) < tolerance &&
           dt > 0.f && dt <= 3.f)) {
         knife_body.player = 0;
+        return;
+    }
+    if (knife_body.turn_ticks >= 0.f) {
+        if (knife_body.turn_ticks == 0.f)
+            knife_body.turn_origin = *body;
+        knife_body.turn_ticks += dt;
+        float t = __builtin_fminf(1.f, knife_body.turn_ticks / 8.f);
+        float span = wrap_angle(knife_body.destination - knife_body.turn_origin);
+        knife_body.angle = *body = wrap_angle(knife_body.turn_origin + span*t*t*(3.f - 2.f*t));
+        knife_body.epoch = epoch;
+        if (t == 1.f)
+            knife_body.player = 0;
         return;
     }
     float delta = wrap_angle(knife_body.destination - *body);

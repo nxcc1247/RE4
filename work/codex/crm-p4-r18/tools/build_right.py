@@ -215,8 +215,7 @@ def main():
         gyro_package = out / 'gyro' if args.settings_menu else package
         run('gyro-poll-patch', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
                                 str(gyro_package), str(module / 'subsdk1.elf')])
-        # patch_gyro_poll.py --check verifies the exact main bytes, so skip the
-        # duplicate whole-main verification here.
+        # Verify the two modified program images before layering menu patches.
         run('gyro-poll-check', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
                                 str(gyro_package), str(module / 'subsdk1.elf'), '--check'])
         run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(gyro_package),
@@ -243,7 +242,9 @@ def main():
                                   str(module / 'subsdk1.elf')])
         import patchdiff as pd
         for f in package.iterdir():
-            if f.suffix == '.ips' and f.stem != pd.MODULES['main'] or f.name == 'subsdk1':
+            if f.suffix == '.ips' and f.stem == pd.MODULES['subsdk0']:
+                assert f.read_bytes() == (gyro_package / f.name).read_bytes()
+            elif (f.suffix == '.ips' and f.stem != pd.MODULES['main']) or f.name == 'subsdk1':
                 assert f.read_bytes() == (base / f.name).read_bytes()
     else:
         run('remove-gyro', [sys.executable, 'tools/nogyro.py', str(base), str(package), version + '-NoGyro'])

@@ -581,6 +581,25 @@ def test_action_camera(m, run):
         assert m.rf(P + 0xb4) - prev <= .058
     assert math.isclose(m.rf(P + 0xb4), .2, abs_tol=1e-5)
 
+    # A standing turn commits a final 2.2-degree step after the knife press.
+    # Finish the shoulder turn through draw frames, including across +/- pi.
+    for start, destination in ((.3, -2.5), (2.9, -3.0)):
+        m.wf(P + 0xb4,start)
+        m.ww(P + 0x114,0x30400)
+        m.ww(MAIN + 0xb2c7e0,660)
+        call('crm_knife_body_seed',(UC_ARM64_REG_X0, MAIN),(UC_ARM64_REG_X1, P),
+             (UC_ARM64_REG_S0,float_bits(destination)))
+        prev = start + .038
+        m.wf(P + 0xb4,prev)
+        m.ww(P + 0x114,0x1000b00)
+        for epoch in range(661,677):
+            m.ww(MAIN + 0xb2c7e0,epoch)
+            call('crm_knife_body_tick',(UC_ARM64_REG_X0, MAIN))
+            after = m.rf(P + 0xb4)
+            assert 0 < abs(math.remainder(after-prev,math.tau)) < .27
+            prev = after
+        assert abs(math.remainder(prev-destination,math.tau)) < 1.e-5
+
     # The native Eye/Target may already be levelled at the input poll.
     # The previous render matrix is the authority for visible pitch.
     def set_render_pitch(pitch):

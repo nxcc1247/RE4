@@ -54,6 +54,9 @@ LEGACY = (
 )
 
 CAMERA_HANDOFF = (
+    (0x269918, 0x71000d1f, 0x7100111f),  # keep the view on an aim press during a standing turn
+    (0x3372a4, 0x71000d1f, 0x7100111f),  # ordinary gun/knife input intent, move byte 0..4
+    (0x33b178, 0x71000d1f, 0x7100111f),  # shotgun and TMP entry use a separate intent check
     (0x5d3164, 0x37200048, 0xb5000048),  # identity below validates the held weapon
     # The shoulder solver already produced the blade view. The old optical
     # anchor rotates that view towards a near wall again as the eye moves.
@@ -64,7 +67,8 @@ CAMERA_HANDOFF = (
 
 HOOKS = (
     (0x1dfe18, 0x940257b3, 'crm_pause_orbit'),
-    (0x1b9a48, 0x97ffa31b, 'crm_walk_input_gate'),
+    (0x1b9a48, 0x97ffa31b, 'crm_walk_gate'),  # pad movement and sprint latch
+    (0x345044, 0x97f9759c, 'crm_walk_gate'),  # Chase orbit, pitch and publication
     (0x1c3564, 0x340e7c29, 'crm_walk_pin'),
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
@@ -129,6 +133,9 @@ def main():
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
+    for site, old, name in ((0x51d1c4, 0x710c01bf, 'crm_turn_gun_wait'),
+                            (0x6162b4, 0x710c011f, 'crm_turn_knife_entry')):
+        edits.append((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)) ^ 0x80000000))
     grip = MOD_DELTA + symbol(args.elf, 'crm_red9_grip')
     edits.append((RED9_GRIP_SITE, 0x2A1F03E0, _bl(RED9_GRIP_SITE, grip) ^ 0x80000000))
     for site, old, new in edits:
@@ -138,18 +145,26 @@ def main():
             assert struct.unpack_from('<I', vanilla, site)[0] == new, hex(site)
         struct.pack_into('<I', expected, site, new)
 
+    # The pad producer in subsdk0 seeds both weapons from the rendered view
+    # on the press edge. Its common guard already checked primary action 0.
+    sub = pd.apply('subsdk0', args.src)
+    assert struct.unpack_from('<III', sub, 0x341b6c) == (0x39445688, 0x71000d1f, 0x540007a8)
+    struct.pack_into('<I', sub, 0x341b70, 0x7100111f)
+    changed = {'main': (vanilla, expected), 'subsdk0': (pd.flat('subsdk0'), sub)}
     other_files = [f'{stem}.ips' for name, stem in pd.MODULES.items()
-                   if name != 'main'] + ['subsdk1']
+                   if name not in changed] + ['subsdk1']
     if not args.check:
         args.out.mkdir(parents=True, exist_ok=True)
-        records = []
-        for start, end in pd.diff_ranges(vanilla, expected, gap=0):
-            for pos in range(start, end, 0xffff):
-                records.append((pos + 0x100, bytes(expected[pos:min(pos + 0xffff, end)])))
-        cb.write_ips(args.out / f'{pd.MODULES["main"]}.ips', records)
+        for name, (base, image) in changed.items():
+            records = []
+            for start, end in pd.diff_ranges(base, image, gap=0):
+                for pos in range(start, end, 0xffff):
+                    records.append((pos + 0x100, bytes(image[pos:min(pos + 0xffff, end)])))
+            cb.write_ips(args.out / f'{pd.MODULES[name]}.ips', records)
         for filename in other_files:
             shutil.copy2(args.src / filename, args.out / filename)
-    assert pd.apply('main', args.out) == expected
+    for name, (_, image) in changed.items():
+        assert pd.apply(name, args.out) == image, name
     for filename in other_files:
         assert (args.out / filename).read_bytes() == (args.src / filename).read_bytes(), filename
     print('Independent six-axis aim patch: PASS')

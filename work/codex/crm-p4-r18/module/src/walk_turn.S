@@ -15,30 +15,62 @@
 .Lfree\@:
 .endm
 
-// Native tank controls enter routine 4 when turning without walking. Admit
-// it at the input call only, through all the original common gameplay gates.
-// The sprint latch can then see L3 even when it is first pressed mid-turn.
-.global crm_walk_input_gate
-.hidden crm_walk_input_gate
-.type crm_walk_input_gate,%function
-crm_walk_input_gate:
-    add x8, x25, #0xfff, lsl #12
+// The native standing turn also runs for a tick on diagonal walk entry.
+// Input and the Chase camera must agree that it is ordinary locomotion.
+// The camera calls this with a different x25 from the input dispatcher.
+.global crm_walk_gate
+.hidden crm_walk_gate
+.type crm_walk_gate,%function
+crm_walk_gate:
+    adrp x16, __module_start
+    movz w8, #0x8000
+    movk w8, #0x23b, lsl #16
+    sub x16, x16, x8
+    add x8, x16, #0xfff, lsl #12
     add x8, x8, #0x13c, lsl #12
     ldr x0, [x8, #0x398]
     cbz x0, 1f
     ldrh w8, [x0, #0x114]
     cmp w8, #0x400
     b.ne 1f
-    add x8, x25, #0xb1a, lsl #12
+    add x8, x16, #0xb1a, lsl #12
     ldr x1, [x8, #0xe08]
     cbz x1, 1f
-    add x16, x25, #0x1ad, lsl #12
+    ldrb w8, [x1, #0x28]
+    cmp w8, #3
+    b.ne 1f
+    add x8, x16, #0xfff, lsl #12
+    add x8, x8, #0x24f, lsl #12
+    ldr x8, [x8, #0xc50]
+    tbnz x8, #11, 1f           // let the native knife entry take the camera
+    add x16, x16, #0x1ad, lsl #12
     add x16, x16, #0x9b4         // reload_r4_common
     br x16
-1:  add x16, x25, #0x1a2, lsl #12
+1:  add x16, x16, #0x1a2, lsl #12
     add x16, x16, #0x6b4         // original crm_gate
     br x16
-.size crm_walk_input_gate,.-crm_walk_input_gate
+.size crm_walk_gate,.-crm_walk_gate
+
+// The aim-entry helpers use a full halfword, including the primary action
+// byte. Add exactly 0x0400 while preserving their old unsigned <= 0x0300
+// check for every other state. These are tail branches in leaf functions.
+.macro turn_entry name, state, target
+.global \name
+.hidden \name
+.type \name,%function
+\name:
+    cmp \state, #0x400
+    b.eq 1f
+    cmp \state, #0x300
+1:  adrp x16, __module_start
+    sub x16, x16, #0xfff, lsl #12
+    sub x16, x16, #(((0x23b8000 - \target) >> 12) - 0xfff), lsl #12
+    sub x16, x16, #((0x23b8000 - \target) & 0xfff)
+    br x16
+.size \name,.-\name
+.endm
+turn_entry crm_turn_gun_wait, w13, 0x51d1c8
+turn_entry crm_turn_knife_entry, w8, 0x6162b8
 
 .global crm_walk_turn_rate
 .hidden crm_walk_turn_rate
