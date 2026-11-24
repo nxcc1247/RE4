@@ -220,6 +220,8 @@ def main():
                                 str(gyro_package), str(module / 'subsdk1.elf'), '--check'])
         run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
+        run('handgun-draw-tests', [sys.executable, 'tools/test_handgun_draw.py', str(gyro_package),
+                                   str(module / 'subsdk1.elf')])
         run('walk-turn-tests', [sys.executable, 'tools/test_walk_turn.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
         run('walking-strafe-tests', [sys.executable, 'tools/test_walking_strafe.py',

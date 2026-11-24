@@ -1,0 +1,209 @@
+"""Exercise the installed native handgun draw and hand-layer capture gates."""
+import os
+import struct
+import sys
+from pathlib import Path
+
+from test_c6_special import G, HANDGUN, M, MAIN, P, STOP
+from unicorn import arm64_const as arm
+
+
+def main(package, module):
+    m = M(package, module)
+    u = m.uc
+
+    def hook(site):
+        u.emu_start(MAIN + site, MAIN + site + 4, count=120000)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == MAIN + site + 4
+
+    # Distinguish real native fallthrough from our completion return.
+    m.ww(MAIN + 0x2b6400, 0x52800ba0)  # mov w0, #0x5d
+    m.ww(MAIN + 0x2b6404, 0xd65f03c0)
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x5028, 1200)
+    m.wf(G + 0xa4, .5)
+    m.wf(P + 0x304, 1.)
+    m.w(P + 0x300, struct.pack('<H', 15))
+
+    def draw(frame, finish, handler=HANDGUN, state=0x04010600, held=0x10):
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        m.wq(MAIN + 0x124ec50, held)
+        m.ww(P + 0x114, state)
+        m.wf(P + 0x2fc, frame)
+        m.w(P + 0x27e, b'\x04\0')
+        u.reg_write(arm.UC_ARM64_REG_X0, P)
+        hook(0x31dc70)
+        assert u.reg_read(arm.UC_ARM64_REG_X0) == (5 if finish else 0x5d)
+        assert u.mem_read(P + 0x27e, 2) == bytes([5 if finish else 4, 0])
+        assert m.rf(P + 0x2fc) == frame
+
+    for actor, flags, stop, accepted in (
+        (0, 0, 0, True), (2, 0x1000, 0, True), (2, 0x80000000, 0, True),
+        (2, 0, 0, False), (2, 0x1000, 0x40000000, False), (3, 0, 0, False),
+    ):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, flags)
+        m.ww(G + 0x1a8, stop)
+        u.reg_write(arm.UC_ARM64_REG_X20, G)
+        saved_indices = [*range(8), *range(9, 18)]
+        args = [P + 128, P, G, P + 256, *[0xaabc + i for i in saved_indices[4:]]]
+        regs = [getattr(arm, f'UC_ARM64_REG_X{i}') for i in saved_indices]
+        for reg, arg in zip(regs, args):
+            u.reg_write(reg, arg)
+        u.reg_write(arm.UC_ARM64_REG_NZCV, 0xa0000000)
+        hook(0x569554)
+        assert (u.reg_read(arm.UC_ARM64_REG_X8) == 0) == accepted
+        assert [u.reg_read(reg) for reg in regs] == args
+        assert u.reg_read(arm.UC_ARM64_REG_NZCV) == 0xa0000000
+        draw(13.5, False)  # key 14 is still a real pose
+        draw(14., accepted)  # key 14.5 would blend key 14 with the holstered pose
+        draw(14., False, state=0x01010600)
+        draw(14., False, held=0)
+        draw(14., False, handler=0x332cc0)
+    print('PASS shared handgun draw finishes before the outgoing pose wraps, with native fallback')
+    print('PASS Leon and both Ada stories seed the hand layer while events and other rigs fall through')
+    check_ready_handoff(m)
+    check_ready_motion(m, hook)
+
+
+def check_ready_handoff(m):
+    u = m.uc
+    capture = MAIN + 0xb2cd20
+    handoff, timer = MAIN + 0x51e1d4, MAIN + 0x51dbb8
+    solve, cancel = MAIN + 0x4e2d08, MAIN + 0x4fb264
+    for state, remaining, manual, hand, aim, destination in (
+        (0x01010600, 2, 0, 0, 0, solve), (0x01010600, 2, 1, 0, 42, solve),
+        (0x01010600, 1, 1, 0, 42, solve), (0x01010600, 0, 1, 0, 42, cancel),
+        (0x04010600, 2, 1, 0, 42, cancel), (0x00020600, 2, 1, 0, 42, cancel),
+        (0x01010600, 2, 1, 41, 0, cancel), (0x01010600, 2, 1, 0, 41, cancel),
+        (0x01010600, 0, 1, 42, 0, solve),  # already accepted by the hand layer
+    ):
+        m.ww(P + 0x114, state)
+        m.w(P + 0x309, bytes([remaining]))
+        u.reg_write(arm.UC_ARM64_REG_X20, P)
+        u.reg_write(arm.UC_ARM64_REG_X21, capture)
+        m.ww(capture + 0x1c, 42)
+        m.ww(MAIN + 0xb2cf60, hand)
+        m.ww(MAIN + 0xb2cf70, aim)
+        u.reg_write(arm.UC_ARM64_REG_W8, manual)
+        u.reg_write(arm.UC_ARM64_REG_NZCV, 0xb0000000)
+        u.emu_start(MAIN + 0x4e2d04, destination, count=96)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == destination
+        assert u.reg_read(arm.UC_ARM64_REG_W8) == manual
+        assert u.reg_read(arm.UC_ARM64_REG_X20) == P
+        assert u.reg_read(arm.UC_ARM64_REG_NZCV) == 0xb0000000
+    for state, remaining, manual, destination in (
+        (0x01010600, 2, 1, STOP), (0x01010600, 1, 1, STOP),
+        (0x01010600, 1, 0, STOP), (0x01010600, 0, 1, handoff),
+        (0x01010600, 0, 0, timer), (0x00020600, 3, 1, handoff),
+    ):
+        m.ww(P + 0x114, state)
+        m.w(P + 0x309, bytes([remaining]))
+        m.wq(MAIN + 0x124ec50, 0x110)
+        registers = ((arm.UC_ARM64_REG_X8, capture), (arm.UC_ARM64_REG_X9, P),
+                     (arm.UC_ARM64_REG_W13, manual), (arm.UC_ARM64_REG_S1, 0x41400000),
+                     (arm.UC_ARM64_REG_LR, STOP), (arm.UC_ARM64_REG_NZCV, 0xb0000000))
+        for reg, value in registers:
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + 0x51dbb4, destination, count=32)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == destination
+        assert all(u.reg_read(reg) == value for reg, value in registers)
+        assert m.uc.mem_read(MAIN + 0x124ec50, 8) == struct.pack('<Q', 0x110)
+    print('PASS shared ready pose stays calibrated while its native blend is active; fire and inputs survive')
+
+
+def check_ready_motion(m, hook):
+    u = m.uc
+    arc = P + 0x11000
+    # Retain the real caller's register and stack arguments at the native FCV
+    # initializer. Both Ada archives have the exact same draw and ready clips.
+    m.ww(MAIN + 0x318f50, 0xd65f03c0)
+    m.wq(G + 0x58, arc)
+    m.wq(MAIN + 0xb2cd20, P)
+    m.wq(MAIN + 0xb2cd28, m.gun)
+    m.ww(MAIN + 0xb2cd38, 1)
+    m.ww(MAIN + 0xb2cd3c, 45)
+    m.ww(MAIN + 0xb2cf60, 45)
+    m.wq(MAIN + 0x1265a28, MAIN + HANDGUN)
+    m.w(G + 0x503c, b'\2')
+    m.ww(G + 0x78, 0x1000)
+    m.ww(G + 0x1a8, 0)
+    m.ww(P + 0x114, 0x600)
+    draw, event, ready = 0x200, 0x1100, 0x1200
+    m.ww(arc, 60)
+    for index, offset in ((0x88, draw), (0x8c, event), (0x98, ready), (0x9c, ready + 5728)):
+        m.ww(arc + index, offset)
+    m.w(arc + event, struct.pack('<H', 15))
+    regs = [getattr(arm, f'UC_ARM64_REG_X{i}') for i in range(8)]
+    sp = u.reg_read(arm.UC_ARM64_REG_SP)
+    stack_data = bytes(u.mem_read(sp, 16))
+
+    def init(site, changed, alternate=False):
+        args = [P + 0x400, P, arc + draw, arc + draw, arc + draw, arc + event, 3, 0]
+        if alternate:
+            args[3] = arc + ready
+        for reg, value in zip(regs, args):
+            u.reg_write(reg, value)
+        hook(site)
+        if changed:
+            args[2:5] = [arc + ready] * 3
+            args[6] = 8
+        assert [u.reg_read(reg) for reg in regs] == args
+        assert u.reg_read(arm.UC_ARM64_REG_SP) == sp and u.mem_read(sp, 16) == stack_data
+
+    for site in (0x31d6a8, 0x31d738):
+        init(site, False)  # matching sizes alone must not accept a replacement
+
+    def bits(value):
+        return int.from_bytes(struct.pack('<f', value), 'little')
+
+    def weight(expected):
+        for reg, value in ((arm.UC_ARM64_REG_X19, P), (arm.UC_ARM64_REG_X20, MAIN + 0xb2cd20),
+                           (arm.UC_ARM64_REG_X21, m.gun), (arm.UC_ARM64_REG_S0, bits(.25))):
+            u.reg_write(reg, value)
+        hook(0x540818)
+        assert u.reg_read(arm.UC_ARM64_REG_S0) == bits(expected)
+        assert u.reg_read(arm.UC_ARM64_REG_S1) == bits(2 * expected)
+
+    weight(.25)
+    extracted = os.environ.get('CRM_ADA_ASSETS')
+    for name, story in (('wep54', 0x1000), ('wep38', 0x80000000)):
+        if not extracted:
+            print(f'SKIP optional native {name} FCV replay (set CRM_ADA_ASSETS)')
+            continue
+        path = Path(extracted) / (name + '.udas')
+        data = path.read_bytes()
+        file_arc = data[struct.unpack_from('<I', data, 0x2c)[0]:]
+        for index, addr, size in ((0x88, draw, 3840), (0x98, ready, 5728)):
+            start, = struct.unpack_from('<I', file_arc, index)
+            m.w(arc + addr, file_arc[start:start + size])
+        m.ww(G + 0x78, story)
+        for site in (0x31d6a8, 0x31d738):
+            init(site, True)
+            weight(0.)
+            init(site, False, alternate=True)
+        # Ready is relocated at first use. The stock draw may also already
+        # have been decoded when the player changes weapons or reloads a save.
+        for part, table, count in ((ready, 80, 24), (draw, 76, 22)):
+            for channel in range(count):
+                field = arc + part + table + 8 * channel
+                relative, = struct.unpack('<Q', u.mem_read(field, 8))
+                m.wq(field, arc + part + relative)
+            for site in (0x31d6a8, 0x31d738):
+                init(site, True)
+                weight(0.)
+        m.ww(MAIN + 0xb2cd3c, 46)
+        weight(.25)
+        init(0x31d6a8, False)
+        m.ww(MAIN + 0xb2cd3c, 45)
+        for changed in (arc + draw + 325, arc + ready + 1752, arc + ready + 80):
+            saved = bytes(u.mem_read(changed, 1))
+            m.w(changed, bytes([saved[0] ^ 1]))
+            init(0x31d6a8, False)
+            weight(.25)
+            m.w(changed, saved)
+        print(f'PASS {name} raw and relocated FCVs, retained events, changed curves and stale ownership')
+
+
+if __name__ == '__main__':
+    main(*map(Path, sys.argv[1:]))

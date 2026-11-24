@@ -76,6 +76,7 @@ HOOKS = (
     (0x2b7dac, 0x97ff4df1, 'crm_walk_root_hook'),
     (0x311778, 0x940d114a, 'crm_notify_player_motion'),
     (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
+    (0x569554, 0x38686848, 'crm_gun_rig_gate'),  # hand layer for the accepted capture
     (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),
     (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
     (0x1200c, 0x940005d9, 'crm_camera_lookat_transition'),
@@ -101,6 +102,10 @@ HOOKS = (
     (0x655fb4, 0x97fbe7e0, 'crm_tmp_fire_pose'),
     (0x3200bc, 0xaa0203e4, 'crm_knife_draw_tracks'),
     (0x320784, 0x97fe5d37, 'crm_knife_draw_end_hook'),
+    (0x31dc70, 0x97fe61e4, 'crm_handgun_draw_end_hook'),
+    (0x31d6a8, 0x97ffee2a, 'crm_handgun_draw_standing'),
+    (0x31d738, 0x97ffee06, 'crm_handgun_draw_other'),
+    (0x540818, 0x1e202801, 'crm_handgun_warm_weight'),
     (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),
     (0x27e454, 0x940dc01c, 'crm_action_resume_hook'),
@@ -136,7 +141,9 @@ def main():
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
-    for site, old, name in ((0x51d1c4, 0x710c01bf, 'crm_turn_gun_wait'),
+    for site, old, name in ((0x24254, 0x14135c04, 'crm_ready_blend_first_beam'),
+                            (0x51dbb4, 0x3500310d, 'crm_ready_blend_handoff'),
+                            (0x51d1c4, 0x710c01bf, 'crm_turn_gun_wait'),
                             (0x6162b4, 0x710c011f, 'crm_turn_knife_entry')):
         edits.append((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)) ^ 0x80000000))
     grip = MOD_DELTA + symbol(args.elf, 'crm_red9_grip')

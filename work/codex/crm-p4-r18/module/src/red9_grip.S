@@ -25,6 +25,124 @@ crm_red9_grip:
     br x16
 .size crm_red9_grip, .-crm_red9_grip
 
+// Keep the title's original event FCV (x5), native frame clock, starting
+// frame and stack arguments. Only change the visual FCVs for a verified
+// late-raising grip; the native mixer interpolates out of the current pose.
+.macro draw_pose name, low
+.global \name
+.hidden \name
+\name:
+    sub x16, x30, #\low
+    sub x16, x16, #0x31d, lsl #12
+    cmp x2, x3
+    ccmp x2, x4, #0, eq
+    b.ne .Ldraw_native\@
+    stp x0, x1, [sp, #-80]!
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x16, x30, [sp, #64]
+    mov x0, x16
+    mov x3, x5
+    bl crm_handgun_draw_clip
+    mov x17, x0
+    ldp x16, x30, [sp, #64]
+    ldp x6, x7, [sp, #48]
+    ldp x4, x5, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp], #80
+    cbz x17, .Ldraw_native\@
+    mov x2, x17
+    mov x3, x17
+    mov x4, x17
+    mov w6, #8
+.Ldraw_native\@:
+    add x16, x16, #0x318, lsl #12
+    add x16, x16, #0xf50
+    br x16
+.endm
+draw_pose crm_handgun_draw_standing, 0x6ac
+draw_pose crm_handgun_draw_other, 0x73c
+
+// A strong stick or gyro input can request relative aiming on the very
+// first laser frame. Sample the changing bore until the native ready blend
+// finishes; locking the preceding pose makes the torso lurch one frame later.
+// The input producer, camera and native weapon controller run every frame.
+.macro ready_blend player, active
+    ldrh w17, [\player, #0x116]
+    sub w17, w17, #0x101
+    cbnz w17, .Lother_motion\@
+    ldrb w17, [\player, #0x309]
+    cbnz w17, \active
+.Lother_motion\@:
+.endm
+
+.global crm_ready_blend_handoff
+.hidden crm_ready_blend_handoff
+crm_ready_blend_handoff:
+    ready_blend x9, 3f
+    adrp x16, __module_start
+    movz x17, #0x8000
+    movk x17, #0x23b, lsl #16
+    sub x16, x16, x17
+    cbz w13, 2f
+    add x16, x16, #0x51e, lsl #12
+    add x16, x16, #0x1d4      // r9_begin_relative
+    br x16
+2:  add x16, x16, #0x51d, lsl #12
+    add x16, x16, #0xbb8      // original no-input calibration timer
+    br x16
+3:  ret
+
+// The first-beam hand-layer check already accepted its own capture. At its
+// cancel tail only, permit an ordinary gun's separately owned aim capture to
+// finish blending when manual input has already arrived. Stale tickets, other
+// controllers and unrelated poses take the original cancel branch.
+.global crm_ready_blend_first_beam
+.hidden crm_ready_blend_first_beam
+crm_ready_blend_first_beam:
+    ldr w16, [x21, #0x1c]     // original pose-state serial
+    cbz w16, 2f
+    ldr w17, [x21, #0x250]    // ordinary aim producer at main+B2CF70
+    eor w17, w17, w16
+    cbnz w17, 2f
+    ready_blend x20, 1f
+2:  sub x16, x21, #0xb2c, lsl #12
+    sub x16, x16, #0xd20
+    add x16, x16, #0x4fb, lsl #12
+    add x16, x16, #0x264      // r8_weapon_cancel
+    br x16
+1:  sub x16, x21, #0xb2c, lsl #12
+    sub x16, x16, #0xd20
+    add x16, x16, #0x4e2, lsl #12
+    add x16, x16, #0xd08      // r9_solve_native
+    br x16
+
+// These two FCVs start with the gun in its holster. Let the actual loaded
+// gun start rising before feeding its muzzle into the hidden-frame solver.
+// The original solver and its first visible beam continue on the same tick.
+.global crm_handgun_warm_weight
+.hidden crm_handgun_warm_weight
+crm_handgun_warm_weight:
+    adrp x8, crm_handgun_draw
+    add x8, x8, :lo12:crm_handgun_draw
+    ldp x9, x10, [x8]
+    cmp x9, x19
+    ccmp x10, x21, #0, eq
+    b.ne 1f
+    ldr w9, [x8, #16]
+    ldr w10, [x20, #0x1c]
+    cmp w9, w10
+    b.ne 1f
+    fmov s1, #0.25
+    fsub s0, s0, s1
+    fmov s1, wzr
+    fmax s0, s0, s1
+    fmov s1, #0.75
+    fdiv s0, s0, s1
+1:  fadd s1, s0, s0
+    ret
+
 .section .text.handgun_ray,"ax",%progbits
 .p2align 2
 .global crm_handgun_laser

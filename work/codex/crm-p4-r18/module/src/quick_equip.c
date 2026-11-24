@@ -266,5 +266,6 @@ void crm_quick_notice_draw(uintptr_t main)
     if (((const uint8_t *)game)[0x86ff])
         return;
     const unsigned alpha = notice.age <= 36.f ? 255u : (unsigned)((48.f - notice.age) * 21.25f);
-    crm_shortcut_icons(main, notice.icons, notice.slot, 89, 97, alpha, 1.f);
+    /* Widescreen gameplay crops the top 48 units of the 512x384 HUD. */
+    crm_shortcut_icons(main, notice.icons, notice.slot, 89, 115, alpha, 1.f);
 }

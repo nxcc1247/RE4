@@ -142,12 +142,49 @@ crm_gun_capture_view:
     ret
 .size crm_gun_capture_view, .-crm_gun_capture_view
 
+// The capture and hand-layer setup both retain the current game in x20.
+// Keep their live arguments while replacing the original actor-byte test.
+.global crm_gun_rig_gate
+.hidden crm_gun_rig_gate
+.type crm_gun_rig_gate, %function
+crm_gun_rig_gate:
+    // Both sites replace a byte test in an existing function. Preserve
+    // integer temporaries and flags across the C predicate as well as args.
+    stp x0, x1, [sp, #-160]!
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x9, x10, [sp, #64]
+    stp x11, x12, [sp, #80]
+    stp x13, x14, [sp, #96]
+    stp x15, x16, [sp, #112]
+    stp x17, x30, [sp, #128]
+    mrs x17, nzcv
+    str x17, [sp, #144]
+    mov x0, x20
+    bl crm_gun_playable_rig
+    eor w8, w0, #1
+    ldr x17, [sp, #144]
+    msr nzcv, x17
+    ldp x17, x30, [sp, #128]
+    ldp x15, x16, [sp, #112]
+    ldp x13, x14, [sp, #96]
+    ldp x11, x12, [sp, #80]
+    ldp x9, x10, [sp, #64]
+    ldp x6, x7, [sp, #48]
+    ldp x4, x5, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp], #160
+    ret
+.size crm_gun_rig_gate, .-crm_gun_rig_gate
+
 .global crm_gun_near_contact
 .hidden crm_gun_near_contact
 .type crm_gun_near_contact, %function
 crm_gun_near_contact:
-    add x8, x20, #5, lsl #12
-    ldrb w8, [x8, #0x3c]
+    stp x18, x30, [sp, #-16]!
+    bl crm_gun_rig_gate
+    ldp x18, x30, [sp], #16
     cbnz w8, 1f
     // The eye can see a wall behind the muzzle. Keep its heading using
     // the existing far target; bullets still use the game's collision.
@@ -211,6 +248,15 @@ crm_knife_draw_tracks:
     mov w6, #10
 1:  ret
 .size crm_knife_draw_tracks, .-crm_knife_draw_tracks
+
+.global crm_handgun_draw_end_hook
+.hidden crm_handgun_draw_end_hook
+.type crm_handgun_draw_end_hook, %function
+crm_handgun_draw_end_hook:
+    sub x1, x30, #0xc74
+    sub x1, x1, #0x31d, lsl #12
+    b crm_handgun_draw_end
+.size crm_handgun_draw_end_hook, .-crm_handgun_draw_end_hook
 
 .global crm_knife_draw_end_hook
 .hidden crm_knife_draw_end_hook

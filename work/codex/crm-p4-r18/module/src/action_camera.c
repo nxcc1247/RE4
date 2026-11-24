@@ -132,10 +132,15 @@ static void set_view_ray(const float *eye, float *target, float yaw, float pitch
     target[2] = eye[2] + crm_cosf(yaw) * horizontal;
 }
 
+int crm_gun_playable_rig(const uint8_t *game)
+{
+    return game && (!game[CHARACTER] ||
+                    (crm_is_ada_campaign(game) && crm_ada_controls_available(game)));
+}
+
 static int camera_gameplay(const uint8_t *player, const uint8_t *game)
 {
-    if (!player || !game || game[0x28] != 3 ||
-        (game[CHARACTER] && !(crm_is_ada_campaign(game) && crm_ada_controls_available(game))) ||
+    if (!player || !crm_gun_playable_rig(game) || game[0x28] != 3 ||
         *(const int16_t *)(game + HEALTH) <= 0 || (*(const uint32_t *)(player + 0x544) & 2u))
         return 0;
 
@@ -151,6 +156,70 @@ static int gameplay(const uint8_t *player, const uint8_t *game)
     return game && !game[CHARACTER] && camera_gameplay(player, game);
 }
 
+struct {
+    const uint8_t *player, *gun;
+    uint32_t serial;
+} crm_handgun_draw;
+
+static uint32_t hash_bytes(uint32_t hash, const uint8_t *data, unsigned size)
+{
+    for (unsigned i = 0; i < size; ++i)
+        hash = (hash ^ data[i]) * 16777619u;
+    return hash;
+}
+
+static uint32_t motion_hash(const uint8_t *data, unsigned size, unsigned table, unsigned channels)
+{
+    uint32_t hash = hash_bytes(2166136261u, data, table);
+    // On first decode the game relocates the FCV's channel offsets in place.
+    // Preserve every byte in the fingerprint, using file-relative addresses.
+    for (unsigned i = 0; i < channels; ++i) {
+        uint64_t offset;
+        __builtin_memcpy(&offset, data + table, sizeof offset);
+        if (offset >= (uintptr_t)data && offset - (uintptr_t)data < size)
+            offset -= (uintptr_t)data;
+        if (offset >= size)
+            return 0;
+        hash = hash_bytes(hash, (const uint8_t *)&offset, sizeof offset);
+        table += sizeof offset;
+    }
+    return hash_bytes(hash, data + table, size - table);
+}
+
+const uint8_t *crm_handgun_draw_clip(uintptr_t main, const uint8_t *player,
+                                     const uint8_t *draw, const uint16_t *events)
+{
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    const uint8_t *pose = (const uint8_t *)(main + 0xb2cd20);
+    crm_handgun_draw.player = 0;
+    if (!player || !draw || !events || !camera_gameplay(player, g) ||
+        player != *(const uint8_t *const *)(main + PLAYER) ||
+        player != *(const uint8_t *const *)pose || *(const uint32_t *)(pose + 0x18) != 1 ||
+        *(const uintptr_t *)(main + 0x1265a28) != main + 0x31cc60 ||
+        (*(const uint32_t *)(player + PLAYER_STATE) & 0xffffffu) != 0x600u ||
+        *(const uint32_t *)(pose + 0x1c) != *(const uint32_t *)(main + 0xb2cf60))
+        return 0;
+    const uint32_t *arc = *(const uint32_t *const *)(g + 0x58);
+    if (!arc || arc[0] < 37 || arc[0] > 512 ||
+        arc[0x88/4] < 16 + 4 * arc[0] || arc[0x9c/4] > 0x1000000 ||
+        arc[0x88/4] >= arc[0x8c/4] || arc[0x8c/4] > arc[0x98/4] ||
+        arc[0x98/4] >= arc[0x9c/4] || arc[0x8c/4] - arc[0x88/4] != 3840 ||
+        arc[0x9c/4] - arc[0x98/4] != 5728 ||
+        draw != (const uint8_t *)arc + arc[0x88/4] ||
+        (const uint8_t *)events != (const uint8_t *)arc + arc[0x8c/4] || events[0] != 15)
+        return 0;
+    // WEP38 and WEP54 share the same two FCVs. The stock Leon clips have
+    // different contents. Model/texture replacements may move these entries.
+    const uint8_t *ready = (const uint8_t *)arc + arc[0x98/4];
+    if (motion_hash(draw, 3840, 76, 22) != 0x77e1fabeu ||
+        motion_hash(ready, 5728, 80, 24) != 0x72773941u)
+        return 0;
+    crm_handgun_draw.gun = *(const uint8_t *const *)(pose + 8);
+    crm_handgun_draw.serial = *(const uint32_t *)(pose + 0x1c);
+    crm_handgun_draw.player = player;
+    return ready;
+}
+
 static int left_active(uintptr_t main)
 {
     const int32_t *left = (const int32_t *)(main + LEFT_XY);
@@ -160,6 +229,37 @@ static int left_active(uintptr_t main)
 // The outgoing draw loops one frame before the native ready handler installs
 // its clip. Keep the last sampled pose for that tick; the caller consumes
 // the completion flag and performs its usual state change.
+static unsigned finish_draw_before_wrap(uint8_t *p, const uint8_t *g)
+{
+    float frame = *(const float *)(p + 0x2fc);
+    unsigned count = *(const uint16_t *)(p + 0x300);
+    float speed = *(const float *)(p + 0x304);
+    float dt = *(const float *)(g + 0xa4);
+    float step = speed * dt;
+    // The native interpolator blends the last key back to key zero.
+    if (count > 1 && frame >= 0.f && frame < count && dt > 0.f && dt <= 3.f &&
+        step > 0.f && step < count && frame + step > (float)(count - 1) + .001f) {
+        uint16_t *flags = (uint16_t *)(p + 0x27e);
+        *flags |= 1u;
+        return *flags;
+    }
+    return 0;
+}
+
+unsigned crm_handgun_draw_end(uint8_t *p, uintptr_t main)
+{
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    if (p == *(const uint8_t *const *)(main + PLAYER) && camera_gameplay(p, g) &&
+        *(const uint32_t *)(p + PLAYER_STATE) == 0x04010600u && !g[0x86ff] &&
+        *(const uintptr_t *)(main + 0x1265a28) == main + 0x31cc60 &&
+        (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u) {
+        unsigned done = finish_draw_before_wrap(p, g);
+        if (done)
+            return done;
+    }
+    return ((unsigned (*)(uint8_t *))(main + 0x2b6400))(p);
+}
+
 unsigned crm_knife_draw_end(uint8_t *p, void *argument, uintptr_t main)
 {
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
@@ -169,19 +269,9 @@ unsigned crm_knife_draw_end(uint8_t *p, void *argument, uintptr_t main)
         (*(const uint64_t *)(main + HELD) & 0x810u) == 0x800u) {
         crm_knife_ready.player = p;
         crm_knife_ready.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
-        float frame = *(const float *)(p + 0x2fc);
-        unsigned count = *(const uint16_t *)(p + 0x300);
-        float speed = *(const float *)(p + 0x304);
-        float dt = *(const float *)(g + 0xa4);
-        float step = speed * dt;
-        // Between the last key and the wrap, the native interpolator can
-        // already sample key zero (e.g. 25.5 in a 26-key clip).
-        if (count > 1 && frame >= 0.f && frame < count && dt > 0.f && dt <= 3.f &&
-            step > 0.f && step < count && frame + step > (float)(count - 1) + .001f) {
-            uint16_t *flags = (uint16_t *)(p + 0x27e);
-            *flags |= 1u;
-            return *flags;
-        }
+        unsigned done = finish_draw_before_wrap(p, g);
+        if (done)
+            return done;
     }
     return ((unsigned (*)(uint8_t *, void *))(main + 0x2b7c60))(p, argument);
 }
@@ -1154,7 +1244,8 @@ float crm_gun_control_limit(uintptr_t main, const uint8_t *player, float value)
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
 {
     gun_entry.player = 0;
-    if (!gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
+    crm_handgun_draw.player = 0;
+    if (!camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
         return;
     const float *m = (const float *)(game + 0xa8);
     float h2 = m[2]*m[2] + m[10]*m[10], n2 = h2 + m[6]*m[6];

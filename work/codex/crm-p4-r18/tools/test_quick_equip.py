@@ -142,6 +142,10 @@ def check_quick_equip(m, module):
         draws = []
         def capture():
             icons = struct.unpack('<8H', u.mem_read(u.reg_read(reg(1)), 16))
+            cx, cy = (u.reg_read(reg(index)) for index in (3, 4))
+            # All eight cards and their active borders fit the 16:9 game view.
+            assert cx - 82 >= 6 and cx + 82 <= 506
+            assert cy - 56 >= 54 and cy + 56 <= 330
             draws.append((icons, u.reg_read(reg(2)), u.reg_read(reg(5))))
         intercept(module + m.sym['crm_shortcut_icons'], capture)
         default_slots = bytes(u.mem_read(MAIN+0xb00648, 16*0x140))
@@ -415,10 +419,10 @@ def check_icon_geometry(m, module):
         intercept(0x24fd80,color)
         intercept(0x250060,finish)
         addr = P+0x18020
-        def render(slots,selected,alpha=255):
+        def render(slots,selected,alpha=255,center=(89,115)):
             m.w(addr,struct.pack('<8H',*slots))
             draws.clear()
-            for i,v in enumerate((MAIN,addr,selected,89,97,alpha)):
+            for i,v in enumerate((MAIN,addr,selected,*center,alpha)):
                 u.reg_write(reg(i),v)
             u.reg_write(R.UC_ARM64_REG_S0,0x3f800000)
             u.reg_write(reg(30),STOP)
@@ -426,11 +430,30 @@ def check_icon_geometry(m, module):
             assert u.reg_read(R.UC_ARM64_REG_PC)==STOP
             assert not batches, 'last primitive never submitted'
             sample=draws
-            tiles=[b for b in sample if b[0]==0x80]
+            pad, *tiles = [b for b in sample if b[0] == 0x80]
+            assert pad[1] == 20
+            pad_colors = [v[2] for v in pad[2][::4]]
+            assert [i for i,c in enumerate(pad_colors[1:]) if c != pad_colors[0]] == [selected//2]
             assert len(tiles)==8 and [i for i,b in enumerate(tiles) if b[1]==16]==[selected]
+            centers = []
+            for _,count,vertices in tiles:
+                # The selected tile adds its border before the background quad.
+                x,y,_ = vertices[4 if count == 16 else 0]
+                centers.append((x + 17 - center[0], y + 10 - center[1]))
+            for i,(x,y) in enumerate(centers):
+                for j,(other_x,other_y) in enumerate(centers[:i]):
+                    border = int(selected in (i,j))
+                    assert abs(x-other_x) > 34+border or abs(y-other_y) > 20+border
+            for direction,(dx,dy) in enumerate(((0,-1),(1,0),(0,1),(-1,0))):
+                near,far = centers[2*direction:2*direction+2]
+                assert near[0]*dy == near[1]*dx and far[0]*dy == far[1]*dx
+                near_distance = near[0]*dx + near[1]*dy
+                far_distance = far[0]*dx + far[1]*dy
+                assert near_distance > 0 and far_distance-near_distance > (34 if dx else 20)
             for mode,count,vertices in sample:
                 assert count==len(vertices) and mode in (0x80,0x98)
-                assert all(2<x<178 and 60<y<132 and 0<col[3]<=alpha for x,y,col in vertices)
+                assert all(abs(x-center[0])<88 and abs(y-center[1])<57 and 0<col[3]<=alpha
+                           for x,y,col in vertices)
             return tuple(tuple(b[2]) for b in sample if b[0]==0x98)
         signatures = {}
         for item in range(0x110):
@@ -449,6 +472,8 @@ def check_icon_geometry(m, module):
         assert len(signatures)==38
         assert not render([0xffff]*8,2)
         assert render([1,14,37,50,81,153,109,171],4,63)
+        for selected in range(8):
+            render([0xffff]*8,selected,center=(256,185))  # same layout in the case
     finally:
         for h in hooks:
             u.hook_del(h)

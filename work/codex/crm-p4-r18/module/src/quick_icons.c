@@ -117,14 +117,30 @@ void crm_shortcut_icons(uintptr_t main, const uint16_t ids[8], unsigned selected
     if (!ids || !alpha || alpha > 255 || !(scale > 0 && scale <= 4))
         return;
     Paint p = begin_paint(main);
-    static const int8_t dx[4] = {0,39,0,-39}, dy[4] = {-23,0,23,0};
+    /* Slot zero of each direction sits nearest the pad. Use this same layout
+     * when assigning a shortcut and when showing the equipped weapon. */
+    static const int8_t tile_center[8][2] = {
+        {0,-22}, {0,-45}, {27,0}, {64,0},
+        {0,22}, {0,45}, {-27,0}, {-64,0}
+    };
+    static const int8_t pad_tip[4][2] = {{0,-5},{5,0},{0,5},{-5,0}};
+    uint32_t pad = tint(0xc4c9c4a0u,alpha);
+    uint32_t active = tint(0xffe3a8f0u,alpha);
+    p.begin(0x80,0,20);
+    rect(&p,center_x-2.5f*scale,center_y-2.5f*scale,5*scale,5*scale,pad);
+    for (unsigned direction = 0; direction < 4; ++direction) {
+        float x = center_x + (pad_tip[direction][0]-2.5f)*scale;
+        float y = center_y + (pad_tip[direction][1]-2.5f)*scale;
+        rect(&p,x,y,5*scale,5*scale,direction == selected/2 ? active : pad);
+    }
+    p.submit(0x34);
     for (unsigned n = 0; n < 8; ++n) {
         unsigned id = ids[n];
         Icon icon = {0};
         if (id < sizeof(item_icon)/sizeof(item_icon[0]))
             icon = item_icon[id];
-        float x = center_x + (dx[n/2] + (n%2 ? 1 : -35))*scale;
-        float y = center_y + (dy[n/2] - 10)*scale;
+        float x = center_x + (tile_center[n][0]-17)*scale;
+        float y = center_y + (tile_center[n][1]-10)*scale;
         int current = n == selected;
         p.begin(0x80,0,current ? 16 : 8);
         if (current)

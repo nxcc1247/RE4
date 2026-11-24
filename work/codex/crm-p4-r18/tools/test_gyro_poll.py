@@ -1141,6 +1141,7 @@ def main():
     m.wf(scope + 0x118, .99)
     sequence, attributes = 0, 1
     pitch_rate, yaw_rate = .5, .25
+    pad_id, pad_style = 32, 2  # Handheld starts on Npad 32; docked Pro uses Npad 0.
     stick = P + 0x500
     stick_data = (13, -7, 0x1111, 0x2222, 0x3333, 0x8)
     m.w(stick, struct.pack('<ii4I', *stick_data))
@@ -1161,15 +1162,15 @@ def main():
             m.w(basis, struct.pack('<12f', *native_basis))
             camera_calls += 1
             result = 0
-        elif address == MAIN + 0x338230:
-            result = 1
         elif address == MAIN + 0x2b5a68:
             result = 0
         elif address == sdk + 0x4dabc0:
-            m.ww(x0, 2)
+            requested_id, = struct.unpack('<I', uc.mem_read(x1, 4))
+            m.ww(x0, pad_style if requested_id == pad_id else 0)
             result = 0
         elif address == sdk + 0x4db110:
-            assert uc.reg_read(UC_ARM64_REG_X3) == 32
+            assert uc.reg_read(UC_ARM64_REG_X3) == pad_id
+            assert uc.reg_read(UC_ARM64_REG_X4) == pad_style
             m.ww(x0, 23)
             m.ww(x1, 1)
             result = 0
@@ -1177,6 +1178,7 @@ def main():
             m.wq(x0 + 8, sequence)
             m.wf(x0 + 0x1c, pitch_rate)
             m.wf(x0 + 0x20, yaw_rate)
+            m.wf(x0 + 0x24, -.5 * yaw_rate)  # Distinct Z axis on the Pro Controller.
             m.ww(x0 + 0x58, attributes)
             result = 0
         else:
@@ -1184,7 +1186,7 @@ def main():
         uc.reg_write(UC_ARM64_REG_X0, result)
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
-    for address in (MAIN + 0x25f680, MAIN + 0x2b5a68, MAIN + 0x14f30, MAIN + 0x17f40, MAIN + 0x338230,
+    for address in (MAIN + 0x25f680, MAIN + 0x2b5a68, MAIN + 0x14f30, MAIN + 0x17f40,
                     *(sdk + x for x in
                    (0x4dabc0, 0x4db110, 0x4db120, 0x4db130, 0x4db220))):
         u.hook_add(UC_HOOK_CODE, stub, begin=address, end=address)
@@ -1350,18 +1352,23 @@ def main():
         assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x15818
         return m.rf(P + 0xb4), m.rf(scope + 0x118)
 
-    for layout in (0, 1):
-        results = []
-        for inverted in (False, True):
+    campaigns = ((0, 0), (2, 0x1884), (2, 0x80000844))
+    for actor, story in campaigns:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for layout in (0, 1):
+            results = []
             frame(0x10)
-            actual = native_scope(layout, inverted)
-            m.w(stick, struct.pack('<ii4I', *combined, *stick_data[2:]))
-            assert native_scope(layout, inverted) == actual
-            m.w(stick, struct.pack('<ii4I', *stick_data))
-            assert all(math.isfinite(axis) and axis != 0 for axis in actual)
-            results.append(actual)
-        assert results[0][0] == results[1][0] and results[0][1] == -results[1][1]
-    print('PASS scoped aiming matches the native stick for both layouts and vertical inversion')
+            for inverted in (False, True):
+                frame(0x10)
+                actual = native_scope(layout, inverted)
+                m.w(stick, struct.pack('<ii4I', *combined, *stick_data[2:]))
+                assert native_scope(layout, inverted) == actual
+                m.w(stick, struct.pack('<ii4I', *stick_data))
+                assert all(math.isfinite(axis) and axis != 0 for axis in actual)
+                results.append(actual)
+            assert results[0][0] == results[1][0] and results[0][1] == -results[1][1]
+    print('PASS scoped aim in all three campaigns matches native stick for both layouts and inversion')
     u.ctl_remove_cache(MAIN + scoped, MAIN + 0x15818)
 
     # Use inputs below saturation to check all ten gains for both channels
@@ -1413,21 +1420,39 @@ def main():
         horizontal = P + (0xb4 if is_standing else 0x524)
         return m.rf(horizontal), m.rf(pitch_control + 4)
 
+    # Blacktail's actual +0xa8 virtual method reads the game's held aim bit.
+    # Exercise its original actor and camera tests (main+338230) as well as
+    # the stick consumer through the native yaw and pitch stores.
+    gun_vtable = P + 0x7900
+    m.wq(m.gun, gun_vtable)
+    m.wq(gun_vtable + 0xa8, MAIN + 0x2d5f40)
+    m.wq(MAIN + 0xb25da8, MAIN + 0x124ec38)
+    m.wq(MAIN + 0xb25e30, camera)
     m.ww(P + 0x114, 0x01010600)
-    frame(0x0a)
-    for site in (standing, moving):
-        results = []
-        for inverted in (False, True):
-            m.w(stick, bytes(24))
-            frame(0x0a)
-            actual = native_ordinary(site, inverted)
-            m.w(stick, struct.pack('<ii4I', -60, 63, 0, 0, 0, 0))
-            assert native_ordinary(site, inverted) == actual
-            assert all(math.isfinite(axis) and axis != 0 for axis in actual)
-            results.append(actual)
-        assert results[0][0] > 0 and results[0][0] == results[1][0]
-        assert results[0][1] > 0 and results[0][1] == -results[1][1]
-    print('PASS ordinary aim directions match native standing and moving controls')
+    pitch_rate, yaw_rate = .125, .25
+    for actor, story in campaigns:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for pad_id, pad_style, axis_x in ((32, 2, -60), (0, 1, 30)):
+            frame(0x0a)  # Seed the current campaign and controller.
+            for site in (standing, moving):
+                results = []
+                for inverted in (False, True):
+                    # Keep a modest physical stick offset on both axes as
+                    # the controller rotates; neither channel saturates.
+                    m.w(stick, struct.pack('<ii4I', 13, -7, 0, 0, 0, 0))
+                    frame(0x0a)
+                    actual = native_ordinary(site, inverted)
+                    m.w(stick, struct.pack('<ii4I', 13 + axis_x, 23, 0, 0, 0, 0))
+                    assert native_ordinary(site, inverted) == actual
+                    assert all(math.isfinite(axis) and axis != 0 for axis in actual)
+                    results.append(actual)
+                assert results[0][0] * axis_x < 0 and results[0][0] == results[1][0]
+                assert results[0][1] > 0 and results[0][1] == -results[1][1]
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    print('PASS Leon and both Ada chapters: handheld and Pro motion match the native '
+          'standing/moving stick through weapon readiness and final yaw/pitch')
 
     m.ww(settings, 0)
     for state, mode, held, yaw, expected in (

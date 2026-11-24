@@ -200,11 +200,11 @@ void crm_case_assignment_draw(uintptr_t main)
         return;
     }
     CrmHudRect panel[] = {
-        {137,111,238,157,0x847554ff},{138,112,236,155,0x161614fb},
-        {150,137,212,1,0x665d48ff},{150,232,212,1,0x665d48ff}
+        {137,103,238,173,0x847554ff},{138,104,236,171,0x161614fb},
+        {150,127,212,1,0x665d48ff},{150,243,212,1,0x665d48ff}
     };
     crm_shortcut_rects(main,panel,4);
-    legend(main,label,150,118,.92f,gold);
+    legend(main,label,150,110,.92f,gold);
     uint16_t ids[8];
     crm_shortcut_owned_icons(main,choice.profile,ids);
     crm_shortcut_icons(main,ids,choice.slot,256,185,255,1.f);
@@ -212,6 +212,6 @@ void crm_case_assignment_draw(uintptr_t main)
         lang == 8 ? u"再按同方向切換槽位" : u"Press the same direction for the second slot";
     const uint16_t *confirm = lang == 7 ? u"A  确认    B  返回" :
         lang == 8 ? u"A  確認    B  返回" : u"A  Confirm    B  Back";
-    legend(main,instruction,150,236,lang == 7 || lang == 8 ? .72f : .62f,white);
-    legend(main,confirm,150,251,.76f,gold);
+    legend(main,instruction,150,245,lang == 7 || lang == 8 ? .72f : .62f,white);
+    legend(main,confirm,150,260,.76f,gold);
 }
