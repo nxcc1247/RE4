@@ -76,7 +76,7 @@ static struct {
 static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, epoch;
-    float time, join, orbit_join, pitch, yaw_offset, distance, pitch_offset;
+    float time, join, aligned_time, orbit_join, pitch, yaw_offset, distance, pitch_offset;
     float start[3], previous_eye[3];
     int manual, seeded;
 } knife_sheath;
@@ -619,6 +619,7 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manua
             knife_sheath.generation = gen;
             knife_sheath.epoch = epoch;
             knife_sheath.time = knife_sheath.join = knife_sheath.orbit_join = 0.f;
+            knife_sheath.aligned_time = 0.f;
             knife_sheath.manual = knife_sheath.seeded = 0;
             knife_sheath.pitch = knife_draw.pitch;
             knife_sheath.distance = knife_draw.free_distance;
@@ -653,30 +654,44 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manua
     // native filter recovers. The moving player can steer the orbit sooner.
     if (gap && knife_sheath.manual)
         knife_sheath.pitch = clamp_angle(knife_sheath.pitch + crm_knife_stick_y(main)*.02f*dt*gap, 1.5f);
-    if (state != KNIFE && knife_sheath.manual && !knife_sheath.seeded && knife_sheath.time >= 29.f) {
-        // An early stick turn can initialize free look from the temporary
-        // level sheath table. Seed the live orbit once, after its owner has
-        // returned to Chase. Never wait on, or release, someone else's lock.
+    if (!knife_sheath.seeded || state == KNIFE) {
+        // Seed the return ticket on release, then the live orbit as soon as
+        // Chase owns it. A stationary release needs the same handoff as a turn.
         uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
         uint32_t expected = 0;
         if (__atomic_compare_exchange_n(lock, &expected, 1u, 1, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
             uint8_t *orbit = (uint8_t *)(main + ORBIT_PITCH);
-            const Transition *tr = (const Transition *)(main + TRANSITION);
-            if (*(const uint8_t **)(orbit+8) == p && *(uint32_t *)(orbit+4) == 1 &&
-                tr->player == (uintptr_t)p && tr->generation == gen && tr->room == room) {
-                *(float *)orbit = free_pitch_control(knife_sheath.pitch);
-                knife_sheath.seeded = 1;
+            Transition *tr = (Transition *)(main + TRANSITION);
+            if (tr->player == (uintptr_t)p && tr->generation == gen && tr->room == room) {
+                tr->pitch = free_pitch_control(knife_sheath.pitch);
+                tr->flags |= FREE_PITCH;
+                if (*(const uint8_t **)(orbit+8) == p && *(uint32_t *)(orbit+4) == 1) {
+                    *(float *)orbit = tr->pitch;
+                    knife_sheath.seeded = state != KNIFE;
+                }
             }
             __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
         }
     }
-    if (state != KNIFE && knife_sheath.time >= 42.f && (knife_sheath.join > 0.f ||
-        __builtin_fabsf(pitch - knife_sheath.pitch) < .01f ||
-        (knife_sheath.seeded && knife_sheath.time >= 70.f)))
+    // One matching frame can be the outgoing blade pose echoed by Chase.
+    // Wait for consecutive matching free frames before relinquishing it.
+    if (state != KNIFE && __builtin_fabsf(pitch - knife_sheath.pitch) < .01f &&
+        (knife_sheath.manual || __builtin_fabsf(wrap_angle(yaw - knife_draw.held_yaw)) < .01f))
+        knife_sheath.aligned_time += gap * dt;
+    else
+        knife_sheath.aligned_time = 0.f;
+    if (state != KNIFE && (knife_sheath.aligned_time >= 5.f || knife_sheath.join > 0.f))
         knife_sheath.join += gap * dt / 12.f;
     if (knife_sheath.manual)
         knife_sheath.orbit_join = __builtin_fminf(1.f, knife_sheath.orbit_join + gap*dt/9.f);
     if (knife_sheath.join >= 1.f) {
+        // Chase may briefly tilt again once its shoulder collision filter
+        // settles. Keep its live eye, but keep the last blade ray until a
+        // movement, recenter request or gameplay transition takes ownership.
+        if (!knife_sheath.manual) {
+            set_view_ray(eye, target, knife_draw.held_yaw, knife_sheath.pitch, length);
+            return 1;
+        }
         knife_sheath.player = 0;
         return 0;
     }
@@ -719,7 +734,9 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manua
     }
     for (unsigned i = 0; i < 3; ++i)
         prev[i] = eye[i] = next[i];
-    pitch = knife_sheath.pitch + mix * (pitch - knife_sheath.pitch);
+    pitch = knife_sheath.pitch + (knife_sheath.manual ? mix : 0.f) * (pitch - knife_sheath.pitch);
+    if (!knife_sheath.manual)
+        yaw = knife_draw.held_yaw;
     set_view_ray(eye, target, yaw, pitch, length);
     return 1;
 }
@@ -884,10 +901,49 @@ static struct {
     const uint8_t *player, *game;
     uint32_t generation, room, epoch;
     float yaw, pitch, previous_yaw, previous_pitch;
+    float entry_x, entry_y, draw_time;
     int sampled;
 } gun_entry;
 
-void crm_gun_entry_seed(const uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
+// Ordinary Leon shoulder view. The native scope and free orbit have their
+// own ranges. Store radians throughout, with positive pitch looking up.
+static float gun_pitch_limit(float pitch)
+{
+    return __builtin_fmaxf(-.69813170f, __builtin_fminf(.61086524f, pitch));
+}
+
+float crm_gun_control_limit(uintptr_t main, const uint8_t *player, float value)
+{
+    if (!player || gun_entry.player != player ||
+        gun_entry.game != *(const uint8_t *const *)(main + GAME) ||
+        *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
+        *(const uint32_t *)(main + INPUT_EPOCH) - gun_entry.epoch > 2)
+        return value;
+    // Ordinary ready pose uses 1.34 control units per radian, normalized
+    // to the game's stick accumulator by its 0.64 layer weight.
+    const float weight = 1.34f * .64f;
+    return __builtin_fmaxf(-.69813170f * weight, __builtin_fminf(.61086524f * weight, value));
+}
+
+static void gun_shoulder_eye(uintptr_t main, float *eye, const uint8_t *p, float yaw, float pitch)
+{
+    // Projection of Leon's upper torso in the settled level Red9 shot, in
+    // camera coordinates divided by depth. Preserve this projection even as
+    // the vertical view axis tilts. Reuse the collision-tested shoulder boom.
+    float t = __builtin_fminf(1.f, gun_entry.draw_time / 7.f);
+    t *= t * (3.f - 2.f*t);
+    float left = gun_entry.entry_x + t * (.48f - gun_entry.entry_x);
+    float down = gun_entry.entry_y + t * (.075f - gun_entry.entry_y);
+    float sp = crm_sinf(pitch), cp = crm_cosf(pitch);
+    float forward = cp + down * sp;
+    float vertical = sp - down * cp;
+    float horizontal = __builtin_sqrtf(forward * forward + left * left);
+    knife_eye_direction(main, eye, (const float *)(p + PLAYER_POS),
+                        yaw + crm_atan2f(left, forward), crm_atan2f(vertical, horizontal));
+}
+
+void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
 {
     gun_entry.player = 0;
     if (!gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
@@ -899,23 +955,41 @@ void crm_gun_entry_seed(const uint8_t *player, const uint8_t *game, float *snaps
     for (unsigned i = 0; i < 3; ++i)
         if (!(__builtin_fabsf(m[i*4+3]) < 1.e7f))
             return;
+    float torso[3];
     for (unsigned i = 0; i < 3; ++i) {
         snapshot[i] = m[i*4+3];
-        snapshot[i+3] = snapshot[i] - 4096.f * m[i*4+2];
+        torso[i] = ((const float *)(player + PLAYER_POS))[i] - snapshot[i];
     }
+    torso[1] += DRAW_FRAMING_HEIGHT;
+    float depth = -(torso[0]*m[2] + torso[1]*m[6] + torso[2]*m[10]);
+    gun_entry.entry_x = .48f;
+    gun_entry.entry_y = .075f;
+    if (depth > 1.f) {
+        float x = -(torso[0]*m[0] + torso[1]*m[4] + torso[2]*m[8]) / depth;
+        float y = -(torso[0]*m[1] + torso[1]*m[5] + torso[2]*m[9]) / depth;
+        gun_entry.entry_x = __builtin_fmaxf(0.f, __builtin_fminf(.54f, x));
+        gun_entry.entry_y = clamp_angle(y, .18f);
+    }
+    gun_entry.draw_time = 0.f;
     gun_entry.game = game;
     gun_entry.room = *(const uint32_t *)(game + ROOM);
     gun_entry.generation = ((const Transition *)(main + TRANSITION))->generation;
     gun_entry.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     gun_entry.yaw = crm_atan2f(-m[2], -m[10]);
     gun_entry.pitch = crm_atan2f(-m[6], __builtin_sqrtf(h2));
+    // The native draw just seeded body yaw from a cached Chase vector.
+    // Use the picture the player actually saw, including on a rapid redraw.
+    *(float *)(player + PLAYER_YAW) = gun_entry.yaw;
+    // Feed the bounded ray to the physical pose from its first sample. The
+    // displayed ray approaches that boundary from the pre-draw frame below.
+    set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_pitch_limit(gun_entry.pitch), 4096.f);
     gun_entry.sampled = 0;
     gun_entry.player = player;
 }
 
 int crm_gyro_aim_active(uintptr_t main);
 
-int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
+int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void))
 {
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
@@ -968,11 +1042,26 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
         // Native shoulder placement and animation can move the optical axis
         // on neutral input. Carry only the turn commanded by the player.
         if (gun_entry.sampled && epoch != gun_entry.epoch) {
+            gun_entry.draw_time += dt * (epoch - gun_entry.epoch);
             int motion = crm_gyro_aim_active(main);
             if (motion || crm_aim_stick_axis(main, 0) != 0.f)
                 gun_entry.yaw = wrap_angle(gun_entry.yaw + wrap_angle(yaw - gun_entry.previous_yaw));
-            if (motion || crm_knife_stick_y(main) != 0.f)
-                gun_entry.pitch = clamp_angle(gun_entry.pitch + pitch - gun_entry.previous_pitch, 1.5f);
+            float bounded = gun_pitch_limit(gun_entry.pitch);
+            float delta = motion || crm_knife_stick_y(main) != 0.f ? pitch - gun_entry.previous_pitch : 0.f;
+            if (bounded == gun_entry.pitch)
+                gun_entry.pitch = gun_pitch_limit(bounded + delta);
+            else {
+                float step = .065f * dt * (epoch - gun_entry.epoch);
+                float next = gun_entry.pitch + clamp_angle(bounded - gun_entry.pitch, step);
+                // An inward stick may bring the view into range sooner.
+                float combined = next;
+                if (delta * (bounded - gun_entry.pitch) > 0.f) {
+                    combined += delta;
+                    if ((combined - bounded) * (gun_entry.pitch - bounded) <= 0.f)
+                        combined = gun_pitch_limit(combined);
+                }
+                gun_entry.pitch = combined;
+            }
         }
         gun_entry.previous_yaw = yaw;
         gun_entry.previous_pitch = pitch;
@@ -980,6 +1069,7 @@ int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
         gun_entry.sampled = 1;
         yaw = gun_entry.yaw;
         pitch = gun_entry.pitch;
+        gun_shoulder_eye(main, eye, player, yaw, pitch);
         set_view_ray(eye, target, yaw, pitch, length);
     } else {
         gun_entry.player = 0;

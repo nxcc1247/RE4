@@ -1295,7 +1295,7 @@ static void restore_native(void)
 int crm_hit_return_view(uintptr_t main, float *eye, float *target, int (*manual)(void));
 int crm_knife_draw_view(uintptr_t main, float *eye, float *target);
 int crm_knife_sheath_view(uintptr_t main, float *eye, float *target, int (*manual)(void));
-int crm_gun_return_view(uintptr_t main, const float *eye, float *target,
+int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
 
@@ -1424,10 +1424,14 @@ int sv_apply = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
 #endif
-        adjusted |= crm_knife_draw_view(main_base, eye, tgt);
         adjusted |= crm_hit_return_view(main_base, eye, tgt, manual);
-        adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
-        adjusted |= crm_knife_sheath_view(main_base, eye, tgt, manual);
+        // Leon's blade hands its own final ray back to Chase. Measuring a
+        // second, gun-adjusted return here can report a false match.
+        if (crm_knife_draw_view(main_base, eye, tgt) ||
+            crm_knife_sheath_view(main_base, eye, tgt, manual))
+            adjusted = 1;
+        else
+            adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
     }
 #endif
     if (!sv_apply && state != 2 && !adjusted) {

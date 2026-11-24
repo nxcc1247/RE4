@@ -559,7 +559,7 @@ def test_action_camera(m, run):
     # optical hook may change its output registers, never the caller's bytes.
     saved = struct.pack('<7f', 10., 20., 30., 40., 50., 60., 70.)
     sp = u.reg_read(UC_ARM64_REG_SP)
-    for pitch in (-1., .3):
+    for pitch in (-1., -.3, .3, .9):
         set_render_pitch(pitch)
         m.w(sp + 0x50, saved)
         run(0x3d95c8, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X20, G),
@@ -569,7 +569,8 @@ def test_action_camera(m, run):
             return struct.unpack('<4f', u.reg_read(reg).to_bytes(16, 'little'))[:3]
         eye, end = vector(UC_ARM64_REG_Q0), vector(UC_ARM64_REG_Q1)
         assert eye == (0., 1450., -1000.)
-        assert abs(math.atan2(end[1]-eye[1], end[2]-eye[2]) - pitch) < .001
+        assert abs(math.atan2(end[1]-eye[1], end[2]-eye[2]) -
+                   max(math.radians(-40), min(math.radians(35), pitch))) < .001
     set_render_pitch(0.)
     m.w(G + 0x14c, struct.pack('<6f', 0., 1450., -1000., 0., 1450., 0.))
     m.w(cam, struct.pack('<3f', 500., 1450., -1000.))
@@ -839,6 +840,59 @@ def test_action_camera(m, run):
         m.wq(ticket, 0)
         u.hook_del(hook)
     print('PASS identical gun/blade shoulder offsets, draw body turn and first-frame stick on release')
+
+
+def test_muzzle_attachment(m, run):
+    u = m.uc
+    root, muzzle, sequence = P + 0x18000, P + 0x18400, P + 0x18a00
+    m.wq(MAIN + 0xb1ae08, G)
+    m.wq(MAIN + 0x113b398, P)
+    m.ww(MAIN + 0x113176c, 10)
+    m.wq(MAIN + 0x124ec50, 0x10)
+    m.w(G + 0x503c, bytes(1))
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.wq(m.gun + 0x3f8, P)
+    m.wq(m.gun + 0x108, root)
+    m.w(m.gun + 9, bytes(1))
+    m.w(m.gun + 0x11a, bytes([2]))
+    m.wq(root + 0x108, muzzle)
+    m.wq(muzzle + 0x78, root)
+    m.wq(muzzle + 0x108, 0)
+    m.w(root + 0x18, struct.pack('<12f', 0,0,1,100, 0,1,0,200, -1,0,0,300))
+    m.w(muzzle + 0x48, struct.pack('<12f', 1,0,0,-400, 0,1,0,20, 0,0,1,80))
+    m.ww(sequence, 2)
+    m.w(sequence + 0x37, bytes([1]))
+    m.ww(P + 0x114, 0x1010600)
+    m.ww(MAIN + 0xb2c7e0, 45000)
+    def build_pose():
+        run(0x2b4f64, [(UC_ARM64_REG_X19, m.gun)])
+    build_pose()
+    m.ww(P + 0x114, 0x1020600)
+    m.ww(MAIN + 0xb2c7e0, 45001)
+    def emit(bank, variant=0, kind=10):
+        for reg, value in ((UC_ARM64_REG_X0, sequence), (UC_ARM64_REG_X1, m.gun),
+                           (UC_ARM64_REG_X2, bank), (UC_ARM64_REG_X3, variant),
+                           (UC_ARM64_REG_X4, kind), (UC_ARM64_REG_X5, MAIN),
+                           (UC_ARM64_REG_LR, STOP)):
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + MODDELTA + m.sym['crm_flash_sequence'], STOP, count=1000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+    emit(0x15)
+    emit(0x39, 2)
+    emit(0x39, 0, 1)
+    assert not m.rf(muzzle + 0x24)
+    emit(0x3b, 1)
+    assert struct.unpack('<3f', u.mem_read(muzzle + 0x80, 12)) == (180, 220, 700)
+    m.wf(root + 0x24, 160)
+    m.wf(muzzle + 0x54, -850)  # firing clip moves the dummy independently
+    build_pose()
+    assert m.rf(muzzle + 0x24) == 240 and m.rf(muzzle + 0x54) == -850
+    m.ww(MAIN + 0xb2c7e0, 45007)
+    m.wf(root + 0x24, 0)
+    build_pose()
+    assert m.rf(muzzle + 0x24) == 240
+    print('PASS effect attachment follows the live barrel and rejects foreign calls and stale poses')
 
 
 def test_draw_handoff(m, run):
@@ -1512,6 +1566,7 @@ def main():
     test_lookat(m, run)
     test_action_camera(m, run)
     test_draw_handoff(m, run)
+    test_muzzle_attachment(m, run)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

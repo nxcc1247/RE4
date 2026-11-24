@@ -5,7 +5,7 @@
 ## 当前版本
 
 - 正式版为 **v1.1.1**。包含体感瞄准、标准与现代键位、自动 QTE 和直接拾取。v1.1.1 还修复了村庄灰屏和手枪弹道偏差。详见[正式版说明](work/codex/crm-p4-r18/RELEASE-v1.1.1.md)和[兼容说明](work/codex/crm-p4-r18/COMPATIBILITY-v1.1.1.md)。
-- **v1.2 测试版**支持艾达两个篇章、十字键八槽换武器和一键整理背包。这次修正了里昂抬头举枪回正、低头举枪后开火闪一下，以及举刀和挥刀时镜头自行转向的问题。普通举枪和狙击镜的体感灵敏度可在游戏内调节，共十档。包内含 Switch 和 Eden 两种安装目录。[按键与测试说明](work/codex/crm-p4-r18/RELEASE-v1.2-test.md) · [测试版安装包](https://github.com/nxcc1247/RE4/releases/tag/test-v1.2-aim-entry-20261124)
+- **v1.2 测试版**支持艾达两个篇章、十字键八槽换武器和一键整理背包。里昂普通举枪时会朝着镜头看的方向，身体留在画面左下方。这次还调整了收刀后镜头自行抬起、低头开火时枪口火花错位的问题。游戏内可调十档体感灵敏度。包内含 Switch 和 Eden 两种安装目录。[按键与测试说明](work/codex/crm-p4-r18/RELEASE-v1.2-test.md) · [测试版安装包](https://github.com/nxcc1247/RE4/releases/tag/test-v1.2-shoulder-framing-20261124)
 - 之前的里昂测试版改善了艾什莉在身后时里昂低头举刀、收刀的镜头，以及受击后立刻走动时镜头停住再追上来的问题。TMP 朝下开第一枪时激光突然下跳、转向连射时子弹偏离激光的问题也已修正。栓动步枪和半自动步枪都支持边走边换弹，现代键位下走动时按 B 即可。测试包也包含先前的自动 QTE 修复。[Switch 测试包与更新说明](https://github.com/nxcc1247/RE4/releases/tag/modern-controls-leon-rifle-camera-20261119)
 - 旧版本名（P3R9、P4R1、DS4、P4R17……）对应什么，见 [版本对照](docs/版本对照.md)。
 

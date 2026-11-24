@@ -52,6 +52,101 @@ static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
     return gun && *(const uintptr_t *)(gun + 0x3f8) == player ? gun : 0;
 }
 
+// Some original firing clips animate the effect socket sideways independently
+// of the barrel. Keep its ready attachment in parent space. The current gun
+// still supplies recoil, skinning and all effect sequence offsets each frame.
+enum { MAX_READY_PARTS = 32 };
+static struct {
+    uintptr_t gun, root, game, socket, parent;
+    uint32_t room, epoch, count, index;
+    struct { uintptr_t part, parent; Point offset; } ready[MAX_READY_PARTS];
+} flash;
+
+static void place_flash_socket(void)
+{
+    const float *parent = (const float *)(flash.parent + 0x18);
+    const Point *local = &flash.ready[flash.index].offset;
+    float *world = (float *)(flash.socket + 0x18);
+    float *position = (float *)(flash.socket + 0x80);
+    for (unsigned i = 0; i < 3; ++i) {
+        const float *row = parent + 4 * i;
+        position[i] = world[4 * i + 3] =
+            row[3] + row[0] * local->x + row[1] * local->y + row[2] * local->z;
+    }
+}
+
+void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
+{
+    uintptr_t game = *(const uintptr_t *)(main + GAME);
+    if (!game || *(const uint8_t *)(game + CHARACTER) || ready_gun(main, player) != gun) {
+        flash.gun = 0;
+        return;
+    }
+    unsigned phase = *(const uint8_t *)(player + 0x116);
+    uintptr_t root = *(const uintptr_t *)(gun + 0x108);
+    unsigned count = *(const uint8_t *)(gun + 0x11a);
+    uint32_t room = *(const uint32_t *)(game + ROOM);
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    int same = flash.gun == gun && flash.root == root && flash.game == game &&
+               flash.room == room && flash.count == count && epoch - flash.epoch <= 2;
+    if (phase == 2 && same) {
+        flash.epoch = epoch;
+        if (flash.socket && *(const uintptr_t *)(flash.socket + 0x78) == flash.parent)
+            place_flash_socket();
+        return;
+    }
+    if (phase != 1 || *(const uint8_t *)(player + 0x117) != 1 ||
+        !root || !count || count > MAX_READY_PARTS) {
+        flash.gun = 0;
+        return;
+    }
+    if (same && flash.epoch == epoch && !flash.socket)
+        return;
+    flash.socket = 0;
+    flash.gun = gun;
+    flash.game = game;
+    flash.root = root;
+    flash.room = room;
+    flash.epoch = epoch;
+    uintptr_t part = root;
+    for (flash.count = 0; flash.count < count && part; ++flash.count) {
+        const float *local = (const float *)(part + 0x48);
+        flash.ready[flash.count].part = part;
+        flash.ready[flash.count].parent = *(const uintptr_t *)(part + 0x78);
+        flash.ready[flash.count].offset = (Point){local[3], local[7], local[11]};
+        part = (*(const uint8_t *)(gun + 9) & 32u) ? part + 0x1f0 : *(const uintptr_t *)(part + 0x108);
+    }
+}
+
+// Called for the weapon model's own muzzle sequence. Read the actual part
+// number from the loaded asset, including replacement weapon models.
+void crm_flash_sequence(const uint8_t *sequence, uintptr_t gun, unsigned bank,
+                        unsigned variant, unsigned kind, uintptr_t main)
+{
+    if (kind != 10 || variant > 1 || !sequence || !gun || flash.gun != gun ||
+        !*(const uint16_t *)sequence ||
+        *(const uintptr_t *)(main + GAME) != flash.game ||
+        flash.room != *(const uint32_t *)(flash.game + ROOM) ||
+        *(const uint32_t *)(main + INPUT_EPOCH) - flash.epoch > 2)
+        return;
+    // Match the weapon's muzzle effect bank across the native weapon classes.
+    // Blacktail alone has two distinct emitters for the same loaded sequence.
+    switch (bank) {
+    case 0x38: case 0x39: case 0x3b: case 0x3c: case 0x3d:
+    case 0x40: case 0x48: case 0x4b: case 0x4e:
+        break;
+    default:
+        return;
+    }
+    unsigned index = sequence[0x30 + 7];
+    if (!index || index >= flash.count || flash.ready[index].parent != flash.root)
+        return;
+    flash.index = index;
+    flash.socket = flash.ready[index].part;
+    flash.parent = flash.ready[index].parent;
+    place_flash_socket();
+}
+
 // Camera-to-world matrix used by the displayed view. Store the last
 // firing beam in camera coordinates so it follows the next turn or strafe.
 static int view_basis_ok(const float *m)

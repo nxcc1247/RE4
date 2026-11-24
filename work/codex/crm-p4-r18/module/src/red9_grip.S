@@ -36,6 +36,56 @@ crm_handgun_laser:
     b crm_handgun_laser_ray
 .size crm_handgun_laser, .-crm_handgun_laser
 
+// Native model-update epilogue, after the mod's final firing-pose pass.
+// Skip every model except the equipped gun before entering the C helper.
+.global crm_flash_gun_update
+.hidden crm_flash_gun_update
+crm_flash_gun_update:
+    str w8, [x19, #0x2b0]
+    sub x16, x30, #0xf68
+    sub x16, x16, #0x2b4, lsl #12
+    movz x17, #0xb000
+    movk x17, #0x113, lsl #16
+    add x17, x16, x17
+    ldr x17, [x17, #0x398]
+    cbz x17, 1f
+    ldr x8, [x17, #0x938]
+    cbz x8, 1f
+    ldr x8, [x8, #0x38]
+    cmp x8, x19
+    b.ne 1f
+    stp x0, x30, [sp, #-16]!
+    mov x0, x19
+    mov x1, x17
+    mov x2, x16
+    bl crm_gun_effect_pose
+    ldp x0, x30, [sp], #16
+1:  ret
+
+.global crm_weapon_effect_sequence
+.hidden crm_weapon_effect_sequence
+crm_weapon_effect_sequence:
+    sub x16, x30, #0xe14
+    sub x16, x16, #0x1f7, lsl #12
+    stp x16, x30, [sp, #-32]!
+    add x17, x16, #0x8d000
+    add x17, x17, #0x470
+    blr x17
+    cmn w25, #1                  // whole gun as parent, no extra world transforms
+    b.ne 1f
+    cbnz x24, 1f
+    cbnz x23, 1f
+    str x0, [sp, #16]
+    mov x1, x26                   // native EstSet's retained parent model
+    mov w2, w22                   // loaded effect bank and sequence variant
+    mov w3, w21
+    mov w4, w19
+    ldr x5, [sp]
+    bl crm_flash_sequence
+    ldr x0, [sp, #16]
+1:  ldp x16, x30, [sp], #32
+    ret
+
 .macro handgun_fire name, page, low
 .global \name
 .hidden \name
