@@ -17,6 +17,15 @@ static uint32_t pending_frame;
 /* Physical directions are always nonzero single bits. Zero means no request. */
 static unsigned pending_direction, last_direction;
 
+static struct {
+    uintptr_t player;
+    unsigned id, slot, occupied;
+    enum CrmCampaign campaign;
+    uint32_t frame;
+    uint16_t room;
+    float age;
+} notice;
+
 static uintptr_t ptr_at(uintptr_t address)
 {
     return *(const uintptr_t *)address;
@@ -194,6 +203,146 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
         cycle_campaign = campaign;
         cycle_player = player;
         last_direction = direction;
+        notice.player = player;
+        notice.campaign = campaign;
+        notice.room = *(const uint16_t *)(game + 0x5020);
+        notice.frame = pending_frame;
+        notice.age = 0.f;
+        notice.id = id;
+        notice.slot = slot + (first ^ i);
+        notice.occupied = 0;
+        for (unsigned n = 0; n < 8; ++n) {
+            unsigned bound = crm_shortcut_get(main, campaign - 1, n);
+            if (bound <= 0x10f && find_item(manager, bound, 0))
+                notice.occupied |= 1u << n;
+        }
         break;
     }
+}
+
+/* Private MessageWork and native buffered glyph records. Only the original
+ * draw call shares the scene's MessageControl; no gameplay message slot or
+ * input state is borrowed for a shortcut. */
+typedef struct {
+    uint8_t pad00[0x18];
+    float scale_x, scale_y;
+    uint8_t pad20[2];
+    uint16_t item;
+    uint8_t pad24[4];
+    const void *font;
+    int16_t x, y;
+    uint8_t pad34[0x54];
+    uint32_t color;
+    uint8_t pad8c[0x1c];
+    const uint16_t *script;
+    uint8_t padb0[0x38];
+    void *begin, *end;
+    uint8_t padf8[0x48];
+} NoticeText;
+
+typedef struct {
+    int16_t x, y;
+    uint16_t glyph;
+    uint8_t width, height;
+    uint32_t color;
+    uint8_t pad[0x14];
+} NoticeGlyph;
+
+_Static_assert(sizeof(NoticeText) == 0x140 && sizeof(NoticeGlyph) == 0x20, "Switch font records");
+
+void crm_quick_notice_draw(uintptr_t main)
+{
+    if (!notice.player)
+        return;
+    uintptr_t game = ptr_at(main + GAME_PTR);
+    uintptr_t armed = ptr_at(main + ITEM_MANAGER + 0x10);
+    if (field_campaign(main, notice.player) != notice.campaign || !armed ||
+        *(const uint16_t *)armed != notice.id ||
+        *(const uint16_t *)(game + 0x5020) != notice.room) {
+        notice.player = 0;
+        return;
+    }
+    uint32_t frame = *(const uint32_t *)(game + 0x5380);
+    if (frame != notice.frame) {
+        float dt = *(const float *)(game + 0xa4);
+        notice.age += dt > 0.f && dt <= 3.f ? dt : 1.f;
+        notice.frame = frame;
+    }
+    if (notice.age >= 48.f) {
+        notice.player = 0;
+        return;
+    }
+    /* Critical/merchant prompts and cutscenes have render priority. */
+    if (((const uint8_t *)game)[0x86ff] || !(ptr_at(main+0x124ffb0+0x20)))
+        return;
+    const uint8_t *font = (const uint8_t *)(main + 0x124fab0);
+    if (!(font[0] & 1u) || !font[0xfc] || !font[0xfd] || !ptr_at((uintptr_t)font + 0xf0))
+        return;
+
+    static const uint16_t item_name_code = 0x10;
+    NoticeText text = {0};
+    text.item = (uint16_t)notice.id;
+    text.script = &item_name_code;
+    text.font = font;
+    /* The same command the retail pickup message uses. It selects the
+     * active language's item bank, including the game's special aliases. */
+    ((int (*)(NoticeText *))(main + 0x2b1bf0))(&text);
+    const uint16_t *name = text.script;
+    if (!name || *name != 0)
+        return;
+    ++name;
+    unsigned count = 0;
+    while (count < 64 && name[count] >= 0x80)
+        ++count;
+    if (!count)
+        return;
+
+    NoticeGlyph glyphs[2 * (8 + 64)];
+    text.begin = text.end = glyphs;
+    typedef void (*Emit)(NoticeText *, unsigned, const void *);
+    Emit emit = (Emit)(main + 0x2b2180);
+    /* The Switch field view crops the top of the 512 x 448 message plane.
+     * Keep the entire compass below that edge even at the largest slot size. */
+    enum { NAME_X = 123, RIGHT_MARGIN = 490 };
+    static const int8_t key_x[4] = {0, 29, 0, -29}, key_y[4] = {-19, 0, 19, 0};
+    const unsigned alpha = notice.age <= 36.f ? 255u : (unsigned)((48.f - notice.age) * 21.25f);
+    for (unsigned n = 0; n < 8; ++n) {
+        int active = n == notice.slot;
+        text.x = (int16_t)(54 + key_x[n/2] + 16 * (int)(n%2));
+        text.y = (int16_t)(91 + key_y[n/2] - active);
+        text.scale_x = (active ? 20.f : 16.f) / font[0xfc];
+        text.scale_y = (active ? 22.f : 18.f) / font[0xfd];
+        text.color = active ? 0xffdd88ffu :
+                     (notice.occupied & (1u << n)) ? 0xffffffffu : 0xb7b7b7a0u;
+        emit(&text, 4u + n%2, font); /* Native numerals 1 and 2. */
+    }
+    text.x = NAME_X;
+    text.y = 91;
+    text.scale_x = 16.f / font[0xfc];
+    text.scale_y = 18.f / font[0xfd];
+    text.color = 0xfffff4ffu;
+    for (unsigned i = 0; i < count; ++i) {
+        if (name[i] == 0x80)
+            text.x += 6;
+        else
+            emit(&text, name[i] - 0x80u, font);
+    }
+    unsigned total = (unsigned)((NoticeGlyph *)text.end - glyphs);
+    float fit = text.x > RIGHT_MARGIN ? (float)(RIGHT_MARGIN - NAME_X) / (text.x - NAME_X) : 1.f;
+    /* Paint a shadow under the same glyphs for contrast against daylight. */
+    for (unsigned i = 0; i < total; ++i) {
+        NoticeGlyph *g = &glyphs[i], *front = &glyphs[total+i];
+        if (i >= 8) {
+            g->x = (int16_t)(NAME_X + (g->x - NAME_X) * fit);
+            g->width = (uint8_t)(g->width * fit);
+        }
+        *front = *g;
+        unsigned a = (g->color & 255u) * alpha / 255u;
+        front->color = (g->color & 0xffffff00u) | a;
+        ++g->x;
+        ++g->y;
+        g->color = a * 3 / 4;
+    }
+    text.end = glyphs + 2*total;
+    ((void (*)(NoticeText *))(main + 0x2b14b0))(&text);
 }

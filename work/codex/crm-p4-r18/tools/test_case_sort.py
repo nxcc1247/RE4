@@ -8,7 +8,7 @@ from pathlib import Path
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import (UC_ARM64_REG_PC, UC_ARM64_REG_S0, UC_ARM64_REG_SP,
                                  UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2,
-                                 UC_ARM64_REG_X19, UC_ARM64_REG_X20, UC_ARM64_REG_X30)
+                                 UC_ARM64_REG_X19, UC_ARM64_REG_X20, UC_ARM64_REG_X21, UC_ARM64_REG_X30)
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
@@ -30,7 +30,7 @@ def main(base, module, capture=None):
         assert u.reg_read(UC_ARM64_REG_SP) == sp
         return u.reg_read(UC_ARM64_REG_X0)
 
-    # The two SDK trig imports are the only host stubs. All shape transforms,
+    # The SDK trig imports and system counter use deterministic test values. All shape transforms,
     # placement guards, occupancy lookup, item type info and save run natively.
     def trig(uc, addr, *_):
         angle = struct.unpack('<f', struct.pack('<I', uc.reg_read(UC_ARM64_REG_S0)))[0]
@@ -40,6 +40,25 @@ def main(base, module, capture=None):
 
     for off in (0x654050, 0x654060):
         u.hook_add(UC_HOOK_CODE, trig, begin=MAIN+off, end=MAIN+off)
+
+    tick = 0
+    def system_counter(uc, addr, _, reg):
+        uc.reg_write(reg, tick)
+        uc.reg_write(UC_ARM64_REG_PC, addr+4)
+
+    # The module uses cntpct_el0 in both the sort and draw path. Only the
+    # clock is simulated, so the native render and hook run at every sample.
+    import elf2nso
+    segments, _ = elf2nso.load_segments(module.read_bytes())
+    for addr, flags, code, _ in segments:
+        if not flags & 1:
+            continue
+        for i in range(0, len(code)-3, 4):
+            insn = int.from_bytes(code[i:i+4], 'little')
+            if insn & ~31 == 0xd53be020:
+                pc = MAIN+MODDELTA+addr+i
+                reg = UC_ARM64_REG_X0 + (insn & 31)
+                u.hook_add(UC_HOOK_CODE, system_counter, reg, begin=pc, end=pc)
 
     m.wq(MAIN + 0xb25d78, P + 0xb000)
     m.wq(P + 0xb000, G)
@@ -53,12 +72,17 @@ def main(base, module, capture=None):
     m.wq(MAIN + 0xb28c50, grid)
     m.wf(grid, 100.0)
 
-    def render_xy(piece):
-        # The same model update as the inventory draw task before matUpdate.
+    def render_xy(piece, active=None):
         model = P + 0xc000
+        vtable = P + 0xc200
+        m.wq(model, vtable)
+        m.wq(vtable+0x20, MAIN+0x355c70)  # leaf RET after native XY and patched model callback
+        m.wq(piece+0x38, model)
         u.reg_write(UC_ARM64_REG_X19, model)
         u.reg_write(UC_ARM64_REG_X20, piece)
-        u.emu_start(MAIN + 0x4ccd40, MAIN + 0x4ccd74, count=24)
+        u.reg_write(UC_ARM64_REG_X21, board if active is None else active)
+        u.emu_start(MAIN + 0x4ccd40, MAIN + 0x4ccd80, count=500)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN+0x4ccd80
         return m.rf(model+0xa4), m.rf(model+0xa8)
 
     def reset(w, h):
@@ -89,13 +113,16 @@ def main(base, module, capture=None):
     def snapshot():
         return bytes(u.mem_read(player, 0x5300))
 
-    for w, h in ((10, 6), (11, 7), (12, 8), (15, 8)):
+    def fill_case(w, h):
         reset(w, h)
         add(0, 35, 1, 7, 1)      # rotated handgun
         add(2, 12, 0, 2, 0)      # Assignment Ada sample blocks first row
         add(5, 4, 0, 8, 5)       # ammunition, two separate stacks
         add(7, 4, 2, 5, 4)
         add(9, 1, 0, 0, 4)       # grenade
+
+    for w, h in ((10, 6), (11, 7), (12, 8), (15, 8)):
+        fill_case(w, h)
         call(MAIN+0x355d50, player)
         originals, order = immutable()
         sample = bytes(u.mem_read(pool+2*0x40, 0x40))
@@ -106,14 +133,43 @@ def main(base, module, capture=None):
         assert call(MAIN+0x3553f0, board, 0, 0) == pool
         assert call(MAIN+0x3553f0, board, 2, 1) == pool+2*0x40
         assert u.mem_read(cells, 1)[0] == 0x81
-        assert render_xy(pool) == ((m.rf(pool+0x1c)+.5)*m.rf(grid),
-                                   -(m.rf(pool+0x20)+.5)*m.rf(grid)) != before_draw
+        final = ((m.rf(pool+0x1c)+.5)*m.rf(grid), -(m.rf(pool+0x20)+.5)*m.rf(grid))
+        assert render_xy(pool, board+80) == final != before_draw
+        assert render_xy(pool) == before_draw  # storage is ready, model starts at old coordinates
         full_result = snapshot()
         assert call(sort, player, board, MAIN) == 0 and snapshot() == full_result
+        # Save in the middle: the stored layout already contains only final coordinates.
+        started = tick
+        tick += 3456000
+        mid = render_xy(pool)
+        for axis in range(2):
+            assert math.isclose(mid[axis], (before_draw[axis]+final[axis])*.5, abs_tol=.01)
         call(MAIN+0x355d50, player)
         saved, current_order = immutable()
         assert current_order == order and saved != originals
         assert all(x == y for i, (x, y) in enumerate(zip(saved, originals)) if i % 14 not in (10, 11))
+        for fps in (30, 60):
+            route = []
+            for frame in range(fps//2+1):
+                tick = started + frame*19200000//fps
+                route.append(render_xy(pool))
+            assert route[0] == before_draw and route[-1] == final
+            assert len(set(route)) > fps//4
+            assert all(math.dist(a,final) >= math.dist(b,final) for a,b in zip(route,route[1:]))
+            if fps == 30:
+                route30 = route
+                # A fresh sort restarts the same layout for the second frame rate.
+                fill_case(w, h)
+                started = tick
+                assert call(sort, player, board, MAIN) == 1
+            else:
+                assert route[::2] == route30
+    fill_case(10, 6)
+    assert call(sort, player, board, MAIN) == 1
+    tick += 1920000
+    assert render_xy(pool) != render_xy(pool, board+80)
+    call(MAIN + MODDELTA + m.sym['crm_case_animation_end'])
+    assert render_xy(pool) == render_xy(pool, board+80)
     # All rotations, including mirrored states 4..7, support the same translation.
     for angle in range(8):
         reset(10, 6)
@@ -197,7 +253,8 @@ def main(base, module, capture=None):
         assert call(sort, player, board, MAIN) == 1 and immutable() == data
         assert call(sort, player, board, MAIN) == 0
         print('PASS captured Eden cItem records through native case open, reposition and reselection')
-    print('PASS native case placement, all four sizes, eight orientations, sparse item, pinned sample, '
+    print('PASS 30/60 fps model slides, mid-slide save, immediate input takeover, '
+          'native case placement, all four sizes, eight orientations, sparse item, pinned sample, '
           'duplicate stacks, metadata, idempotence, save, model draw XY, cursor, six guards, '
           'late rollback, blocked repack and full case')
 

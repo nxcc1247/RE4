@@ -146,6 +146,65 @@ static struct {
     uint8_t cells[CELLS];
 } shadow;
 
+/* Grid coordinates and occupancy are committed atomically. Only the item
+ * model matrix gets this transient offset. The quantity label is projected
+ * from that same matrix immediately afterwards by the native draw task. */
+typedef struct {
+    const uint16_t *item;
+    float x, y;
+    int8_t dx, dy;
+    uint8_t rotation, row;
+} CaseSlide;
+
+static struct {
+    const CaseBoard *board;
+    const CasePiece *pool;
+    unsigned count;
+    uint64_t started;
+    CaseSlide slides[PIECES];
+} animation;
+
+static uint64_t case_ticks(void)
+{
+    uint64_t value;
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(value));
+    return value;
+}
+
+void crm_case_animation_end(void)
+{
+    animation.board = NULL;
+}
+
+void crm_case_animate_model(uint8_t *model, const CasePiece *piece, const CaseBoard *board, uintptr_t main)
+{
+    if (!animation.board || board != animation.board)
+        return;
+    /* The Switch system counter is 19.2 MHz in both display modes. Start
+     * each destination row 12 ms after the preceding one; slide for 360 ms. */
+    const unsigned duration = 6912000u, delay = 230400u;
+    uint64_t elapsed = case_ticks() - animation.started;
+    if (elapsed >= duration + (MAX_HEIGHT-1)*delay) {
+        crm_case_animation_end();
+        return;
+    }
+    uintptr_t offset = (uintptr_t)piece - (uintptr_t)animation.pool;
+    if (offset >= animation.count*sizeof(CasePiece) || offset % sizeof(CasePiece))
+        return;
+    const CaseSlide *s = &animation.slides[offset / sizeof(CasePiece)];
+    if ((!s->dx && !s->dy) || piece->item != s->item || piece->model != model ||
+        piece->place != 1 || piece->rotation != s->rotation || piece->x != s->x || piece->y != s->y)
+        return;
+    unsigned start = s->row * delay;
+    if (elapsed >= start + duration)
+        return;
+    float t = elapsed > start ? (float)(elapsed - start) / duration : 0.f;
+    float remaining = 1.f - t*t*(3.f - 2.f*t);
+    float scale = **(const float *const *)(main + 0xb28c50);
+    *(float *)(model + 0xa4) -= s->dx * scale * remaining;
+    *(float *)(model + 0xa8) += s->dy * scale * remaining;
+}
+
 static unsigned pool_label(const CasePlayer *player, const CasePiece *piece)
 {
     uintptr_t off = (uintptr_t)piece - (uintptr_t)player->pool;
@@ -246,13 +305,25 @@ static int sort_board(CasePlayer *player, CaseBoard *board, GetPiece at, ItemInf
     /* No callbacks or yield after this point. The native save path updates
      * the two position bytes on close; counts, ammo and equipment stay intact. */
     for (unsigned id = 1; id <= player->capacity; ++id) {
-        if (footprints[id].dx || footprints[id].dy) {
-            player->pool[id-1].x = shadow.pieces[id-1].x;
-            player->pool[id-1].y = shadow.pieces[id-1].y;
+        const Footprint *f = &footprints[id];
+        CaseSlide *s = &animation.slides[id-1];
+        s->dx = f->dx;
+        s->dy = f->dy;
+        if (s->dx || s->dy) {
+            CasePiece *p = &player->pool[id-1];
+            s->item = p->item;
+            s->rotation = p->rotation;
+            s->row = (uint8_t)(f->y0 + s->dy);
+            s->x = p->x = shadow.pieces[id-1].x;
+            s->y = p->y = shadow.pieces[id-1].y;
         }
     }
     for (unsigned i = 0; i < n; ++i)
         board->cells[i] = (board->cells[i] & ~1u) | (target[i] != 0);
+    animation.pool = player->pool;
+    animation.count = player->capacity;
+    animation.started = case_ticks();
+    animation.board = board;
     return 1;
 }
 

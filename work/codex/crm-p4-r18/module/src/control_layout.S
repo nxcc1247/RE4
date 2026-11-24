@@ -228,6 +228,21 @@ entry crm_case_select_entry
     b crm_case_select
 .size crm_case_select_entry, .-crm_case_select_entry
 
+// All model coordinates are final here. Adjust the display translation
+// before its virtual matrix update and the subsequent stack-count projection.
+entry crm_case_model_entry
+    stp x0, x8, [sp, #-32]!
+    str x30, [sp, #16]
+    mov x1, x20
+    mov x2, x21
+    sub x3, x30, #0xd80
+    sub x3, x3, #0x4cc, lsl #12
+    bl crm_case_animate_model
+    ldr x30, [sp, #16]
+    ldp x0, x8, [sp], #32
+    br x8
+.size crm_case_model_entry, .-crm_case_model_entry
+
 .section .bss.control_layout,"aw",%nobits
 crm_ashley_last_label:
     .byte 0

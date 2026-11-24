@@ -26,3 +26,19 @@
 
 quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
 quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330
+
+// Run in the game's message render pass, after the original draw.
+.global crm_quick_notice_entry
+.hidden crm_quick_notice_entry
+.type crm_quick_notice_entry,%function
+crm_quick_notice_entry:
+    movz w9, #0x2040
+    movk w9, #0x2a, lsl #16
+    sub x9, x30, x9
+    stp x9, x30, [sp, #-16]!
+    add x16, x9, #0x2b1, lsl #12
+    add x16, x16, #0x2c0
+    blr x16
+    ldp x0, x30, [sp], #16
+    b crm_quick_notice_draw
+.size crm_quick_notice_entry, .-crm_quick_notice_entry

@@ -38,7 +38,9 @@ EDITS = (
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
     (0x2608e0, _bl(0x2608e0, 0x362b90), 'crm_quick_pad_entry'),
     (0x315f28, _bl(0x315f28, 0x338330), 'crm_quick_field_entry'),
+    (0x2a203c, _bl(0x2a203c, 0x2b12c0), 'crm_quick_notice_entry'),
     (0x4d0ae8, _bl(0x4d0ae8, 0x356030), 'crm_case_select_entry'),
+    (0x4ccd7c, 0xd63f0100, 'crm_case_model_entry'),
 )
 
 # These leaf classifiers own LR. Tail-branch and replay the comparison.

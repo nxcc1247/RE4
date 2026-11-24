@@ -135,6 +135,104 @@ def check_quick_equip(m, module):
         byte(G + 0x503c, actor)
         m.ww(G + 0x78, flags)
 
+    # Run the retail name-bytecode resolver and glyph generator. Only the
+    # final GPU submission is captured. The two names use distinct glyphs so
+    # a stale slot, stale language, or wrong item is visible in the packet.
+    def check_notice():
+        bank, strings, font = P + 0x9000, P + 0xa000, MAIN + 0x124fab0
+        data = MAIN + 0x124ffb0
+        m.wq(MAIN + 0xb26c60, data)
+        m.ww(data + 0x44, 1)
+        m.wq(data + 0x20, bank)
+        m.ww(data, 7)
+        m.wq(MAIN + 0xb25da0, P + 0xb000)
+        m.wq(P + 0xb000, P + 0xb100)
+        byte(P + 0xb108, 7)
+        m.wq(font + 0xf0, P + 0xc000)
+        m.w(P + 0xc000, bytes((0, 20)) * 0x400)
+        byte(font, 1)
+        m.w(font + 0xfc, bytes((28, 28)))
+        for i, item in enumerate((35, 39)):
+            m.wq(bank + 8 + 8*item, strings + 0x90*i - bank)
+            m.w(strings + 0x90*i, struct.pack('<5H', 0, 0x200+i, 0x80, 0x250+i, 14))
+        m.wf(G + 0xa4, .5)
+        draws = []
+        def capture():
+            work = u.reg_read(reg(0))
+            start, end = struct.unpack('<2Q', u.mem_read(work + 0xe8, 16))
+            assert end - start == 2*10*32
+            glyphs = [struct.unpack('<hhHBBI', u.mem_read(a, 12)) for a in range(start,end,32)]
+            assert all(back[0] == face[0]+1 and back[1] == face[1]+1
+                       for back,face in zip(glyphs[:10], glyphs[10:]))
+            draws.append(glyphs[10:])
+        intercept(MAIN + 0x2b14b0, capture)
+        default_slots = bytes(u.mem_read(MAIN+0xb00648, 16*0x140))
+        def check_draw_hook():
+            controller = MAIN+0xb00648
+            calls = []
+            def native(uc, address, size, _):
+                assert uc.reg_read(reg(0)) == controller
+                calls.append(address)
+                uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(reg(30)))
+            hook = u.hook_add(UC_HOOK_CODE, native, begin=MAIN+0x2b12c0, end=MAIN+0x2b12c0)
+            try:
+                u.reg_write(reg(0), controller)
+                sp = u.reg_read(R.UC_ARM64_REG_SP)
+                for i in range(19, 30):
+                    u.reg_write(reg(i), P+i)
+                previous = len(draws)
+                u.emu_start(MAIN+0x2a203c, MAIN+0x2a2040, count=100000)
+                assert calls == [MAIN+0x2b12c0] and len(draws) == previous+1
+                assert u.reg_read(R.UC_ARM64_REG_PC) == MAIN+0x2a2040
+                assert u.reg_read(R.UC_ARM64_REG_SP) == sp
+                assert all(u.reg_read(reg(i)) == P+i for i in range(19,30))
+            finally:
+                u.hook_del(hook)
+        def draw():
+            call('crm_quick_notice_draw', MAIN)
+        def confirm(item, index):
+            draw()
+            glyphs = draws[-1]
+            assert [g[2] for g in glyphs[-2:]] == [0x180+(item==39), 0x1d0+(item==39)]
+            assert glyphs[index][-1] == 0xffdd88ff
+            assert min(g[1] for g in glyphs[:8]) >= 70
+            assert glyphs[0][0] + glyphs[0][3] < glyphs[1][0]
+            assert max(g[0] + g[3] for g in glyphs[:8]) + 5 <= glyphs[8][0]
+            assert glyphs[-1][0] > glyphs[-2][0] + glyphs[-2][3]
+        for actor, flags in ((0,0),(2,0x1000),(2,0x80000000)):
+            campaign(actor, flags)
+            assert bind(0,8,0x8000) and bind(1,8,0x4000)
+            assert tap(8) == 35
+            confirm(35,0)
+            m.ww(P + 0x114, 0x600)
+            check_draw_hook()
+            m.ww(P + 0x114, 0)
+            assert tap(8) == 39
+            confirm(39,1)
+            byte(items + 4, 0)
+            assert tap(8) == 39
+            confirm(39,1)
+            assert draws[-1][0][-1] == 0xb7b7b7a0
+            byte(items + 4, 1)
+        for _ in range(75):
+            sample(0)
+            draw()
+        assert 0 < (draws[-1][-1][-1] & 255) < 255
+        for _ in range(25):
+            sample(0)
+            draw()
+        n = len(draws)
+        draw()
+        assert len(draws) == n
+        assert tap(8) == 35
+        m.ww(screen + 0x2c, 1)
+        draw()
+        m.ww(screen + 0x2c, 0)
+        draw()
+        assert len(draws) == n
+        assert bytes(u.mem_read(MAIN+0xb00648, 16*0x140)) == default_slots
+        print('PASS native HUD draw ABI and aim, localized name glyphs, active/fallback slots across campaigns, fade and menu cancellation')
+
     try:
         m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
         m.wq(MAIN + 0xb25d88, MAIN + 0x113b398)
@@ -289,6 +387,7 @@ def check_quick_equip(m, module):
         assert read(joy + 0x14, 4) == 0x50004
         count = len(writes)
         assert bind(1, 2, 0x8000) and len(writes) == count
+        check_notice()
     finally:
         for hook in hooks:
             u.hook_del(hook)
