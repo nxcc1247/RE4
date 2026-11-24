@@ -600,13 +600,16 @@ def test_action_camera(m, run):
         expected_yaw = 0.
         for tick in range(frames):
             m.ww(MAIN + 0xb2c7e0, 800 + tick)
-            steer = tick == 3
+            steer = tick in (3, 4)
             m.w(snapshot + 0xd8, struct.pack('<ii', 32767 if steer else 0, 0))
-            # Simulate the native solver turning its ray .1 radian to
-            # the right. Its later return to center on neutral is ignored.
-            wanted = struct.pack('<3f', 500.+(1000.*math.tan(-.1) if steer else 0.), 1450., 0.)
-            if steer:
-                expected_yaw -= .1
+            # Use the native turn rate on matching input. The next native
+            # frame snaps backwards during draw; keep turning with the stick.
+            raw = -.03*dt if tick == 3 else .7 if tick == 4 else 0.
+            wanted = struct.pack('<3f', 500.+1000.*math.tan(raw), 1450., 0.)
+            if tick == 3:
+                expected_yaw -= .03*dt
+            if tick == 4:
+                expected_yaw -= .05*dt
             for _ in range(2):
                 m.w(cam, struct.pack('<3f', 500.,1450.,-1000.))
                 assert draw_view()
@@ -634,6 +637,9 @@ def test_action_camera(m, run):
                 stick_y = 32767 if tick in (1, 12, 23) else 0
                 m.ww(snapshot+0xe8, 26 if tick == 12 else 27)
                 m.w(snapshot+0xd8, struct.pack('<ii',0,stick_y))
+                lower, upper = math.radians(-40), math.radians(35)
+                if tick:
+                    expected += max(-.065, min(.065, max(lower, min(upper, expected)) - expected))
                 if tick in (1, 23):
                     expected += -.02 if inverted else .02
                 for repeat in range(2):
@@ -642,26 +648,44 @@ def test_action_camera(m, run):
                     v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
                     assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
             held_yaw = math.atan2(v[0], v[2])
+            # Ordinary gun shoulder projection of Leon's upper-body pivot.
+            eye = struct.unpack('<3f', u.mem_read(cam, 12))
+            torso = (-eye[0], 1450. - eye[1], -eye[2])
+            sy, cy = math.sin(held_yaw), math.cos(held_yaw)
+            sin_pitch, cos_pitch = math.sin(expected), math.cos(expected)
+            forward = torso[0]*sy + torso[2]*cy
+            depth = forward*cos_pitch + torso[1]*sin_pitch
+            assert abs((-torso[0]*cy + torso[2]*sy)/depth + .48) < .001
+            assert abs((torso[1]*cos_pitch - forward*sin_pitch)/depth + .075) < .001
+            assert abs(math.dist(eye, (0., 1450., 0.)) - 1370.) < .1
             # The sheath camera switches to a level table well before Chase
             # restores its free pitch. Both copies must keep the shown ray.
             m.wq(MAIN + 0x124ec50, 0)
-            for tick in range(35, 81):
+            for tick in range(35, 112):
                 m.ww(MAIN + 0xb2c7e0, 850 + tick)
                 m.ww(P + 0x114, 0x1030b00 if tick < 76 else 0)
+                # Pressing draw during the outgoing clip queues the next
+                # draw. Until its native initializer runs, keep this view.
+                m.wq(MAIN + 0x124ec50, 0x800 if 54 <= tick < 75 else 0)
+                if tick == 88:
+                    m.w(MAIN+0xb2c7b0, struct.pack('<ii', 0, 32767))
                 for _ in range(2):
-                    m.w(cam, struct.pack('<6f', 500.,1800.,-1000.,620.,1800.,0.))
+                    shift = 300. if tick >= 92 else 0.
+                    m.w(cam, struct.pack('<6f', 500.+shift,1800.,-1000.,620.+shift,1800.,0.))
                     assert not draw_view()
                     assert call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
-                                (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
-                                (UC_ARM64_REG_X3, 0))
+                                (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
                     v = [m.rf(target+i) - m.rf(cam+i) for i in (0,4,8)]
                     assert abs(math.atan2(v[1], math.hypot(v[0],v[2])) - expected) < .001
-                    if tick < 76:
-                        assert abs(math.atan2(v[0], v[2]) - held_yaw) < .001
+                    assert abs(math.atan2(v[0], v[2]) - held_yaw) < .001
+                    if tick == 91:
+                        walking_eye = bytes(u.mem_read(cam, 12))
+                    if tick >= 92:
+                        assert bytes(u.mem_read(cam, 12)) == walking_eye
             m.wq(MAIN + 0x124ec50, 0x10)
             assert not call('crm_knife_sheath_view', (UC_ARM64_REG_X0, MAIN),
-                            (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target),
-                            (UC_ARM64_REG_X3, 0))
+                            (UC_ARM64_REG_X1, cam), (UC_ARM64_REG_X2, target))
+            m.wq(MAIN+0xb2c7b0, 0)
             m.wq(MAIN + 0x124ec50, 0x800)
     finally:
         u.hook_del(rh)
