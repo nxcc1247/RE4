@@ -209,3 +209,16 @@ entry crm_camera_render_view
     sub x1, x1, #0x12, lsl #12
     b crm_camera_render
 .size crm_camera_render_view, .-crm_camera_render_view
+
+// The gait dispatcher already checked the active weapon action and snapshot.
+// Preserve its walk/run intent in w11 across the shared skeleton check.
+entry crm_weapon_gait_hook
+    stp x11, x30, [sp, #-16]!
+    mov x0, x20
+    mov x1, x21
+    bl crm_weapon_gait
+    cmp w0, #0
+    cset w8, eq
+    ldp x11, x30, [sp], #16
+    ret
+.size crm_weapon_gait_hook, .-crm_weapon_gait_hook

@@ -72,6 +72,8 @@ HOOKS = (
     (0x1c3564, 0x340e7c29, 'crm_walk_pin'),
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
+    (0x655cc4, 0xd63f0200, 'crm_walk_motion'),  # player motion and pre-IK layer
+    (0x311778, 0x940d114a, 'crm_notify_player_motion'),
     (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
     (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),
     (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
@@ -150,6 +152,13 @@ def main():
     sub = pd.apply('subsdk0', args.src)
     assert struct.unpack_from('<III', sub, 0x341b6c) == (0x39445688, 0x71000d1f, 0x540007a8)
     struct.pack_into('<I', sub, 0x341b70, 0x7100111f)
+    # Admit compatible playable rigs after the weapon-state and owner gates.
+    # Movement speed, run/step selection and the upper-body reload stay native
+    # to the existing dispatcher and the current player's motion bank.
+    gait_site = 0x341d38
+    assert struct.unpack_from('<III', sub, gait_site - 4) == (0x528a0788, 0x38686aa8, 0x350002e8)
+    gait_target = MOD_DELTA + symbol(args.elf, 'crm_weapon_gait_hook')
+    struct.pack_into('<I', sub, gait_site, _bl(0x1cc0000 + gait_site, gait_target))
     changed = {'main': (vanilla, expected), 'subsdk0': (pd.flat('subsdk0'), sub)}
     other_files = [f'{stem}.ips' for name, stem in pd.MODULES.items()
                    if name not in changed] + ['subsdk1']

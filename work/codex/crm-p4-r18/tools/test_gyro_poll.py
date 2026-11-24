@@ -11,6 +11,88 @@ from unicorn.arm64_const import *
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
+def test_weapon_gait(m):
+    """Enter the installed motion dispatcher before its phase and intent gates."""
+    u = m.uc
+    state = MAIN + 0xb2c780
+    root = P + 0x12000
+    layer = MAIN + 0x4500000
+    sub = MAIN + 0x1cc0000
+    stride = 0x1f0
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(MAIN + 0xb1ae08, G)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.ww(P + 0x544, 0)
+    m.wf(P + 0x348, 200)
+    m.w(P + 0x352, bytes([0, 3]))
+    m.wq(P + 0x108, root)
+    m.w(P + 0x11a, bytes([26]))
+    m.w(G + 0x28, bytes([3]))
+    m.w(G + 0x5090, bytes(16))
+    m.wq(state + 0x58, P)
+    m.wq(state + 0x68, layer - 0xdc)
+    for i in range(26):
+        joint = root + i * stride
+        m.wq(joint + 0x108, joint + stride if i < 25 else 0)
+        parent = 0 if i == 17 else 17 if i == 22 else max(i - 1, 0)
+        m.wq(joint + 0x78, root + parent * stride)
+    calls = []
+
+    def observe(uc, *_):
+        assert uc.reg_read(UC_ARM64_REG_X0) == P
+        assert uc.reg_read(UC_ARM64_REG_X1) == MAIN
+        assert uc.reg_read(UC_ARM64_REG_X2) == state + 0x100
+        calls.append(uc.reg_read(UC_ARM64_REG_W3))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_LR))
+
+    hook = u.hook_add(UC_HOOK_CODE, observe, begin=layer, end=layer)
+
+    def dispatch(phase, buttons, axis, expected):
+        calls.clear()
+        m.w(P + 0x114, bytes([0, 6, phase, 1]))
+        m.wq(MAIN + 0x124ec50, buttons)
+        m.w(state + 0x70, struct.pack('<2i', 0, axis))
+        u.reg_write(UC_ARM64_REG_X0, 3)
+        u.reg_write(UC_ARM64_REG_X1, MAIN)
+        u.reg_write(UC_ARM64_REG_X2, P)
+        u.reg_write(UC_ARM64_REG_X30, STOP)
+        sp = u.reg_read(UC_ARM64_REG_SP)
+        u.emu_start(sub + 0x341c80, STOP, count=2000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+        assert u.reg_read(UC_ARM64_REG_SP) == sp
+        assert calls == expected, (phase, buttons, axis, calls, expected)
+
+    try:
+        for compact, (actor, story) in product((0, 32), ((0, 0), (2, 0x1000), (2, 0x80000000))):
+            m.w(P + 9, bytes([compact]))
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            m.ww(G + 0x1a8, 0)
+            for handler in (0x31cc60, 0x3351a0, 0x3270f0):
+                m.wq(MAIN + 0x1265a28, MAIN + handler)
+                dispatch(4, 0x40, 4096, [7])  # running reload
+                dispatch(4, 0, 4096, [3])     # walking reload
+                dispatch(4, 0, 0, [1])        # stopped, blend out
+                dispatch(4, 0x50, 4096, [3])  # held aim keeps its slower gait
+                dispatch(1, 0x10, 4096, [3])  # aiming
+                dispatch(2, 0x10, 4096, [3])  # firing
+                dispatch(0, 0x10, 4096, [])   # raising still belongs to the game
+        for actor, story, stop in ((1, 0, 0), (2, 0, 0), (2, 0x80001000, 0),
+                                   (2, 0x1000, 0x40000000)):
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            m.ww(G + 0x1a8, stop)
+            dispatch(4, 0x40, 4096, [])
+        m.ww(G + 0x1a8, 0)
+        m.wq(root + 22 * stride + 0x78, root)   # incompatible rig
+        dispatch(4, 0x40, 4096, [])
+    finally:
+        u.hook_del(hook)
+    print('PASS shared Leon/Ada gun gait, running reload, stop, scripts and incompatible rigs')
+
+
 def test_pause_orbit(m):
     """Exercise the installed branch at the invalidation point, under its native lock."""
     u = m.uc
@@ -1643,6 +1725,7 @@ def main():
     test_draw_handoff(m, run)
     test_muzzle_attachment(m, run)
     test_pause_orbit(m)
+    test_weapon_gait(m)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

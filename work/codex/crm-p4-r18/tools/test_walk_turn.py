@@ -155,6 +155,7 @@ def main(package, module):
                 m.wf(P+0xb4,.73)
                 u.reg_write(UC_ARM64_REG_X25,MAIN)
                 u.reg_write(UC_ARM64_REG_X20,P)
+                u.reg_write(UC_ARM64_REG_X21,G)  # the pad dispatcher publishes the live game here
                 u.reg_write(UC_ARM64_REG_X26,0)
                 u.reg_write(UC_ARM64_REG_X27,0)
                 u.reg_write(UC_ARM64_REG_X28,mapped)

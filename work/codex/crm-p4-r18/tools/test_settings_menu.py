@@ -341,9 +341,16 @@ def main():
     m.wf(P + 0x348, 10.0)
     m.wf(G + 0xa4, 1.0)
     m.set_view(0.0, 0.0, 1000.0)
-    m.wq(MAIN + 0x1265a28, MAIN + 0x332cc0)
-    m.w(G + 0x503c, bytes([0]))
-    for slot, held, sub in product((9, 10), (0, 16), (0, 1)):
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.wq(m.gun + 0x3f8, P)
+    pairs = ((0, 0, 9, 0x332cc0), (0, 0, 10, 0x332cc0),
+             (2, 0x1000, 10, 0x332cc0), (2, 0x80000000, 10, 0x332cc0),
+             (2, 0x1000, 48, 0x3144a0), (2, 0x80000000, 48, 0x3144a0))
+    for (actor, story, slot, handler), held, sub in product(pairs, (0, 16, 0x40), range(4)):
+        m.ww(G + 0x78, story)
+        m.w(G + 0x503c, bytes([actor]))
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
         m.w(G + 0x5034, bytes([slot]))
         m.w(P + 0x114, bytes((0, 6, 4, sub)))
         m.w(P + 0xa4, bytes(12))
@@ -355,10 +362,31 @@ def main():
         dispatch = 0x1cc0000 + 0x3418cc
         run(dispatch, STOP - MAIN, regs)
         travelled = abs(m.rf(P + 0xac))
-        assert abs(travelled - (30 if held else 58)) < 0.001, (slot, held, sub, travelled)
+        expected = {0: 58, 16: 30, 0x40: 140}[held] if sub < 2 or slot == 48 else 0
+        assert abs(travelled - expected) < 0.001, (actor, slot, held, sub, travelled)
         run(dispatch, STOP - MAIN, regs)
         assert abs(m.rf(P + 0xac)) == travelled
-    print('PASS native movement once per poll during rifle reload')
+    for actor, story, slot, owner, phase, sub, allowed in (
+        (2, 0x1000, 48, P, 4, 3, True), (2, 0x80000000, 48, P, 4, 2, True),
+        (0, 0, 48, P, 4, 1, False), (2, 0, 48, P, 4, 1, False),
+        (2, 0x1000, 10, P, 4, 1, False), (2, 0x1000, 48, P+8, 4, 1, False),
+        (2, 0x1000, 48, P, 1, 1, False), (2, 0x1000, 48, P, 4, 4, False),
+    ):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        m.w(G + 0x5034, bytes([slot]))
+        m.wq(m.gun + 0x3f8, owner)
+        m.w(P + 0x114, bytes([0, 6, phase, sub]))
+        run(0x1aa0a4, 0x1aa344 if allowed else 0x1b3c18, {
+            UC_ARM64_REG_X0: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + 0x3144a0,
+            UC_ARM64_REG_X9: MAIN + 0x3270f0,
+        })
+        eligible = actor == 2 and story in (0x1000, 0x80000000) and slot == 48 and owner == P
+        run(0x655f24, 0x655f2c if eligible else 0x655f5c, {
+            UC_ARM64_REG_X19: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + 0x3144a0,
+            UC_ARM64_REG_X9: MAIN + 0x3270f0,
+        })
+    print('PASS native movement once per poll for rifle and owned Ada bow walk/run reloads')
 
     action = P + 0x9000
     message = P + 0xa000

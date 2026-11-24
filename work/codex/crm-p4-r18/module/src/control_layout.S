@@ -75,8 +75,8 @@ entry crm_buttons_reload_held
     br x16
 .size crm_buttons_reload_held, .-crm_buttons_reload_held
 
-// The two rifle initializers install the same handler. The other scoped
-// controller has no native reload entry. Ada's campaign rifle uses slot 10.
+// The two rifle initializers install the same handler. Ada's campaign rifle
+// uses slot 10; her bow has its own handler and occupies slot 48.
 .macro reload_slot game, ada_slot, rifles, fail
     add x9, \game, #5, lsl #12
     ldrb w8, [x9, #0x3c]
@@ -116,16 +116,16 @@ entry crm_buttons_reload_held
 
 // x8 is the live handler, x9 is the native TMP handler. Each caller
 // immediately branches on NE; preserve LR, SP and all other live registers.
-.macro reload_compare name, game, player, resume
+.macro reload_compare name, game, player, resume, entering=0
 entry \name
     cmp x8, x9
     b.eq 3f
     add x9, x9, #0xb, lsl #12
     add x9, x9, #0xbd0
     cmp x8, x9
-    b.ne 3f
+    b.ne .Lcheck_bow\@
     reload_slot \game, 10, 1, 2f
-.ifnb \player
+.if !\entering
     ldrh w9, [\player, #0x114]
     cmp w9, #0x600
     b.ne 3f
@@ -137,6 +137,34 @@ entry \name
     cmp wzr, wzr
     b 3f
 .endif
+.Lcheck_bow\@:
+    sub x9, x9, #0x1e, lsl #12   // PlAdaBowMove = rifle handler - 0x1e820
+    sub x9, x9, #0x820
+    cmp x8, x9
+    b.ne 3f
+    reload_slot \game, 48, 0, 2f
+    ldr x9, [\player, #0x938]
+    cbz x9, 2f
+    ldr x9, [x9, #0x38]
+    cbz x9, 2f
+    ldr x9, [x9, #0x3f8]
+    cmp x9, \player
+    b.ne 3f
+.if !\entering
+    // Both switch tables in the native bow reload handler (314970) have
+    // entries 0..3. Keep draw/aim/fire and the bolt object on their own paths.
+    ldrh w9, [\player, #0x114]
+    cmp w9, #0x600
+    b.ne 3f
+    ldrb w9, [\player, #0x116]
+    cmp w9, #4
+    b.ne 3f
+    ldrb w9, [\player, #0x117]
+    cmp w9, #3
+    b.hi 2f
+.endif
+    cmp wzr, wzr
+    b 3f
 2:  mov w9, #1
     cmp w9, #0
 3:  adrp x9, __module_start
@@ -148,7 +176,7 @@ entry \name
     br x9
 .size \name, .-\name
 .endm
-reload_compare crm_rifle_reload_entry, x1, , 0x655f28
+reload_compare crm_rifle_reload_entry, x1, x19, 0x655f28, 1
 reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8
 reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8
 

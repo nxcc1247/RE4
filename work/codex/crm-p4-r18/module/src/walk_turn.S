@@ -1,6 +1,34 @@
 .section .text.walk_turn,"ax",%progbits
 .p2align 2
 
+// Native player update computed w22 (the camera's moved flag) before this
+// callback. Include displacement from side steps and mobile weapon poses.
+// The original post-collision code then publishes the final player matrix to
+// Chase; the orbit, camera distance and wall solver keep their own inputs.
+.global crm_notify_player_motion
+.hidden crm_notify_player_motion
+.type crm_notify_player_motion,%function
+crm_notify_player_motion:
+    stp x29, x30, [sp, #-32]!
+    ldur x8, [x19, #0xa4]        // original X/Y
+    ldr w9, [x19, #0xac]         // original Z
+    str x8, [sp, #16]
+    str w9, [sp, #24]
+    add x16, x30, #0x344, lsl #12
+    add x16, x16, #0x524        // main+655ca0, original movement bridge
+    blr x16
+    ldr x8, [sp, #16]
+    ldr w9, [sp, #24]
+    ldur x10, [x19, #0xa4]
+    ldr w11, [x19, #0xac]
+    cmp x8, x10
+    ccmp w9, w11, #0, eq
+    mov w8, #1
+    csel w22, w22, w8, eq
+    ldp x29, x30, [sp], #32
+    ret
+.size crm_notify_player_motion,.-crm_notify_player_motion
+
 // x20 and x21 already passed the gameplay/Chase gate. It also admits some
 // reloads; leave those and each held stance on the original input path.
 .macro free_locomotion other
@@ -125,10 +153,7 @@ crm_walk_pin:
     cbz w9, .Lno_pin
     ret
 .Lnative_walk:
-    // The native mapper already published the player's axes and directions.
-    // Keep them and skip both the yaw solver and its forced forward input.
-    // The per-frame motion-scale owner was cleared before this lock.
-    // Leave no previous sprint/return movement reference for the next sprint.
+    bl .Lroute_walk
     add x8, x25, #0xb2c, lsl #12
     str wzr, [x8, #0xe50]
     add x16, x25, #0x1e0, lsl #12
@@ -147,5 +172,20 @@ crm_walk_busy:
 1:  add x16, x25, #0x31f, lsl #12
     add x16, x16, #0x878         // r6_gap_hold with original LR
     br x16
-2:  ret
+2:  b .Lroute_walk
 .size crm_walk_busy,.-crm_walk_busy
+
+// A side step consumes both movement axes. The free-camera solver already
+// saved its own right-stick sample; leave that pair and every action intact.
+.Lroute_walk:
+    stp x29, x30, [sp, #-16]!
+    mov x0, x25
+    mov x1, x20
+    mov x2, x21
+    bl crm_strafe_input
+    cbz w0, 1f
+    str xzr, [x19]
+    bic x28, x28, #15
+    str x28, [x24, #0x18]
+1:  ldp x29, x30, [sp], #16
+    ret

@@ -222,6 +222,8 @@ def main():
                                 str(module / 'subsdk1.elf')])
         run('walk-turn-tests', [sys.executable, 'tools/test_walk_turn.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
+        run('walking-strafe-tests', [sys.executable, 'tools/test_walking_strafe.py',
+                                    str(gyro_package), str(module / 'subsdk1.elf')])
         if settings_menu:
             menu_package = out / 'settings' if args.auto_qte else package
             run('settings-menu-patch', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
