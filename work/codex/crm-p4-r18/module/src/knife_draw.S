@@ -49,7 +49,16 @@ crm_knife_capture_yaw:
 .hidden crm_knife_stick_y
 .type crm_knife_stick_y, %function
 crm_knife_stick_y:
-    stp x19, x30, [sp, #-16]!
+    mov w1, #1
+    b crm_aim_stick_axis
+.size crm_knife_stick_y, .-crm_knife_stick_y
+
+.global crm_aim_stick_axis
+.hidden crm_aim_stick_axis
+.type crm_aim_stick_axis, %function
+crm_aim_stick_axis:
+    stp x19, x30, [sp, #-32]!
+    str w1, [sp, #16]
     mov x19, x0
     add x8, x19, #0xb2c, lsl #12
     add x8, x8, #0xc00
@@ -96,6 +105,8 @@ crm_knife_stick_y:
     add x16, x19, #0x2a5, lsl #12
     add x16, x16, #0xcf8
     blr x16
+    ldr w8, [sp, #16]
+    cbz w8, 1f
     fmov s0, s1
     add x8, x19, #0xb1a, lsl #12
     ldr x8, [x8, #0xe10]
@@ -103,11 +114,50 @@ crm_knife_stick_y:
     ldr w8, [x8]
     tbz w8, #31, 1f
     fneg s0, s0
-1:  ldp x19, x30, [sp], #16
+1:  ldp x19, x30, [sp], #32
     ret
 2:  fmov s0, wzr
     b 1b
-.size crm_knife_stick_y, .-crm_knife_stick_y
+.size crm_aim_stick_axis, .-crm_aim_stick_axis
+
+// Seed the two optical vectors from the preceding rendered frame. Preserve
+// the native snapshot at caller SP+0x50 for all three race checks.
+.global crm_gun_capture_view
+.hidden crm_gun_capture_view
+.type crm_gun_capture_view, %function
+crm_gun_capture_view:
+    ldur q1, [sp, #0x5c]
+    stp x18, x30, [sp, #-48]!
+    str q0, [sp, #16]
+    stur q1, [sp, #28]
+    add x2, sp, #16
+    mov x0, x19
+    mov x1, x20
+    sub x3, x30, #0x5cc
+    sub x3, x3, #0x3d9, lsl #12
+    bl crm_gun_entry_seed
+    ldr q0, [sp, #16]
+    ldur q1, [sp, #28]
+    ldp x18, x30, [sp], #48
+    ret
+.size crm_gun_capture_view, .-crm_gun_capture_view
+
+.global crm_gun_near_contact
+.hidden crm_gun_near_contact
+.type crm_gun_near_contact, %function
+crm_gun_near_contact:
+    add x8, x20, #5, lsl #12
+    ldrb w8, [x8, #0x3c]
+    cbnz w8, 1f
+    // The eye can see a wall behind the muzzle. Keep its heading using
+    // the existing far target; bullets still use the game's collision.
+    ret
+1:  // Resume the native invalid-contact exit for the other characters.
+    sub x16, x30, #0x5b8
+    add x16, x16, #0x3a, lsl #12
+    add x16, x16, #0x224
+    br x16
+.size crm_gun_near_contact, .-crm_gun_near_contact
 
 // Draw keeps its original base clip (x2), event data (x5) and frame clock.
 // Vanilla passes x2 for both elevation tracks too, so even a full downward
@@ -156,6 +206,9 @@ crm_knife_draw_tracks:
     cbz w11, 1f
     add x3, x9, x10
     add x4, x9, x11
+    // Let the native mixer carry the standing torso into the aimed pose.
+    // The chosen angle is live on the first tick, including during a turn.
+    mov w6, #10
 1:  ret
 .size crm_knife_draw_tracks, .-crm_knife_draw_tracks
 

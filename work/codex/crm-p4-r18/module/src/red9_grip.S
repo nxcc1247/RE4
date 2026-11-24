@@ -89,6 +89,49 @@ crm_tmp_fire_pose:
     ret
 .size crm_tmp_fire_pose, .-crm_tmp_fire_pose
 
+// The ready mixer removes the unblended entry seed from its live weight.
+// The first fire sample must use the very same weight, before it advances
+// the firing clip. A later render-only correction cannot repair the pelvis.
+.global crm_handgun_fire_layer
+.hidden crm_handgun_fire_layer
+.type crm_handgun_fire_layer, %function
+crm_handgun_fire_layer:
+    sub x13, x12, #0x678
+    sub x13, x13, #0x33e, lsl #12
+    b.eq 2f                          // original shared aim-layer caller
+    add x14, x13, #0xb1a, lsl #12
+    ldr x14, [x14, #0xe08]
+    cbz x14, 1f
+    add x14, x14, #5, lsl #12
+    ldrb w15, [x14, #0x3c]
+    cbnz w15, 1f
+    ldrb w15, [x14, #0x34]
+    cmp w15, #0x11
+    b.eq 3f
+    sub w15, w15, #1
+    cmp w15, #3
+    b.hi 1f
+    add x14, x13, #0x31d, lsl #12
+    add x14, x14, #0xe60
+    cmp x30, x14
+    b.eq 2f
+    add x14, x14, #0x34            // 31de94, after installing the firing clip
+    b 4f
+3:  add x14, x13, #0x328, lsl #12
+    add x14, x14, #0x22c
+    cmp x30, x14
+    b.eq 2f
+    add x14, x14, #0x2e0           // 32850c, first burst round
+4:  cmp x30, x14
+    b.eq 2f
+1:  add x14, x13, #0x578, lsl #12
+    add x14, x14, #0xfe8
+    br x14
+2:  add x14, x13, #0x571, lsl #12
+    add x14, x14, #0x508
+    br x14
+.size crm_handgun_fire_layer, .-crm_handgun_fire_layer
+
 .section .rodata.red9_grip,"a",%progbits
 .p2align 3
 .Lred9_reference:

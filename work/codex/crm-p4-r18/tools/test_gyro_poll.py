@@ -529,6 +529,7 @@ def test_action_camera(m, run):
     m.wq(MAIN + 0x124ec50, 0x800)
     m.wf(P + 0xb4, 0.)
     m.ww(P + 0x114, 0)
+    m.w(G + 0xa8, bytes(48))  # unpublished display uses the native body destination
     m.ww(MAIN + 0xb2c7e0, 650)
     call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
          (UC_ARM64_REG_S0, float_bits(.2)))
@@ -554,6 +555,21 @@ def test_action_camera(m, run):
         c, s = math.cos(pitch), math.sin(pitch)
         m.w(G + 0xa8, struct.pack('<12f', -1,0,0,0, 0,c,-s,1450, 0,-s,-c,-1000))
 
+    # The physical aim solver checks the native snapshot three times. The
+    # optical hook may change its output registers, never the caller's bytes.
+    saved = struct.pack('<7f', 10., 20., 30., 40., 50., 60., 70.)
+    sp = u.reg_read(UC_ARM64_REG_SP)
+    for pitch in (-1., .3):
+        set_render_pitch(pitch)
+        m.w(sp + 0x50, saved)
+        run(0x3d95c8, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X20, G),
+                       (UC_ARM64_REG_Q0, int.from_bytes(saved[:16], 'little'))])
+        assert bytes(u.mem_read(sp + 0x50, len(saved))) == saved
+        def vector(reg):
+            return struct.unpack('<4f', u.reg_read(reg).to_bytes(16, 'little'))[:3]
+        eye, end = vector(UC_ARM64_REG_Q0), vector(UC_ARM64_REG_Q1)
+        assert eye == (0., 1450., -1000.)
+        assert abs(math.atan2(end[1]-eye[1], end[2]-eye[2]) - pitch) < .001
     set_render_pitch(0.)
     m.w(G + 0x14c, struct.pack('<6f', 0., 1450., -1000., 0., 1450., 0.))
     m.w(cam, struct.pack('<3f', 500., 1450., -1000.))
@@ -580,19 +596,21 @@ def test_action_camera(m, run):
         m.ww(MAIN + 0xb2c7e0, 800)
         call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
              (UC_ARM64_REG_S0, float_bits(.2)))
-        previous = -1.
+        expected_yaw = 0.
         for tick in range(frames):
             m.ww(MAIN + 0xb2c7e0, 800 + tick)
-            assert draw_view()
-            angle = math.atan2(m.rf(target) - 500., m.rf(target + 8) + 1000.)
-            if not tick:
-                assert abs(angle - math.atan2(-500., 1000.)) < .002
-            assert previous <= angle + .001 and angle <= .002
-            previous = angle
-            assert draw_view() and abs(math.atan2(m.rf(target) - 500.,
-                m.rf(target + 8) + 1000.) - angle) < .001
-        m.ww(MAIN + 0xb2c7e0, 800 + frames)
-        assert draw_view() and abs(m.rf(target) - 500.) < .02
+            steer = tick == 3
+            m.w(snapshot + 0xd8, struct.pack('<ii', 32767 if steer else 0, 0))
+            # Simulate the native solver turning its ray .1 radian to
+            # the right. Its later return to center on neutral is ignored.
+            wanted = struct.pack('<3f', 500.+(1000.*math.tan(-.1) if steer else 0.), 1450., 0.)
+            if steer:
+                expected_yaw -= .1
+            for _ in range(2):
+                m.w(cam, struct.pack('<3f', 500.,1450.,-1000.))
+                assert draw_view()
+                angle = math.atan2(m.rf(target) - m.rf(cam), m.rf(target+8) - m.rf(cam+8))
+                assert abs(angle - expected_yaw) < .001
 
     # Body and shoulder move vertically on ready. With no vertical input,
     # the horizon stays fixed during draw, ready and strike. Moving the
@@ -1428,6 +1446,47 @@ def main():
     m.w(G + 0x503c, bytes(1))
     m.wq(aim, 0)
     print('PASS TMP downward recoil basis and fresh repeat-shot aim after turning')
+
+    # A quick manual takeover leaves part of the draw seed in the ready
+    # mixer. Its subtraction must match on the very first firing sample.
+    aim = MAIN + 0xb2cd20
+    layer = MAIN + 0xb2cf60
+    old_mixer = bytes(u.mem_read(MAIN + 0xb27dc0, 8))
+    def float_bits(value):
+        return int.from_bytes(struct.pack('<f', value), 'little')
+    m.wq(MAIN + 0xb27dc0, P + 0x6000)
+    m.ww(layer, 413)
+    m.ww(layer + 8, 0)
+    m.wq(aim, P)
+    m.ww(aim + 0x1c, 413)
+    m.ww(aim + 0x18, 4)
+    m.wf(aim + 0x3c, -.9)
+    sp = u.reg_read(UC_ARM64_REG_SP)
+    def layer_weight(caller, phase, slot, actor=0):
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(P + 0x114, 0x600 | (phase << 16))
+        u.reg_write(UC_ARM64_REG_X0, P + 0x6000)
+        u.reg_write(UC_ARM64_REG_X30, MAIN + caller)
+        u.reg_write(UC_ARM64_REG_S0, float_bits(-.25))
+        u.emu_start(MAIN + 0x319020, MAIN + 0x319024, count=1000)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x319024
+        u.reg_write(UC_ARM64_REG_SP, sp)
+        return u.reg_read(UC_ARM64_REG_S0)
+    ready = layer_weight(0x31d938, 0x101, 3)
+    assert ready != float_bits(-.25)
+    for slot, sites in ((1, (0x31de60, 0x31de94)), (2, (0x31de60, 0x31de94)),
+                        (3, (0x31de60, 0x31de94)), (4, (0x31de60, 0x31de94)),
+                        (0x11, (0x32822c, 0x32850c))):
+        for site in sites:
+            assert layer_weight(site, 2, slot) == ready
+    for actor, slot, site in ((2, 4, 0x31de60), (0, 0xb, 0x32822c), (0, 3, 0x31d3fc)):
+        assert layer_weight(site, 2, slot, actor) == float_bits(-.25)
+    m.ww(layer + 8, float_bits(8.))
+    assert layer_weight(0x31de60, 2, 3) == float_bits(-.25)
+    m.ww(layer, 0)
+    m.w(MAIN + 0xb27dc0, old_mixer)
+    print('PASS all five Leon pistols inherit ready elevation on first fire and burst samples')
 
     knife_weight = []
     def capture_layer(uc, address, *_):

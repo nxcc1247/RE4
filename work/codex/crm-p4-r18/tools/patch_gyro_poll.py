@@ -63,6 +63,8 @@ CAMERA_HANDOFF = (
 )
 
 HOOKS = (
+    (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
+    (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),
     (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
     (0x1200c, 0x940005d9, 'crm_camera_lookat_transition'),
     (0x12078, 0x94159cd8, 'crm_camera_render_view'),
@@ -110,6 +112,10 @@ def main():
     edits = [*LEGACY, *CAMERA_HANDOFF]
     edits.extend((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)))
                  for site, old, name in HOOKS)
+    # Tail branch keeps the native layer caller in LR for the route check.
+    fire_layer = 0x571504
+    edits.append((fire_layer, 0x5403d721,
+                  _bl(fire_layer, MOD_DELTA + symbol(args.elf, 'crm_handgun_fire_layer')) ^ 0x80000000))
     ease_tail = 0x5d2a24
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
