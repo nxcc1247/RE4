@@ -2,7 +2,7 @@
 .p2align 2
 
 // Native player update computed w22 (the camera's moved flag) before this
-// callback. Include displacement from side steps and mobile weapon poses.
+// callback. Include displacement from camera-relative walks and mobile weapon poses.
 // The original post-collision code then publishes the final player matrix to
 // Chase; the orbit, camera distance and wall solver keep their own inputs.
 .global crm_notify_player_motion
@@ -162,7 +162,7 @@ crm_walk_pin:
 .size crm_walk_pin,.-crm_walk_pin
 
 // When the camera owns the lock, the old gap handler could also overwrite
-// slow walking with a synthetic forward press. A walk keeps native input.
+// slow walking with a synthetic forward press. Use the same clip mapping there.
 .global crm_walk_busy
 .hidden crm_walk_busy
 .type crm_walk_busy,%function
@@ -175,8 +175,8 @@ crm_walk_busy:
 2:  b .Lroute_walk
 .size crm_walk_busy,.-crm_walk_busy
 
-// A side step consumes both movement axes. The free-camera solver already
-// saved its own right-stick sample; leave that pair and every action intact.
+// Feed the current actor's own forward/back clip with analog amplitude.
+// The physical stick remains available for world travel and the IK targets.
 .Lroute_walk:
     stp x29, x30, [sp, #-16]!
     mov x0, x25
@@ -184,8 +184,12 @@ crm_walk_busy:
     mov x2, x21
     bl crm_strafe_input
     cbz w0, 1f
-    str xzr, [x19]
+    stp wzr, w0, [x19]
+    cmp w0, #0
+    mov w8, #1
+    cinc w8, w8, lt
     bic x28, x28, #15
+    orr x28, x28, x8
     str x28, [x24, #0x18]
 1:  ldp x29, x30, [sp], #16
     ret

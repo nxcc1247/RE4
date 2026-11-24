@@ -73,6 +73,7 @@ HOOKS = (
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
     (0x655cc4, 0xd63f0200, 'crm_walk_motion'),  # player motion and pre-IK layer
+    (0x2b7dac, 0x97ff4df1, 'crm_walk_root_hook'),
     (0x311778, 0x940d114a, 'crm_notify_player_motion'),
     (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
     (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),

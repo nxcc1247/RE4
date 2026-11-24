@@ -6,7 +6,7 @@ from pathlib import Path
 
 import crm_build
 import patchdiff
-from test_c6_special import G, M, MAIN, P, STACK
+from test_c6_special import G, M, MAIN, MODDELTA, P, STACK, STOP
 from unicorn import UC_HOOK_CODE
 from unicorn import arm64_const as arm
 
@@ -55,20 +55,22 @@ def main(package, module):
     def observe(uc, address, size, label):
         if label == 'sdk':
             calls.append((label, *words(reg(2), '<3i')))
-        elif label == 'legs':
-            calls.append((label, reg(0), reg(1), reg(3)))
+        elif label == 'gait':
+            side, forward = (struct.unpack('<f', struct.pack('<I', uc.reg_read(s)))[0]
+                             for s in (arm.UC_ARM64_REG_S0, arm.UC_ARM64_REG_S1))
+            calls.append((label, reg(0), reg(1), reg(2), side, forward))
         else:
             calls.append((label, reg(0), reg(1), reg(2)))
     for label, address in (('sdk', sdk + crm_build.SDK + 0x404),
-                           ('legs', rtld + crm_build.RTLD + 4 + 0xdc),
+                           ('gait', MAIN + MODDELTA + m.sym['crm_walk_gait']),
                            ('original', original)):
         u.hook_add(UC_HOOK_CODE, observe, user_data=label, begin=address, end=address)
 
     mid, pad, p2 = P + 0x16000, P + 0x16200, MAIN + 0xb2c740
     frame = 100
-    def poll(x, y, *, busy=False, mapped=0x2000009):
+    def poll(x, y, *, busy=False, mapped=0x2000009, advance=True):
         nonlocal frame
-        frame += 1
+        frame += int(advance)
         m.ww(MAIN + 0xb2c7e0, frame)
         m.wq(MAIN + 0x124ec50, mapped)
         m.w(p2 + 0x70, struct.pack('<ii', x, y))
@@ -96,6 +98,26 @@ def main(package, module):
         assert all(reg(n) == 0xabba0000 + n for n in range(20, 30) if n != 22)
         return list(calls)
 
+    def owns_stride():
+        set_reg(0, MAIN)
+        set_reg(1, P)
+        set_reg(30, STOP)
+        u.emu_start(MAIN + MODDELTA + m.sym['crm_walk_owns_stride'], STOP, count=1000)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == STOP
+        return bool(reg(0))
+
+    def rendered_view(yaw, pitch):
+        # The native camera copy and the view the player can actually see may
+        # point in opposite directions during free orbit.
+        m.set_view(yaw + math.pi, .4, 1000.)
+        sy, cy = math.sin(yaw), math.cos(yaw)
+        sp, cp = math.sin(pitch), math.cos(pitch)
+        m.w(G + 0xa8, struct.pack('<12f', -cy, -sy*sp, -sy*cp, 0,
+                                  0, cp, -sp, 0, sy, -cy*sp, -cy*cp, 0))
+
+    def wrapped(value):
+        return math.atan2(math.sin(value), math.cos(value))
+
     # The SDK converts the axes into model space, then the native game
     # function updates P+0xa4. Use a rotated (orthonormal) local matrix so
     # accidentally applying a world vector twice will change the result.
@@ -104,23 +126,50 @@ def main(package, module):
     for actor, story in ((0,0), (2,0x1000), (2,0x80000000)):
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
-        for x, y, heading, busy in ((4096,0,0.,False), (-4096,0,0.,True),
-                                    (2457,3277,.75,False), (-2457,-3277,-1.1,True)):
+        for x, y, heading, view, pitch, busy in (
+                (4096, 0, 0., 0., 0., False), (-4096, 0, 0., 0., 0., True),
+                (4096, 0, 0., 1.6, .45, False), (-4096, 0, 0., 1.6, -.7, True),
+                (2457, 3277, .75, -2.3, .45, False), (-2457, -3277, -1.1, 2.3, -.6, True),
+                (4096, 4096, 1.5, +3.12, -.8, False), (0, -4096, -.4, -.4, 1.5707, True),
+                (0, 4096, 0., math.pi, .2, False), (0, 1590, -1.4, .8, .3, True)):
             m.w(P + 0xa4, struct.pack('<3f', 100., 200., 300.))
             m.w(P + 0x2a8, struct.pack('<3f', 100., 200., 300.))
             m.w(P + 0x18, struct.pack('<12f', 0,0,1,100, 0,1,0,200, -1,0,0,300))
             m.wf(P + 0xb4, heading)
-            m.set_view(-2.3, .45, 1000.)
-            geometry = bytes(u.mem_read(G + 0x14c, 24))
-            assert poll(x, y, busy=busy) == 0x2000000
-            assert words(mid, '<ii') == (0, 0)
+            rendered_view(view, pitch)
+            geometry = bytes(u.mem_read(G + 0xa8, 0xc0))
+            held = poll(x, y, busy=busy)
+            assert held in (0x2000001, 0x2000002)
+            radius = math.hypot(x, y)
+            amplitude = min(1., radius / 4096.)
+            assert words(mid, '<ii') == (0, (1 if held & 1 else -1) * math.ceil(amplitude * 63.))
+            assert abs(m.rf(MAIN + 0xb2cc30) - amplitude) < .0001
+            assert words(MAIN + 0xb2cc38, '<Q') == (P,)
+            # Exercise the installed native cMot3 advance, not just the
+            # scalar stored by our pad callback.
+            m.ww(P + 0x114, 0x100 if held & 1 else 0x200)
+            m.wf(P + 0x228 + 0xdc, 1.5)
+            set_reg(0, P + 0x228)
+            run(0x2b8f38, 0x2b8f3c)
+            rate = struct.unpack('<f', struct.pack('<I', u.reg_read(arm.UC_ARM64_REG_S1)))[0]
+            assert abs(rate - 1.5 * amplitude) < .001, (rate, amplitude)
+            m.ww(P + 0x114, 0)
+            assert words(p2 + 0x70, '<ii') == (x, y)
+            facing = m.rf(P + 0xb4)
+            assert abs(wrapped(facing - heading)) <= .08501
+            if abs(wrapped(view - heading)) > .15:
+                assert abs(wrapped(view - facing)) < abs(wrapped(view - heading))
+            else:
+                assert abs(wrapped(facing - heading)) < .001
+            assert poll(x, y, busy=not busy, advance=False) == held
+            assert m.rf(P + 0xb4) == facing and owns_stride()
             assert consume() == [('sdk', x, y, 0)]
             pos = words(P + 0xa4, '<3f')
             scale = 29. / max(4096., math.hypot(x, y))
-            dx = (math.sin(heading)*y - math.cos(heading)*x)*scale
-            dz = (math.cos(heading)*y + math.sin(heading)*x)*scale
+            dx = (math.sin(view)*y - math.cos(view)*x)*scale
+            dz = (math.cos(view)*y + math.sin(view)*x)*scale
             assert math.dist(pos, (100.+dx, 200., 300.+dz)) < .002, (actor, x, y, pos)
-            assert abs(m.rf(P + 0xb4)-heading) < 1.e-6
+            assert m.rf(P + 0xb4) == facing
             assert reg(22) == 1, 'new displacement must schedule native Chase anchor update'
             # Run the native model update, then the native conditional publisher.
             # The collision pass between these two runs in Eden with world geometry.
@@ -130,18 +179,51 @@ def main(package, module):
             assert math.dist(anchor[3::4], pos) < .002, (anchor[3::4], pos)
             assert consume() == [] and words(P + 0xa4, '<3f') == pos
             assert reg(22) == 0, 'duplicate tick set the movement flag'
-            assert bytes(u.mem_read(G + 0x14c, 24)) == geometry
+            gait, = consume(0x2b8098)
+            assert gait[:4] == ('gait', P, MAIN, 1)
+            local = ((math.cos(facing)*dx - math.sin(facing)*dz)/(radius*scale),
+                     (math.sin(facing)*dx + math.cos(facing)*dz)/(radius*scale))
+            assert math.dist(gait[4:], local) < .001, (gait, local)
+            if local[1] > -.15:
+                assert held & 1
+            elif local[1] < -.40:
+                assert held & 2
+            assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
 
-    # First frame of side-stepping enters the actual packaged leg layer.
-    # Releasing the stick requests that layer's ordinary fade-out.
-    assert consume(0x2b8098) == [('legs', P, MAIN, 3)]
-    assert poll(0, 0, mapped=0) == 0
-    assert consume() == [] and reg(22) == 0
-    assert consume(was_moving=True) == [] and reg(22) == 1
-    assert consume(0x2b8098) == [('legs', P, MAIN, 1)]
-    for y in (-4096, 4096):
-        assert poll(0, y, mapped=3) == 3 and words(mid, '<ii') == (0, y//32)
-        assert consume() == []
+    # Release while the native clip is still playing. Its horizontal root
+    # remains owned until idle, and a weapon or run takes ownership immediately.
+    for state, axes in ((0x100, (-4096, 0)), (0x200, (0, -4096))):
+        m.ww(P + 0x114, state)
+        assert poll(*axes) & 3
+        assert owns_stride() and consume() == [('sdk', *axes, 0)]
+        facing = m.rf(P + 0xb4)
+        rendered_view(facing + 2., 0.)
+        assert poll(0, 0, mapped=0) == 0
+        assert owns_stride() and consume() == [] and reg(22) == 0
+        assert consume(was_moving=True) == [] and reg(22) == 1
+        assert consume(0x2b8098)[0][:4] == ('gait', P, MAIN, 0)
+        assert m.rf(P + 0xb4) == facing
+        for buttons in (0x10, 0x800, 0x40):
+            m.wq(MAIN + 0x124ec50, buttons)
+            assert not owns_stride()
+        m.ww(P + 0x114, 0)
+        assert poll(0, 0, mapped=0) == 0 and not owns_stride()
+
+    # Hold forward with the camera in front of the character, then alternate
+    # pure lateral input. The actor aligns smoothly, with no lateral pivot.
+    m.wf(P + 0xb4, 0.)
+    rendered_view(math.pi, .3)
+    previous = 0.
+    for _ in range(110):
+        poll(0, 4096)
+        facing = m.rf(P + 0xb4)
+        assert abs(wrapped(facing - previous)) <= .08501
+        assert abs(wrapped(math.pi - facing)) <= abs(wrapped(math.pi - previous)) + .001
+        previous = facing
+    assert abs(wrapped(previous - math.pi)) < .003
+    for x in (-4096, 4096, -4096):
+        poll(x, 0)
+        assert abs(wrapped(m.rf(P + 0xb4) - previous)) < .003
 
     for off, fmt, value in (
             (MAIN + 0xb2c7e0, '<I', frame + 9), (MAIN + 0xb2cc4c, '<I', 2),
@@ -155,8 +237,8 @@ def main(package, module):
         m.w(off, old)
     poll(-4096, 0)
     assert consume(0x2b8098, P+0x7000) == [('original', 3, MAIN, P+0x7000)]
-    print('PASS signed and diagonal native displacement and Chase anchors in three campaigns, stable facing and view, '
-          'per-frame dedupe, neutral and forward inputs, leg layer, and action/owner guards')
+    print('PASS camera-relative axes and Chase anchors in three campaigns, forward/back native clips, '
+          'bounded body turns, same-tick dedupe, neutral root ownership, gait and action guards')
 
 
 if __name__ == '__main__':

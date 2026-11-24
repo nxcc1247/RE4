@@ -7,74 +7,146 @@
  * pausing, changing rooms or starting a weapon action cancels it immediately. */
 static struct {
     const uint8_t *player, *game;
-    uint32_t frame, room, generation, last_move;
+    uint32_t frame, room, generation, last_move, last_turn;
     int axes[3];  /* canonical stick pair followed by the SDK speed-bonus flag */
+    float view[2], side, forward;
+    int backward, owns_stride;
 } walk;
-static _Alignas(16) uint8_t walk_legs[0x380];
 
-int crm_strafe_input(uintptr_t main, const uint8_t *player, const uint8_t *game)
+/* G's last displayed camera matrix still contains the rendered basis at the
+ * pad poll. Its negative Z column points into the screen. Near a vertical
+ * view the horizontal screen-right axis gives the same heading. */
+static int walking_view(const uint8_t *game, float out[2])
+{
+    const float *m = (const float *)(game + 0xa8);
+    float x = -m[2], z = -m[10];
+    float flat = x*x + z*z;
+    float norm = flat + m[6]*m[6];
+    if (!(norm > .98f && norm < 1.02f))
+        return 0;
+    if (flat < .0001f) {
+        x = m[8];
+        z = -m[0];
+        flat = x*x + z*z;
+        if (!(flat > .98f && flat < 1.02f))
+            return 0;
+    }
+    float length = __builtin_sqrtf(flat);
+    out[0] = x / length;
+    out[1] = z / length;
+    return 1;
+}
+
+static float wrap_heading(float angle)
+{
+    const float pi = 3.14159265f;
+    while (angle > pi) angle -= 2.f*pi;
+    while (angle < -pi) angle += 2.f*pi;
+    return angle;
+}
+
+int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 {
     const int *axes = (const int *)(main + 0xb2c7b0);
     int x = axes[0], y = axes[1];
+    float view[2];
     if (!crm_campaign(game) || !crm_ada_controls_available(game) ||
-        !*(const uintptr_t *)(main + 0xb2c7a0) || !*(const uintptr_t *)(main + 0xb2c7e8))
+        !*(const uintptr_t *)(main + 0xb2c7a0) || !walking_view(game, view)) {
+        walk.player = 0;
         return 0;
-    /* The radial dead zone was already applied. Keep the ordinary forward
-     * and backward clips when the stick is essentially on their axis. */
-    int sideways = __builtin_abs(x) * 12 > __builtin_abs(y);
+    }
+    float heading = *(const float *)(player + 0xb4);
+    float dt = *(const float *)(game + 0xa4);
+    if (!(__builtin_fabsf(heading) <= 16.f && dt > 0.f && dt <= 3.f)) {
+        walk.player = 0;
+        return 0;
+    }
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
     uint32_t room = *(const uint32_t *)(game + 0x5020);
     uint32_t generation = *(const uint32_t *)(main + 0xb2cc4c);
     if (walk.player != player || walk.game != game || walk.room != room ||
         walk.generation != generation || frame - walk.frame > 1) {
-        *(uintptr_t *)walk_legs = 0;
         walk.last_move = frame - 1;
+        walk.last_turn = frame - 1;
+        walk.backward = walk.owns_stride = 0;
     }
     walk.player = player;
     walk.game = game;
     walk.frame = frame;
     walk.room = room;
     walk.generation = generation;
-    walk.axes[0] = sideways ? x : 0;
-    walk.axes[1] = sideways ? y : 0;
-    return sideways;
+    walk.axes[0] = x;
+    walk.axes[1] = y;
+    walk.view[0] = view[0];
+    walk.view[1] = view[1];
+    if (!x && !y) {
+        if (player[0x115] != 1 && player[0x115] != 2)
+            walk.owns_stride = 0;
+        walk.backward = 0;
+        return 0;
+    }
+    if (walk.last_turn != frame) {
+        /* Face the camera's forward direction at a bounded rate, independently
+         * of lateral stick sign. Orbiting the camera while idle never turns the actor. */
+        float error = wrap_heading(crm_atan2f(view[0], view[1]) - heading);
+        float step = error * (1.f - crm_expneg(.26f * dt));
+        float limit = .17f * dt;
+        heading = wrap_heading(heading + __builtin_fmaxf(-limit, __builtin_fminf(step, limit)));
+        *(float *)(player + 0xb4) = heading;
+        walk.last_turn = frame;
+    }
+    float radius = __builtin_sqrtf((float)x*x + (float)y*y);
+    float dx = (view[0]*y - view[1]*x) / radius;
+    float dz = (view[1]*y + view[0]*x) / radius;
+    float sine = crm_sinf(heading), cosine = crm_cosf(heading);
+    walk.side = cosine*dx - sine*dz;
+    walk.forward = sine*dx + cosine*dz;
+    /* Keep one clip across nearly sideways travel to avoid restarting the
+     * arms and feet when small stick noise crosses their forward axis. */
+    if (walk.forward < -.40f) walk.backward = 1;
+    if (walk.forward > -.15f) walk.backward = 0;
+    walk.owns_stride = 1;
+    float amplitude = __builtin_fminf(radius / 4096.f, 1.f);
+    *(float *)(main + 0xb2cc30) = amplitude;
+    *(const uint8_t **)(main + 0xb2cc38) = player;
+    int magnitude = (int)__builtin_ceilf(amplitude * 63.f);
+    return walk.backward ? -magnitude : magnitude;
+}
+
+static int current_walk(uintptr_t main, const uint8_t *player)
+{
+    const uint8_t *game = walk.game;
+    return player && player == walk.player && player == *(uint8_t **)(main + 0x113b398) &&
+           walk.frame == *(const uint32_t *)(main + 0xb2c7e0) &&
+           game == *(uint8_t **)(main + 0xb1ae08) && crm_campaign(game) && crm_ada_controls_available(game) &&
+           walk.room == *(const uint32_t *)(game + 0x5020) &&
+           walk.generation == *(const uint32_t *)(main + 0xb2cc4c) &&
+           !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
+           !player[0x114] && player[0x115] <= 4;
+}
+
+int crm_walk_owns_stride(uintptr_t main, const uint8_t *player)
+{
+    return walk.owns_stride && current_walk(main, player);
 }
 
 void crm_walk_motion(int action, uintptr_t main, uint8_t *player)
 {
     typedef void (*Dispatch)(int, uintptr_t, uint8_t *);
     typedef void (*Motion)(uint8_t *, const uint8_t *, const int *, uintptr_t, uint32_t, const float *);
-    typedef void (*Layer)(uint8_t *, uintptr_t, void *, unsigned);
-    const uint8_t *game = walk.game;
-    uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
-    if (!player || player != walk.player || player != *(uint8_t **)(main + 0x113b398) ||
-        frame != walk.frame || game != *(uint8_t **)(main + 0xb1ae08) ||
-        !crm_ada_controls_available(game) || walk.room != *(const uint32_t *)(game + 0x5020) ||
-        walk.generation != *(const uint32_t *)(main + 0xb2cc4c) ||
-        *(const uint64_t *)(main + 0x124ec50) & 0x850 ||
-        player[0x114] || player[0x115] > 4) {
+    if (!current_walk(main, player)) {
         Dispatch original = *(Dispatch *)(main + 0xb2c7a8);
         original(action, main, player);
         return;
     }
-    int active = walk.axes[0] != 0;
-    if (action == 1 && active && walk.last_move != frame) {
-        walk.last_move = frame;
-        float heading = *(const float *)(player + 0xb4);
-        if (!(__builtin_fabsf(heading) <= 16.f))
-            return;
-        float forward[] = {crm_sinf(heading), crm_cosf(heading)};
+    int active = walk.axes[0] || walk.axes[1];
+    if (action == 1 && active && walk.last_move != walk.frame) {
+        walk.last_move = walk.frame;
         uintptr_t sdk = *(uintptr_t *)(main + 0xb2c7a0);
         if (sdk)
-            ((Motion)(sdk + 0x404))(player, game, walk.axes, main + 0x2b86a0, 0x42680000, forward);
-    } else if (action == 3 && (active || *(uintptr_t *)walk_legs)) {
-        uintptr_t rtld = *(uintptr_t *)(main + 0xb2c7e8);
-        if (rtld && crm_locomotion_rig(player)) {
-            ((Layer)(rtld + 0xdc))(player, main, walk_legs, active ? 3 : 1);
-            if (!active && *(float *)(walk_legs + 0x1c) == 0.f)
-                *(uintptr_t *)walk_legs = 0;
-        }
-    }
+            ((Motion)(sdk + 0x404))(player, walk.game, walk.axes, main + 0x2b86a0, 0x42680000, walk.view);
+    } else if (action == 3)
+        crm_walk_gait(player, main, walk.side, walk.forward, active);
 }
 
 /* Called under the ordinary movement input lock. Only the body turn rate

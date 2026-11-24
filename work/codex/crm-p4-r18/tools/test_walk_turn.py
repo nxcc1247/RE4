@@ -127,9 +127,9 @@ def main(package, module):
             run(entry,accepted if state <= 0x300 or state == 0x400 else rejected)
             assert u.reg_read(UC_ARM64_REG_X30) == lr
 
-    # Compare native input-edge production on the same mapped input with
-    # the full return from the walking hook. Include direction combinations,
+    # An unavailable SDK must preserve native input-edge production, including
     # partial analog deflection, an old sprint and camera lock contention.
+    # The valid camera-relative service runs in test_walking_strafe.py.
     mid, pad = P+0x16000, P+0x16200
     u.reg_write(UC_ARM64_REG_X19, mid)
     u.reg_write(UC_ARM64_REG_X24, pad)
@@ -164,7 +164,7 @@ def main(package, module):
                 assert bytes(u.mem_read(pad+0x10,32)) == expected
                 assert bytes(u.mem_read(mid,8)) == source and abs(m.rf(P+0xb4)-.73)<1.e-6
                 assert struct.unpack('<I',u.mem_read(p2,4))[0] == (0 if lock==1 else lock)
-    print('PASS native walk, backward and diagonal inputs, standing-turn sprint entry, '
+    print('PASS native walk fallback, backward and diagonal inputs, standing-turn sprint entry, '
           'smooth sprint reversals at 30/60 Hz, release to walking and weapon gates')
 
 
