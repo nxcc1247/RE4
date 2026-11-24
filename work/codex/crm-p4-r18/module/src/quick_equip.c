@@ -19,7 +19,8 @@ static unsigned pending_direction, last_direction;
 
 static struct {
     uintptr_t player;
-    unsigned id, slot, occupied;
+    unsigned id, slot;
+    uint16_t icons[8];
     enum CrmCampaign campaign;
     uint32_t frame;
     uint16_t room;
@@ -141,6 +142,23 @@ static uintptr_t find_item(uintptr_t manager, unsigned id, uintptr_t selected)
     return 0;
 }
 
+int crm_shortcut_can_bind(uintptr_t main, uintptr_t selected)
+{
+    return selected && find_item(main + ITEM_MANAGER, 0, selected) &&
+        weapon_or_grenade(main, *(const uint16_t *)selected);
+}
+
+int crm_shortcut_bind_record(uintptr_t main, uintptr_t selected, unsigned slot)
+{
+    enum CrmCampaign campaign = crm_campaign((const void *)ptr_at(main + GAME_PTR));
+    if (!campaign || slot >= 8 || !crm_shortcut_can_bind(main, selected) ||
+        !crm_shortcut_set(main, campaign - 1, slot, *(const uint16_t *)selected))
+        return 0;
+    last_direction = 0;
+    ((void (*)(int, int, void *, int, int, void *))(main + SYSTEM_SOUND))(0, 10, 0, 0, 0, 0);
+    return 1;
+}
+
 int crm_quick_bind(uintptr_t main, uintptr_t puzzle, uintptr_t board,
                    unsigned held, unsigned press)
 {
@@ -152,19 +170,9 @@ int crm_quick_bind(uintptr_t main, uintptr_t puzzle, uintptr_t board,
         !puzzle || !board || board != ptr_at(puzzle) ||
         board != ptr_at(puzzle + 0x58) || ptr_at(puzzle + 0x20) || ptr_at(puzzle + 0x28))
         return 1;
-    enum CrmCampaign campaign = crm_campaign((const void *)ptr_at(main + GAME_PTR));
-    if (!campaign)
-        return 1;
     uintptr_t piece = ((uintptr_t (*)(uintptr_t, uintptr_t))(main + FIND_PIECE))(puzzle, board);
     uintptr_t selected = piece ? ptr_at(piece + 0x30) : 0;
-    if (!selected || !find_item(main + ITEM_MANAGER, 0, selected))
-        return 1;
-    unsigned id = *(const uint16_t *)selected;
-    unsigned slot = slot_for(direction) + (modifier == R3);
-    if (weapon_or_grenade(main, id) && crm_shortcut_set(main, campaign - 1, slot, id)) {
-        last_direction = 0;
-        ((void (*)(int, int, void *, int, int, void *))(main + SYSTEM_SOUND))(0, 10, 0, 0, 0, 0);
-    }
+    crm_shortcut_bind_record(main, selected, slot_for(direction) + (modifier == R3));
     return 1;
 }
 
@@ -210,48 +218,30 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
         notice.age = 0.f;
         notice.id = id;
         notice.slot = slot + (first ^ i);
-        notice.occupied = 0;
-        for (unsigned n = 0; n < 8; ++n) {
-            unsigned bound = crm_shortcut_get(main, campaign - 1, n);
-            if (bound <= 0x10f && find_item(manager, bound, 0))
-                notice.occupied |= 1u << n;
-        }
+        crm_shortcut_owned_icons(main, campaign - 1, notice.icons);
         break;
     }
 }
 
-/* Private MessageWork and native buffered glyph records. Only the original
- * draw call shares the scene's MessageControl; no gameplay message slot or
- * input state is borrowed for a shortcut. */
-typedef struct {
-    uint8_t pad00[0x18];
-    float scale_x, scale_y;
-    uint8_t pad20[2];
-    uint16_t item;
-    uint8_t pad24[4];
-    const void *font;
-    int16_t x, y;
-    uint8_t pad34[0x54];
-    uint32_t color;
-    uint8_t pad8c[0x1c];
-    const uint16_t *script;
-    uint8_t padb0[0x38];
-    void *begin, *end;
-    uint8_t padf8[0x48];
-} NoticeText;
+/* Use the equipment manager's own attachment resolution without changing
+ * the equipped record. Unavailable bindings have the same empty appearance
+ * as unassigned slots and are skipped by the native equip path above. */
+void crm_shortcut_owned_icons(uintptr_t main, unsigned profile, uint16_t ids[8])
+{
+    uintptr_t manager = main + ITEM_MANAGER;
+    for (unsigned n = 0; n < 8; ++n) {
+        unsigned bound = crm_shortcut_get(main, profile, n);
+        uintptr_t item = bound <= 0x10f ? find_item(manager, bound, 0) : 0;
+        ids[n] = item ? (uint16_t)((unsigned (*)(uintptr_t, uintptr_t))
+            (main + 0x298b40))(manager, item) : UINT16_MAX;
+    }
+}
 
-typedef struct {
-    int16_t x, y;
-    uint16_t glyph;
-    uint8_t width, height;
-    uint32_t color;
-    uint8_t pad[0x14];
-} NoticeGlyph;
-
-_Static_assert(sizeof(NoticeText) == 0x140 && sizeof(NoticeGlyph) == 0x20, "Switch font records");
+extern void crm_case_assignment_draw(uintptr_t main);
 
 void crm_quick_notice_draw(uintptr_t main)
 {
+    crm_case_assignment_draw(main);
     if (!notice.player)
         return;
     uintptr_t game = ptr_at(main + GAME_PTR);
@@ -273,76 +263,8 @@ void crm_quick_notice_draw(uintptr_t main)
         return;
     }
     /* Critical/merchant prompts and cutscenes have render priority. */
-    if (((const uint8_t *)game)[0x86ff] || !(ptr_at(main+0x124ffb0+0x20)))
+    if (((const uint8_t *)game)[0x86ff])
         return;
-    const uint8_t *font = (const uint8_t *)(main + 0x124fab0);
-    if (!(font[0] & 1u) || !font[0xfc] || !font[0xfd] || !ptr_at((uintptr_t)font + 0xf0))
-        return;
-
-    static const uint16_t item_name_code = 0x10;
-    NoticeText text = {0};
-    text.item = (uint16_t)notice.id;
-    text.script = &item_name_code;
-    text.font = font;
-    /* The same command the retail pickup message uses. It selects the
-     * active language's item bank, including the game's special aliases. */
-    ((int (*)(NoticeText *))(main + 0x2b1bf0))(&text);
-    const uint16_t *name = text.script;
-    if (!name || *name != 0)
-        return;
-    ++name;
-    unsigned count = 0;
-    while (count < 64 && name[count] >= 0x80)
-        ++count;
-    if (!count)
-        return;
-
-    NoticeGlyph glyphs[2 * (8 + 64)];
-    text.begin = text.end = glyphs;
-    typedef void (*Emit)(NoticeText *, unsigned, const void *);
-    Emit emit = (Emit)(main + 0x2b2180);
-    /* The Switch field view crops the top of the 512 x 448 message plane.
-     * Keep the entire compass below that edge even at the largest slot size. */
-    enum { NAME_X = 123, RIGHT_MARGIN = 490 };
-    static const int8_t key_x[4] = {0, 29, 0, -29}, key_y[4] = {-19, 0, 19, 0};
     const unsigned alpha = notice.age <= 36.f ? 255u : (unsigned)((48.f - notice.age) * 21.25f);
-    for (unsigned n = 0; n < 8; ++n) {
-        int active = n == notice.slot;
-        text.x = (int16_t)(54 + key_x[n/2] + 16 * (int)(n%2));
-        text.y = (int16_t)(91 + key_y[n/2] - active);
-        text.scale_x = (active ? 20.f : 16.f) / font[0xfc];
-        text.scale_y = (active ? 22.f : 18.f) / font[0xfd];
-        text.color = active ? 0xffdd88ffu :
-                     (notice.occupied & (1u << n)) ? 0xffffffffu : 0xb7b7b7a0u;
-        emit(&text, 4u + n%2, font); /* Native numerals 1 and 2. */
-    }
-    text.x = NAME_X;
-    text.y = 91;
-    text.scale_x = 16.f / font[0xfc];
-    text.scale_y = 18.f / font[0xfd];
-    text.color = 0xfffff4ffu;
-    for (unsigned i = 0; i < count; ++i) {
-        if (name[i] == 0x80)
-            text.x += 6;
-        else
-            emit(&text, name[i] - 0x80u, font);
-    }
-    unsigned total = (unsigned)((NoticeGlyph *)text.end - glyphs);
-    float fit = text.x > RIGHT_MARGIN ? (float)(RIGHT_MARGIN - NAME_X) / (text.x - NAME_X) : 1.f;
-    /* Paint a shadow under the same glyphs for contrast against daylight. */
-    for (unsigned i = 0; i < total; ++i) {
-        NoticeGlyph *g = &glyphs[i], *front = &glyphs[total+i];
-        if (i >= 8) {
-            g->x = (int16_t)(NAME_X + (g->x - NAME_X) * fit);
-            g->width = (uint8_t)(g->width * fit);
-        }
-        *front = *g;
-        unsigned a = (g->color & 255u) * alpha / 255u;
-        front->color = (g->color & 0xffffff00u) | a;
-        ++g->x;
-        ++g->y;
-        g->color = a * 3 / 4;
-    }
-    text.end = glyphs + 2*total;
-    ((void (*)(NoticeText *))(main + 0x2b14b0))(&text);
+    crm_shortcut_icons(main, notice.icons, notice.slot, 89, 97, alpha, 1.f);
 }

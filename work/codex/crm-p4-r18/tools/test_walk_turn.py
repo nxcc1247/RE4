@@ -1,4 +1,4 @@
-"""Test the installed ordinary-walk input islands against RE4 1.0.2."""
+"""Check native walking and camera-relative sprinting on the installed ARM64 paths."""
 import math
 from pathlib import Path
 import struct
@@ -7,8 +7,9 @@ import sys
 from unicorn.arm64_const import (
     UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_S0, UC_ARM64_REG_S1,
     UC_ARM64_REG_S3, UC_ARM64_REG_S5, UC_ARM64_REG_W9, UC_ARM64_REG_W23,
-    UC_ARM64_REG_X20, UC_ARM64_REG_X21, UC_ARM64_REG_X22, UC_ARM64_REG_X25,
-    UC_ARM64_REG_X28,
+    UC_ARM64_REG_X0, UC_ARM64_REG_X8, UC_ARM64_REG_X19, UC_ARM64_REG_X20,
+    UC_ARM64_REG_X21, UC_ARM64_REG_X22, UC_ARM64_REG_X24, UC_ARM64_REG_X25,
+    UC_ARM64_REG_X26, UC_ARM64_REG_X27, UC_ARM64_REG_X28,
 )
 from test_c6_special import G, M, MAIN, P, STACK
 
@@ -33,7 +34,7 @@ def main(package, module):
         assert u.reg_read(UC_ARM64_REG_PC) == MAIN+last
         assert u.reg_read(UC_ARM64_REG_SP) == STACK+0x80000
 
-    def step(yaw, target, dt, held=0):
+    def step(yaw, target, dt, held=0x40):
         nonlocal frame
         error = (target-yaw + math.pi) % (2*math.pi) - math.pi
         float_reg(UC_ARM64_REG_S0, error)
@@ -62,13 +63,13 @@ def main(package, module):
                 yaw = after
             assert abs(yaw-target) < 2.e-5 and forward
             assert max(speeds) > 2*speeds[0] and speeds[-1] < .0001
-        # Abrupt reversal in mid-walk starts steering back on this frame.
+        # Abrupt reversal in mid-run starts steering back on this frame.
         yaw, _ = step(0., 1., dt)
         yaw, _ = step(yaw, 1., dt)
         after, _ = step(yaw, -2., dt)
         assert 0. < yaw-after < .05*dt
 
-    for held, state in ((0x40,0), (0x10,0x600), (0x800,0xb00), (0,0x600)):
+    for held, state in ((0x10,0x600), (0x800,0xb00), (0x40,0x600)):
         m.ww(P+0x114,state)
         after, _ = step(0., 2.2, .5, held)
         assert abs(after - .3) < 1.e-5
@@ -80,7 +81,7 @@ def main(package, module):
     m.wf(G+0xa8+8, -math.sin(theta))
     m.wf(G+0xa8+24, 0.)
     m.wf(G+0xa8+40, -math.cos(theta))
-    for valid, held, end in ((1,0,0x1c3568), (0,0x40,0x1e04e8), (0,0,0x1d3444)):
+    for valid, held, end in ((1,0x40,0x1c3568), (0,0x810,0x1e04e8), (0,0x40,0x1d3444)):
         u.reg_write(UC_ARM64_REG_W9, valid)
         u.reg_write(UC_ARM64_REG_X28, held)
         run(0x1c3564,end)
@@ -91,8 +92,57 @@ def main(package, module):
     m.wf(G+0xa8+8,float('nan'))
     u.reg_write(UC_ARM64_REG_W9,0)
     run(0x1c3564,0x1e04e8)
-    print('PASS walk turn start, reversal, intermediate yaw and settling at 30/60 Hz; '
-          'rendered fallback, sprint and weapon paths')
+    # The input gate also admits a sprint started during an original standing
+    # turn, but keeps the native quick-turn action and blocked scenes outside.
+    m.w(MAIN+0x113176c, bytes([10]))
+    m.wq(MAIN+0x124ec50, 0)
+    m.ww(P+0x544, 0)
+    m.ww(G+0x1a8, 0)
+    for state, blocked, accepted in ((0x400,0,True), (0x500,0,False),
+                                      (0x400,1 << 28,False), (0x100,0,True)):
+        m.ww(P+0x114,state)
+        m.ww(G+0x1a8,blocked)
+        run(0x1b9a48,0x1b9a4c)
+        assert u.reg_read(UC_ARM64_REG_X0) == (P if accepted else 0)
+
+    # Compare native input-edge production on the same mapped input with
+    # the full return from the walking hook. Include direction combinations,
+    # partial analog deflection, an old sprint and camera lock contention.
+    mid, pad = P+0x16000, P+0x16200
+    u.reg_write(UC_ARM64_REG_X19, mid)
+    u.reg_write(UC_ARM64_REG_X24, pad)
+    u.reg_write(UC_ARM64_REG_X26, 0)
+    u.reg_write(UC_ARM64_REG_X27, 0)
+    for axes, mapped in (((0,0),0), ((0,-63),0x2000002),
+                         ((18,27),0x9000009), ((-38,-51),0x6000006),
+                         ((63,0),0x8000008), ((0,18),0x1000001)):
+        for state in (0, 0x100, 0x200, 0x300, 0x400):
+            m.ww(P+0x114,state)
+            for entry, lock in ((0x1c3564,1),(0x1e0db4,77)):
+                source = struct.pack('<ii', *axes)
+                previous = 0x1000041
+                m.w(mid, source)
+                m.w(pad+0x10, struct.pack('<4Q', previous,mapped,0,0))
+                u.reg_write(UC_ARM64_REG_X8,mapped)
+                # Unmodified native key edge production begins at +260aa0.
+                u.reg_write(UC_ARM64_REG_W9,previous)
+                run(0x260aa0,0x260ad0)
+                expected = bytes(u.mem_read(pad+0x10,32))
+                m.w(pad+0x10, struct.pack('<4Q', previous,mapped,0,0))
+                m.ww(p2,lock)
+                m.wf(P+0xb4,.73)
+                u.reg_write(UC_ARM64_REG_X25,MAIN)
+                u.reg_write(UC_ARM64_REG_X20,P)
+                u.reg_write(UC_ARM64_REG_X26,0)
+                u.reg_write(UC_ARM64_REG_X27,0)
+                u.reg_write(UC_ARM64_REG_X28,mapped)
+                u.reg_write(UC_ARM64_REG_W9,0 if state & 0x100 else 1)
+                run(entry,0x260ad0)
+                assert bytes(u.mem_read(pad+0x10,32)) == expected
+                assert bytes(u.mem_read(mid,8)) == source and abs(m.rf(P+0xb4)-.73)<1.e-6
+                assert struct.unpack('<I',u.mem_read(p2,4))[0] == (0 if lock==1 else lock)
+    print('PASS native walk, backward and diagonal inputs, standing-turn sprint entry, '
+          'smooth sprint reversals at 30/60 Hz, release to walking and weapon gates')
 
 
 if __name__ == '__main__':

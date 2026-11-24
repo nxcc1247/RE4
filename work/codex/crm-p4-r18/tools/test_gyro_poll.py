@@ -11,6 +11,38 @@ from unicorn.arm64_const import *
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
+def test_pause_orbit(m):
+    """Exercise the installed branch at the invalidation point, under its native lock."""
+    u = m.uc
+    pin = MAIN + 0xb2c740
+    site, observer, unlock = (MAIN + off for off in (0x1dfe18, 0x275ce4, 0x1e03f8))
+    room = 0x10f
+    m.wq(MAIN + 0x113b398, P)
+    m.ww(G + 0x5020, room)
+    for routine, owner, token, flags, preserve in (
+        (6, P, room, 65, True), (0x106, P, room, 65, True),
+        (0x206, P, room, 65, True), (0x106, P+64, room, 65, False),
+        (0x106, P, room+1, 65, False), (0x106, P, room, 0, False),
+        (1, P, room, 65, False), (3, P, room, 65, False),
+    ):
+        m.ww(G + 0x28, routine)
+        m.wq(pin+0x500, owner)
+        m.ww(pin+0x508, token)
+        m.ww(pin+0x510, flags)
+        for offset in (4, 0xc4, 0xec):
+            m.ww(pin+offset, 1)
+        u.reg_write(UC_ARM64_REG_X21, G)
+        u.reg_write(UC_ARM64_REG_X22, pin)
+        finish = unlock if preserve else observer
+        u.emu_start(site, finish, count=60)
+        assert u.reg_read(UC_ARM64_REG_PC) == finish
+        if preserve:
+            assert int.from_bytes(u.mem_read(pin+0x510, 4), 'little') == (flags | 4)
+            assert bytes(u.mem_read(pin+4, 4)) == bytes(u.mem_read(pin+0xc4, 4)) == b'\x01\0\0\0'
+            assert bytes(u.mem_read(pin+0xec, 4)) == bytes(4)
+    print('PASS pause entry, Options and resume retain orbit; changed rooms, players and loads invalidate')
+
+
 def test_lookat(m, run):
     u = m.uc
     ctrl = MAIN + 0x1131718
@@ -1591,6 +1623,7 @@ def main():
     test_action_camera(m, run)
     test_draw_handoff(m, run)
     test_muzzle_attachment(m, run)
+    test_pause_orbit(m)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

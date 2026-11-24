@@ -243,6 +243,22 @@ entry crm_case_model_entry
     br x8
 .size crm_case_model_entry, .-crm_case_model_entry
 
+// Item action update, after projecting the native ITA list for this frame.
+entry crm_case_assignment_entry
+    str x30, [sp, #-16]!
+    mov x0, x19
+    mov x1, x20
+    sub x2, x30, #0xa60
+    sub x2, x2, #0x4d1, lsl #12
+    bl crm_case_assignment_step
+    ldr x30, [sp], #16
+    cbnz w0, 1f
+    ldr w8, [x19, #0x120]
+    ret
+1:  add x16, x30, #0xb20
+    br x16
+.size crm_case_assignment_entry, .-crm_case_assignment_entry
+
 .section .bss.control_layout,"aw",%nobits
 crm_ashley_last_label:
     .byte 0

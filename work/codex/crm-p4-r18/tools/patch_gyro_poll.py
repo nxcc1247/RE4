@@ -63,7 +63,10 @@ CAMERA_HANDOFF = (
 )
 
 HOOKS = (
+    (0x1dfe18, 0x940257b3, 'crm_pause_orbit'),
+    (0x1b9a48, 0x97ffa31b, 'crm_walk_input_gate'),
     (0x1c3564, 0x340e7c29, 'crm_walk_pin'),
+    (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
     (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
     (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),

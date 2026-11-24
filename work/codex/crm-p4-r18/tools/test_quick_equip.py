@@ -135,37 +135,15 @@ def check_quick_equip(m, module):
         byte(G + 0x503c, actor)
         m.ww(G + 0x78, flags)
 
-    # Run the retail name-bytecode resolver and glyph generator. Only the
-    # final GPU submission is captured. The two names use distinct glyphs so
-    # a stale slot, stale language, or wrong item is visible in the packet.
+    # Capture the icon grid after the real equipment manager has chosen its
+    # accessory variant. The renderer itself is exercised below at GX level.
     def check_notice():
-        bank, strings, font = P + 0x9000, P + 0xa000, MAIN + 0x124fab0
-        data = MAIN + 0x124ffb0
-        m.wq(MAIN + 0xb26c60, data)
-        m.ww(data + 0x44, 1)
-        m.wq(data + 0x20, bank)
-        m.ww(data, 7)
-        m.wq(MAIN + 0xb25da0, P + 0xb000)
-        m.wq(P + 0xb000, P + 0xb100)
-        byte(P + 0xb108, 7)
-        m.wq(font + 0xf0, P + 0xc000)
-        m.w(P + 0xc000, bytes((0, 20)) * 0x400)
-        byte(font, 1)
-        m.w(font + 0xfc, bytes((28, 28)))
-        for i, item in enumerate((35, 39)):
-            m.wq(bank + 8 + 8*item, strings + 0x90*i - bank)
-            m.w(strings + 0x90*i, struct.pack('<5H', 0, 0x200+i, 0x80, 0x250+i, 14))
         m.wf(G + 0xa4, .5)
         draws = []
         def capture():
-            work = u.reg_read(reg(0))
-            start, end = struct.unpack('<2Q', u.mem_read(work + 0xe8, 16))
-            assert end - start == 2*10*32
-            glyphs = [struct.unpack('<hhHBBI', u.mem_read(a, 12)) for a in range(start,end,32)]
-            assert all(back[0] == face[0]+1 and back[1] == face[1]+1
-                       for back,face in zip(glyphs[:10], glyphs[10:]))
-            draws.append(glyphs[10:])
-        intercept(MAIN + 0x2b14b0, capture)
+            icons = struct.unpack('<8H', u.mem_read(u.reg_read(reg(1)), 16))
+            draws.append((icons, u.reg_read(reg(2)), u.reg_read(reg(5))))
+        intercept(module + m.sym['crm_shortcut_icons'], capture)
         default_slots = bytes(u.mem_read(MAIN+0xb00648, 16*0x140))
         def check_draw_hook():
             controller = MAIN+0xb00648
@@ -192,13 +170,8 @@ def check_quick_equip(m, module):
             call('crm_quick_notice_draw', MAIN)
         def confirm(item, index):
             draw()
-            glyphs = draws[-1]
-            assert [g[2] for g in glyphs[-2:]] == [0x180+(item==39), 0x1d0+(item==39)]
-            assert glyphs[index][-1] == 0xffdd88ff
-            assert min(g[1] for g in glyphs[:8]) >= 70
-            assert glyphs[0][0] + glyphs[0][3] < glyphs[1][0]
-            assert max(g[0] + g[3] for g in glyphs[:8]) + 5 <= glyphs[8][0]
-            assert glyphs[-1][0] > glyphs[-2][0] + glyphs[-2][3]
+            icons, selected, alpha = draws[-1]
+            assert icons[index] == item and selected == index and alpha == 255
         for actor, flags in ((0,0),(2,0x1000),(2,0x80000000)):
             campaign(actor, flags)
             assert bind(0,8,0x8000) and bind(1,8,0x4000)
@@ -212,12 +185,12 @@ def check_quick_equip(m, module):
             byte(items + 4, 0)
             assert tap(8) == 39
             confirm(39,1)
-            assert draws[-1][0][-1] == 0xb7b7b7a0
+            assert draws[-1][0][0] == 0xffff
             byte(items + 4, 1)
         for _ in range(75):
             sample(0)
             draw()
-        assert 0 < (draws[-1][-1][-1] & 255) < 255
+        assert 0 < draws[-1][2] < 255
         for _ in range(25):
             sample(0)
             draw()
@@ -231,7 +204,7 @@ def check_quick_equip(m, module):
         draw()
         assert len(draws) == n
         assert bytes(u.mem_read(MAIN+0xb00648, 16*0x140)) == default_slots
-        print('PASS native HUD draw ABI and aim, localized name glyphs, active/fallback slots across campaigns, fade and menu cancellation')
+        print('PASS native HUD draw ABI and aim, present/sold icon slots across campaigns, fade and menu cancellation')
 
     try:
         m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
@@ -308,6 +281,10 @@ def check_quick_equip(m, module):
         half(stock + 8, red_index)
         assert bind(red_index, 8, 0x8000) and tap(8) == 37
         assert read(manager + 0x18, 2) == 38
+        display = P+0x18000
+        call('crm_shortcut_owned_icons', MAIN, 0, display)
+        assert read(display, 2) == 38  # Red9 shows its fitted stock in the grid.
+
         assert tap(8) == 39
         # Sold, in transit, wrong owner and zero-count fallback to the surviving slot.
         backup = bytes(u.mem_read(items + red_index * 14, 14))
@@ -396,7 +373,90 @@ def check_quick_equip(m, module):
           'real field frame counter, key mapper and six locomotion dispatch states')
 
 
+def check_icon_geometry(m, module):
+    u = m.uc
+    reg = lambda i: getattr(R, 'UC_ARM64_REG_X' + str(i))
+    def read_float(regid):
+        return struct.unpack('<f',struct.pack('<I',u.reg_read(regid)))[0]
+
+    hooks = []
+    def intercept(off, callback):
+        def wrapped(uc, pc, size, _):
+            callback()
+            uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(reg(30)))
+        hooks.append(u.hook_add(UC_HOOK_CODE,wrapped,begin=MAIN+off,end=MAIN+off))
+    draws, batches = [], []
+    pending = []
+    def begin():
+        assert not batches, 'GXBegin would discard an unsubmitted primitive'
+        batches.append([u.reg_read(reg(0)),u.reg_read(reg(2)),[]])
+    def pos():
+        assert not pending and read_float(R.UC_ARM64_REG_S2) == 0
+        pending.extend([read_float(R.UC_ARM64_REG_S0),read_float(R.UC_ARM64_REG_S1)])
+    def color():
+        assert len(pending) == 2
+        rgba = tuple(u.reg_read(reg(i))&255 for i in range(4))
+        batches[-1][2].append((*pending,rgba))
+        pending.clear()
+    def finish():
+        assert batches and len(batches[-1][2]) == batches[-1][1] and not pending
+        assert u.reg_read(reg(0)) == 0x34
+        draws.append(batches.pop())
+
+    try:
+        # Host intercepts at the original graphics command entry points.
+        # Geometry, material choices and attachment composition run in ARM64.
+        for off in (0x27a0d0,0x2515e0,0x279780,0x2507d0,0x2511a0,0x251260,0x250ea0,
+                    0x251140,0x251460,0x250f70,0x251f80,0x251580,0x251520,0x251a80,
+                    0x251a20,0x24fd30,0x251f20,0x251e90):
+            intercept(off, lambda: None)
+        intercept(0x24fb30,begin)
+        intercept(0x250bc0,pos)
+        intercept(0x24fd80,color)
+        intercept(0x250060,finish)
+        addr = P+0x18020
+        def render(slots,selected,alpha=255):
+            m.w(addr,struct.pack('<8H',*slots))
+            draws.clear()
+            for i,v in enumerate((MAIN,addr,selected,89,97,alpha)):
+                u.reg_write(reg(i),v)
+            u.reg_write(R.UC_ARM64_REG_S0,0x3f800000)
+            u.reg_write(reg(30),STOP)
+            u.emu_start(module+m.sym['crm_shortcut_icons'],STOP,count=500000)
+            assert u.reg_read(R.UC_ARM64_REG_PC)==STOP
+            assert not batches, 'last primitive never submitted'
+            sample=draws
+            tiles=[b for b in sample if b[0]==0x80]
+            assert len(tiles)==8 and [i for i,b in enumerate(tiles) if b[1]==16]==[selected]
+            for mode,count,vertices in sample:
+                assert count==len(vertices) and mode in (0x80,0x98)
+                assert all(2<x<178 and 60<y<132 and 0<col[3]<=alpha for x,y,col in vertices)
+            return tuple(tuple(b[2]) for b in sample if b[0]==0x98)
+        signatures = {}
+        for item in range(0x110):
+            u.reg_write(reg(0),item)
+            u.reg_write(reg(1),P+0x18800)
+            u.reg_write(reg(30),STOP)
+            u.emu_start(MAIN+0x2970d0,STOP,count=200)
+            if u.mem_read(P+0x18802,1)[0] not in (1,3):
+                continue
+            shape=render([item]+[0xffff]*7,0)
+            assert shape, ('missing silhouette',item)
+            if shape in signatures:
+                assert (signatures[shape],item)==(33,64)  # same Punisher
+            else:
+                signatures[shape]=item
+        assert len(signatures)==38
+        assert not render([0xffff]*8,2)
+        assert render([1,14,37,50,81,153,109,171],4,63)
+    finally:
+        for h in hooks:
+            u.hook_del(h)
+    print('PASS all 39 bindable IDs classified by native ItemInfo; native HUD geometry, variants, opacity and eight slots')
+
+
 if __name__ == '__main__':
     machine = M(sys.argv[1], sys.argv[2])
     check_shortcut_hooks(machine, MAIN + MODDELTA)
     check_quick_equip(machine, MAIN + MODDELTA)
+    check_icon_geometry(machine, MAIN + MODDELTA)

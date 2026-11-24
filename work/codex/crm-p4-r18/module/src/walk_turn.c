@@ -3,15 +3,15 @@
 #include "campaign.h"
 
 /* Called under the ordinary movement input lock. Only the body turn rate
- * changes. The original handler still commits the yaw, selects the walking
+ * changes. The original handler still commits the yaw, selects the running
  * clip, applies analog speed and resolves the player's collision. */
 static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, frame;
     float velocity;
-} walk_turn;
+} sprint_turn;
 
-float crm_walk_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
+float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
                     float error, float dt, float native_step)
 {
     if (!crm_campaign(game) || !(dt > 0.f && dt <= 3.f))
@@ -20,10 +20,10 @@ float crm_walk_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
     uint32_t generation = *(const uint32_t *)(main + 0xb2cc4c);
     uint32_t room = *(const uint32_t *)(game + 0x5020);
     float speed = 0.f;
-    if (walk_turn.player == player && walk_turn.game == game && walk_turn.room == room &&
-        walk_turn.generation == generation && frame - walk_turn.frame == 1 &&
-        walk_turn.velocity * error > 0.f)
-        speed = __builtin_fabsf(walk_turn.velocity);
+    if (sprint_turn.player == player && sprint_turn.game == game && sprint_turn.room == room &&
+        sprint_turn.generation == generation && frame - sprint_turn.frame == 1 &&
+        sprint_turn.velocity * error > 0.f)
+        speed = __builtin_fabsf(sprint_turn.velocity);
     /* Radians per 30 Hz game tick. The stopping-speed bound eases the last
      * few degrees; a short input or a reversing stick can steer immediately. */
     const float acceleration = .09f;
@@ -32,19 +32,19 @@ float crm_walk_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
     float change = acceleration * dt;
     float next = __builtin_fmaxf(speed - change, __builtin_fminf(speed + change, desired));
     float step = .5f * (speed + next) * dt;
-    walk_turn.player = player;
-    walk_turn.game = game;
-    walk_turn.room = room;
-    walk_turn.generation = generation;
-    walk_turn.frame = frame;
-    walk_turn.velocity = step >= distance ? 0.f : __builtin_copysignf(next, error);
+    sprint_turn.player = player;
+    sprint_turn.game = game;
+    sprint_turn.room = room;
+    sprint_turn.generation = generation;
+    sprint_turn.frame = frame;
+    sprint_turn.velocity = step >= distance ? 0.f : __builtin_copysignf(next, error);
     return __builtin_copysignf(__builtin_fminf(step, distance), error);
 }
 
 /* After the camera gives control back, its free-orbit owner may still be
- * empty for a poll. A valid last rendered view can steer this walk without
+ * empty for a poll. A valid last rendered view can steer this sprint without
  * changing any camera state or passing the backward stick to tank controls. */
-int crm_walk_view(const uint8_t *game, const int32_t *stick, float *angles)
+int crm_sprint_view(const uint8_t *game, const int32_t *stick, float *angles)
 {
     if (!crm_campaign(game) || (!stick[0] && !stick[1]))
         return 0;

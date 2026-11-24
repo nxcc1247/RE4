@@ -9,6 +9,49 @@
     sub \reg, \reg, \scratch
 .endm
 
+.global crm_pause_orbit
+.hidden crm_pause_orbit
+.type crm_pause_orbit,%function
+crm_pause_orbit:
+    // Input already owns the orbit lock. Options is main-loop routine 6;
+    // its substates freeze the scene while the pad continues to be polled.
+    // Keep the live orbit only when it still belongs to this player and room.
+    sub x16, x30, #0x1df, lsl #12
+    sub x16, x16, #0xe1c
+    cbz x21, 1f
+    ldrb w8, [x21, #0x28]
+    cmp w8, #6
+    b.ne 1f
+    add x9, x16, #0xfff, lsl #12
+    add x9, x9, #0x13c, lsl #12
+    ldr x9, [x9, #0x398]
+    cbz x9, 1f
+    ldr x10, [x22, #0x500]
+    cmp x9, x10
+    b.ne 1f
+    add x10, x21, #5, lsl #12
+    ldr w10, [x10, #0x20]
+    ldr w8, [x22, #0x508]
+    cmp w8, w10
+    b.ne 1f
+    ldr w8, [x22, #0x510]
+    tbz w8, #0, 1f
+    // The pitch consumer independently invalidates its live sample while
+    // Options is open. Let the regular free-camera restore seed it on resume.
+    tbnz w8, #1, 2f
+    tbz w8, #6, 2f
+    orr w8, w8, #4
+    str w8, [x22, #0x510]
+2:
+    // Input scratch is still cleared by the original path before unlock.
+    add x16, x16, #0x1e0, lsl #12
+    add x16, x16, #0x3f4
+    br x16
+1:  add x16, x16, #0x275, lsl #12
+    add x16, x16, #0xce4
+    br x16
+.size crm_pause_orbit, .-crm_pause_orbit
+
 .macro native_address reg, main, page, low
     add \reg, \main, #\page, lsl #12
     add \reg, \reg, #\low
