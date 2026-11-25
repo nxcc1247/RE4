@@ -136,6 +136,19 @@ crm_walk_turn_rate:
 1:  ret
 .size crm_walk_turn_rate,.-crm_walk_turn_rate
 
+// Native movement masks out forward while the body is more than ~70 degrees
+// from its new heading. A playable sprint can turn during its next stride.
+.global crm_sprint_forward
+.hidden crm_sprint_forward
+.type crm_sprint_forward,%function
+crm_sprint_forward:
+    cset w23, lo                 // displaced result for weapon and other states
+    tbz x28, #6, 1f
+    free_locomotion 1f
+    mov w23, #1
+1:  ret
+.size crm_sprint_forward,.-crm_sprint_forward
+
 .global crm_walk_pin
 .hidden crm_walk_pin
 .type crm_walk_pin,%function

@@ -111,7 +111,6 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
     walk.mode = mode;
     walk.axes[0] = x;
     walk.axes[1] = y;
-    walk.axes[2] = mode == RELOAD_RUN ? axes[2] : 0;
     walk.view[0] = view[0];
     walk.view[1] = view[1];
     if (!x && !y) {
@@ -133,18 +132,11 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
         *(float *)(player + 0xb4) = heading;
         walk.last_turn = frame;
     }
-    float sine = crm_sinf(heading), cosine = crm_cosf(heading);
     if (mode == RELOAD_RUN) {
-        /* Run forward along the turning body's heading, at the weapon's own
-         * analog speed. Feeding the horizontal stick to the SDK a second time
-         * here would move the player sideways during the turn. */
-        walk.axes[0] = 0;
-        walk.axes[1] = (int)(radius + .5f);
-        walk.view[0] = sine;
-        walk.view[1] = cosine;
         walk.backward = 0;
         return radius;
     }
+    float sine = crm_sinf(heading), cosine = crm_cosf(heading);
     walk.side = cosine*dx - sine*dz;
     walk.forward = sine*dx + cosine*dz;
     /* Keep one clip across nearly sideways travel to avoid restarting the
@@ -169,8 +161,8 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 }
 
 /* The weapon dispatcher has already validated its active owner, controller
- * and reload substate, and consumes movement once per input epoch. Walks
- * use the displayed camera basis and sprints advance along the actor's heading. */
+ * and reload substate, and consumes movement once per input epoch. Follow
+ * the requested direction immediately while the body turns into a sprint. */
 void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uintptr_t apply,
                      uint32_t speed, const float *view, uintptr_t main)
 {
@@ -182,11 +174,8 @@ void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uint
         /* The weapon dispatcher selects 140.f only on an actual sprint.
          * A held aiming stance still selects its own 30.f walking speed. */
         enum StrideMode mode = speed == 0x430c0000 ? RELOAD_RUN : RELOAD_WALK;
-        if (prepare_stride(main, player, game, axes, mode)) {
+        if (prepare_stride(main, player, game, axes, mode))
             view = walk.view;
-            if (mode == RELOAD_RUN)
-                axes = walk.axes;
-        }
         if (walk.player == player) {
             if (walk.last_move == walk.frame)
                 return;
@@ -212,17 +201,32 @@ static int current_reload_stride(uintptr_t main, const uint8_t *player)
            *(const uint8_t *)(main + 0x113176c) == 10 && current_stride(main, player);
 }
 
-/* Called after the native lower-body clip is sampled and before the game's
- * leg IK. Its distance-driven run/walk cycle and the upper-body reload are
- * left intact. Only the two foot targets receive the sideways step. */
+/* The model may evaluate IK before player translation in the same poll.
+ * Read the live axes and current rendered heading here, independently of
+ * whether the movement consumer has already prepared its stride. */
 void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsigned intent,
                           void (*decode)(uint8_t *, uintptr_t, uint8_t *, unsigned))
 {
-    int shared = walk.mode == RELOAD_WALK && current_reload_stride(main, player);
+    const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
+    float view[2];
+    int shared = player[0x115] == 6 && player[0x116] == 4 &&
+                 *(const uint8_t *)(main + 0x113176c) == 10 &&
+                 crm_player_controls_available(game) && crm_gun_playable_rig(game) && walking_view(game, view);
     decode(player, main, layer, shared ? intent | 8u : intent);
-    if (shared)
-        crm_walk_gait(player, main, walk.side, walk.forward, (intent & 2u) != 0,
-                      *(const uint32_t *)(layer + 0xc) != 0);
+    if (!shared || (intent & 4u))
+        return;
+    const int *axes = (const int *)(main + 0xb2c7f0);
+    float x = axes[0], y = axes[1], size = __builtin_sqrtf(x*x + y*y);
+    float side = 0.f, forward = 1.f;
+    if (size > 0.f) {
+        float dx = (view[0]*y - view[1]*x) / size, dz = (view[1]*y + view[0]*x) / size;
+        float heading = *(const float *)(player + 0xb4);
+        float sn = crm_sinf(heading), cs = crm_cosf(heading);
+        side = cs*dx - sn*dz;
+        forward = sn*dx + cs*dz;
+    }
+    crm_walk_gait(player, main, side, forward, (intent & 2u) != 0, *(const uint32_t *)(layer + 0xc) != 0);
+    crm_reload_weight_shift(player, layer);
 }
 
 static int current_walk(uintptr_t main, const uint8_t *player)
@@ -239,6 +243,8 @@ int crm_walk_owns_stride(uintptr_t main, const uint8_t *player)
 void crm_walk_motion(int action, uintptr_t main, uint8_t *player)
 {
     typedef void (*Dispatch)(int, uintptr_t, uint8_t *);
+    if (action == 3)
+        crm_clear_reload_sway(player);
     if (!current_walk(main, player)) {
         Dispatch original = *(Dispatch *)(main + 0xb2c7a8);
         original(action, main, player);
@@ -260,7 +266,8 @@ void crm_walk_motion(int action, uintptr_t main, uint8_t *player)
 static struct {
     const uint8_t *player, *game;
     uint32_t room, generation, frame;
-    float velocity;
+    float velocity, target;
+    int reversing;
 } sprint_turn;
 
 float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
@@ -271,16 +278,16 @@ float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
     uint32_t generation = *(const uint32_t *)(main + 0xb2cc4c);
     uint32_t room = *(const uint32_t *)(game + 0x5020);
-    float speed = 0.f;
-    if (sprint_turn.player == player && sprint_turn.game == game && sprint_turn.room == room &&
-        sprint_turn.generation == generation && frame - sprint_turn.frame == 1 &&
-        sprint_turn.velocity * error > 0.f)
-        speed = __builtin_fabsf(sprint_turn.velocity);
+    int continuing = sprint_turn.player == player && sprint_turn.game == game && sprint_turn.room == room &&
+                     sprint_turn.generation == generation && frame - sprint_turn.frame == 1;
+    float speed = continuing && sprint_turn.velocity * error > 0.f ? __builtin_fabsf(sprint_turn.velocity) : 0.f;
     /* Radians per 30 Hz game tick. The stopping-speed bound eases the last
      * few degrees; a short input or a reversing stick can steer immediately. */
-    const float acceleration = .09f;
     float distance = __builtin_fabsf(error);
-    float desired = __builtin_fminf(.30f, __builtin_sqrtf(2.f * acceleration * distance));
+    sprint_turn.reversing = distance > 2.1f || (continuing && sprint_turn.reversing && distance > .08f);
+    float acceleration = sprint_turn.reversing ? .38f : .09f;
+    float limit = sprint_turn.reversing ? .58f : .30f;
+    float desired = __builtin_fminf(limit, __builtin_sqrtf(2.f * acceleration * distance));
     float change = acceleration * dt;
     float next = __builtin_fmaxf(speed - change, __builtin_fminf(speed + change, desired));
     float step = .5f * (speed + next) * dt;
@@ -289,8 +296,31 @@ float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main
     sprint_turn.room = room;
     sprint_turn.generation = generation;
     sprint_turn.frame = frame;
+    sprint_turn.target = wrap_heading(*(const float *)(player + 0xb4) + error);
     sprint_turn.velocity = step >= distance ? 0.f : __builtin_copysignf(next, error);
     return __builtin_copysignf(__builtin_fminf(step, distance), error);
+}
+
+/* Preserve the run clip's own speed and vertical root motion. Its horizontal
+ * displacement follows the stick while the model finishes the about-turn. */
+int crm_sprint_root(uintptr_t main, const uint8_t *player, const float *pos, const float *delta, float *out)
+{
+    const uint8_t *game = sprint_turn.game;
+    if (player != sprint_turn.player || player != *(const uint8_t **)(main + 0x113b398) ||
+        game != *(const uint8_t **)(main + 0xb1ae08) || !crm_player_controls_available(game) ||
+        sprint_turn.frame != *(const uint32_t *)(main + 0xb2c7e0) ||
+        sprint_turn.generation != *(const uint32_t *)(main + 0xb2cc4c) ||
+        sprint_turn.room != *(const uint32_t *)(game + 0x5020) ||
+        (*(const uint64_t *)(main + 0x124ec50) & 0x850) != 0x40 ||
+        *(const uint8_t *)(main + 0x113176c) != 10)
+        return 0;
+    float travel = __builtin_sqrtf(delta[0]*delta[0] + delta[2]*delta[2]);
+    float x = pos[0] + crm_sinf(sprint_turn.target)*travel;
+    float z = pos[2] + crm_cosf(sprint_turn.target)*travel;
+    out[1] = pos[1] + delta[1];
+    out[0] = x;
+    out[2] = z;
+    return 1;
 }
 
 /* After the camera gives control back, its free-orbit owner may still be

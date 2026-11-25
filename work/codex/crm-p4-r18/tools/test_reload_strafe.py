@@ -31,6 +31,10 @@ def main(package, module):
     m.w(P + 9, bytes([32]))
     m.wq(P + 0x108, bones)
     m.w(P + 0x11a, bytes([26]))
+    spine = bones + 0x1f0
+    m.wq(spine + 0x78, bones)
+    neutral = struct.pack('<12f', 1,0,0,12, 0,1,0,10, 0,0,1,-2)
+    m.w(spine + 0x48, neutral)
     for i in range(17, 26):
         parent = 0 if i == 17 else 17 if i == 22 else i - 1
         m.wq(bones + i*0x1f0 + 0x78, bones + parent*0x1f0)
@@ -49,6 +53,11 @@ def main(package, module):
     legs = []
     def decoder(uc, *_):
         legs.append(uc.reg_read(arm.UC_ARM64_REG_W3))
+        entry = uc.reg_read(arm.UC_ARM64_REG_X2)
+        m.wq(entry, P)
+        m.wf(entry + 0x18, .25)
+        m.wf(entry + 0x1c, 1.)
+        m.w(spine + 0x48, neutral)
         for i, xyz in ((20, (-150., 100., -220.)), (24, (150., 110., 240.))):
             m.w(bones + i*0x1f0 + 0xa4, struct.pack('<3f', *xyz))
         uc.reg_write(arm.UC_ARM64_REG_PC, uc.reg_read(arm.UC_ARM64_REG_LR))
@@ -86,20 +95,26 @@ def main(package, module):
                             factor = math.copysign(.5*speed, axis)
                             heading = m.rf(P + 0xb4)
                             if sprint:
-                                expect = (math.sin(heading)*abs(factor), 0., math.cos(heading)*abs(factor))
-                                assert abs(math.remainder(heading-previous_heading, 2*math.pi)) <= .151
-                            else:
-                                expect = (-cy*factor, 0., sy*factor)
+                                assert abs(math.remainder(heading-previous_heading, 2*math.pi)) <= .291
+                            expect = (-cy*factor, 0., sy*factor)
                             assert math.dist(pos, expect) < .003, (actor, slot, buttons, pos, expect)
                             dispatch(1)
                             assert struct.unpack('<3f', u.mem_read(P + 0xa4, 12)) == pos
                             legs.clear()
                             dispatch(3)
-                            assert legs == [flags if sprint else flags | 8], (actor, slot, buttons, legs)
+                            assert legs == [flags | 8], (actor, slot, buttons, legs)
                             assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
                         assert abs(math.remainder(m.rf(P + 0xb4) - target, 2*math.pi)) < .09
                         ankle_shift = abs(m.rf(bones + 20*0x1f0 + 0xa4) + 150.)
                         assert ankle_shift == 0. if sprint else ankle_shift > 1.
+                        torso = bytes(u.mem_read(spine + 0x48, 48))
+                        if sprint:
+                            assert torso == neutral
+                        else:
+                            assert abs(m.rf(spine + 0x54) - 12.) > 8.
+                            assert abs(m.rf(spine + 0x58)) > .01
+                            dispatch(3)
+                            assert bytes(u.mem_read(spine + 0x48, 48)) == torso
                         # The animation contributes height on steps and slopes, once.
                         # Horizontal movement already went through player collision.
                         delta = P + 0x19000
@@ -114,10 +129,10 @@ def main(package, module):
                     heading = m.rf(P + 0xb4)
                     dispatch(1)
                     dispatch(3)
-                    assert legs[-1] == ((flags & ~2) | (0 if sprint else 8)) and m.rf(P + 0xb4) == heading
+                    assert legs[-1] == ((flags & ~2) | 8) and m.rf(P + 0xb4) == heading
 
                 # Keep the same reload playing and stick held throughout two run transitions.
-                for buttons, expected_layer in ((0, 11), (0x40, 7), (0, 11)):
+                for buttons, expected_layer in ((0, 11), (0x40, 15), (0, 11)):
                     frame += 1
                     m.ww(state + 0x60, frame)
                     m.wq(MAIN + 0x124ec50, buttons)
@@ -131,6 +146,12 @@ def main(package, module):
 
     # Verify the exact rotation branches in the compiled lower-body decoder.
     sp = u.reg_read(arm.UC_ARM64_REG_SP)
+    for intent, reverse in ((3,1), (7,1), (11,1), (15,0)):
+        m.ww(sp + 0x5f4, intent)
+        u.reg_write(arm.UC_ARM64_REG_X21, layer)
+        u.reg_write(arm.UC_ARM64_REG_W8, 1)
+        run(rtld + 0x1bec, rtld + 0x1bf0)
+        assert struct.unpack('<I', u.mem_read(layer+12, 4))[0] == reverse
     for shared in (False, True):
         m.ww(sp + 0x5f4, 11 if shared else 3)
         for bone in range(17, 26):

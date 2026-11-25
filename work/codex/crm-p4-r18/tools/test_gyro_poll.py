@@ -35,6 +35,8 @@ def test_weapon_gait(m):
     m.w(P + 0x11a, bytes([26]))
     m.w(G + 0x28, bytes([3]))
     m.w(G + 0x5090, bytes(16))
+    original_view = bytes(u.mem_read(G + 0xa8, 48))
+    m.w(G + 0xa8, struct.pack('<12f', -1,0,0,0, 0,1,0,0, 0,0,-1,0))
     m.wq(state + 0x58, P)
     m.wq(state + 0x68, layer - 0xdc)
     for i in range(26):
@@ -76,10 +78,11 @@ def test_weapon_gait(m):
             m.ww(G + 0x1a8, 0)
             for handler in (0x31cc60, 0x3351a0, 0x3270f0):
                 m.wq(MAIN + 0x1265a28, MAIN + handler)
-                dispatch(4, 0x40, 4096, [7])  # running reload
-                dispatch(4, 0, 4096, [3])     # walking reload
-                dispatch(4, 0, 0, [1])        # stopped, blend out
-                dispatch(4, 0x50, 4096, [3])  # held aim keeps its slower gait
+                # IK can execute before the translation dispatcher this frame.
+                dispatch(4, 0x40, 4096, [15]) # running reload
+                dispatch(4, 0, 4096, [11])    # walking reload
+                dispatch(4, 0, 0, [9])        # stopped, blend out
+                dispatch(4, 0x50, 4096, [11]) # held aim keeps its slower gait
                 dispatch(1, 0x10, 4096, [3])  # aiming
                 dispatch(2, 0x10, 4096, [3])  # firing
                 dispatch(0, 0x10, 4096, [])   # raising still belongs to the game
@@ -94,6 +97,7 @@ def test_weapon_gait(m):
         dispatch(4, 0x40, 4096, [])
     finally:
         u.hook_del(hook)
+        m.w(G + 0xa8, original_view)
     print('PASS common armed rig gait, running reload, stop, scripts and incompatible rigs')
 
 

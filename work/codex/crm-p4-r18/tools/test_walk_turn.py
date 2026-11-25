@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import sys
 
+from unicorn import arm64_const as arm
 from unicorn.arm64_const import (
     UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_S0, UC_ARM64_REG_S1,
     UC_ARM64_REG_S3, UC_ARM64_REG_S5, UC_ARM64_REG_W8, UC_ARM64_REG_W9,
@@ -13,6 +14,7 @@ from unicorn.arm64_const import (
     UC_ARM64_REG_X26, UC_ARM64_REG_X27, UC_ARM64_REG_X28,
 )
 from test_c6_special import G, M, MAIN, P, STACK
+from test_playable_roles import ROLES
 
 
 def main(package, module):
@@ -42,6 +44,7 @@ def main(package, module):
         float_reg(UC_ARM64_REG_S1, 1. - .5**dt)
         float_reg(UC_ARM64_REG_S3, yaw)
         float_reg(UC_ARM64_REG_S5, dt)
+        m.wf(P + 0xb4, yaw)
         frame += 1
         m.ww(MAIN + 0xb2c7e0, frame)
         u.reg_write(UC_ARM64_REG_X28, held)
@@ -57,10 +60,10 @@ def main(package, module):
                 after, forward = step(yaw, target, dt)
                 speeds.append(abs(after-yaw)/dt)
                 if i == 0 and abs(target) > 3.:
-                    assert not forward
-                    assert 0. < abs(after) < .05*dt
+                    assert forward
+                    assert 0. < abs(after) <= .20*dt
                 assert abs(after-target) <= abs(yaw-target) + 1.e-6
-                assert speeds[-1] < .301
+                assert speeds[-1] < (.581 if abs(target) > 2.1 else .301)
                 yaw = after
             assert abs(yaw-target) < 2.e-5 and forward
             assert max(speeds) > 2*speeds[0] and speeds[-1] < .0001
@@ -68,12 +71,35 @@ def main(package, module):
         yaw, _ = step(0., 1., dt)
         yaw, _ = step(yaw, 1., dt)
         after, _ = step(yaw, -2., dt)
-        assert 0. < yaw-after < .05*dt
+        assert 0. < yaw-after < .20*dt
 
     for held, state in ((0x10,0x600), (0x800,0xb00), (0x40,0x600)):
         m.ww(P+0x114,state)
         after, _ = step(0., 2.2, .5, held)
         assert abs(after - .3) < 1.e-5
+
+    # Mid-run reversal keeps the forward input and moves the clip's root in
+    # the new stick direction while yaw is still near the previous heading.
+    m.ww(P + 0x114, 0x300)
+    m.ww(G + 0x28, 3)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    m.wq(MAIN + 0x124ec50, 0x40)
+    for actor, story in ROLES:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for previous, target in ((0., math.pi-.01), (math.pi-.01, 0.)):
+            yaw, forward = step(previous, target, .5)
+            assert forward and abs(yaw-previous) < .11
+            pos, delta = P + 0xa4, P + 0x19000
+            m.w(pos, struct.pack('<3f', 1., 2., 3.))
+            m.w(delta, struct.pack('<3f', 0., 2., 60.))
+            for reg, value in ((0, pos), (1, delta), (2, pos), (19, P)):
+                u.reg_write(getattr(arm, f'UC_ARM64_REG_X{reg}'), value)
+            run(0x2b7dac, 0x2b7db0)
+            actual = struct.unpack('<3f', u.mem_read(pos, 12))
+            assert math.dist(actual, (1.+60.*math.sin(target), 4., 3.+60.*math.cos(target))) < .005
+    m.ww(G + 0x78, 0)
+    m.w(G + 0x503c, bytes([0]))
 
     # Exercise the actual missing-orbit branch and the normal continuation.
     m.ww(P+0x114,0)

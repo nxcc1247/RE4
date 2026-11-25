@@ -74,6 +74,7 @@ HOOKS = (
     (0x1c3564, 0x340e7c29, 'crm_walk_pin'),
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
+    (0x1de0e4, 0x1a9f27f7, 'crm_sprint_forward'),
     (0x655cc4, 0xd63f0200, 'crm_walk_motion'),  # player motion and pre-IK layer
     (0x2b7dac, 0x97ff4df1, 'crm_walk_root_hook'),
     (0x311778, 0x940d114a, 'crm_notify_player_motion'),
@@ -214,6 +215,20 @@ b 0x1e48'''], next_joint, {})
     assert rtld[next_joint:next_joint + len(advance)] == bytes(len(advance))
     rtld[next_joint:next_joint + len(advance)] = advance
     struct.pack_into('<I', rtld, 0x1e44, _bl(0x1e44, next_joint) ^ 0x80000000)
+    # A shared sprint keeps its forward running clip through a stick reversal.
+    # During the turn its first few steps can point behind the torso.
+    select_clip = next_joint + len(advance)
+    select, _ = cb.assemble(['''ldr w10, [sp, #0x5f4]
+and w10, w10, #12
+cmp w10, #12
+csel w8, wzr, w8, eq
+str w8, [x21, #0xc]
+b 0x1bf0'''], select_clip, {})
+    assert struct.unpack_from('<I', rtld, 0x1bec)[0] == 0xb9000ea8
+    assert select_clip + len(select) <= cb.CAVES['rtld'][1]
+    assert rtld[select_clip:select_clip+len(select)] == bytes(len(select))
+    rtld[select_clip:select_clip+len(select)] = select
+    struct.pack_into('<I', rtld, 0x1bec, _bl(0x1bec, select_clip) ^ 0x80000000)
     changed = {'main': (vanilla, expected), 'subsdk0': (pd.flat('subsdk0'), sub),
                'rtld': (pd.flat('rtld'), rtld)}
     other_files = [f'{stem}.ips' for name, stem in pd.MODULES.items()
