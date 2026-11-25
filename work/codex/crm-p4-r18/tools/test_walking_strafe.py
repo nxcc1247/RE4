@@ -139,6 +139,7 @@ def main(package, module):
             m.wf(P + 0xb4, heading)
             rendered_view(view, pitch)
             geometry = bytes(u.mem_read(G + 0xa8, 0xc0))
+            poll(0, 0, mapped=0)
             held = poll(x, y, busy=busy)
             assert held in (0x2000001, 0x2000002)
             radius = math.hypot(x, y)
@@ -210,21 +211,70 @@ def main(package, module):
         m.ww(P + 0x114, 0)
         assert poll(0, 0, mapped=0) == 0 and not owns_stride()
 
-    # Hold forward with the camera in front of the character, then alternate
-    # pure lateral input. The actor aligns smoothly, with no lateral pivot.
+    # From a face-on view, travel immediately while the body follows one
+    # short arc. Exercise both sides of the yaw seam and both pad paths.
+    for actor, story in ROLES:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for dt in (.5, 1.):
+            m.wf(G + 0xa4, dt)
+            for x, y, offset in ((0, 4096, math.pi), (-4096, 0, -3.12), (4096, 0, 3.12)):
+                previous = .46
+                view = wrapped(previous + offset)
+                m.wf(P + 0xb4, previous)
+                rendered_view(view, -.35)
+                poll(0, 0, mapped=0)
+                geometry = bytes(u.mem_read(G + 0xa8, 0xc0))
+                steps, errors = [], []
+                for i in range(round(15 / dt)):
+                    old_pos = words(P + 0xa4, '<3f')
+                    poll(x, y, busy=bool(i % 2))
+                    facing = m.rf(P + 0xb4)
+                    steps.append(wrapped(facing - previous))
+                    errors.append(abs(wrapped(view - facing)))
+                    assert consume() == [('sdk', x, y, 0)]
+                    pos = words(P + 0xa4, '<3f')
+                    speed = 58 * dt / 4096
+                    expected = (old_pos[0] + (math.sin(view)*y - math.cos(view)*x)*speed,
+                                old_pos[1], old_pos[2] + (math.cos(view)*y + math.sin(view)*x)*speed)
+                    assert math.dist(pos, expected) < .02, (actor, i, pos, expected)
+                    assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
+                    previous = facing
+                assert errors[round(9 / dt)-1] < math.radians(5), (actor, dt, errors)
+                assert errors[-1] < .003
+                assert all(b <= a + .001 for a, b in zip(errors, errors[1:]))
+                assert sum(map(abs, steps)) <= math.pi + .004
+                peak = max(map(abs, steps))
+                assert 0. < abs(steps[0]) < peak * .5 and peak <= .641 * dt
+                assert abs(steps[-1]) < .001
+                for lateral in (-4096, 4096, -4096):
+                    poll(lateral, 0)
+                    assert abs(wrapped(m.rf(P + 0xb4) - previous)) < .003
+    m.wf(G + 0xa4, .5)
+
+    # Releasing mid-pivot stops the actor. The next walk uses the new
+    # user-selected view and starts easing in again, even after a long tick.
+    poll(0, 0, mapped=0)
     m.wf(P + 0xb4, 0.)
-    rendered_view(math.pi, .3)
-    previous = 0.
-    for _ in range(110):
+    rendered_view(3.1, .2)
+    for _ in range(4):
         poll(0, 4096)
-        facing = m.rf(P + 0xb4)
-        assert abs(wrapped(facing - previous)) <= .08501
-        assert abs(wrapped(math.pi - facing)) <= abs(wrapped(math.pi - previous)) + .001
-        previous = facing
-    assert abs(wrapped(previous - math.pi)) < .003
-    for x in (-4096, 4096, -4096):
-        poll(x, 0)
-        assert abs(wrapped(m.rf(P + 0xb4) - previous)) < .003
+    stopped = m.rf(P + 0xb4)
+    assert .3 < stopped < 1.
+    poll(0, 0, mapped=0)
+    rendered_view(-2., -.75)
+    geometry = bytes(u.mem_read(G + 0xa8, 0xc0))
+    for _ in range(4):
+        poll(0, 0, mapped=0)
+        assert m.rf(P + 0xb4) == stopped and consume() == []
+    poll(-4096, 0)
+    resumed = m.rf(P + 0xb4)
+    assert 0. < stopped - resumed < .06
+    m.wf(G + 0xa4, 3.)
+    poll(-4096, 0)
+    assert 0. < resumed - m.rf(P + 0xb4) <= .641
+    assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
+    m.wf(G + 0xa4, .5)
 
     for off, fmt, value in (
             (MAIN + 0xb2c7e0, '<I', frame + 9), (MAIN + 0xb2cc4c, '<I', 2),
@@ -239,7 +289,7 @@ def main(package, module):
     poll(-4096, 0)
     assert consume(0x2b8098, P+0x7000) == [('original', 3, MAIN, P+0x7000)]
     print('PASS camera-relative axes and Chase anchors in nine playable contexts, forward/back native clips, '
-          'bounded body turns, same-tick dedupe, neutral root ownership, gait and action guards')
+          'moving face-on pivots at 30/60 Hz, same-tick dedupe, neutral root ownership, gait and action guards')
 
 
 if __name__ == '__main__':

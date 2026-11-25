@@ -9,7 +9,7 @@ static struct {
     const uint8_t *player, *game;
     uint32_t frame, room, generation, last_move, last_turn;
     int axes[3];  /* canonical stick pair followed by the SDK speed-bonus flag */
-    float view[2], side, forward;
+    float view[2], side, forward, pivot_speed;
     int backward, owns_stride;
 } walk;
 
@@ -45,6 +45,29 @@ static float wrap_heading(float angle)
     return angle;
 }
 
+/* A player facing the camera can already step in the requested screen
+ * direction. Turn the whole model during that step, easing both ends of
+ * the half-turn. Small course corrections keep the ordinary walk rate. */
+static float walk_turn_step(float error, float dt)
+{
+    float distance = __builtin_fabsf(error);
+    if (walk.pivot_speed > 0.f || distance >= 1.57079633f) {
+        if (distance < .012f) {
+            walk.pivot_speed = 0.f;
+            return error;
+        }
+        /* Rates are per 30 Hz game tick. Bound a delayed frame as well. */
+        float next = __builtin_fminf(walk.pivot_speed + .34f * dt, .64f);
+        float step = .5f * (walk.pivot_speed + next) * dt;
+        walk.pivot_speed = next;
+        float brake = distance * (1.f - crm_expneg(.95f * dt));
+        return __builtin_copysignf(__builtin_fminf(.64f, __builtin_fminf(step, brake)), error);
+    }
+    float step = error * (1.f - crm_expneg(.26f * dt));
+    float limit = .17f * dt;
+    return __builtin_fmaxf(-limit, __builtin_fminf(step, limit));
+}
+
 int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 {
     const int *axes = (const int *)(main + 0xb2c7b0);
@@ -69,6 +92,7 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
         walk.last_move = frame - 1;
         walk.last_turn = frame - 1;
         walk.backward = walk.owns_stride = 0;
+        walk.pivot_speed = 0.f;
     }
     walk.player = player;
     walk.game = game;
@@ -83,15 +107,14 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
         if (player[0x115] != 1 && player[0x115] != 2)
             walk.owns_stride = 0;
         walk.backward = 0;
+        walk.pivot_speed = 0.f;
         return 0;
     }
     if (walk.last_turn != frame) {
         /* Face the camera's forward direction at a bounded rate, independently
          * of lateral stick sign. Orbiting the camera while idle never turns the actor. */
         float error = wrap_heading(crm_atan2f(view[0], view[1]) - heading);
-        float step = error * (1.f - crm_expneg(.26f * dt));
-        float limit = .17f * dt;
-        heading = wrap_heading(heading + __builtin_fmaxf(-limit, __builtin_fminf(step, limit)));
+        heading = wrap_heading(heading + walk_turn_step(error, dt));
         *(float *)(player + 0xb4) = heading;
         walk.last_turn = frame;
     }
