@@ -42,3 +42,14 @@ crm_quick_notice_entry:
     ldp x0, x30, [sp], #16
     b crm_quick_notice_draw
 .size crm_quick_notice_entry, .-crm_quick_notice_entry
+
+.global crm_quick_io_sleep_entry
+.hidden crm_quick_io_sleep_entry
+.type crm_quick_io_sleep_entry,%function
+crm_quick_io_sleep_entry:
+    mov x1, x19
+    movz w9, #0xadc0
+    movk w9, #8, lsl #16
+    sub x2, x30, x9
+    b crm_quick_io_sleep
+.size crm_quick_io_sleep_entry, .-crm_quick_io_sleep_entry

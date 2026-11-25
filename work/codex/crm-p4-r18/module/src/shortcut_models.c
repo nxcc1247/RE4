@@ -36,10 +36,18 @@ static const uint8_t *bytes(Slice s, uint64_t off, unsigned len)
     return off <= s.size && len <= s.size-off ? s.data+off : 0;
 }
 
-typedef struct { Slice file; char lang[4]; int tried; } Archive;
+typedef struct {
+    Slice file;
+    uint8_t *loading;
+    size_t filled, size;
+    uint64_t handle;
+    char lang[4];
+    int tried;
+} Archive;
 static Archive archives[2];
 static unsigned archive_generation;
 static uint32_t paint_frame;
+static uint32_t read_frame;
 
 void crm_stock_frame(void)
 {
@@ -54,29 +62,42 @@ static void load_archive(uintptr_t main, Archive *a, unsigned ada, const char la
     typedef void (*Close)(uint64_t);
     typedef void *(*Alloc)(size_t,const char *,int);
     typedef void (*Free)(const void *);
-    if (a->tried && u32((const uint8_t *)a->lang)==u32((const uint8_t *)lang)) return;
-    archive_generation++;
-    if (a->file.data) NATIVE(Free,0x282180)(a->file.data);
-    a->file=(Slice){0};
-    __builtin_memcpy(a->lang,lang,4);
-    a->tried=1;
-    char path[48]="Contents:/bio4/ss/";
-    unsigned n=18;
-    for(unsigned i=0;i<3 && lang[i];i++) path[n++]=lang[i];
-    path[n++]='/';
-    const char *name=ada ? "omk_pzzl.dat" : "ss_pzzl.dat";
-    do { path[n++]=*name; } while (*name++);
-    uint64_t handle=0;
-    if(NATIVE(Open,0x654810)(&handle,path,1)) return;
-    int64_t length=0;
-    if(!NATIVE(Size,0x654850)(&length,handle) && length>=4096 && length<=4*1024*1024) {
-        uint8_t *p=NATIVE(Alloc,0x282040)((size_t)length,"quick inventory models",0);
-        size_t got=0;
-        if(p && !NATIVE(Read,0x654820)(&got,handle,0,p,(size_t)length) && got==(size_t)length)
-            a->file=(Slice){p,got};
-        else if(p) NATIVE(Free,0x282180)(p);
+    if (!a->tried || u32((const uint8_t *)a->lang)!=u32((const uint8_t *)lang)) {
+        archive_generation++;
+        if (a->loading) {
+            NATIVE(Close,0x654830)(a->handle);
+            NATIVE(Free,0x282180)(a->loading);
+        }
+        if (a->file.data) NATIVE(Free,0x282180)(a->file.data);
+        *a=(Archive){.tried=1};
+        __builtin_memcpy(a->lang,lang,4);
+        char path[48]="Contents:/bio4/ss/";
+        unsigned n=18;
+        for(unsigned i=0;i<3 && lang[i];i++) path[n++]=lang[i];
+        path[n++]='/';
+        const char *name=ada ? "omk_pzzl.dat" : "ss_pzzl.dat";
+        do { path[n++]=*name; } while (*name++);
+        if(NATIVE(Open,0x654810)(&a->handle,path,1)) return;
+        int64_t length=0;
+        if(!NATIVE(Size,0x654850)(&length,a->handle) && length>=4096 && length<=4*1024*1024) {
+            a->size=(size_t)length;
+            a->loading=NATIVE(Alloc,0x282040)(a->size,"quick inventory models",0);
+        }
+        if(!a->loading) NATIVE(Close,0x654830)(a->handle);
     }
-    NATIVE(Close,0x654830)(handle);
+    if(!a->loading || read_frame==paint_frame) return;
+    read_frame=paint_frame;
+    size_t chunk=a->size-a->filled, got=0;
+    if(chunk>96*1024) chunk=96*1024;
+    if(NATIVE(Read,0x654820)(&got,a->handle,a->filled,a->loading+a->filled,chunk) || got!=chunk) {
+        NATIVE(Free,0x282180)(a->loading);
+    } else {
+        a->filled+=chunk;
+        if(a->filled<a->size) return;
+        a->file=(Slice){a->loading,a->size};
+    }
+    NATIVE(Close,0x654830)(a->handle);
+    a->loading=0;
 }
 
 static Slice entry(Slice file,unsigned id,uint32_t kind)
@@ -201,7 +222,7 @@ static int prepare(Model *r,Slice mesh)
     return 1;
 }
 
-static int bind_texture(uintptr_t main,Slice tpl,unsigned index)
+static int bind_texture(uintptr_t main,Slice tpl,unsigned index,int draw)
 {
     /* At most one asynchronous request per pack in this window, including
      * failed file opens. Subscreen animations may pause the gameplay clock. */
@@ -228,6 +249,7 @@ static int bind_texture(uintptr_t main,Slice tpl,unsigned index)
          * successfully, the next field shortcut may reacquire it at once. */
         for(unsigned j=0;j<4;j++)
             if(requests[j].pack==pack) requests[j].pack=0;
+        if(!draw) return 1;
         uint64_t obj[4]={0};
         /* GXInitTexObj overwrites its source image number with a 0xff-tagged
          * GPU handle. Keep the TPL reusable after the GPU resource expires. */
@@ -254,8 +276,7 @@ static int bind_texture(uintptr_t main,Slice tpl,unsigned index)
     return 0;
 }
 
-int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float cy,float scale,
-                         unsigned opacity)
+static Model *resolve_model(uintptr_t main,unsigned id,unsigned slot,Slice *material)
 {
     if(slot>=8 || !id || id>=sizeof(items)/sizeof(items[0]) || !items[id].tpl) return 0;
     const uint8_t *game=*(const uint8_t **)(main+0xb1ae08);
@@ -269,6 +290,7 @@ int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float
     for(int c=extra_archive;c>=0;c--) {
         Archive *a=archives+c;
         load_archive(main,a,(unsigned)c,lang);
+        if(a->loading) return 0;
         mesh=entry(a->file,pair.bin,0x4e4942);
         tpl=entry(a->file,pair.tpl,0x4c5054);
         if(mesh.data && tpl.data) break;
@@ -279,6 +301,53 @@ int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float
         r->key=0;
         return 0;
     }
+    *material=tpl;
+    return r;
+}
+
+void crm_stock_model_warm(uintptr_t main,unsigned id,unsigned slot)
+{
+    Slice tpl;
+    Model *r=resolve_model(main,id,slot,&tpl);
+    if(r)
+        for(unsigned g=0;g<r->groups;g++)
+            bind_texture(main,tpl,r->group[g].material,0);
+}
+
+/* The GX wrappers enqueue one command per attribute, each taking the native
+ * queue lock. Keep begin/submit and texture state in their normal order,
+ * but copy a run of miniature vertices into one native queue allocation.
+ * The render thread owns these bytes even after the HUD or language changes. */
+typedef struct {float x,y,u,v;} IconVertex;
+typedef struct IconRun {
+    void (*execute)(struct IconRun *);
+    uint16_t size,context;
+    uint32_t reserved;
+    uintptr_t main;
+    uint32_t count, alpha;
+    IconVertex vertices[];
+} IconRun;
+_Static_assert(offsetof(IconRun,vertices)==32, "GX command payload");
+
+static void draw_run(IconRun *run)
+{
+    uintptr_t main=run->main;
+    void **contexts=*(void ***)(main+0xb27030);
+    void *ctx=contexts[run->context];
+    for(unsigned i=0;i<run->count;i++) {
+        const IconVertex *v=run->vertices+i;
+        NATIVE(void (*)(void*,float,float,float),0x23a180)(ctx,v->x,v->y,0);
+        NATIVE(void (*)(void*,unsigned,unsigned,unsigned,unsigned),0x23a490)(ctx,255,255,255,run->alpha);
+        NATIVE(void (*)(void*,float,float),0x23a4e0)(ctx,v->u,v->v);
+    }
+}
+
+int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float cy,float scale,
+                         unsigned opacity)
+{
+    Slice tpl;
+    Model *r=resolve_model(main,id,slot,&tpl);
+    if(!r) return 0;
     /* Same textured-vertex-color pipeline as the stock UI at 2b2bf8.
      * Original model UVs already refer to the whole diffuse texture. */
     static const float identity[12]={1,0,0,0, 0,1,0,0, 0,0,1,0};
@@ -290,20 +359,28 @@ int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float
     NATIVE(G2,0x251f20)(13,1);
     NATIVE(G5,0x251e90)(0,13,1,4,0);
     for(unsigned g=0;g<r->groups;g++) {
-        if(!bind_texture(main,tpl,r->group[g].material)) continue;
+        if(!bind_texture(main,tpl,r->group[g].material,1)) continue;
         unsigned start=r->group[g].start,end=r->group[g].end;
         NATIVE(G3,0x24fb30)(0x90,0,(end-start)*3);
-        for(unsigned k=start;k<end;k++) {
-            Face f=r->faces[k];
-            const uint16_t indices[]={f.a,f.b,f.c};
-            for(unsigned l=0;l<3;l++) {
-                unsigned v=indices[l];
-                Point p=r->pos[v];
-                ((void(*)(float,float,float))(main+0x250bc0))(cx+(p.x-r->midx)*scale*r->fit,
-                                                             cy-(p.y-r->midy)*scale*r->fit,0);
-                NATIVE(G4,0x24fd80)(255,255,255,opacity);
-                ((void(*)(float,float))(main+0x252000))(r->uv[v].u,r->uv[v].v);
+        while(start<end) {
+            unsigned faces=end-start;
+            if(faces>64) faces=64;
+            IconRun *run=NATIVE(IconRun *(*)(size_t),0x24fb80)(sizeof(IconRun)+faces*3*sizeof(IconVertex));
+            run->main=main;
+            run->count=faces*3;
+            run->alpha=opacity;
+            for(unsigned k=0;k<faces;k++) {
+                Face f=r->faces[start+k];
+                const uint16_t indices[]={f.a,f.b,f.c};
+                for(unsigned l=0;l<3;l++) {
+                    unsigned v=indices[l];
+                    Point p=r->pos[v];
+                    run->vertices[k*3+l]=(IconVertex){cx+(p.x-r->midx)*scale*r->fit,
+                                    cy-(p.y-r->midy)*scale*r->fit,r->uv[v].u,r->uv[v].v};
+                }
             }
+            run->execute=draw_run;
+            start+=faces;
         }
         NATIVE(G1,0x250060)(0x2f);
     }

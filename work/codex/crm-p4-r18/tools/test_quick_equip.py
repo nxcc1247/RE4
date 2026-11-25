@@ -148,6 +148,7 @@ def check_quick_equip(m, module):
             assert cy - 56 >= 54 and cy + 56 <= 330
             draws.append((icons, u.reg_read(reg(2)), u.reg_read(reg(5))))
         intercept(module + m.sym['crm_shortcut_icons'], capture)
+        intercept(module + m.sym['crm_stock_model_warm'], lambda: None)
         default_slots = bytes(u.mem_read(MAIN+0xb00648, 16*0x140))
         def check_draw_hook():
             controller = MAIN+0xb00648
@@ -461,6 +462,8 @@ def check_icon_geometry(m, module):
     u.mem_map(memory,0x1200000)
     hooks,opens,texrefs,batches,requests=[],[],[],[],[]
     current=None
+    queued=[]
+    chunks=[]
     def open_archive():
         path=bytes(u.mem_read(arg(1),46)).split(b'\0',1)[0].decode()
         assert path.startswith(('Contents:/bio4/ss/chs/','Contents:/bio4/ss/eng/')),path
@@ -470,8 +473,10 @@ def check_icon_geometry(m, module):
     def alloc(): ret(memory+opens[-1]*0x400000)
     def read():
         raw=archives[arg(1)-1]
-        assert arg(4)==len(raw) and not arg(2)
-        m.w(arg(3),raw);m.wq(arg(0),len(raw));ret(0)
+        offset,length=arg(2),arg(4)
+        assert 0<length<=96*1024 and offset+length<=len(raw)
+        m.w(arg(3),raw[offset:offset+length]);m.wq(arg(0),length);ret(0)
+        chunks.append(length)
     def begin():
         nonlocal current
         assert current is None
@@ -480,9 +485,19 @@ def check_icon_geometry(m, module):
     def color(): current[3].append(tuple(arg(i)&255 for i in range(4)))
     def submit():
         nonlocal current
-        assert current[1]==len(current[2])==len(current[3])
+        if current[0]!=0x90:
+            assert current[1]==len(current[2])==len(current[3])
         assert arg(0)==(0x2f if current[0]==0x90 else 0x34)
         batches.append(current);current=None
+    def reserve_run():
+        assert current[0]==0x90 and 32<arg(0)<=32+64*3*16
+        addr=memory+0xb00000+len(queued)*0x1000
+        m.w(addr+8,struct.pack('<HH',arg(0),2))
+        queued.append((current,addr))
+        ret(addr)
+    def batch_color():
+        assert arg(0)==P
+        current[3].append(tuple(arg(i)&255 for i in range(1,5)))
     def texobj():
         pack,index=struct.unpack('<II',u.mem_read(arg(1),8))
         texrefs.append((pack,index))
@@ -494,12 +509,21 @@ def check_icon_geometry(m, module):
         m.wq(registry,data);m.ww(registry+8,pack);m.ww(data,pack);m.ww(data+4,512)
         for i in range(512):m.wq(data+8+8*i,data+0x2000+i*32)
     def render(ids,selected,alpha=255,center=(89,115)):
-        batches.clear();texrefs.clear()
+        nonlocal current
+        batches.clear();texrefs.clear();queued.clear()
         m.w(slots,struct.pack('<8H',*ids))
         for i,v in enumerate((MAIN,slots,selected,*center,alpha)):u.reg_write(reg(i),v)
         u.reg_write(R.UC_ARM64_REG_S0,0x3f800000);u.reg_write(reg(30),STOP)
         u.emu_start(module+m.sym['crm_shortcut_icons'],STOP,count=4000000)
         assert u.reg_read(R.UC_ARM64_REG_PC)==STOP and current is None
+        for current,addr in queued:
+            m.wq(MAIN+0xb27030,memory+0xa00000)
+            m.wq(memory+0xa00000+2*8,P)
+            execute=struct.unpack('<Q',u.mem_read(addr,8))[0]
+            u.reg_write(reg(0),addr);u.reg_write(reg(30),STOP)
+            u.emu_start(execute,STOP,count=100000)
+            assert u.reg_read(R.UC_ARM64_REG_PC)==STOP
+        current=None
         tiles=[b for b in batches if b[0]==0x80]
         assert len(tiles)==8, 'extra quad at center of cross'
         assert [i for i,b in enumerate(tiles) if b[1]==16]==[selected]
@@ -510,7 +534,8 @@ def check_icon_geometry(m, module):
         assert centers==[(0,-22),(0,-45),(27,0),(64,0),(0,22),(0,45),(-27,0),(-64,0)]
         models=[b for b in batches if b[0]==0x90]
         for _,count,xy,rgba in models:
-            assert count%3==0 and all(abs(x-center[0])<=81 and abs(y-center[1])<=55 for x,y in xy)
+            assert count==len(xy)==len(rgba) and count%3==0
+            assert all(abs(x-center[0])<=81 and abs(y-center[1])<=55 for x,y in xy)
             assert all(rgb[:3]==(255,255,255) and 0<rgb[3]<alpha for rgb in rgba)
         return list(texrefs),sum(b[1] for b in models)
     try:
@@ -519,6 +544,8 @@ def check_icon_geometry(m, module):
                     0x251a20,0x24fd30,0x251f20,0x251e90,0x251c10,0x2508d0,0x250850,0x252000,
                     0x654830,0x282180):hook(off,lambda:None)
         hook(0x24fb30,begin);hook(0x250bc0,position);hook(0x24fd80,color);hook(0x250060,submit)
+        hook(0x24fb80,reserve_run);hook(0x23a180,position);hook(0x23a490,batch_color)
+        hook(0x23a4e0,lambda:None)
         hook(0x23cc10,texobj); hook(0x654810,open_archive);hook(0x282040,alloc);hook(0x654820,read)
         hook(0x654850,lambda:(m.wq(arg(0),len(archives[arg(1)-1])),ret(0)))
         hook(0x24dac0,lambda:requests.append((arg(1),arg(2))))
@@ -528,6 +555,16 @@ def check_icon_geometry(m, module):
         m.ww(G+0x78,0)
         for i in range(64):m.ww(MAIN+0x11829b0+i*16+8,0xffffffff)
         for i,pack in enumerate((0x3b000009,0x2e000009)):install_pack(pack,i)
+        def warm(id):
+            for _ in range(2+sum((len(a)+98303)//98304 for a in archives)):
+                u.reg_write(reg(30),STOP)
+                u.emu_start(module+m.sym['crm_stock_frame'],STOP,count=100)
+                for i,v in enumerate((MAIN,id,0)):u.reg_write(reg(i),v)
+                u.reg_write(reg(30),STOP)
+                u.emu_start(module+m.sym['crm_stock_model_warm'],STOP,count=4000000)
+                assert u.reg_read(R.UC_ARM64_REG_PC)==STOP
+        warm(39)
+        reads_before=len(chunks)
         seen={}
         for item in range(0x110):
             u.reg_write(reg(0),item);u.reg_write(reg(1),P+0x18800);u.reg_write(reg(30),STOP)
@@ -537,6 +574,7 @@ def check_icon_geometry(m, module):
                 assert tex and count>0, ('missing stock material',item)
                 seen[item]=tex
         assert len(seen)==39 and len({tuple(seen[i]) for i in (1,2,14)})==3
+        assert len(chunks)==reads_before
         assert seen[40]==seen[65] and seen[38]==seen[37] and seen[23]!=seen[109]
         repeated=[39]+[0xffff]*7
         first=render(repeated,0)
@@ -545,6 +583,7 @@ def check_icon_geometry(m, module):
         assert render([0xffff]*8,0)==([],0)
         m.w(G+0x503c,b'\x02')
         m.ww(G+0x78,0x1000)
+        warm(39)
         for selected in range(8):
             tex,count=render([39,14,37,50,81,153,109,171],selected,90,center=(256,185))
             assert len(tex)>=8 and count>=24
@@ -572,6 +611,7 @@ def check_icon_geometry(m, module):
         # Reallocation can reuse the old archive's address. Refresh cached
         # model pointers when the game's language setting changes.
         m.w(G+0x1008,b'\x01')
+        warm(39)
         assert render(repeated,0)==first and opens==[0,1,0]
     finally:
         for handle in hooks:u.hook_del(handle)

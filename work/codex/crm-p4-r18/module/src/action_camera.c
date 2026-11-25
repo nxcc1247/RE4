@@ -164,6 +164,37 @@ static int camera_gameplay(const uint8_t *player, const uint8_t *game)
     return camera_state_allowed(player, game, 0);
 }
 
+int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game)
+{
+    if (!player || player != *(const uint8_t *const *)(main + PLAYER) ||
+        *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        *(const uint16_t *)(player + PLAYER_STATE) != 0x600 || player[0x116] > 2 ||
+        (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u ||
+        !crm_has_weapon_controls(crm_campaign(game)) || !camera_gameplay(player, game))
+        return 0;
+    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28) - main;
+    return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0;
+}
+
+void crm_center_gun_stance(uintptr_t main, uint8_t *player)
+{
+    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    if (!crm_ordinary_gun_aim(main, player, game) || player[0x116] == 0)
+        return;
+    float *relative = (float *)(player + 0x524);
+    float *body = (float *)(player + PLAYER_YAW);
+    const float shoulder = .20943951f;  // 12 degrees of upper-body turn
+    float dt = *(const float *)(game + 0xa4);
+    if (!(__builtin_fabsf(*relative) > shoulder && __builtin_fabsf(*relative) <= .8f &&
+          __builtin_fabsf(*body) <= 6.283186f && dt > 0.f && dt <= 3.f))
+        return;
+    // Native moving aim turns the arms relative to the hips. Transfer the
+    // excess to the hips before the pose and shot solvers sample either angle.
+    float step = clamp_angle(*relative - clamp_angle(*relative, shoulder), .07f * dt);
+    *body = wrap_angle(*body + step);
+    *relative -= step;
+}
+
 
 struct {
     const uint8_t *player, *gun;

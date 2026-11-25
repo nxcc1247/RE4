@@ -18,6 +18,32 @@ static uint32_t pending_frame;
 /* Physical directions are always nonzero single bits. Zero means no request. */
 static unsigned pending_direction, last_direction;
 static unsigned r_down, r_consumed, pending_turn;
+static uintptr_t equip_stack;
+static unsigned short_polls;
+/* The stock loader can yield to other game tasks. Only use prefetched data
+ * while the field shortcut is on this task's stack. */
+int crm_quick_loading_here(void)
+{
+    uintptr_t stack = (uintptr_t)__builtin_frame_address(0);
+    return equip_stack >= stack && equip_stack - stack < 0x4000;
+}
+
+/* The synchronous loader sleeps for 1 ms after every step, including steps
+ * already marked runnable. Its own nested-job loop at 8b464 immediately
+ * advances those jobs (bit 5). Keep the native I/O pump and completion checks.
+ * A pending read still yields to the worker, with the full wait on retries. */
+void crm_quick_io_sleep(uint64_t ns, const uint32_t *job, uintptr_t main)
+{
+    if (ns == 1000000 && crm_quick_loading_here()) {
+        if (*job & 0x20) {
+            short_polls = 0;
+            return;
+        }
+        if (short_polls++ % 4 != 3)
+            ns = 100000;
+    }
+    ((void (*)(uint64_t))(main + 0x653ec0))(ns);
+}
 
 static struct {
     uintptr_t player;
@@ -259,7 +285,10 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
         if (!equipped || *(const uint16_t *)equipped != id) {
             if (!((int (*)(uintptr_t, uintptr_t))(main + ARM))(manager, item))
                 continue;
+            short_polls = 0;
+            equip_stack = (uintptr_t)__builtin_frame_address(0);
             ((void (*)(void))(main + WEAPON_CHANGE))();
+            equip_stack = 0;
         }
         cycle_campaign = campaign;
         cycle_player = player;
@@ -292,11 +321,52 @@ void crm_shortcut_owned_icons(uintptr_t main, unsigned profile, uint16_t ids[8])
 
 extern void crm_case_assignment_draw(uintptr_t main);
 
+/* Keep the first D-pad press off the archive read and texture request paths.
+ * This is only a preload list. Equip and display still resolve the live bag. */
+static void warm_field_icons(uintptr_t main)
+{
+    static uintptr_t owner;
+    static uint32_t room,frame,refresh;
+    static enum CrmCampaign profile;
+    static uint16_t ids[8];
+    static unsigned next;
+    uintptr_t player=ptr_at(main+PLAYER_PTR);
+    enum CrmCampaign campaign=field_campaign(main,player);
+    if(!crm_has_weapon_controls(campaign)) {
+        owner=0;
+        return;
+    }
+    uintptr_t game=ptr_at(main+GAME_PTR);
+    uint32_t current=*(const uint32_t *)(game+0x5380);
+    uint32_t area=*(const uint32_t *)(game+0x5020);
+    if(owner!=player || profile!=campaign || room!=area || current-refresh>=120) {
+        crm_shortcut_owned_icons(main,campaign-1,ids);
+        owner=player;
+        profile=campaign;
+        room=area;
+        refresh=current;
+    } else if(frame==current) {
+        return;
+    }
+    frame=current;
+    crm_shortcut_asset_tick(main);
+    crm_stock_frame();
+    for(unsigned i=0;i<8;i++) {
+        unsigned slot=next++ & 7;
+        if(ids[slot]!=UINT16_MAX) {
+            crm_stock_model_warm(main,ids[slot],slot);
+            break;
+        }
+    }
+}
+
 void crm_quick_notice_draw(uintptr_t main)
 {
     crm_case_assignment_draw(main);
-    if (!notice.player)
+    if (!notice.player) {
+        warm_field_icons(main);
         return;
+    }
     uintptr_t game = ptr_at(main + GAME_PTR);
     uintptr_t armed = ptr_at(main + ITEM_MANAGER + 0x10);
     if (field_campaign(main, notice.player) != notice.campaign || !armed ||

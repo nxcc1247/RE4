@@ -1260,6 +1260,74 @@ def test_ordinary_pitch_stores(m, run):
     print('PASS shoulder limits recover smoothly after a missing draw snapshot without advancing twice per frame')
 
 
+def test_ordinary_alignment(m, run):
+    u = m.uc
+    m.wq(MAIN + 0xb1ae08, G)
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(MAIN + 0x124ec50, 0x10)
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x5028, 1200)
+    m.w(G + 0x5090, bytes(16))
+    m.ww(P + 0x544, 0)
+    m.wf(G + 0xa4, 1.)
+    stick = P + 0x7120
+    m.w(stick, bytes(24))
+    roll_samples = []
+    camera = P + 0xc000
+    def view(uc, *_):
+        roll_samples.append(m.rf(uc.reg_read(UC_ARM64_REG_X0) + 0xbc))
+    hook = u.hook_add(UC_HOOK_CODE, view, begin=MAIN + 0x19f60, end=MAIN + 0x19f60)
+    angle_diff = lambda a, b: math.remainder(a - b, math.tau)
+    try:
+        for (actor, story), handler, sign in product(GUN_CAMPAIGNS, (0x31cc60, 0x3270f0, 0x3351a0), (-1, 1)):
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            m.wq(MAIN + 0x1265a28, MAIN + handler)
+            for site, register in ((0x33e0fc, UC_ARM64_REG_X20), (0x33e7bc, UC_ARM64_REG_X21)):
+                for phase, mode, stop, active in ((1, 10, 0, True), (2, 10, 0, True),
+                                                  (4, 10, 0, False), (1, 17, 0, False),
+                                                  (1, 10, 0x40000000, False)):
+                    m.w(MAIN + 0x113176c, bytes([mode]))
+                    m.ww(G + 0x1a8, stop)
+                    m.w(P + 0x114, bytes([0, 6, phase, 1]))
+                    body, twist = sign * 3.12, sign * .72
+                    m.wf(P + 0xb4, body)
+                    m.wf(P + 0x524, twist)
+                    m.wf(P + 0xb0, .21)
+                    m.wf(P + 0xb8, -.13)
+                    for _ in range(9 if active else 1):
+                        last = m.rf(P + 0xb4)
+                        run(site, [(UC_ARM64_REG_X19, P), (register, stick)])
+                        assert abs(angle_diff(m.rf(P + 0xb4), last)) < .07001
+                        assert abs(angle_diff(m.rf(P + 0xb4) + m.rf(P + 0x524), body + twist)) < 2.e-6
+                    assert abs(m.rf(P + 0x524) - (sign * math.radians(12) if active else twist)) < 1.e-6
+                    assert abs(m.rf(P + 0xb0) - .21) < 1.e-6 and abs(m.rf(P + 0xb8) + .13) < 1.e-6
+        m.ww(G + 0x1a8, 0)
+        m.w(MAIN + 0x113176c, bytes([10]))
+        m.w(P + 0x114, bytes([0, 6, 1, 1]))
+        for handler, roll, expected in ((0x31cc60, .6, math.radians(3)), (0x3351a0, -.4, -math.radians(3)),
+                                        (0x3270f0, .02, .02), (0x31b9f0, .6, .6), (0x332cc0, -.4, -.4)):
+            m.wq(MAIN + 0x1265a28, MAIN + handler)
+            m.w(camera, bytes(0xf8))
+            ray = struct.pack('<6f', 200, 1400, 35, 200, 1400, 1035)
+            m.w(camera + 0xa4, ray + struct.pack('<2f', roll, 45))
+            roll_samples.clear()
+            for i, arg in enumerate((camera, camera, 0xf8, MAIN + 0xfe24)):
+                u.reg_write(UC_ARM64_REG_X0 + i, arg)
+            u.reg_write(UC_ARM64_REG_X30, STOP)
+            u.emu_start(MAIN + MODDELTA + m.sym['crm_display_hook'], STOP, count=16000)
+            assert u.reg_read(UC_ARM64_REG_PC) == STOP
+            if roll != expected or roll_samples:
+                assert len(roll_samples) == 1 and abs(roll_samples[0] - expected) < 1.e-6, (roll, roll_samples)
+                right_x, right_y = struct.unpack('<2f', u.mem_read(camera, 8))
+                assert abs(math.atan2(abs(right_y), abs(right_x)) - abs(expected)) < 1.e-5
+            assert bytes(u.mem_read(camera + 0xa4, 24)) == ray
+            assert abs(m.rf(camera + 0xbc) - roll) < 1.e-6
+    finally:
+        u.hook_del(hook)
+    print('PASS ordinary aim limits body twist and display roll while retaining the shot axis and native special cameras')
+
+
 def test_draw_handoff(m, run):
     u = m.uc
     state, camera = P + 0x4200, P + 0x4000
@@ -2005,6 +2073,7 @@ def main():
     test_ordinary_pitch_stores(m, run)
     test_pause_orbit(m)
     test_weapon_gait(m)
+    test_ordinary_alignment(m, run)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

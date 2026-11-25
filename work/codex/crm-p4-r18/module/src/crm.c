@@ -82,11 +82,6 @@
 #define AIM_VERT       0x1265A08u
 #define AIM_VERT2      0x12661C4u
 #define GUN_CTL        0x1265A28u   // current gun controller (P4R1 r6_weapon_intent uses the same)
-// P4R1's aim gate and view identity only know these controllers. Other armed states
-// (rifle, throwable) are handled below from the native player state instead.
-#define GUN_HANDGUN    0x31CC60u
-#define GUN_SHOTGUN    0x3351A0u
-#define GUN_MACHINE    0x3270F0u
 #define STATE_GUN      0x600
 #define STATE_KNIFE    0xB00
 #define AIM_MODE_CHASE 0x0Au
@@ -1307,12 +1302,13 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
 static uint8_t *damage_copy;
 #endif
 static int publish_camera_pose(uintptr_t main_base, uint8_t *dst,
-                               const float *eye, const float *tgt)
+                               const float *eye, const float *tgt, float roll)
 {
     uint8_t tmp[0x100] __attribute__((aligned(16)));
     memcpy(tmp, dst, CAMERA_SIZE);
     memcpy(tmp + 0xA4, eye, 12);
     memcpy(tmp + 0xB0, tgt, 12);
+    *(float *)(tmp + 0xbc) = roll;
     ((void (*)(uint8_t *))(main_base + VIEW_FN))(tmp);
 #if CRM_V11_GYRO
     // A failed display-only solve must not replace the native camera or seed another blend.
@@ -1339,7 +1335,8 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 #if CRM_V11_GYRO
     if (ret - main_base == 0xfe40) {
         if (dst == damage_copy && dst == g_restore_cam && n == CAMERA_SIZE)
-            publish_camera_pose(main_base, dst, g_restore_ours, g_restore_ours + 3);
+            publish_camera_pose(main_base, dst, g_restore_ours, g_restore_ours + 3,
+                                *(const float *)(dst + 0xbc));
         damage_copy = 0;
         return;
     }
@@ -1463,6 +1460,7 @@ int sv_apply = 0;
         }
     }
     int adjusted = 0;
+    float roll = *(const float *)(dst + 0xbc);
 #if CRM_V11_GYRO
     if (last) {
         int (*manual)(void) = 0;
@@ -1478,6 +1476,15 @@ int sv_apply = 0;
             adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
         hit_adjusted = crm_hit_return_view(main_base, eye, tgt, manual);
         adjusted |= hit_adjusted;
+        // Roll rotates screen right/up about the optical ray. Limit only the
+        // displayed basis and leave the game's camera shake and sight ray intact.
+        const float max_roll = .05235988f;  // 3 degrees
+        if (!sv_apply && !hit_adjusted && __builtin_fabsf(roll) > max_roll &&
+            crm_ordinary_gun_aim(main_base, *(const uint8_t *const *)(main_base + 0x113b398),
+                                 display_game)) {
+            roll = __builtin_copysignf(max_roll, roll);
+            adjusted = 1;
+        }
     }
 #endif
     if (!sv_apply && state != 2 && !adjusted) {
@@ -1487,7 +1494,7 @@ int sv_apply = 0;
         }
         return;
     }
-    int published = publish_camera_pose(main_base, dst, eye, tgt);
+    int published = publish_camera_pose(main_base, dst, eye, tgt, roll);
 #if CRM_V11_GYRO
     if (last)
         damage_copy = published && hit_adjusted ? dst : 0;

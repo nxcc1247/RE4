@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "campaign.h"
+#include "camera.h"
 #include "gyro_settings.h"
 
 extern uint32_t crm_settings_word;
@@ -242,6 +243,9 @@ const RightStick *crm_gyro_stick(const RightStick *native, uintptr_t main,
                                 uintptr_t owner, int mode)
 {
     uintptr_t player = owner;
+    // Both ordinary weapon input paths arrive here even with motion disabled.
+    if (mode == 1 && native)
+        crm_center_gun_stance(main, (uint8_t *)owner);
     if (mode == 2) {
         if (*(const uintptr_t *)(main + SCOPE_CAMERA) != owner)
             return native;
