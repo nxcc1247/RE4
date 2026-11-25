@@ -17,6 +17,7 @@ struct cam_env {
     // exactly the native one). Old callers leave it zero and get the previous behaviour.
     int melee;
     int follow_return;      // finish the aim-exit filter while the follow camera is still moving
+    int walk_turn;          // an intentional orbit driven by the native quick-turn clip
 };
 
 struct cam_tune {

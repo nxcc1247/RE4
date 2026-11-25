@@ -71,6 +71,7 @@ HOOKS = (
     (0x1dfe18, 0x940257b3, 'crm_pause_orbit'),
     (0x1b9a48, 0x97ffa31b, 'crm_walk_gate'),  # pad movement and sprint latch
     (0x345044, 0x97f9759c, 'crm_walk_gate'),  # Chase orbit, pitch and publication
+    (0x6559cc, 0x97fd8633, 'crm_walk_turn_orbit_hook'),  # preserve the orbit during a manual 180
     (0x1c3564, 0x340e7c29, 'crm_walk_pin'),
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),

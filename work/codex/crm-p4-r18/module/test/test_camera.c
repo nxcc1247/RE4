@@ -17,6 +17,7 @@ static float wall_z = -1e9f, wall_x = 1e9f, wall_xl = -1e9f, wall_y = 1e9f;
 static float floor_y = -1e9f;
 static float back_slant;
 static int melee_mode;      // cam_env.melee for step(); state16 == STATE_KNIFE in the game
+static int walk_turn;
 static int nan_rays;        // game ray calls with a non-finite coordinate
 
 static float hit_t(float o, float t, float w)
@@ -79,7 +80,7 @@ static struct out step(const float *wi, const float *cl, const float *ti, int ai
     setv(0x28, wi[0], wi[1], wi[2]); setv(0x34, cl[0], cl[1], cl[2]); setv(0x40, ti[0], ti[1], ti[2]);
     setv(0x08, co[0], co[1], co[2]); setv(0x14, to[0], to[1], to[2]);
     memcpy(frame + 0x58, M, sizeof M);
-    struct cam_env env = {ray, store, tick, 19200000, aim, melee_mode, 1};
+    struct cam_env env = {ray, store, tick, 19200000, aim, melee_mode, 1, walk_turn};
     tick += 320000;   // 1/60 s
     struct out o;
     crm_camera_frame(frame, &env, &o.r);
@@ -1157,6 +1158,21 @@ int main(void)
     set_yaw(0);
     CHECK("framing switch: a fast stick swing is not one", o.r.switches - sw0 == 1);
 
+    crm_camera_reset(); reset_world();
+    for (int i = 0; i < 50; i++) prev = step(sw_eye, sw_cl, sw_tgt, 0);
+    walk_turn = 1;
+    for (int i = 1; i <= 24; i++) {
+        set_yaw(i * 7.5f);
+        o = step(i < 12 ? sw_eye : new_eye, i < 12 ? sw_cl : new_cl,
+                 i < 12 ? sw_tgt : new_cl, 0);
+        CHECK_SILENT(o.r.blends == prev.r.blends && o.r.switches == prev.r.switches);
+    }
+    walk_turn = 0;
+    o = step(new_eye, new_cl, new_cl, 0);
+    CHECK("back-and-R orbit reaches its new heading without a second camera transition",
+          o.r.blends == prev.r.blends && o.r.switches == prev.r.switches &&
+          dist3(o.eye, new_eye) < 0.5f);
+
     // 20. what P4R1 reads back from the picture while aiming: the look-at point (it aims there)
     //     and, on leaving aim, the view pitch (it sets the follow pitch from it). Both must be the
     //     native ones, in the open and on the left shoulder against a right wall.
@@ -1248,7 +1264,7 @@ int main(void)
     // 9. garbage input is refused, frame left alone
     float nanv = nanf("");
     setv(0x28, nanv, 0, 0);
-    struct cam_env env = {ray, store, tick, 19200000, 0, 0, 1};
+    struct cam_env env = {ray, store, tick, 19200000, 0, 0, 1, 0};
     float before[3]; getv(0x08, before);
     int r = crm_camera_frame(frame, &env, NULL);
     float after[3]; getv(0x08, after);

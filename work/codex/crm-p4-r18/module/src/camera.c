@@ -427,7 +427,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         cut = 0;
     }
     S.pending = 0;
-    if (!reset && !cut && !aim && S.hist >= 2) {               // following: large-break safety net
+    if (!reset && !cut && !aim && !env->walk_turn && S.hist >= 2) {
         v3 pe = sub(mul(S.w_eye1, 2.0f), S.w_eye2), pt = sub(mul(S.w_tgt1, 2.0f), S.w_tgt2);
         cut = len(sub(w_eye, pe)) > T->cut_eye || len(sub(w_tgt, pt)) > T->cut_tgt;
     }
@@ -459,7 +459,8 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         else if (!compressed || native_room > 950.0f) S.follow_guard = 0;
     }
     if (!reset && !aim && old_guard != S.follow_guard) {
-        cut = 1;
+        if (!env->walk_turn)
+            cut = 1;
         S.lift_snap = 1;
     }
     if (!aim && !S.follow_guard) {
@@ -800,7 +801,9 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     else if (S.since_aim < 1000)
         S.since_aim++;
     // the native return from the aim pose (about 35 frames) is covered by the exit blend
-    int framing_switch = !aim && !reset && !cut && S.have_last && S.since_aim > (int)T->switch_hold
+    // A quick-turn sweeps the boom past nearby walls. Its collision response
+    // still runs, but this movement is part of the orbit, not a camera cut.
+    int framing_switch = !aim && !reset && !cut && !env->walk_turn && S.have_last && S.since_aim > (int)T->switch_hold
                       && ((Ln - S.last_ln > T->switch_len || S.last_ln - Ln > T->switch_len)
                           || len(sub(toff, S.last_toff)) > T->switch_off);
     S.last_ln = Ln;
@@ -812,7 +815,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
         S.ease = 1.0f;
         S.ease_t = 0.0f;
         S.switches++;
-    } else if (aim || reset || cut) {
+    } else if (aim || reset || cut || env->walk_turn) {
         S.ease = 0.0f;
     } else if (S.ease > 0.0f) {
         S.ease_t += dt * 60.0f;

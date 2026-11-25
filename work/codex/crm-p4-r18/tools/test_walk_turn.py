@@ -9,7 +9,7 @@ from unicorn.arm64_const import (
     UC_ARM64_REG_PC, UC_ARM64_REG_SP, UC_ARM64_REG_S0, UC_ARM64_REG_S1,
     UC_ARM64_REG_S3, UC_ARM64_REG_S5, UC_ARM64_REG_W8, UC_ARM64_REG_W9,
     UC_ARM64_REG_W13, UC_ARM64_REG_W23, UC_ARM64_REG_X30,
-    UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X8, UC_ARM64_REG_X19, UC_ARM64_REG_X20,
+    UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X8, UC_ARM64_REG_X9, UC_ARM64_REG_X19, UC_ARM64_REG_X20,
     UC_ARM64_REG_X21, UC_ARM64_REG_X22, UC_ARM64_REG_X24, UC_ARM64_REG_X25,
     UC_ARM64_REG_X26, UC_ARM64_REG_X27, UC_ARM64_REG_X28,
 )
@@ -173,7 +173,7 @@ def main(package, module):
                 m.w(pad+0x10, struct.pack('<4Q', previous,mapped,0,0))
                 u.reg_write(UC_ARM64_REG_X8,mapped)
                 # Unmodified native key edge production begins at +260aa0.
-                u.reg_write(UC_ARM64_REG_W9,previous)
+                u.reg_write(UC_ARM64_REG_X9,previous)  # native ldr x9, [x24, #0x10]
                 run(0x260aa0,0x260ad0)
                 expected = bytes(u.mem_read(pad+0x10,32))
                 m.w(pad+0x10, struct.pack('<4Q', previous,mapped,0,0))

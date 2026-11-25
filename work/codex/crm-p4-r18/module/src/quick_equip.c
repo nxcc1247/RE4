@@ -1,4 +1,5 @@
 #include "campaign.h"
+#include "locomotion.h"
 #include "quick_equip.h"
 #include "quick_slots.h"
 
@@ -72,16 +73,31 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
     return campaign;
 }
 
+static int walking_back(uintptr_t main, const uint32_t *joy)
+{
+    /* The movement hook uses this physical sample before the game reduces
+     * it to a small integer. A light backward walk can read -15 in joy[1]. */
+    int x = (int32_t)joy[0], y = (int32_t)joy[1];
+    int deadzone = 30;
+    if (*(const uint32_t *)(main + 0xb2cc28)) {
+        const int32_t *axes = (const int32_t *)(main + 0xb2cc20);
+        x = axes[0];
+        y = axes[1];
+        deadzone = 5898;  /* same 18% radial deadzone as omni_normalize */
+    }
+    return y >= -32768 && y < 0 && x >= y && x <= -y &&
+           (int64_t)x*x + (int64_t)y*y > deadzone*deadzone;
+}
+
 /* Read the shoulder before the native layout maps it to aim or partner call.
  * Swallow only the press used for this turn, through its matching release. */
 static int back_and_r(uintptr_t main, uintptr_t player, enum CrmCampaign campaign, uint32_t *joy)
 {
     unsigned down = joy[0x14 / 4] & R_SHOULDER;
-    int x = (int32_t)joy[0], y = (int32_t)joy[1];
     int turn = down && !r_down && campaign && *(const uint8_t *)(player + 0x115) <= 2 &&
                *(const uint8_t *)(main + 0x113176c) == 10 &&
                !(*(const uint64_t *)(main + 0x124ec50) & 0x850u) &&
-               y < -30 && x >= y && x <= -(int64_t)y;
+               walking_back(main, joy);
     if (turn)
         r_consumed = 1;
     if (r_consumed)
@@ -219,8 +235,10 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
          * the game's keyConfig has rebuilt the edges for the active layout. */
         uintptr_t keys = ptr_at(main + 0xb25da8);
         if (keys && *(const uint8_t *)(player + 0x115) <= 2 &&
-            !(*(const uint64_t *)(keys + 0x18) & 0x850u))
+            !(*(const uint64_t *)(keys + 0x18) & 0x850u)) {
             *(uint64_t *)(keys + 0x20) |= 0x100u;
+            crm_begin_walk_turn(main, (const uint8_t *)player, (const uint8_t *)game);
+        }
         return;
     }
     uintptr_t manager = main + ITEM_MANAGER;

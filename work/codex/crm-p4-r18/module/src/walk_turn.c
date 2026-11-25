@@ -52,6 +52,66 @@ static float wrap_heading(float angle)
     return angle;
 }
 
+/* The camera and input gates share the identity of this specific 180 turn.
+ * Native motion owns the body. Carry the change in its heading into the
+ * live orbit, leaving the player's right-stick movement additive. */
+__attribute__((visibility("hidden"))) struct {
+    const uint8_t *player, *game;
+    uint32_t room, generation, epoch;
+    float last_yaw;
+} crm_turn_camera;
+
+_Static_assert(__builtin_offsetof(__typeof__(crm_turn_camera), epoch) == 24,
+               "crm_walk_gate reads the turn epoch");
+
+void crm_begin_walk_turn(uintptr_t main, const uint8_t *player, const uint8_t *game)
+{
+    float yaw = *(const float *)(player + 0xb4);
+    crm_turn_camera.player = __builtin_fabsf(yaw) < 16.f ? player : 0;
+    crm_turn_camera.game = game;
+    crm_turn_camera.room = *(const uint32_t *)(game + 0x5020);
+    crm_turn_camera.generation = *(const uint32_t *)(main + 0xb2cc4c);
+    crm_turn_camera.epoch = *(const uint32_t *)(main + 0xb2c7e0);
+    crm_turn_camera.last_yaw = yaw;
+}
+
+void crm_walk_turn_orbit(uint8_t *pin, const uint8_t *player, const uint8_t *game, uintptr_t main)
+{
+    if (!crm_turn_camera.player)
+        return;
+    uint32_t epoch = *(const uint32_t *)(main + 0xb2c7e0);
+    if (player != crm_turn_camera.player || game != crm_turn_camera.game ||
+        *(const uint32_t *)(game + 0x5020) != crm_turn_camera.room ||
+        *(const uint32_t *)(main + 0xb2cc4c) != crm_turn_camera.generation ||
+        epoch - crm_turn_camera.epoch > 2 || !crm_player_controls_available(game)) {
+        crm_turn_camera.player = 0;
+        return;
+    }
+    uint16_t state = *(const uint16_t *)(player + 0x114);
+    float yaw = *(const float *)(player + 0xb4);
+    if ((state != 0x500 && state > 0x200) || !(__builtin_fabsf(yaw) < 16.f)) {
+        crm_turn_camera.player = 0;
+        return;
+    }
+    float step = wrap_heading(yaw - crm_turn_camera.last_yaw);
+    float *orbit = (float *)(pin + 0x10);
+    orbit[0] = wrap_heading(orbit[0] + step);
+    orbit[1] = wrap_heading(orbit[1] + step);
+    crm_turn_camera.epoch = epoch;
+    crm_turn_camera.last_yaw = yaw;
+    if (state != 0x500)
+        crm_turn_camera.player = 0;
+}
+
+int crm_walk_turn_active(uintptr_t main, const uint8_t *player, const uint8_t *game)
+{
+    return player && game && crm_turn_camera.player == player && crm_turn_camera.game == game &&
+           *(const uint32_t *)(game + 0x5020) == crm_turn_camera.room &&
+           *(const uint32_t *)(main + 0xb2cc4c) == crm_turn_camera.generation &&
+           *(const uint32_t *)(main + 0xb2c7e0) - crm_turn_camera.epoch <= 2 &&
+           *(const uint16_t *)(player + 0x114) == 0x500;
+}
+
 /* A player facing the camera can already step in the requested screen
  * direction. Turn the whole model during that step, easing both ends of
  * the half-turn. Small course corrections keep the ordinary walk rate. */

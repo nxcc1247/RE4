@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include "camera.h"
 #include "campaign.h"
+#include "locomotion.h"
 #if CRM_SPECIAL_VIEW
 #include "special_view.h"
 #endif
@@ -1614,6 +1615,9 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         .follow_return = CRM_V11_GYRO && owner && g &&
                        crm_campaign(g) && crm_player_controls_available(g),
         .melee = melee,
+#if CRM_V11_GYRO
+        .walk_turn = mode == AIM_MODE_CHASE && crm_walk_turn_active(main_base, pl, g),
+#endif
     };
     struct cam_report rep;
 #if CRM_RAISE_FIX && !CRM_PASSTHROUGH

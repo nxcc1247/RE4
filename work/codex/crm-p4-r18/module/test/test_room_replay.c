@@ -51,7 +51,7 @@ int main(int argc, char **argv)
                   &w[0], &w[1], &w[2], &l[0], &l[1], &l[2], &t[0], &t[1], &t[2],
                   &c[0], &c[1], &c[2]) == 13) {
         setv(0x28, w); setv(0x34, l); setv(0x40, t); setv(0x08, c); setv(0x14, t);
-        struct cam_env env = {noray, store, tick, 19200000, 0, 0, 1};
+        struct cam_env env = {noray, store, tick, 19200000, 0, 0, 1, 0};
         struct cam_report r;
         tick += 320000;
         crm_camera_frame(frame, &env, &r);

@@ -376,6 +376,27 @@ def check_quick_equip(m, module):
         count = len(writes)
         assert bind(1, 2, 0x8000) and len(writes) == count
         check_notice()
+        # A light or diagonal retreat is already a real walk even when the
+        # native JOY axis never reaches -30. Follow the actual field key edge.
+        from test_playable_roles import ROLES
+        byte(MAIN + 0x113176c, 10)
+        m.ww(MAIN + 0xb2cc28, 1)
+        m.wq(MAIN + 0x124ec50, 2)
+        m.wq(logical + 0x18, 2)
+        m.ww(P + 0x114, 0x10200)
+        for actor, flags in ROLES:
+            campaign(actor, flags)
+            for x, y, expected in ((0,-10482,True),(6300,-12500,True),
+                                   (0,-4700,False),(14000,-7500,False),(0,16000,False)):
+                m.w(joy, struct.pack('<ii', 0, -11))
+                m.w(MAIN + 0xb2cc20, struct.pack('<ii', x, y))
+                sample(0)
+                for edge in (True, False):
+                    m.wq(logical + 0x20, 0)
+                    sample(0x20)
+                    call('crm_quick_field', MAIN, P)
+                    assert bool(read(logical + 0x20,8) & 0x100) == (expected and edge)
+                    assert bool(read(joy + 0x14,4) & 0x20) != expected
     finally:
         for hook in hooks:
             u.hook_del(hook)

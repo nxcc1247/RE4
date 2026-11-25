@@ -73,7 +73,21 @@ crm_walk_gate:
     cbz x0, 1f
     ldrh w8, [x0, #0x114]
     cmp w8, #0x400
+    b.eq .Lwalk_gate_common
+    cmp w8, #0x500
     b.ne 1f
+    adrp x9, crm_turn_camera
+    add x9, x9, :lo12:crm_turn_camera
+    ldr x10, [x9]
+    cmp x10, x0
+    b.ne 1f
+    add x10, x16, #0xb2c, lsl #12
+    ldr w8, [x10, #0x7e0]
+    ldr w9, [x9, #24]
+    sub w8, w8, w9
+    cmp w8, #2
+    b.hi 1f
+.Lwalk_gate_common:
     add x8, x16, #0xb1a, lsl #12
     ldr x1, [x8, #0xe08]
     cbz x1, 1f
@@ -153,6 +167,9 @@ crm_sprint_forward:
 .hidden crm_walk_pin
 .type crm_walk_pin,%function
 crm_walk_pin:
+    ldrh w8, [x20, #0x114]
+    cmp w8, #0x500
+    b.eq .Lwalk_unlock          // keep the orbit alive; the animation turns the body
     reload_motion_owns_turn .Lwalk_unlock
     free_locomotion .Lother_state
     tbz x28, #6, .Lnative_walk
@@ -195,6 +212,9 @@ crm_walk_pin:
 .hidden crm_walk_busy
 .type crm_walk_busy,%function
 crm_walk_busy:
+    ldrh w8, [x20, #0x114]
+    cmp w8, #0x500
+    b.eq .Lreload_busy
     reload_motion_owns_turn .Lreload_busy
     free_locomotion 1f
     tbz x28, #6, 2f
@@ -205,6 +225,29 @@ crm_walk_busy:
 .Lreload_busy:
     ret
 .size crm_walk_busy,.-crm_walk_busy
+
+// Called under the camera lock, after pin capture and before stick orbit.
+.global crm_walk_turn_orbit_hook
+.hidden crm_walk_turn_orbit_hook
+.type crm_walk_turn_orbit_hook,%function
+crm_walk_turn_orbit_hook:
+    adrp x9, crm_turn_camera
+    ldr x9, [x9, :lo12:crm_turn_camera]
+    cbz x9, 1f
+    stp x0, x30, [sp, #-32]!
+    stp x17, x18, [sp, #16]
+    mov x0, x21
+    mov x1, x26
+    mov x2, x25
+    sub x3, x30, #0x655, lsl #12
+    sub x3, x3, #0x9d0
+    bl crm_walk_turn_orbit
+    ldp x17, x18, [sp, #16]
+    ldp x0, x30, [sp], #32
+1:  sub x16, x30, #0x9e, lsl #12
+    sub x16, x16, #0x738
+    br x16                    // displaced r8_lower_manual_step
+.size crm_walk_turn_orbit_hook,.-crm_walk_turn_orbit_hook
 
 // Keep the weapon's speed and its original basis as the fallback.
 .global crm_reload_step_hook
