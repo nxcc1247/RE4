@@ -67,29 +67,39 @@ def main(package, module):
                                   (9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0)):
                 m.w(G + 0x5034, bytes([slot]))
                 m.wq(MAIN + 0x1265a28, MAIN + handler)
-                for buttons, speed, flags in ((0, 58, 3), (0x10, 30, 3), (0x40, 140, 7)):
+                for buttons, speed, flags in ((0, 58, 3), (0x10, 30, 3), (0x50, 30, 3), (0x40, 140, 7)):
+                    sprint = flags == 7
                     frame += 10
                     m.wq(MAIN + 0x124ec50, buttons)
                     m.w(P + 0x114, bytes([0, 6, 4, 1]))
                     m.wf(P + 0xb4, yaw - 3.1)
                     for axis in (4096, -4096):
-                        for _ in range(18):
+                        target = yaw - math.copysign(math.pi/2, axis) if sprint else yaw
+                        for _ in range(38 if sprint else 18):
                             frame += 1
                             m.ww(state + 0x60, frame)
                             m.w(state + 0x70, struct.pack('<2i', axis, 0))
                             m.w(P + 0xa4, bytes(12))
+                            previous_heading = m.rf(P + 0xb4)
                             dispatch(1)
                             pos = struct.unpack('<3f', u.mem_read(P + 0xa4, 12))
                             factor = math.copysign(.5*speed, axis)
-                            assert math.dist(pos, (-cy*factor, 0., sy*factor)) < .003, (actor, slot, buttons, pos)
+                            heading = m.rf(P + 0xb4)
+                            if sprint:
+                                expect = (math.sin(heading)*abs(factor), 0., math.cos(heading)*abs(factor))
+                                assert abs(math.remainder(heading-previous_heading, 2*math.pi)) <= .151
+                            else:
+                                expect = (-cy*factor, 0., sy*factor)
+                            assert math.dist(pos, expect) < .003, (actor, slot, buttons, pos, expect)
                             dispatch(1)
                             assert struct.unpack('<3f', u.mem_read(P + 0xa4, 12)) == pos
                             legs.clear()
                             dispatch(3)
-                            assert legs == [flags | 8], (actor, slot, buttons, legs)
+                            assert legs == [flags if sprint else flags | 8], (actor, slot, buttons, legs)
                             assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
-                        assert abs(math.remainder(m.rf(P + 0xb4) - yaw, 2*math.pi)) < .09
-                        assert abs(m.rf(bones + 20*0x1f0 + 0xa4) + 150.) > 1.
+                        assert abs(math.remainder(m.rf(P + 0xb4) - target, 2*math.pi)) < .09
+                        ankle_shift = abs(m.rf(bones + 20*0x1f0 + 0xa4) + 150.)
+                        assert ankle_shift == 0. if sprint else ankle_shift > 1.
                         # The animation contributes height on steps and slopes, once.
                         # Horizontal movement already went through player collision.
                         delta = P + 0x19000
@@ -104,7 +114,18 @@ def main(package, module):
                     heading = m.rf(P + 0xb4)
                     dispatch(1)
                     dispatch(3)
-                    assert legs[-1] == ((flags & ~2) | 8) and m.rf(P + 0xb4) == heading
+                    assert legs[-1] == ((flags & ~2) | (0 if sprint else 8)) and m.rf(P + 0xb4) == heading
+
+                # Keep the same reload playing and stick held throughout two run transitions.
+                for buttons, expected_layer in ((0, 11), (0x40, 7), (0, 11)):
+                    frame += 1
+                    m.ww(state + 0x60, frame)
+                    m.wq(MAIN + 0x124ec50, buttons)
+                    m.w(state + 0x70, struct.pack('<2i', 4096, 0))
+                    dispatch(1)
+                    dispatch(3)
+                    assert legs[-1] == expected_layer
+                    assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
     finally:
         u.hook_del(hook)
 

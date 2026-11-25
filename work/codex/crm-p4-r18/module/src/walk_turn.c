@@ -3,6 +3,10 @@
 #include "campaign.h"
 #include "locomotion.h"
 
+enum StrideMode { WALK, RELOAD_WALK, RELOAD_RUN };
+float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
+                      float error, float dt, float native_step);
+
 /* The pad polls before motion and IK. Bind a step to that poll and actor, so
  * pausing, changing rooms or starting a weapon action cancels it immediately. */
 static struct {
@@ -10,7 +14,8 @@ static struct {
     uint32_t frame, room, generation, last_move, last_turn;
     int axes[3];  /* canonical stick pair followed by the SDK speed-bonus flag */
     float view[2], side, forward, pivot_speed;
-    int backward, owns_stride, reloading;
+    int backward, owns_stride;
+    enum StrideMode mode;
 } walk;
 
 typedef void (*MovePlayer)(uint8_t *, const uint8_t *, const int *, uintptr_t, uint32_t, const float *);
@@ -70,7 +75,8 @@ static float walk_turn_step(float error, float dt)
     return __builtin_fmaxf(-limit, __builtin_fminf(step, limit));
 }
 
-static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game, const int *axes, int reloading)
+static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game, const int *axes,
+                            enum StrideMode mode)
 {
     int x = axes[0], y = axes[1];
     float view[2];
@@ -100,9 +106,12 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
     walk.frame = frame;
     walk.room = room;
     walk.generation = generation;
-    walk.reloading = reloading;
+    if (walk.mode != mode)
+        walk.pivot_speed = 0.f;
+    walk.mode = mode;
     walk.axes[0] = x;
     walk.axes[1] = y;
+    walk.axes[2] = mode == RELOAD_RUN ? axes[2] : 0;
     walk.view[0] = view[0];
     walk.view[1] = view[1];
     if (!x && !y) {
@@ -112,18 +121,30 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
         walk.pivot_speed = 0.f;
         return 0;
     }
-    if (walk.last_turn != frame) {
-        /* Face the camera's forward direction at a bounded rate, independently
-         * of lateral stick sign. Orbiting the camera while idle never turns the actor. */
-        float error = wrap_heading(crm_atan2f(view[0], view[1]) - heading);
-        heading = wrap_heading(heading + walk_turn_step(error, dt));
-        *(float *)(player + 0xb4) = heading;
-        walk.last_turn = frame;
-    }
     float radius = __builtin_sqrtf((float)x*x + (float)y*y);
     float dx = (view[0]*y - view[1]*x) / radius;
     float dz = (view[1]*y + view[0]*x) / radius;
+    if (walk.last_turn != frame) {
+        float target = mode == RELOAD_RUN ? crm_atan2f(dx, dz) : crm_atan2f(view[0], view[1]);
+        float error = wrap_heading(target - heading);
+        float step = mode == RELOAD_RUN ? crm_sprint_step(player, game, main, error, dt, 0.f)
+                                        : walk_turn_step(error, dt);
+        heading = wrap_heading(heading + step);
+        *(float *)(player + 0xb4) = heading;
+        walk.last_turn = frame;
+    }
     float sine = crm_sinf(heading), cosine = crm_cosf(heading);
+    if (mode == RELOAD_RUN) {
+        /* Run forward along the turning body's heading, at the weapon's own
+         * analog speed. Feeding the horizontal stick to the SDK a second time
+         * here would move the player sideways during the turn. */
+        walk.axes[0] = 0;
+        walk.axes[1] = (int)(radius + .5f);
+        walk.view[0] = sine;
+        walk.view[1] = cosine;
+        walk.backward = 0;
+        return radius;
+    }
     walk.side = cosine*dx - sine*dz;
     walk.forward = sine*dx + cosine*dz;
     /* Keep one clip across nearly sideways travel to avoid restarting the
@@ -137,7 +158,7 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
 int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 {
     const int *axes = (const int *)(main + 0xb2c7b0);
-    float radius = prepare_stride(main, player, game, axes, 0);
+    float radius = prepare_stride(main, player, game, axes, WALK);
     if (radius == 0.f)
         return 0;
     float amplitude = __builtin_fminf(radius / 4096.f, 1.f);
@@ -148,8 +169,8 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 }
 
 /* The weapon dispatcher has already validated its active owner, controller
- * and reload substate, and consumes movement once per input epoch. Supply
- * the same displayed basis and body turn as walking, at its own speed. */
+ * and reload substate, and consumes movement once per input epoch. Walks
+ * use the displayed camera basis and sprints advance along the actor's heading. */
 void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uintptr_t apply,
                      uint32_t speed, const float *view, uintptr_t main)
 {
@@ -158,8 +179,14 @@ void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uint
         return;
     if (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game) &&
         *(const uint8_t *)(main + 0x113176c) == 10) {
-        if (prepare_stride(main, player, game, axes, 1))
+        /* The weapon dispatcher selects 140.f only on an actual sprint.
+         * A held aiming stance still selects its own 30.f walking speed. */
+        enum StrideMode mode = speed == 0x430c0000 ? RELOAD_RUN : RELOAD_WALK;
+        if (prepare_stride(main, player, game, axes, mode)) {
             view = walk.view;
+            if (mode == RELOAD_RUN)
+                axes = walk.axes;
+        }
         if (walk.player == player) {
             if (walk.last_move == walk.frame)
                 return;
@@ -181,7 +208,7 @@ static int current_stride(uintptr_t main, const uint8_t *player)
 
 static int current_reload_stride(uintptr_t main, const uint8_t *player)
 {
-    return walk.reloading && player[0x114] == 0 && player[0x115] == 6 && player[0x116] == 4 &&
+    return walk.mode != WALK && player[0x114] == 0 && player[0x115] == 6 && player[0x116] == 4 &&
            *(const uint8_t *)(main + 0x113176c) == 10 && current_stride(main, player);
 }
 
@@ -191,7 +218,7 @@ static int current_reload_stride(uintptr_t main, const uint8_t *player)
 void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsigned intent,
                           void (*decode)(uint8_t *, uintptr_t, uint8_t *, unsigned))
 {
-    int shared = current_reload_stride(main, player);
+    int shared = walk.mode == RELOAD_WALK && current_reload_stride(main, player);
     decode(player, main, layer, shared ? intent | 8u : intent);
     if (shared)
         crm_walk_gait(player, main, walk.side, walk.forward, (intent & 2u) != 0,
@@ -200,7 +227,7 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
 
 static int current_walk(uintptr_t main, const uint8_t *player)
 {
-    return !walk.reloading && current_stride(main, player) && !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
+    return walk.mode == WALK && current_stride(main, player) && !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
            !player[0x114] && player[0x115] <= 4;
 }
 
