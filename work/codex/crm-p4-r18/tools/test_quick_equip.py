@@ -377,107 +377,176 @@ def check_quick_equip(m, module):
           'real field frame counter, key mapper and six locomotion dispatch states')
 
 
+def stock_archives():
+    """Optional user's own RomFS files. CI uses a generated two-material model."""
+    import os
+    from pathlib import Path
+
+    mesh = bytearray(0x150)
+    # One front-facing triangle and the separate native case-shadow quad.
+    struct.pack_into('<Q', mesh, 0x18, 0xc0)
+    struct.pack_into('<H', mesh, 0x2a, 2)
+    struct.pack_into('<Q', mesh, 0x30, 0x100)
+    struct.pack_into('<Q', mesh, 0x48, 0x60)
+    struct.pack_into('<H', mesh, 0x58, 7)
+    pts = [(-40,0,0),(0,20,0),(40,0,0),(-50,-50,1),(-50,50,1),(50,50,1),(50,-50,1)]
+    for i,p in enumerate(pts):
+        struct.pack_into('<fff',mesh,0x60+i*12,*p)
+        struct.pack_into('<ff',mesh,0xc0+i*8,i/7.,i/7.)
+    for i,(kind,n) in enumerate(((5,3),(8,4))):
+        pos = 0x100+i*40
+        mesh[pos+11] = 4 if i else 0
+        struct.pack_into('<IIIHH',mesh,pos+24,8,1 if not i else 2,1,kind,n)
+    def template(index):
+        t = bytearray(0x48)
+        struct.pack_into('<IIQQ',t,0,0x12345678,1,0x10,0x20)
+        struct.pack_into('<HHIQ',t,0x20,64,64,14,0x40)
+        struct.pack_into('<II',t,0x40,0x3b000009,index)
+        return t
+    count = 300
+    data = bytearray(16+8*count)
+    struct.pack_into('<I',data,0,count)
+    for i in range(count):
+        struct.pack_into('<I',data,16+4*i,len(data))
+        data[16+4*(count+i):20+4*(count+i)] = b'TPL\0' if i%2 else b'BIN\0'
+        data.extend(template(i) if i%2 else mesh)
+    return [Path(os.environ[k]).read_bytes() if k in os.environ else bytes(data)
+            for k in ('CRM_ICON_QA_ARCHIVE','CRM_ICON_QA_ADA_ARCHIVE')]
+
+
 def check_icon_geometry(m, module):
+    archives = stock_archives()
     u = m.uc
-    reg = lambda i: getattr(R, 'UC_ARM64_REG_X' + str(i))
-    def read_float(regid):
-        return struct.unpack('<f',struct.pack('<I',u.reg_read(regid)))[0]
-
-    hooks = []
-    def intercept(off, callback):
-        def wrapped(uc, pc, size, _):
-            callback()
-            uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(reg(30)))
-        hooks.append(u.hook_add(UC_HOOK_CODE,wrapped,begin=MAIN+off,end=MAIN+off))
-    draws, batches = [], []
-    pending = []
+    reg = lambda i: getattr(R,'UC_ARM64_REG_X'+str(i))
+    def arg(i): return u.reg_read(reg(i))
+    def scalar(i):
+        value = u.reg_read(getattr(R,'UC_ARM64_REG_S'+str(i)))
+        return struct.unpack('<f',struct.pack('<I',value))[0]
+    def ret(v): u.reg_write(reg(0),v)
+    def hook(off,fn):
+        def intercept(uc,pc,size,_):
+            fn()
+            uc.reg_write(R.UC_ARM64_REG_PC, arg(30))
+        hooks.append(u.hook_add(UC_HOOK_CODE,intercept,begin=MAIN+off,end=MAIN+off))
+    slots=P+0x18020
+    memory=0x690000000
+    u.mem_map(memory,0x1200000)
+    hooks,opens,texrefs,batches,requests=[],[],[],[],[]
+    current=None
+    def open_archive():
+        path=bytes(u.mem_read(arg(1),46)).split(b'\0',1)[0].decode()
+        assert path.startswith(('Contents:/bio4/ss/chs/','Contents:/bio4/ss/eng/')),path
+        assert path.rsplit('/',1)[1] in ('ss_pzzl.dat','omk_pzzl.dat'),path
+        i=int(path.endswith('omk_pzzl.dat')); opens.append(i)
+        m.wq(arg(0),i+1);ret(0)
+    def alloc(): ret(memory+opens[-1]*0x400000)
+    def read():
+        raw=archives[arg(1)-1]
+        assert arg(4)==len(raw) and not arg(2)
+        m.w(arg(3),raw);m.wq(arg(0),len(raw));ret(0)
     def begin():
-        assert not batches, 'GXBegin would discard an unsubmitted primitive'
-        batches.append([u.reg_read(reg(0)),u.reg_read(reg(2)),[]])
-    def pos():
-        assert not pending and read_float(R.UC_ARM64_REG_S2) == 0
-        pending.extend([read_float(R.UC_ARM64_REG_S0),read_float(R.UC_ARM64_REG_S1)])
-    def color():
-        assert len(pending) == 2
-        rgba = tuple(u.reg_read(reg(i))&255 for i in range(4))
-        batches[-1][2].append((*pending,rgba))
-        pending.clear()
-    def finish():
-        assert batches and len(batches[-1][2]) == batches[-1][1] and not pending
-        assert u.reg_read(reg(0)) == 0x34
-        draws.append(batches.pop())
-
+        nonlocal current
+        assert current is None
+        current=[arg(0),arg(2),[],[]]
+    def position(): current[2].append((scalar(0),scalar(1)))
+    def color(): current[3].append(tuple(arg(i)&255 for i in range(4)))
+    def submit():
+        nonlocal current
+        assert current[1]==len(current[2])==len(current[3])
+        assert arg(0)==(0x2f if current[0]==0x90 else 0x34)
+        batches.append(current);current=None
+    def texobj():
+        pack,index=struct.unpack('<II',u.mem_read(arg(1),8))
+        texrefs.append((pack,index))
+        m.ww(arg(1)+4,0xff00003c)  # GXInitTexObj caches a GPU handle in its source words
+        assert arg(2)>0 and arg(3)>0
+    def install_pack(pack,place):
+        data=memory+0x900000+place*0x20000
+        registry=MAIN+0x11829b0+16*place
+        m.wq(registry,data);m.ww(registry+8,pack);m.ww(data,pack);m.ww(data+4,512)
+        for i in range(512):m.wq(data+8+8*i,data+0x2000+i*32)
+    def render(ids,selected,alpha=255,center=(89,115)):
+        batches.clear();texrefs.clear()
+        m.w(slots,struct.pack('<8H',*ids))
+        for i,v in enumerate((MAIN,slots,selected,*center,alpha)):u.reg_write(reg(i),v)
+        u.reg_write(R.UC_ARM64_REG_S0,0x3f800000);u.reg_write(reg(30),STOP)
+        u.emu_start(module+m.sym['crm_shortcut_icons'],STOP,count=4000000)
+        assert u.reg_read(R.UC_ARM64_REG_PC)==STOP and current is None
+        tiles=[b for b in batches if b[0]==0x80]
+        assert len(tiles)==8, 'extra quad at center of cross'
+        assert [i for i,b in enumerate(tiles) if b[1]==16]==[selected]
+        centers=[]
+        for _,n,xy,_ in tiles:
+            x,y=xy[4 if n==16 else 0]
+            centers.append((x+17-center[0],y+10-center[1]))
+        assert centers==[(0,-22),(0,-45),(27,0),(64,0),(0,22),(0,45),(-27,0),(-64,0)]
+        models=[b for b in batches if b[0]==0x90]
+        for _,count,xy,rgba in models:
+            assert count%3==0 and all(abs(x-center[0])<=81 and abs(y-center[1])<=55 for x,y in xy)
+            assert all(rgb[:3]==(255,255,255) and 0<rgb[3]<alpha for rgb in rgba)
+        return list(texrefs),sum(b[1] for b in models)
     try:
-        # Host intercepts at the original graphics command entry points.
-        # Geometry, material choices and attachment composition run in ARM64.
         for off in (0x27a0d0,0x2515e0,0x279780,0x2507d0,0x2511a0,0x251260,0x250ea0,
                     0x251140,0x251460,0x250f70,0x251f80,0x251580,0x251520,0x251a80,
-                    0x251a20,0x24fd30,0x251f20,0x251e90):
-            intercept(off, lambda: None)
-        intercept(0x24fb30,begin)
-        intercept(0x250bc0,pos)
-        intercept(0x24fd80,color)
-        intercept(0x250060,finish)
-        addr = P+0x18020
-        def render(slots,selected,alpha=255,center=(89,115)):
-            m.w(addr,struct.pack('<8H',*slots))
-            draws.clear()
-            for i,v in enumerate((MAIN,addr,selected,*center,alpha)):
-                u.reg_write(reg(i),v)
-            u.reg_write(R.UC_ARM64_REG_S0,0x3f800000)
-            u.reg_write(reg(30),STOP)
-            u.emu_start(module+m.sym['crm_shortcut_icons'],STOP,count=500000)
-            assert u.reg_read(R.UC_ARM64_REG_PC)==STOP
-            assert not batches, 'last primitive never submitted'
-            sample=draws
-            pad, *tiles = [b for b in sample if b[0] == 0x80]
-            assert pad[1] == 20
-            pad_colors = [v[2] for v in pad[2][::4]]
-            assert [i for i,c in enumerate(pad_colors[1:]) if c != pad_colors[0]] == [selected//2]
-            assert len(tiles)==8 and [i for i,b in enumerate(tiles) if b[1]==16]==[selected]
-            centers = []
-            for _,count,vertices in tiles:
-                # The selected tile adds its border before the background quad.
-                x,y,_ = vertices[4 if count == 16 else 0]
-                centers.append((x + 17 - center[0], y + 10 - center[1]))
-            for i,(x,y) in enumerate(centers):
-                for j,(other_x,other_y) in enumerate(centers[:i]):
-                    border = int(selected in (i,j))
-                    assert abs(x-other_x) > 34+border or abs(y-other_y) > 20+border
-            for direction,(dx,dy) in enumerate(((0,-1),(1,0),(0,1),(-1,0))):
-                near,far = centers[2*direction:2*direction+2]
-                assert near[0]*dy == near[1]*dx and far[0]*dy == far[1]*dx
-                near_distance = near[0]*dx + near[1]*dy
-                far_distance = far[0]*dx + far[1]*dy
-                assert near_distance > 0 and far_distance-near_distance > (34 if dx else 20)
-            for mode,count,vertices in sample:
-                assert count==len(vertices) and mode in (0x80,0x98)
-                assert all(abs(x-center[0])<88 and abs(y-center[1])<57 and 0<col[3]<=alpha
-                           for x,y,col in vertices)
-            return tuple(tuple(b[2]) for b in sample if b[0]==0x98)
-        signatures = {}
+                    0x251a20,0x24fd30,0x251f20,0x251e90,0x251c10,0x2508d0,0x250850,0x252000,
+                    0x654830,0x282180):hook(off,lambda:None)
+        hook(0x24fb30,begin);hook(0x250bc0,position);hook(0x24fd80,color);hook(0x250060,submit)
+        hook(0x23cc10,texobj); hook(0x654810,open_archive);hook(0x282040,alloc);hook(0x654820,read)
+        hook(0x654850,lambda:(m.wq(arg(0),len(archives[arg(1)-1])),ret(0)))
+        hook(0x24dac0,lambda:requests.append((arg(1),arg(2))))
+        m.wq(MAIN+0xb1ae10,G+0x1000)
+        m.w(G+0x1008,b'\x07')
+        m.w(G+0x503c,b'\0\0'); m.wq(MAIN+0xb1ae08,G)
+        for i in range(64):m.ww(MAIN+0x11829b0+i*16+8,0xffffffff)
+        for i,pack in enumerate((0x3b000009,0x2e000009)):install_pack(pack,i)
+        seen={}
         for item in range(0x110):
-            u.reg_write(reg(0),item)
-            u.reg_write(reg(1),P+0x18800)
-            u.reg_write(reg(30),STOP)
+            u.reg_write(reg(0),item);u.reg_write(reg(1),P+0x18800);u.reg_write(reg(30),STOP)
             u.emu_start(MAIN+0x2970d0,STOP,count=200)
-            if u.mem_read(P+0x18802,1)[0] not in (1,3):
-                continue
-            shape=render([item]+[0xffff]*7,0)
-            assert shape, ('missing silhouette',item)
-            if shape in signatures:
-                assert (signatures[shape],item)==(33,64)  # same Punisher
-            else:
-                signatures[shape]=item
-        assert len(signatures)==38
-        assert not render([0xffff]*8,2)
-        assert render([1,14,37,50,81,153,109,171],4,63)
+            if u.mem_read(P+0x18802,1)[0] in (1,3):
+                tex,count=render([item]+[0xffff]*7,0)
+                assert tex and count>0, ('missing stock material',item)
+                seen[item]=tex
+        assert len(seen)==39 and len({tuple(seen[i]) for i in (1,2,14)})==3
+        assert seen[40]==seen[65] and seen[38]==seen[37] and seen[23]!=seen[109]
+        repeated=[39]+[0xffff]*7
+        first=render(repeated,0)
+        assert first[0] and first[1]>0 and render(repeated,0)==first
+        assert opens==[0]
+        assert render([0xffff]*8,0)==([],0)
+        m.w(G+0x503c,b'\x02')
         for selected in range(8):
-            render([0xffff]*8,selected,center=(256,185))  # same layout in the case
+            tex,count=render([39,14,37,50,81,153,109,171],selected,90,center=(256,185))
+            assert len(tex)>=8 and count>=24
+        assert opens==[0,1]
+        for item in seen:
+            mats,vertices=render([item]+[0xffff]*7,0,center=(256,185))
+            assert mats and vertices>0, ('Ada missing stock material',item)
+        # The field may ask for a pack before anyone has opened the case.
+        # An engine load in progress can expose raw offsets for one frame.
+        m.w(G+0x503c,b'\0')
+        m.ww(memory+0x900000+4,0)
+        assert render(repeated,0)==([],0) and not requests
+        registry=MAIN+0x11829b0
+        for i in range(64):m.ww(registry+16*i+8,0x6000+i)
+        assert render(repeated,0)==([],0) and not requests  # registry full
+        m.ww(registry+8,0xffffffff)
+        assert render(repeated,0)==([],0) and render(repeated,0)==([],0)
+        assert requests==[(first[0][0][0],0)]
+        install_pack(first[0][0][0],0)
+        assert render(repeated,0)==first
+        m.ww(registry+8,0xffffffff)
+        assert render(repeated,0)==([],0) and requests==[(first[0][0][0],0)]*2
+        install_pack(first[0][0][0],0)
+        # Reallocation can reuse the old archive's address. Refresh cached
+        # model pointers when the game's language setting changes.
+        m.w(G+0x1008,b'\x01')
+        assert render(repeated,0)==first and opens==[0,1,0]
     finally:
-        for h in hooks:
-            u.hook_del(h)
-    print('PASS all 39 bindable IDs classified by native ItemInfo; native HUD geometry, variants, opacity and eight slots')
+        for handle in hooks:u.hook_del(handle)
+        u.mem_unmap(memory,0x1200000)
+    print('PASS 39 native item IDs, stock BIN/TPL rendering, aliases and attachments, '
+          'two campaigns, eight translucent slots, selection and empty center')
 
 
 if __name__ == '__main__':

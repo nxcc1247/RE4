@@ -10,6 +10,8 @@ enum CrmCampaign {
     CRM_CAMPAIGN_ASSIGNMENT_ADA
 };
 
+int crm_gun_playable_rig(const uint8_t *game);
+
 static inline enum CrmCampaign crm_campaign_from_flags(unsigned actor, uint32_t flags)
 {
     /* G+0x78 is the native system flag bank. Reject contradictory story flags. */

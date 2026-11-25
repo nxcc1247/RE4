@@ -717,11 +717,12 @@ static void shoulder_eye_direction(uintptr_t main, float *eye, const uint8_t *pl
             eye[i] = dest[i];
 }
 
-// Ordinary Leon shoulder view. The native scope and free orbit have their
-// own ranges. Store radians throughout, with positive pitch looking up.
+// Shared shoulder view and physical stick limits. Positive pitch looks up.
+static const float gun_min_pitch = -.69813170f, gun_max_pitch = .61086524f;
+
 static float gun_pitch_limit(float pitch)
 {
-    return __builtin_fmaxf(-.69813170f, __builtin_fminf(.61086524f, pitch));
+    return __builtin_fmaxf(gun_min_pitch, __builtin_fminf(gun_max_pitch, pitch));
 }
 
 static float shoulder_pitch(float current, float delta, float elapsed)
@@ -1229,16 +1230,18 @@ static struct {
 
 float crm_gun_control_limit(uintptr_t main, const uint8_t *player, float value)
 {
-    if (!player || gun_entry.player != player ||
-        gun_entry.game != *(const uint8_t *const *)(main + GAME) ||
+    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    // The input accumulator is still live if a camera cut, reload or
+    // skipped render invalidates the draw snapshot.
+    if (player != *(const uint8_t *const *)(main + PLAYER) || !camera_gameplay(player, game) ||
         *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
-        *(const uint32_t *)(main + INPUT_EPOCH) - gun_entry.epoch > 2)
+        (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u)
         return value;
     // Ordinary ready pose uses 1.34 control units per radian, normalized
     // to the game's stick accumulator by its 0.64 layer weight.
     const float weight = 1.34f * .64f;
-    return __builtin_fmaxf(-.69813170f * weight, __builtin_fminf(.61086524f * weight, value));
+    return __builtin_fmaxf(gun_min_pitch * weight, __builtin_fminf(gun_max_pitch * weight, value));
 }
 
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
@@ -1324,6 +1327,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     int anchored = aiming && state == 0x600 && mode == CHASE && player == gun_entry.player &&
                    game == gun_entry.game && room == gun_entry.room &&
                    transition->generation == gun_entry.generation && epoch - gun_entry.epoch <= 2;
+    int limited = 0;
     if (anchored) {
         // Native shoulder placement and animation can move the optical axis
         // on neutral input. Carry only the turn commanded by the player.
@@ -1345,6 +1349,18 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         set_view_ray(eye, target, yaw, pitch, length);
     } else {
         gun_entry.player = 0;
+        const float bound = gun_pitch_limit(pitch);
+        if (aiming && state == 0x600 && mode == CHASE && pitch != bound) {
+            // A cut can discard the draw snapshot with the player still aiming.
+            // Ease from the last displayed frame and consume each frame only once.
+            float prior = same ? gun_return.shown_pitch : pitch;
+            float elapsed = dt * (same ? epoch - gun_return.epoch : 1u);
+            float eased = shoulder_pitch(prior, 0.f, elapsed);
+            pitch = pitch > bound ? __builtin_fminf(pitch, __builtin_fmaxf(bound, eased))
+                                  : __builtin_fmaxf(pitch, __builtin_fminf(bound, eased));
+            set_view_ray(eye, target, yaw, pitch, length);
+            limited = 1;
+        }
     }
     if (aiming) {
         gun_return.from_entry = anchored;
@@ -1405,5 +1421,5 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     gun_return.native_pitch = native_pitch;
     gun_return.shown_yaw = yaw;
     gun_return.shown_pitch = pitch;
-    return anchored || neutral_release || gun_return.manual;
+    return anchored || limited || neutral_release || gun_return.manual;
 }

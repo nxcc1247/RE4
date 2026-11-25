@@ -270,9 +270,19 @@ crm_handgun_fire_layer:
     add x14, x13, #0xb1a, lsl #12
     ldr x14, [x14, #0xe08]
     cbz x14, 1f
-    add x14, x14, #5, lsl #12
-    ldrb w15, [x14, #0x3c]
+    // Use the same playable rig check as the draw and preserve the
+    // in-flight mixer (x8) and the original elevation argument (s0).
+    stp x8, x20, [sp, #-48]!
+    str q0, [sp, #16]
+    str x30, [sp, #32]
+    mov x20, x14
+    bl crm_gun_rig_gate
+    mov w15, w8
+    ldr x30, [sp, #32]
+    ldr q0, [sp, #16]
+    ldp x8, x20, [sp], #48
     cbnz w15, 1f
+    add x14, x14, #5, lsl #12
     ldrb w15, [x14, #0x34]
     cmp w15, #0x11
     b.eq 3f

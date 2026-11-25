@@ -1,5 +1,5 @@
 #include "quick_equip.h"
-#include "quick_icon_art.h"
+
 
 typedef void (*GX0)(void);
 typedef void (*GX1)(unsigned);
@@ -85,78 +85,46 @@ static uint32_t tint(uint32_t rgba, unsigned opacity)
     return (rgba & 0xffffff00u) | ((rgba & 255u) * opacity / 255u);
 }
 
-/* All pieces are triangle strips; every section has a top and bottom.
- * Use the palette to retain recognizable wood, metal and grenade markings
- * at a small size; the active tile and its silhouette are brighter. */
-static void draw_profile(const Paint *p, unsigned body, float left, float top,
-                         float scale, unsigned opacity)
-{
-    static const uint32_t palette[] = {
-        0, 0xdadcdcff, 0xfff8e8ff, 0x737d7fff, 0x9b9690ff,
-        0xc08c62ff, 0xacb884ff, 0xe07852ff, 0x8ac0cdff
-    };
-    const uint8_t *s = artwork[body];
-    while (*s) {
-        unsigned ink = *s++, n = *s++;
-        uint32_t color = tint(palette[ink],opacity);
-        p->begin(0x98,0,n*2);
-        for (unsigned i = 0; i < n; ++i, s += 3) {
-            float x = left + s[0]*scale;
-            vertex(p,x,top+s[1]*scale,color);
-            vertex(p,x,top+s[2]*scale,color);
-        }
-        /* The remaster's GXBegin resets the vertex cursor. Each completed
-         * primitive must reach the draw dispatcher before the next begin. */
-        p->submit(0x34);
-    }
-}
-
 void crm_shortcut_icons(uintptr_t main, const uint16_t ids[8], unsigned selected,
                         int center_x, int center_y, unsigned alpha, float scale)
 {
     if (!ids || !alpha || alpha > 255 || !(scale > 0 && scale <= 4))
         return;
+    crm_stock_frame();
     Paint p = begin_paint(main);
-    /* Slot zero of each direction sits nearest the pad. Use this same layout
+    /* Slot zero of each direction sits nearest the center. Use this same layout
      * when assigning a shortcut and when showing the equipped weapon. */
     static const int8_t tile_center[8][2] = {
         {0,-22}, {0,-45}, {27,0}, {64,0},
         {0,22}, {0,45}, {-27,0}, {-64,0}
     };
-    static const int8_t pad_tip[4][2] = {{0,-5},{5,0},{0,5},{-5,0}};
-    uint32_t pad = tint(0xc4c9c4a0u,alpha);
-    uint32_t active = tint(0xffe3a8f0u,alpha);
-    p.begin(0x80,0,20);
-    rect(&p,center_x-2.5f*scale,center_y-2.5f*scale,5*scale,5*scale,pad);
-    for (unsigned direction = 0; direction < 4; ++direction) {
-        float x = center_x + (pad_tip[direction][0]-2.5f)*scale;
-        float y = center_y + (pad_tip[direction][1]-2.5f)*scale;
-        rect(&p,x,y,5*scale,5*scale,direction == selected/2 ? active : pad);
-    }
-    p.submit(0x34);
     for (unsigned n = 0; n < 8; ++n) {
-        unsigned id = ids[n];
-        Icon icon = {0};
-        if (id < sizeof(item_icon)/sizeof(item_icon[0]))
-            icon = item_icon[id];
         float x = center_x + (tile_center[n][0]-17)*scale;
         float y = center_y + (tile_center[n][1]-10)*scale;
         int current = n == selected;
         p.begin(0x80,0,current ? 16 : 8);
         if (current)
             rect(&p,x-scale,y-scale,36*scale,22*scale,tint(0xd3c4a4c0u,alpha));
-        uint32_t background = current ? 0x2a302ff0u : icon.body ? 0x171d20acu : 0x171d2065u;
+        /* The game's blued steel and wood stay dark. Give occupied slots
+         * a neutral translucent backing so the original finish stays legible
+         * against both dim rooms and the dark case assignment panel. */
+        uint32_t background = ids[n] == UINT16_MAX ? 0x171d2065u :
+                              current ? 0xadb0aac8u : 0x939894a8u;
         rect(&p,x,y,34*scale,20*scale,tint(background,alpha));
         rect(&p,x,y+19*scale,34*scale,scale,tint(current ? 0xf1e5cddcu : 0xbfc6c256u,alpha));
         if (current)
             rect(&p,x,y,6*scale,1.5f*scale,tint(0xfff1caffu,alpha));
         p.submit(0x34);
-        if (icon.body) {
-            unsigned opacity = (current ? 238u : 180u) * alpha / 255u;
-            float unit = .5f*scale, left=x+scale, top=y+2*scale;
-            draw_profile(&p,icon.body,left,top,unit,opacity);
-            if (icon.accessory)
-                draw_profile(&p,icon.accessory,left,top,unit,opacity);
-        }
     }
+    for (unsigned n = 0; n < 8; ++n) {
+        unsigned opacity = (n == selected ? 218u : 170u) * alpha / 255u;
+        if (opacity && ids[n] != UINT16_MAX)
+            crm_stock_model_draw(main, ids[n], n, center_x+tile_center[n][0]*scale,
+                                 center_y+tile_center[n][1]*scale, scale, opacity);
+    }
+    /* The surrounding stock HUD also draws untextured primitives. */
+    ((GX2)(main+0x251f20))(13,0);
+    ((GX1)(main+0x251580))(0);
+    ((GX4)(main+0x251a80))(0,255,255,4);
+    ((GX2)(main+0x251a20))(0,4);
 }

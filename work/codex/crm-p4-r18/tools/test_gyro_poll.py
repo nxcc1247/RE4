@@ -1006,7 +1006,8 @@ def test_muzzle_attachment(m, run):
     m.wq(MAIN + 0x113b398, P)
     m.ww(MAIN + 0x113176c, 10)
     m.wq(MAIN + 0x124ec50, 0x10)
-    m.w(G + 0x503c, bytes(1))
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x1a8, 0)
     m.wq(P + 0x938, m.wstate)
     m.wq(m.wstate + 0x38, m.gun)
     m.wq(m.gun + 0x3f8, P)
@@ -1016,17 +1017,11 @@ def test_muzzle_attachment(m, run):
     m.wq(root + 0x108, muzzle)
     m.wq(muzzle + 0x78, root)
     m.wq(muzzle + 0x108, 0)
-    m.w(root + 0x18, struct.pack('<12f', 0,0,1,100, 0,1,0,200, -1,0,0,300))
     m.w(muzzle + 0x48, struct.pack('<12f', 1,0,0,-400, 0,1,0,20, 0,0,1,80))
     m.ww(sequence, 2)
     m.w(sequence + 0x37, bytes([1]))
-    m.ww(P + 0x114, 0x1010600)
-    m.ww(MAIN + 0xb2c7e0, 45000)
     def build_pose():
         run(0x2b4f64, [(UC_ARM64_REG_X19, m.gun)])
-    build_pose()
-    m.ww(P + 0x114, 0x1020600)
-    m.ww(MAIN + 0xb2c7e0, 45001)
     def emit(bank, variant=0, kind=10):
         for reg, value in ((UC_ARM64_REG_X0, sequence), (UC_ARM64_REG_X1, m.gun),
                            (UC_ARM64_REG_X2, bank), (UC_ARM64_REG_X3, variant),
@@ -1035,21 +1030,105 @@ def test_muzzle_attachment(m, run):
             u.reg_write(reg, value)
         u.emu_start(MAIN + MODDELTA + m.sym['crm_flash_sequence'], STOP, count=1000)
         assert u.reg_read(UC_ARM64_REG_PC) == STOP
-    emit(0x15)
-    emit(0x39, 2)
-    emit(0x39, 0, 1)
-    assert not m.rf(muzzle + 0x24)
-    emit(0x3b, 1)
-    assert struct.unpack('<3f', u.mem_read(muzzle + 0x80, 12)) == (180, 220, 700)
-    m.wf(root + 0x24, 160)
-    m.wf(muzzle + 0x54, -850)  # firing clip moves the dummy independently
-    build_pose()
-    assert m.rf(muzzle + 0x24) == 240 and m.rf(muzzle + 0x54) == -850
-    m.ww(MAIN + 0xb2c7e0, 45007)
-    m.wf(root + 0x24, 0)
-    build_pose()
-    assert m.rf(muzzle + 0x24) == 240
-    print('PASS effect attachment follows the live barrel and rejects foreign calls and stale poses')
+    for actor, story in ((0, 0), (2, 0x1000), (2, 0x80000000)):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        m.wf(muzzle + 0x24, 0)
+        m.w(root + 0x18, struct.pack('<12f', 0,0,1,100, 0,1,0,200, -1,0,0,300))
+        m.wf(muzzle + 0x54, -400)
+        m.ww(P + 0x114, 0x1010600)
+        m.ww(MAIN + 0xb2c7e0, 45000)
+        build_pose()
+        m.ww(P + 0x114, 0x1020600)
+        m.ww(MAIN + 0xb2c7e0, 45001)
+        emit(0x15)
+        emit(0x39, 2)
+        emit(0x39, 0, 1)
+        assert not m.rf(muzzle + 0x24)
+        emit(0x3b, 1)
+        assert struct.unpack('<3f', u.mem_read(muzzle + 0x80, 12)) == (180, 220, 700)
+        m.wf(root + 0x24, 160)
+        m.wf(muzzle + 0x54, -850)  # firing clip moves the dummy independently
+        build_pose()
+        assert m.rf(muzzle + 0x24) == 240 and m.rf(muzzle + 0x54) == -850
+        # Rotate the live barrel through both shared limits during recoil.
+        for degrees in (-40, 35):
+            angle = math.radians(degrees)
+            c, s = math.cos(angle), math.sin(angle)
+            m.w(root + 0x18, struct.pack('<12f', 0,0,1,160, s,c,0,200, -c,s,0,300))
+            build_pose()
+            expected = 240, 200 - 400*s + 20*c, 300 + 400*c + 20*s
+            assert math.dist(struct.unpack('<3f', u.mem_read(muzzle + 0x80, 12)), expected) < .001
+        m.ww(MAIN + 0xb2c7e0, 45007)
+        m.wf(root + 0x24, 0)
+        build_pose()
+        assert m.rf(muzzle + 0x24) == 240
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    print('PASS effect socket follows the live barrel across all three campaigns; foreign and stale effects fall through')
+
+
+def test_ordinary_pitch_stores(m, run):
+    m.wq(MAIN + 0xb1ae08, G)
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(MAIN + 0x124ec50, 0x10)
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x5028, 1200)
+    m.w(G + 0x5090, bytes(16))
+    m.ww(P + 0x544, 0)
+    m.ww(P + 0x114, 0x1010600)
+    # Earlier tests execute both callers as whole basic blocks. Split at the
+    # individual return sites for this instruction-level store check.
+    m.uc.ctl_remove_cache(MAIN + 0x33e0f0, MAIN + 0x33e920)
+    m.ww(MAIN + 0xb2c7e0, 90000)  # No current camera draw snapshot.
+    control = P + 0x7100
+    weight = 1.34 * .64
+    for actor, story in ((0, 0), (2, 0x1000), (2, 0x80000000)):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for site, dst, addr in ((0x33e310, UC_ARM64_REG_S4, UC_ARM64_REG_X10),
+                                (0x33e890, UC_ARM64_REG_S5, UC_ARM64_REG_X8)):
+            for mode, stop, value, expected in (
+                (10, 0, 1., math.radians(35)*weight), (10, 0, -1., math.radians(-40)*weight),
+                (10, 0, -.13, -.13), (16, 0, 1., 1.), (10, 0x80000000, -1., -1.),
+            ):
+                m.ww(G + 0x1a8, stop)
+                m.w(MAIN + 0x113176c, bytes([mode]))
+                bits = int.from_bytes(struct.pack('<f', value), 'little')
+                run(site, [(UC_ARM64_REG_X19, P), (dst, bits), (addr, control)])
+                assert abs(m.rf(control + 4) - expected) < 1.e-6
+    m.ww(G + 0x1a8, 0)
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    print('PASS native standing and moving shoulder pitch stores enforce -40/+35 without a draw snapshot in all campaigns')
+
+    u = m.uc
+    eye, raw, native = P + 0x8100, P + 0x8120, P + 0x8140
+    m.w(eye, struct.pack('<3f', 0, 1400, 0))
+    m.wf(G + 0xa4, .5)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    for case, (story, initial) in enumerate(product((0, 0x1000, 0x80000000), (58., -60.))):
+        m.w(G + 0x503c, bytes([2 if story else 0]))
+        m.ww(G + 0x78, story)
+        native_target = struct.pack('<3f', 0, 1400 + 1000*math.tan(math.radians(initial)), 1000)
+        m.w(native, native_target)
+        expected = math.radians(initial)
+        bound = math.radians(35 if initial > 0 else -40)
+        for tick in range(20):
+            m.ww(MAIN + 0xb2c7e0, 91000 + 32 * case + tick)
+            expected += max(-.0325, min(.0325, bound - expected))
+            for _ in range(2):
+                m.w(raw, native_target)
+                for i, arg in enumerate((MAIN, eye, raw, eye, native, 0)):
+                    u.reg_write(UC_ARM64_REG_X0 + i, arg)
+                u.reg_write(UC_ARM64_REG_X30, STOP)
+                u.emu_start(MAIN + MODDELTA + m.sym['crm_gun_return_view'], STOP, count=3000)
+                assert u.reg_read(UC_ARM64_REG_PC) == STOP and u.reg_read(UC_ARM64_REG_X0) == 1
+                actual = math.atan2(m.rf(raw + 4) - 1400, m.rf(raw + 8))
+                assert abs(actual - expected) < .001, (story, initial, tick, actual, expected)
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    print('PASS shoulder limits recover smoothly after a missing draw snapshot without advancing twice per frame')
 
 
 def test_draw_handoff(m, run):
@@ -1698,9 +1777,10 @@ def main():
     m.ww(aim + 0x18, 4)
     m.wf(aim + 0x3c, -.9)
     sp = u.reg_read(UC_ARM64_REG_SP)
-    def layer_weight(caller, phase, slot, actor=0):
+    def layer_weight(caller, phase, slot, actor=0, story=0):
         m.w(G + 0x5034, bytes([slot]))
         m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
         m.ww(P + 0x114, 0x600 | (phase << 16))
         u.reg_write(UC_ARM64_REG_X0, P + 0x6000)
         u.reg_write(UC_ARM64_REG_X30, MAIN + caller)
@@ -1716,13 +1796,21 @@ def main():
                         (0x11, (0x32822c, 0x32850c))):
         for site in sites:
             assert layer_weight(site, 2, slot) == ready
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x1a8, 0)
+    for story, slot in ((0x1000, 4), (0x80000000, 1)):
+        for site in (0x31de60, 0x31de94):
+            assert layer_weight(site, 2, slot, 2, story) == ready
+        m.ww(G + 0x1a8, 0x40000000)
+        assert layer_weight(0x31de60, 2, slot, 2, story) == float_bits(-.25)
+        m.ww(G + 0x1a8, 0)
     for actor, slot, site in ((2, 4, 0x31de60), (0, 0xb, 0x32822c), (0, 3, 0x31d3fc)):
         assert layer_weight(site, 2, slot, actor) == float_bits(-.25)
     m.ww(layer + 8, float_bits(8.))
     assert layer_weight(0x31de60, 2, 3) == float_bits(-.25)
     m.ww(layer, 0)
     m.w(MAIN + 0xb27dc0, old_mixer)
-    print('PASS all five Leon pistols inherit ready elevation on first fire and burst samples')
+    print('PASS Leon pistols and Ada Blacktail/Punisher inherit ready elevation on both first-fire samples')
 
     knife_weight = []
     def capture_layer(uc, address, *_):
@@ -1749,6 +1837,7 @@ def main():
     test_action_camera(m, run)
     test_draw_handoff(m, run)
     test_muzzle_attachment(m, run)
+    test_ordinary_pitch_stores(m, run)
     test_pause_orbit(m)
     test_weapon_gait(m)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')

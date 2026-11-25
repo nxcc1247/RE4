@@ -20,5 +20,8 @@ void crm_shortcut_owned_icons(uintptr_t main, unsigned profile, uint16_t ids[8])
 void crm_shortcut_icons(uintptr_t main, const uint16_t ids[8], unsigned selected,
                         int center_x, int center_y, unsigned alpha, float scale);
 void crm_shortcut_rects(uintptr_t main, const CrmHudRect *rects, unsigned count);
+void crm_stock_frame(void);
+int crm_stock_model_draw(uintptr_t main, unsigned id, unsigned slot, float x, float y,
+                         float scale, unsigned opacity);
 
 #endif

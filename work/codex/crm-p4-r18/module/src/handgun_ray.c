@@ -59,6 +59,7 @@ enum { MAX_READY_PARTS = 32 };
 static struct {
     uintptr_t gun, root, game, socket, parent;
     uint32_t room, epoch, count, index;
+    enum CrmCampaign campaign;
     struct { uintptr_t part, parent; Point offset; } ready[MAX_READY_PARTS];
 } flash;
 
@@ -78,7 +79,7 @@ static void place_flash_socket(void)
 void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
-    if (!game || *(const uint8_t *)(game + CHARACTER) || ready_gun(main, player) != gun) {
+    if (!crm_gun_playable_rig((const uint8_t *)game) || ready_gun(main, player) != gun) {
         flash.gun = 0;
         return;
     }
@@ -87,8 +88,10 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
     unsigned count = *(const uint8_t *)(gun + 0x11a);
     uint32_t room = *(const uint32_t *)(game + ROOM);
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    enum CrmCampaign campaign = crm_campaign((const void *)game);
     int same = flash.gun == gun && flash.root == root && flash.game == game &&
-               flash.room == room && flash.count == count && epoch - flash.epoch <= 2;
+               flash.room == room && flash.campaign == campaign &&
+               flash.count == count && epoch - flash.epoch <= 2;
     if (phase == 2 && same) {
         flash.epoch = epoch;
         if (flash.socket && *(const uintptr_t *)(flash.socket + 0x78) == flash.parent)
@@ -105,6 +108,7 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
     flash.socket = 0;
     flash.gun = gun;
     flash.game = game;
+    flash.campaign = campaign;
     flash.root = root;
     flash.room = room;
     flash.epoch = epoch;
@@ -126,6 +130,7 @@ void crm_flash_sequence(const uint8_t *sequence, uintptr_t gun, unsigned bank,
     if (kind != 10 || variant > 1 || !sequence || !gun || flash.gun != gun ||
         !*(const uint16_t *)sequence ||
         *(const uintptr_t *)(main + GAME) != flash.game ||
+        flash.campaign != crm_campaign((const void *)flash.game) ||
         flash.room != *(const uint32_t *)(flash.game + ROOM) ||
         *(const uint32_t *)(main + INPUT_EPOCH) - flash.epoch > 2)
         return;
