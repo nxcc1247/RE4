@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--build-only', action='store_true',
+                        help='build and check the install files without running gameplay or regression tests')
     parser.add_argument('--telemetry', action='store_true')
     parser.add_argument('--candidate-c', action='store_true',
                         help='candidate C: knife classifier, fire bridge, explicit special seed, camera smoothing')
@@ -92,6 +94,8 @@ def main():
         build_id = 'CRM-C9-Settings'
 
     def run(name, command):
+        if args.build_only and (name.startswith('compile-') or name.endswith('-tests')):
+            return
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
                                 encoding='utf-8', errors='replace')
         (out / (name + '.txt')).write_text(result.stdout + result.stderr, encoding='utf-8')
@@ -165,7 +169,7 @@ def main():
                 if not special_view:
                     run('special-control-tests', [sys.executable, 'tools/test_c8_control.py', str(base),
                                                   str(module / 'subsdk1.elf')])
-                if special_view:
+                if special_view and not args.build_only:
                     run('special-view-wrapper-tests', [sys.executable, 'tools/test_c9_special_view.py',
                                                str(base), str(module / 'subsdk1.elf')])
                     run('special-view-takeover-tests',

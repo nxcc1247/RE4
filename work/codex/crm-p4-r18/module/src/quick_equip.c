@@ -7,7 +7,7 @@ enum {
     ITEM_MANAGER = 0x124d918, SUBSCREEN = 0x1270f70,
     FIND_PIECE = 0x3562a0, ITEM_INFO = 0x2970d0, ARM = 0x294600,
     WEAPON_CHANGE = 0x4af630, SYSTEM_SOUND = 0x261c20,
-    PAD = 15, L3 = 0x8000, R3 = 0x4000
+    PAD = 15, R_SHOULDER = 0x20, L3 = 0x8000, R3 = 0x4000
 };
 
 static unsigned previous_pad, was_filtered;
@@ -16,6 +16,7 @@ static enum CrmCampaign pending_campaign, cycle_campaign;
 static uint32_t pending_frame;
 /* Physical directions are always nonzero single bits. Zero means no request. */
 static unsigned pending_direction, last_direction;
+static unsigned r_down, r_consumed, pending_turn;
 
 static struct {
     uintptr_t player;
@@ -51,7 +52,7 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
 {
     const uint8_t *game = (const uint8_t *)ptr_at(main + GAME_PTR);
     enum CrmCampaign campaign = crm_campaign(game);
-    if (!crm_has_weapon_controls(campaign) || !player || ptr_at(main + PLAYER_PTR) != player ||
+    if (!campaign || !player || ptr_at(main + PLAYER_PTR) != player ||
         game[0x28] != 3 || *(const int16_t *)(game + 0x5028) <= 0 ||
         (*(const uint32_t *)(game + 0x1a8) & 0xd2000000u) ||
         (*(const uint32_t *)(player + 0x544) & 2) ||
@@ -71,6 +72,27 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
     return campaign;
 }
 
+/* Read the shoulder before the native layout maps it to aim or partner call.
+ * Swallow only the press used for this turn, through its matching release. */
+static int back_and_r(uintptr_t main, uintptr_t player, enum CrmCampaign campaign, uint32_t *joy)
+{
+    unsigned down = joy[0x14 / 4] & R_SHOULDER;
+    int x = (int32_t)joy[0], y = (int32_t)joy[1];
+    int turn = down && !r_down && campaign && *(const uint8_t *)(player + 0x115) <= 2 &&
+               *(const uint8_t *)(main + 0x113176c) == 10 &&
+               !(*(const uint64_t *)(main + 0x124ec50) & 0x850u) &&
+               y < -30 && x >= y && x <= -(int64_t)y;
+    if (turn)
+        r_consumed = 1;
+    if (r_consumed)
+        for (unsigned i = 0x10 / 4; i <= 0x24 / 4; ++i)
+            joy[i] &= ~R_SHOULDER;
+    r_down = down;
+    if (!down)
+        r_consumed = 0;
+    return turn;
+}
+
 void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
 {
     unsigned held = joy[0x14 / 4] & PAD;
@@ -83,7 +105,17 @@ void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
        belongs to that display even if G still describes a playable room. */
     enum CrmCampaign campaign = pad_caller == main + 0x2a1e6c
         ? field_campaign(main, player) : CRM_CAMPAIGN_OTHER;
-    if (!campaign) {
+    pending_turn = back_and_r(main, player, campaign, joy);
+    if (pending_turn || (crm_has_weapon_controls(campaign) && one_bit(held) && pressed == held &&
+                         *(const uint8_t *)(player + 0x115) <= 5)) {
+        pending_direction = pending_turn ? 0 : held;
+        pending_player = player;
+        pending_campaign = campaign;
+        uintptr_t game = ptr_at(main + GAME_PTR);
+        /* 2a1e9c increments this counter between PadRead and TaskScheduler. */
+        pending_frame = *(const uint32_t *)(game + 0x5380) + 1u;
+    }
+    if (!crm_has_weapon_controls(campaign)) {
         /* The discarded previous field sample must not become a fresh menu press. */
         if (was_filtered) {
             joy[0x10 / 4] = (joy[0x10 / 4] & ~PAD) | previous;
@@ -99,14 +131,6 @@ void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
         return;
     }
     was_filtered = 1;
-    if (one_bit(held) && pressed == held && *(const uint8_t *)(player + 0x115) <= 5) {
-        pending_direction = held;
-        pending_player = player;
-        pending_campaign = campaign;
-        uintptr_t game = ptr_at(main + GAME_PTR);
-        /* 2a1e9c increments this counter between PadRead and TaskScheduler. */
-        pending_frame = *(const uint32_t *)(game + 0x5380) + 1u;
-    }
     /* Current/old/edges/repeats. Analog direction bits 16..23 stay available,
        as do the stick axes in JOY+0..9. The native mapper next reads JOY+14. */
     for (unsigned i = 0x10 / 4; i <= 0x24 / 4; ++i)
@@ -180,8 +204,9 @@ int crm_quick_bind(uintptr_t main, uintptr_t puzzle, uintptr_t board,
 void crm_quick_field(uintptr_t main, uintptr_t player)
 {
     unsigned direction = pending_direction;
-    pending_direction = 0;
-    if (!direction || player != pending_player)
+    unsigned turn = pending_turn;
+    pending_direction = pending_turn = 0;
+    if ((!direction && !turn) || player != pending_player)
         return;
     enum CrmCampaign campaign = field_campaign(main, player);
     if (!campaign || campaign != pending_campaign || *(const uint8_t *)(player + 0x115) > 5)
@@ -189,6 +214,15 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
     uintptr_t game = ptr_at(main + GAME_PTR);
     if (*(const uint32_t *)(game + 0x5380) != pending_frame)
         return;
+    if (turn) {
+        /* actionSelect checks this native KEY_180TURN edge at 315f8c, after
+         * the game's keyConfig has rebuilt the edges for the active layout. */
+        uintptr_t keys = ptr_at(main + 0xb25da8);
+        if (keys && *(const uint8_t *)(player + 0x115) <= 2 &&
+            !(*(const uint64_t *)(keys + 0x18) & 0x850u))
+            *(uint64_t *)(keys + 0x20) |= 0x100u;
+        return;
+    }
     uintptr_t manager = main + ITEM_MANAGER;
     uintptr_t equipped = ptr_at(manager + 0x10);
     unsigned slot = slot_for(direction);
