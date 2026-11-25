@@ -544,6 +544,9 @@ def test_action_camera(m, run):
     m.ww(MAIN + 0xb2c7e0, 640)
     m.ww(motion_table + 0x8c, 0x300)
     m.ww(motion_table + 0x90, 0x380)
+    m.ww(motion_table + 0x204, 0x500)
+    m.w(motion_table+0x300, struct.pack('<HBB', 25, 27, 1))
+    m.w(motion_table+0x500, struct.pack('<HBB', 42, 27, 1))
     m.ww(motion_table + 0x20c, 0x400)
     campaigns = ((0,0), (2,0x1000), (2,0x80000000),
                  *((actor,0x40000000) for actor in (0,2,4)))
@@ -588,6 +591,43 @@ def test_action_camera(m, run):
             assert u.reg_read(UC_ARM64_REG_X4) == (motion_table + down if active else draw)
             assert u.reg_read(UC_ARM64_REG_X2) == draw and u.reg_read(UC_ARM64_REG_X5) == event
             assert u.reg_read(UC_ARM64_REG_W8) == 4
+        # Both native archives use 25 draw frames and 42 ready frames.
+        # Verify the channel count and encoding independently of the role.
+        for actor, story in campaigns:
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            m.ww(motion_table + 0x214, 0x600)
+            draw = motion_table + 0x300
+            for count, encoding in ((23, 1), (24, 4), (27, 4)):
+                m.w(draw, struct.pack('<HBB', 25, count, encoding))
+                run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, draw),
+                                    (UC_ARM64_REG_X3, draw), (UC_ARM64_REG_X5, motion_table+0x380),
+                                    (UC_ARM64_REG_W6, 3), (UC_ARM64_REG_W8, 4)])
+                assert u.reg_read(UC_ARM64_REG_X3) == u.reg_read(UC_ARM64_REG_X4) == draw
+                assert u.reg_read(UC_ARM64_REG_W6) == 3
+        # Ada's native ready triplet is internally compatible. Replacing
+        # all three visuals must keep the 25-frame draw and its event track.
+        m.w(G + 0x503c, bytes([2]))
+        m.ww(G + 0x78, 0x1000)
+        draw = motion_table + 0x300
+        ready = [motion_table + n for n in (0x500, 0x400, 0x600)]
+        m.w(draw, struct.pack('<HBB', 25, 23, 1))
+        for clip in ready:
+            m.w(clip, struct.pack('<HBB', 42, 24, 4))
+        for end_frame, compatible in ((42, True), (18, False)):
+            m.w(ready[2], struct.pack('<H', end_frame))
+            event = motion_table + 0x380
+            run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, draw),
+                                (UC_ARM64_REG_X3, draw), (UC_ARM64_REG_X5, event),
+                                (UC_ARM64_REG_W6, 3), (UC_ARM64_REG_W8, 4)])
+            assert [u.reg_read(r) for r in (UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4)] == (
+                ready if compatible else [draw]*3)
+            assert u.reg_read(UC_ARM64_REG_X5) == event
+            m.w(P + 0x300, struct.pack('<H', 42))
+            m.wf(motion_table, .35)
+            run_hook(0x3200d0, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X21, motion_table)])
+            assert struct.unpack('<H', u.mem_read(P + 0x300, 2))[0] == (25 if compatible else 42)
+            assert u.reg_read(UC_ARM64_REG_S0) == float_bits(.35)
     finally:
         m.w(G + 0x70, saved_table)
         m.w(G + 0x503c, bytes(1))
@@ -721,9 +761,10 @@ def test_action_camera(m, run):
 
     # A standing turn commits a final 2.2-degree step after the knife press.
     # Finish the shoulder turn through draw frames, including across +/- pi.
-    for start, destination in ((.3, -2.5), (2.9, -3.0)):
+    for state, start, destination in ((0x30400, .3, -2.5), (0x30400, 2.9, -3.0),
+                                      (0, 0., -2.95), (0x10000, -.1, 2.82)):
         m.wf(P + 0xb4,start)
-        m.ww(P + 0x114,0x30400)
+        m.ww(P + 0x114, state)
         m.ww(MAIN + 0xb2c7e0,660)
         call('crm_knife_body_seed',(UC_ARM64_REG_X0, MAIN),(UC_ARM64_REG_X1, P),
              (UC_ARM64_REG_S0,float_bits(destination)))
@@ -731,10 +772,12 @@ def test_action_camera(m, run):
         m.wf(P + 0xb4,prev)
         m.ww(P + 0x114,0x1000b00)
         for epoch in range(661,677):
+            if epoch == 672:
+                m.ww(P + 0x114, 0x04010b00)
             m.ww(MAIN + 0xb2c7e0,epoch)
             call('crm_knife_body_tick',(UC_ARM64_REG_X0, MAIN))
             after = m.rf(P + 0xb4)
-            assert 0 < abs(math.remainder(after-prev,math.tau)) < .27
+            assert 0 < abs(math.remainder(after-prev,math.tau)) < .29
             prev = after
         assert abs(math.remainder(prev-destination,math.tau)) < 1.e-5
 
@@ -743,6 +786,26 @@ def test_action_camera(m, run):
     def set_render_pitch(pitch):
         c, s = math.cos(pitch), math.sin(pitch)
         m.w(G + 0xa8, struct.pack('<12f', -1,0,0,0, 0,c,-s,1450, 0,-s,-c,-1000))
+
+    # Moving and drawing on the same input must leave the first body turn
+    # to the same stride controller that moves the player.
+    prior_state = bytes(u.mem_read(P + 0x114, 4))
+    prior_heading = m.rf(P + 0xb4)
+    for actor, story in campaigns:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        set_render_pitch(.2)
+        m.wf(P + 0xb4, 2.95)
+        m.ww(P + 0x114, 0)
+        m.ww(MAIN + 0xb2c7b0, 2500)
+        call('crm_knife_body_seed', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P),
+             (UC_ARM64_REG_S0, float_bits(.15)))
+        assert u.reg_read(UC_ARM64_REG_S0) == float_bits(2.95)
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    m.ww(MAIN + 0xb2c7b0, 0)
+    m.w(P + 0x114, prior_state)
+    m.wf(P + 0xb4, prior_heading)
 
     # The physical aim solver checks the native snapshot three times. The
     # optical hook may change its output registers, never the caller's bytes.

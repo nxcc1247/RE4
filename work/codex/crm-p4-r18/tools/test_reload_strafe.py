@@ -141,6 +141,46 @@ def main(package, module):
                     dispatch(3)
                     assert legs[-1] == expected_layer
                     assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
+
+        # The held knife shares the lateral step even when its leg pose is
+        # evaluated before translation. Only the ready stance sways the torso.
+        m.ww(G + 0x5028, 900)
+        # Apply the loader relocations used by the game's knife button check.
+        for offset in (0xb25da0, 0xb25d78, 0xb25e30, 0xb25da8, 0xb25d88):
+            target, = struct.unpack('<Q', u.mem_read(MAIN + offset, 8))
+            m.wq(MAIN + offset, MAIN + target if target < MAIN else target)
+        m.wq(MAIN + 0xb1ae10, P + 0x1c000)
+        m.wq(MAIN + 0x124ec50, 0x800)
+        m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+        m.w(G + 0x5034, bytes([3]))
+        for actor, story in GUN_CAMPAIGNS:
+            if actor not in (0, 2, 4):
+                continue
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            for phase in (0, 1, 2):
+                m.w(P + 0x114, bytes([0, 11, phase, 1]))
+                frame += 10
+                m.wf(P + 0xb4, yaw - 2.9)
+                for axis in (-4096, 4096):
+                    for _ in range(15):
+                        frame += 1
+                        m.ww(state + 0x60, frame)
+                        m.w(state + 0x70, struct.pack('<2i', axis, 0))
+                        m.w(P + 0xa4, bytes(12))
+                        legs.clear()
+                        dispatch(3)
+                        assert legs == [11], (actor, story, phase, legs)
+                        before_turn = m.rf(P + 0xb4)
+                        dispatch(1)
+                        dispatch(1)
+                        assert abs(math.remainder(m.rf(P + 0xb4)-before_turn, math.tau)) < .33
+                    pos = struct.unpack('<3f', u.mem_read(P + 0xa4, 12))
+                    factor = math.copysign(15., axis)
+                    assert math.dist(pos, (-cy*factor, 0., sy*factor)) < .003
+                    assert abs(m.rf(bones + 20*0x1f0 + 0xa4) + 150.) > 1.
+                    assert (bytes(u.mem_read(spine + 0x48, 48)) != neutral) == (phase == 1)
+                    assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
     finally:
         u.hook_del(hook)
 

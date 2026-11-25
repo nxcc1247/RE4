@@ -24,7 +24,8 @@ static void set_ankle(uint8_t *part, float x, float z)
 void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward)
 {
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
-    if (!game || player[0x114] || (player[0x115] > 2 && !(player[0x115] == 6 && player[0x116] == 4)))
+    if (!game || player[0x114] || (player[0x115] > 2 && !(player[0x115] == 6 && player[0x116] == 4) &&
+                                   !(player[0x115] == 11 && player[0x116] <= 2)))
         return;
 
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
@@ -77,7 +78,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
 }
 
 /* The leg clip starts at joint 17. Joint 1 is its sibling under the model
- * root and carries the entire authored reload (chest, arms and hands).
+ * root and carries the upper-body weapon pose (chest, arms and hands).
  * Shift that branch at the cadence of the feet, before world-space FK. */
 static struct {
     const uint8_t *player, *joint;
@@ -109,7 +110,7 @@ void crm_clear_reload_sway(const uint8_t *player)
         pose[i] = sway.base[i];
 }
 
-void crm_reload_weight_shift(uint8_t *player, const uint8_t *layer)
+void crm_weapon_weight_shift(uint8_t *player, const uint8_t *layer)
 {
     crm_clear_reload_sway(player);
     float phase = *(const float *)(layer + 0x18);
@@ -150,7 +151,8 @@ void crm_walk_root(const float *position, const float *delta, float *out,
     uint16_t state = *(const uint16_t *)(player + 0x114);
     if (state == 0x0300 && crm_sprint_root(main, player, position, delta, out))
         return;
-    if ((state == 0x0100 || state == 0x0200 || state == 0x0600) && crm_walk_owns_stride(main, player)) {
+    if ((state == 0x0100 || state == 0x0200 || state == 0x0600 || state == 0x0b00) &&
+        crm_walk_owns_stride(main, player)) {
         float y = position[1] + delta[1];
         out[0] = position[0];
         out[1] = y;

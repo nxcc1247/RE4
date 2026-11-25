@@ -3,7 +3,7 @@
 #include "campaign.h"
 #include "locomotion.h"
 
-enum StrideMode { WALK, RELOAD_WALK, RELOAD_RUN };
+enum StrideMode { WALK, RELOAD_WALK, RELOAD_RUN, KNIFE_WALK };
 float crm_sprint_step(const uint8_t *player, const uint8_t *game, uintptr_t main,
                       float error, float dt, float native_step);
 
@@ -160,6 +160,15 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
     return walk.backward ? -magnitude : magnitude;
 }
 
+/* The native weapon dispatcher also handles quick strikes and sheathing.
+ * Only an ordinary held blade can adopt the camera-relative walking gait. */
+static int held_knife_stride(uintptr_t main, const uint8_t *player, const uint8_t *game)
+{
+    return player[0x114] == 0 && player[0x115] == 11 && player[0x116] <= 2 &&
+           (*(const uint64_t *)(main + 0x124ec50) & 0x810u) == 0x800u &&
+           crm_knife_owner(main, player, game);
+}
+
 /* The weapon dispatcher has already validated its active owner, controller
  * and reload substate, and consumes movement once per input epoch. Follow
  * the requested direction immediately while the body turns into a sprint. */
@@ -169,11 +178,12 @@ void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uint
     uintptr_t sdk = *(const uintptr_t *)(main + 0xb2c7a0);
     if (!sdk)
         return;
-    if (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game) &&
-        *(const uint8_t *)(main + 0x113176c) == 10) {
+    int knife = held_knife_stride(main, player, game);
+    if (*(const uint8_t *)(main + 0x113176c) == 10 &&
+        (knife || (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game)))) {
         /* The weapon dispatcher selects 140.f only on an actual sprint.
          * A held aiming stance still selects its own 30.f walking speed. */
-        enum StrideMode mode = speed == 0x430c0000 ? RELOAD_RUN : RELOAD_WALK;
+        enum StrideMode mode = knife ? KNIFE_WALK : speed == 0x430c0000 ? RELOAD_RUN : RELOAD_WALK;
         if (prepare_stride(main, player, game, axes, mode))
             view = walk.view;
         if (walk.player == player) {
@@ -195,10 +205,13 @@ static int current_stride(uintptr_t main, const uint8_t *player)
            walk.generation == *(const uint32_t *)(main + 0xb2cc4c);
 }
 
-static int current_reload_stride(uintptr_t main, const uint8_t *player)
+static int current_weapon_stride(uintptr_t main, const uint8_t *player)
 {
-    return walk.mode != WALK && player[0x114] == 0 && player[0x115] == 6 && player[0x116] == 4 &&
-           *(const uint8_t *)(main + 0x113176c) == 10 && current_stride(main, player);
+    if (walk.mode == WALK || *(const uint8_t *)(main + 0x113176c) != 10 || !current_stride(main, player))
+        return 0;
+    if (walk.mode == KNIFE_WALK)
+        return held_knife_stride(main, player, walk.game) && walk.owns_stride;
+    return player[0x114] == 0 && player[0x115] == 6 && player[0x116] == 4;
 }
 
 /* The model may evaluate IK before player translation in the same poll.
@@ -209,9 +222,10 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
 {
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
     float view[2];
-    int shared = player[0x115] == 6 && player[0x116] == 4 &&
-                 *(const uint8_t *)(main + 0x113176c) == 10 &&
-                 crm_player_controls_available(game) && crm_gun_playable_rig(game) && walking_view(game, view);
+    int knife = held_knife_stride(main, player, game);
+    int shared = (knife || (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game))) &&
+                 *(const uint8_t *)(main + 0x113176c) == 10 && crm_player_controls_available(game) &&
+                 walking_view(game, view);
     decode(player, main, layer, shared ? intent | 8u : intent);
     if (!shared || (intent & 4u))
         return;
@@ -226,7 +240,8 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
         forward = sn*dx + cs*dz;
     }
     crm_walk_gait(player, main, side, forward, (intent & 2u) != 0, *(const uint32_t *)(layer + 0xc) != 0);
-    crm_reload_weight_shift(player, layer);
+    if (!knife || player[0x116] == 1)
+        crm_weapon_weight_shift(player, layer);
 }
 
 static int current_walk(uintptr_t main, const uint8_t *player)
@@ -237,7 +252,7 @@ static int current_walk(uintptr_t main, const uint8_t *player)
 
 int crm_walk_owns_stride(uintptr_t main, const uint8_t *player)
 {
-    return (walk.owns_stride && current_walk(main, player)) || current_reload_stride(main, player);
+    return (walk.owns_stride && current_walk(main, player)) || current_weapon_stride(main, player);
 }
 
 void crm_walk_motion(int action, uintptr_t main, uint8_t *player)

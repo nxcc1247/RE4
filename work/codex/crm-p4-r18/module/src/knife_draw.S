@@ -234,14 +234,14 @@ crm_gun_near_contact:
     br x16
 .size crm_gun_near_contact, .-crm_gun_near_contact
 
-// Draw keeps its original base clip (x2), event data (x5) and frame clock.
-// Vanilla passes x2 for both elevation tracks too, so even a full downward
-// controller weight gives the level draw until ready installs its own tracks.
+// Preserve the draw's event track and duration. Blend elevation using a
+// compatible set of clips from the current character's motion archive.
 .global crm_knife_draw_tracks
 .hidden crm_knife_draw_tracks
 .type crm_knife_draw_tracks, %function
 crm_knife_draw_tracks:
     mov x4, x2
+    strh wzr, [sp, #12]         // unused halfword after the two mixer arguments
     sub x9, x30, #0xc0
     sub x9, x9, #0x320, lsl #12
     add x10, x9, #0xb2c, lsl #12
@@ -287,11 +287,47 @@ crm_knife_draw_tracks:
     cmp x10, x2
     ccmp x11, x5, #0, eq
     b.ne 1f
+    // The mixer's neutral track defines the channel layout. Leon's draw
+    // matches his neutral ready layout. Ada's draw has a different channel
+    // count and encoding; pairing it with her ready elevation tracks can
+    // stretch the forearm even on the subsequent held pose.
+    ldr w12, [x9, #0x204]
+    cbz w12, 1f
+    add x12, x9, x12
+    ldrh w14, [x12, #2]
+    ldrh w13, [x2, #2]
+    cbz w13, 1f
     // The native ready mixer at 0x320330 selects these two pointers.
     ldr w10, [x9, #0x20c]
     ldr w11, [x9, #0x214]
     cbz w10, 1f
     cbz w11, 1f
+    cmp w14, w13
+    b.eq .Lknife_pitch_tracks
+    // Some rigs change channel layout between draw and ready. Blend the
+    // complete native ready set from the outgoing pose. Keep the draw event
+    // track and its original number of frames for input and strike timing.
+    add x10, x9, x10
+    add x11, x9, x11
+    ldr w13, [x12]
+    ldr w14, [x10]
+    ldr w15, [x11]
+    cmp w13, w14
+    ccmp w13, w15, #0, eq
+    b.ne 1f
+    ldrh w14, [x2]
+    cmp w14, #2
+    b.lo 1f
+    uxth w13, w13
+    cmp w14, w13
+    b.hi 1f
+    strh w14, [sp, #12]
+    mov x2, x12
+    mov x3, x10
+    mov x4, x11
+    mov w6, #10
+    ret
+.Lknife_pitch_tracks:
     add x3, x9, x10
     add x4, x9, x11
     // Let the native mixer carry the standing torso into the aimed pose.
@@ -299,6 +335,18 @@ crm_knife_draw_tracks:
     mov w6, #10
 1:  ret
 .size crm_knife_draw_tracks, .-crm_knife_draw_tracks
+
+// Only a visual substitution needs its original event clock restored.
+.global crm_knife_draw_clock
+.hidden crm_knife_draw_clock
+.type crm_knife_draw_clock, %function
+crm_knife_draw_clock:
+    ldrh w9, [sp, #12]
+    cbz w9, 1f
+    strh w9, [x19, #0x300]
+1:  ldr s0, [x21]
+    ret
+.size crm_knife_draw_clock, .-crm_knife_draw_clock
 
 .global crm_handgun_draw_end_hook
 .hidden crm_handgun_draw_end_hook

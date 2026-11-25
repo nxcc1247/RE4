@@ -1253,11 +1253,14 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
         knife_draw.sampled_yaw = 0;
         wanted = yaw;
     }
-    if (left_active(main))
-        return wanted;
     float actual = *(const float *)(player + PLAYER_YAW);
     if (!(__builtin_fabsf(actual) <= 3.142f && __builtin_fabsf(wanted) <= 3.142f))
         return wanted;
+    // A moving draw already steers the body once per poll in prepare_stride.
+    // Start that turn at the current heading, keeping the captured optical
+    // direction for the shoulder and the original fallback for other draws.
+    if (left_active(main))
+        return knife_draw.player == player ? actual : wanted;
     knife_body.player = player;
     knife_body.game = game;
     knife_body.room = room;
@@ -1265,7 +1268,11 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
     knife_body.epoch = epoch;
     knife_body.angle = actual;
     knife_body.destination = wanted;
-    knife_body.turn_ticks = *(const uint16_t *)(player + PLAYER_STATE) == 0x400 ? 0.f : -1.f;
+    // The native draw can enter ready before a fixed-rate turn has covered
+    // even half an about-face. Ease large turns through the draw itself.
+    int pivot = *(const uint16_t *)(player + PLAYER_STATE) == 0x400 ||
+                __builtin_fabsf(wrap_angle(wanted - actual)) >= .75f;
+    knife_body.turn_ticks = pivot ? 0.f : -1.f;
     return actual;
 }
 
@@ -1281,7 +1288,8 @@ void crm_knife_body_tick(uintptr_t main)
         knife_body.room != *(const uint32_t *)(game + ROOM) ||
         knife_body.generation != transition->generation || epoch - knife_body.epoch > 2 ||
         (*(const uint64_t *)(main + HELD) & (0x800u | 0x10u)) != 0x800u ||
-        *(const uint16_t *)(player + PLAYER_STATE) != KNIFE || player[0x116] != 0 ||
+        *(const uint16_t *)(player + PLAYER_STATE) != KNIFE ||
+        (player[0x116] != 0 && !(player[0x116] == 1 && player[0x117] == 4)) ||
         left_active(main)) {
         knife_body.player = 0;
         return;
