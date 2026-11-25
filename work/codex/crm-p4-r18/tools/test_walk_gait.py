@@ -71,7 +71,7 @@ def main(package, module):
         m.ww(MAIN + 0xb2c7e0, frame)
         m.w(ankle0 + 0xa4, struct.pack('<3f', -175., 103., -380.))
         m.w(ankle1 + 0xa4, struct.pack('<3f', 125., 168., 420.))
-        call('crm_walk_gait', (P, MAIN, 1), (side, 0.))
+        call('crm_walk_gait', (P, MAIN, 1, 0), (side, 0.))
         x0, y0, z0 = v3(ankle0 + 0xa4)
         x1, y1, z1 = v3(ankle1 + 0xa4)
         assert y0 == 103. and y1 == 168.
@@ -90,7 +90,7 @@ def main(package, module):
     # Incompatible costume hierarchy must retain its own targets verbatim.
     m.wq(ankle0 + 0x78, 0)
     before = bytes(u.mem_read(bones, 26 * stride))
-    call('crm_walk_gait', (P, MAIN, 1), (-1., 0.))
+    call('crm_walk_gait', (P, MAIN, 1, 0), (-1., 0.))
     assert bytes(u.mem_read(bones, 26 * stride)) == before
 
     # On a linked skeleton, consecutive logical joints can be anywhere.
@@ -105,14 +105,14 @@ def main(package, module):
     m.ww(MAIN + 0xb2c7e0, 200)
     m.w(parts[20] + 0xa4, struct.pack('<3f', -175., 103., -380.))
     m.w(parts[24] + 0xa4, struct.pack('<3f', 125., 168., 420.))
-    call('crm_walk_gait', (P, MAIN, 1), (1., 0.))
+    call('crm_walk_gait', (P, MAIN, 1, 0), (1., 0.))
     x0, y0, z0 = v3(parts[20] + 0xa4)
     x1, y1, z1 = v3(parts[24] + 0xa4)
     assert x0 < -175. and x1 > 125. and -380. < z0 < z1 < 420.
     assert (y0, y1) == (103., 168.)
     m.wq(parts[21] + 0x108, 0)
     before = bytes(u.mem_read(bones, 26 * stride))
-    call('crm_walk_gait', (P, MAIN, 1), (1., 0.))
+    call('crm_walk_gait', (P, MAIN, 1, 0), (1., 0.))
     assert bytes(u.mem_read(bones, 26 * stride)) == before
     print('PASS native horizontal root ownership, slope Y, mirrored non-crossing steps, '
           'bounded reversal, original torso/feet heights, packed and linked joints, '

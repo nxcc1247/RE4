@@ -354,7 +354,7 @@ def main():
              (2, 0x1000, 48, 0x3144a0), (2, 0x80000000, 48, 0x3144a0),
              *((actor, 0x40000000, slot, handler) for actor in (0, 2, 3, 4, 5)
                for slot, handler in ((9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0))))
-    for (actor, story, slot, handler), held, sub in product(pairs, (0, 16, 0x40), range(4)):
+    for epoch, ((actor, story, slot, handler), held, sub) in enumerate(product(pairs, (0, 16, 0x40), range(4)), 4):
         m.ww(G + 0x78, story)
         m.w(G + 0x503c, bytes([actor]))
         m.wq(MAIN + 0x1265a28, MAIN + handler)
@@ -362,8 +362,8 @@ def main():
         m.w(P + 0x114, bytes((0, 6, 4, sub)))
         m.w(P + 0xa4, bytes(12))
         m.wq(MAIN + 0x124ec50, held)
-        m.ww(state + 0x60, 4)
-        m.ww(state + 0x64, 3)
+        m.ww(state + 0x60, epoch)
+        m.ww(state + 0x64, epoch - 1)
         regs = {UC_ARM64_REG_X0: 1, UC_ARM64_REG_X1: MAIN,
                 UC_ARM64_REG_X2: P, UC_ARM64_REG_X30: STOP}
         dispatch = 0x1cc0000 + 0x3418cc

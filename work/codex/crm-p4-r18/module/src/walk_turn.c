@@ -10,8 +10,10 @@ static struct {
     uint32_t frame, room, generation, last_move, last_turn;
     int axes[3];  /* canonical stick pair followed by the SDK speed-bonus flag */
     float view[2], side, forward, pivot_speed;
-    int backward, owns_stride;
+    int backward, owns_stride, reloading;
 } walk;
+
+typedef void (*MovePlayer)(uint8_t *, const uint8_t *, const int *, uintptr_t, uint32_t, const float *);
 
 /* G's last displayed camera matrix still contains the rendered basis at the
  * pad poll. Its negative Z column points into the screen. Near a vertical
@@ -68,9 +70,8 @@ static float walk_turn_step(float error, float dt)
     return __builtin_fmaxf(-limit, __builtin_fminf(step, limit));
 }
 
-int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
+static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game, const int *axes, int reloading)
 {
-    const int *axes = (const int *)(main + 0xb2c7b0);
     int x = axes[0], y = axes[1];
     float view[2];
     if (!crm_campaign(game) || !crm_player_controls_available(game) ||
@@ -99,6 +100,7 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
     walk.frame = frame;
     walk.room = room;
     walk.generation = generation;
+    walk.reloading = reloading;
     walk.axes[0] = x;
     walk.axes[1] = y;
     walk.view[0] = view[0];
@@ -129,6 +131,15 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
     if (walk.forward < -.40f) walk.backward = 1;
     if (walk.forward > -.15f) walk.backward = 0;
     walk.owns_stride = 1;
+    return radius;
+}
+
+int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
+{
+    const int *axes = (const int *)(main + 0xb2c7b0);
+    float radius = prepare_stride(main, player, game, axes, 0);
+    if (radius == 0.f)
+        return 0;
     float amplitude = __builtin_fminf(radius / 4096.f, 1.f);
     *(float *)(main + 0xb2cc30) = amplitude;
     *(const uint8_t **)(main + 0xb2cc38) = player;
@@ -136,27 +147,71 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
     return walk.backward ? -magnitude : magnitude;
 }
 
-static int current_walk(uintptr_t main, const uint8_t *player)
+/* The weapon dispatcher has already validated its active owner, controller
+ * and reload substate, and consumes movement once per input epoch. Supply
+ * the same displayed basis and body turn as walking, at its own speed. */
+void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uintptr_t apply,
+                     uint32_t speed, const float *view, uintptr_t main)
+{
+    uintptr_t sdk = *(const uintptr_t *)(main + 0xb2c7a0);
+    if (!sdk)
+        return;
+    if (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game) &&
+        *(const uint8_t *)(main + 0x113176c) == 10) {
+        if (prepare_stride(main, player, game, axes, 1))
+            view = walk.view;
+        if (walk.player == player) {
+            if (walk.last_move == walk.frame)
+                return;
+            walk.last_move = walk.frame;
+        }
+    }
+    ((MovePlayer)(sdk + 0x404))(player, game, axes, apply, speed, view);
+}
+
+static int current_stride(uintptr_t main, const uint8_t *player)
 {
     const uint8_t *game = walk.game;
     return player && player == walk.player && player == *(uint8_t **)(main + 0x113b398) &&
            walk.frame == *(const uint32_t *)(main + 0xb2c7e0) &&
            game == *(uint8_t **)(main + 0xb1ae08) && crm_campaign(game) && crm_player_controls_available(game) &&
            walk.room == *(const uint32_t *)(game + 0x5020) &&
-           walk.generation == *(const uint32_t *)(main + 0xb2cc4c) &&
-           !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
+           walk.generation == *(const uint32_t *)(main + 0xb2cc4c);
+}
+
+static int current_reload_stride(uintptr_t main, const uint8_t *player)
+{
+    return walk.reloading && player[0x114] == 0 && player[0x115] == 6 && player[0x116] == 4 &&
+           *(const uint8_t *)(main + 0x113176c) == 10 && current_stride(main, player);
+}
+
+/* Called after the native lower-body clip is sampled and before the game's
+ * leg IK. Its distance-driven run/walk cycle and the upper-body reload are
+ * left intact. Only the two foot targets receive the sideways step. */
+void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsigned intent,
+                          void (*decode)(uint8_t *, uintptr_t, uint8_t *, unsigned))
+{
+    int shared = current_reload_stride(main, player);
+    decode(player, main, layer, shared ? intent | 8u : intent);
+    if (shared)
+        crm_walk_gait(player, main, walk.side, walk.forward, (intent & 2u) != 0,
+                      *(const uint32_t *)(layer + 0xc) != 0);
+}
+
+static int current_walk(uintptr_t main, const uint8_t *player)
+{
+    return !walk.reloading && current_stride(main, player) && !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
            !player[0x114] && player[0x115] <= 4;
 }
 
 int crm_walk_owns_stride(uintptr_t main, const uint8_t *player)
 {
-    return walk.owns_stride && current_walk(main, player);
+    return (walk.owns_stride && current_walk(main, player)) || current_reload_stride(main, player);
 }
 
 void crm_walk_motion(int action, uintptr_t main, uint8_t *player)
 {
     typedef void (*Dispatch)(int, uintptr_t, uint8_t *);
-    typedef void (*Motion)(uint8_t *, const uint8_t *, const int *, uintptr_t, uint32_t, const float *);
     if (!current_walk(main, player)) {
         Dispatch original = *(Dispatch *)(main + 0xb2c7a8);
         original(action, main, player);
@@ -167,9 +222,9 @@ void crm_walk_motion(int action, uintptr_t main, uint8_t *player)
         walk.last_move = walk.frame;
         uintptr_t sdk = *(uintptr_t *)(main + 0xb2c7a0);
         if (sdk)
-            ((Motion)(sdk + 0x404))(player, walk.game, walk.axes, main + 0x2b86a0, 0x42680000, walk.view);
+            ((MovePlayer)(sdk + 0x404))(player, walk.game, walk.axes, main + 0x2b86a0, 0x42680000, walk.view);
     } else if (action == 3)
-        crm_walk_gait(player, main, walk.side, walk.forward, active);
+        crm_walk_gait(player, main, walk.side, walk.forward, active, player[0x115] == 2);
 }
 
 /* Called under the ordinary movement input lock. Only the body turn rate

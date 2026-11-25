@@ -43,6 +43,19 @@ crm_notify_player_motion:
 .Lfree\@:
 .endm
 
+// A reload admitted by this pad gate moves later in the weapon dispatcher.
+// Keep its physical axes and button edges, without also steering the body
+// toward the stick as if it were a sprint.
+.macro reload_motion_owns_turn target
+    ldrh w8, [x20, #0x114]
+    cmp w8, #0x600
+    b.ne .Lnot_reload\@
+    ldrb w8, [x20, #0x116]
+    cmp w8, #4
+    b.eq \target
+.Lnot_reload\@:
+.endm
+
 // The native standing turn also runs for a tick on diagonal walk entry.
 // Input and the Chase camera must agree that it is ordinary locomotion.
 // The camera calls this with a different x25 from the input dispatcher.
@@ -127,6 +140,7 @@ crm_walk_turn_rate:
 .hidden crm_walk_pin
 .type crm_walk_pin,%function
 crm_walk_pin:
+    reload_motion_owns_turn .Lwalk_unlock
     free_locomotion .Lother_state
     tbz x28, #6, .Lnative_walk
     cbnz w9, 1f                  // normal orbit: keep its owner checks
@@ -154,6 +168,7 @@ crm_walk_pin:
     ret
 .Lnative_walk:
     bl .Lroute_walk
+.Lwalk_unlock:
     add x8, x25, #0xb2c, lsl #12
     str wzr, [x8, #0xe50]
     add x16, x25, #0x1e0, lsl #12
@@ -167,13 +182,33 @@ crm_walk_pin:
 .hidden crm_walk_busy
 .type crm_walk_busy,%function
 crm_walk_busy:
+    reload_motion_owns_turn .Lreload_busy
     free_locomotion 1f
     tbz x28, #6, 2f
 1:  add x16, x25, #0x31f, lsl #12
     add x16, x16, #0x878         // r6_gap_hold with original LR
     br x16
 2:  b .Lroute_walk
+.Lreload_busy:
+    ret
 .size crm_walk_busy,.-crm_walk_busy
+
+// Keep the weapon's speed and its original basis as the fallback.
+.global crm_reload_step_hook
+.hidden crm_reload_step_hook
+.type crm_reload_step_hook,%function
+crm_reload_step_hook:
+    mov x6, x19
+    b crm_weapon_step
+.size crm_reload_step_hook,.-crm_reload_step_hook
+
+.global crm_reload_layer_hook
+.hidden crm_reload_layer_hook
+.type crm_reload_layer_hook,%function
+crm_reload_layer_hook:
+    mov x4, x16
+    b crm_reload_leg_layer
+.size crm_reload_layer_hook,.-crm_reload_layer_hook
 
 // Feed the current actor's own forward/back clip with analog amplitude.
 // The physical stick remains available for world travel and the IK targets.

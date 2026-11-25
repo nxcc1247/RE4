@@ -20,10 +20,10 @@ static void set_ankle(uint8_t *part, float x, float z)
     *(float *)(part + 0xac) = *(float *)(part + 0x74) = z;
 }
 
-void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active)
+void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward)
 {
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
-    if (!game || player[0x114] || player[0x115] > 2)
+    if (!game || player[0x114] || (player[0x115] > 2 && !(player[0x115] == 6 && player[0x116] == 4)))
         return;
 
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
@@ -45,7 +45,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
         if (!(dt > 0.f && dt <= 3.f))
             return;
         float amount = .34f * dt / (1.f + .34f * dt);
-        float along = player[0x115] == 2 ? -forward : forward;
+        float along = backward ? -forward : forward;
         gait.side += ((active ? side : 0.f) - gait.side) * amount;
         gait.along += ((active ? along : 1.f) - gait.along) * amount;
     }
@@ -65,7 +65,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
 
     float center_x = .5f * (x0 + x1), center_z = .5f * (z0 + z1);
     float half_stride = .5f * (z1 - z0);
-    float cycle = player[0x115] == 2 ? -half_stride : half_stride;
+    float cycle = backward ? -half_stride : half_stride;
     /* Step out, then close the trailing foot. Limit sideways travel around
      * an open stance so that feet never cross even on long rifle strides. */
     float excursion = cycle / (180.f + __builtin_fabsf(cycle));
@@ -75,14 +75,14 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
     set_ankle(second, center_x + width, center_z + depth);
 }
 
-/* The movement controller already applied the camera-relative X/Z step.
- * Keep vertical root motion and let native movement own all other actors,
- * weapon actions, and sprints. x19 is the actor at this single call site. */
+/* Walking and reloading apply their camera-relative step before root motion.
+ * Keep the clip's vertical displacement for slopes and steps. The original
+ * vector addition handles all movement outside those two controllers. */
 void crm_walk_root(const float *position, const float *delta, float *out,
                    uintptr_t main, const uint8_t *player)
 {
     uint16_t state = *(const uint16_t *)(player + 0x114);
-    if ((state == 0x0100 || state == 0x0200) && crm_walk_owns_stride(main, player)) {
+    if ((state == 0x0100 || state == 0x0200 || state == 0x0600) && crm_walk_owns_stride(main, player)) {
         float y = position[1] + delta[1];
         out[0] = position[0];
         out[1] = y;

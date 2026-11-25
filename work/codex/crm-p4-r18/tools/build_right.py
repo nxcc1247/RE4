@@ -215,7 +215,7 @@ def main():
         gyro_package = out / 'gyro' if args.settings_menu else package
         run('gyro-poll-patch', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
                                 str(gyro_package), str(module / 'subsdk1.elf')])
-        # Verify the two modified program images before layering menu patches.
+        # Verify the modified program images before layering menu patches.
         run('gyro-poll-check', [sys.executable, 'tools/patch_gyro_poll.py', str(base),
                                 str(gyro_package), str(module / 'subsdk1.elf'), '--check'])
         run('gyro-poll-tests', [sys.executable, 'tools/test_gyro_poll.py', str(gyro_package),
@@ -236,7 +236,7 @@ def main():
                                         str(menu_package), str(module / 'subsdk1.elf'), '--check'])
             run('settings-menu-tests', [sys.executable, 'tools/test_settings_menu.py', str(menu_package),
                                         str(module / 'subsdk1.elf')])
-            for test in ('quick_equip', 'case_sort', 'case_assignment', 'case_font', 'playable_roles'):
+            for test in ('quick_equip', 'case_sort', 'case_assignment', 'case_font', 'playable_roles', 'reload_strafe'):
                 run(test + '-tests', [sys.executable, 'tools/test_' + test + '.py', str(menu_package),
                                       str(module / 'subsdk1.elf')])
             if args.auto_qte:
@@ -248,7 +248,7 @@ def main():
                                   str(module / 'subsdk1.elf')])
         import patchdiff as pd
         for f in package.iterdir():
-            if f.suffix == '.ips' and f.stem == pd.MODULES['subsdk0']:
+            if f.suffix == '.ips' and f.stem in (pd.MODULES['subsdk0'], pd.MODULES['rtld']):
                 assert f.read_bytes() == (gyro_package / f.name).read_bytes()
             elif (f.suffix == '.ips' and f.stem != pd.MODULES['main']) or f.name == 'subsdk1':
                 assert f.read_bytes() == (base / f.name).read_bytes()

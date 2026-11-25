@@ -5,6 +5,6 @@
 
 int crm_locomotion_rig(const uint8_t *player, uint8_t **ankles);
 int crm_walk_owns_stride(uintptr_t main, const uint8_t *player);
-void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active);
+void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward);
 
 #endif

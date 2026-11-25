@@ -179,7 +179,43 @@ def main():
     assert struct.unpack_from('<III', sub, gait_site - 4) == (0x528a0788, 0x38686aa8, 0x350002e8)
     gait_target = MOD_DELTA + symbol(args.elf, 'crm_weapon_gait_hook')
     struct.pack_into('<I', sub, gait_site, _bl(0x1cc0000 + gait_site, gait_target))
-    changed = {'main': (vanilla, expected), 'subsdk0': (pd.flat('subsdk0'), sub)}
+    for site, old, name in ((0x341d2c, 0x94000021, 'crm_reload_step_hook'),
+                            (0x341d94, 0xd63f0200, 'crm_reload_layer_hook')):
+        assert struct.unpack_from('<I', sub, site)[0] == old
+        struct.pack_into('<I', sub, site, _bl(0x1cc0000 + site, MOD_DELTA + symbol(args.elf, name)))
+
+    # The private leg decoder visits bones 17..25. Only 20 and 24 are
+    # multiples of four. A shared reload stride already steers its ankles,
+    # so bypass the old pelvis/ankle rotation while still blending the clip.
+    rtld = pd.apply('rtld', args.src)
+    site = 0x1e84
+    assert struct.unpack_from('<6I', rtld, site) == (
+        0x7100471f, 0x540001c0, 0x7100531f, 0x54000060, 0x7100631f, 0x540001c1)
+    rotation, _ = cb.assemble(['''ldr w8, [sp, #0x5f4]
+tbnz w8, #3, 0x1ed0
+cmp w24, #17
+b.eq 0x1ec0
+tst w24, #3
+b.ne 0x1ed0'''], site, {})
+    assert len(rotation) == 24
+    rtld[site:site + 24] = rotation
+    # The same decoder saves each joint before touching it. Packed costumes
+    # address consecutive joints by stride and may leave the next link null.
+    next_joint = 0x1fc4
+    advance, _ = cb.assemble(['''ldrb w8, [x19, #9]
+tbz w8, #5, linked
+add x25, x25, #0x1f0
+b 0x1e48
+linked:
+ldr x25, [x25, #0x108]
+b 0x1e48'''], next_joint, {})
+    assert struct.unpack_from('<I', rtld, 0x1e44)[0] == 0xf9408739
+    assert next_joint + len(advance) <= cb.CAVES['rtld'][1]
+    assert rtld[next_joint:next_joint + len(advance)] == bytes(len(advance))
+    rtld[next_joint:next_joint + len(advance)] = advance
+    struct.pack_into('<I', rtld, 0x1e44, _bl(0x1e44, next_joint) ^ 0x80000000)
+    changed = {'main': (vanilla, expected), 'subsdk0': (pd.flat('subsdk0'), sub),
+               'rtld': (pd.flat('rtld'), rtld)}
     other_files = [f'{stem}.ips' for name, stem in pd.MODULES.items()
                    if name not in changed] + ['subsdk1']
     if not args.check:
