@@ -275,11 +275,13 @@ def main():
     m.w(G + 0x28, bytes([3]))
     for slot, handler, character, story, stop, allowed_slot in (
         (9, 0x332cc0, 0, 0, 0, True), (10, 0x332cc0, 0, 0, 0, True),
-        (9, 0x333df0, 0, 0, 0, True), (11, 0x332cc0, 0, 0, 0, False),
+        (9, 0x333df0, 0, 0, 0, False), (11, 0x332cc0, 0, 0, 0, False),
+        *((slot, 0x332cc0, actor, 0x40000000, 0, True)
+          for actor in (0, 2, 3, 4, 5) for slot in (9, 10)),
         (9, 0x332cc0, 1, 0, 0, False), (10, 0x332cc0, 2, 0, 0, False),
         (10, 0x332cc0, 2, 0x1000, 0, True), (10, 0x332cc0, 2, 0x80000000, 0, True),
-        (10, 0x332cc0, 2, 0x40000000, 0, False), (10, 0x332cc0, 2, 0x80001000, 0, False),
-        (9, 0x332cc0, 2, 0x1000, 0, False), (10, 0x332cc0, 2, 0x1000, 0x80000000, False),
+        (10, 0x332cc0, 2, 0x40000000, 0, True), (10, 0x332cc0, 2, 0x80001000, 0, False),
+        (9, 0x332cc0, 2, 0x1000, 0, True), (10, 0x332cc0, 2, 0x1000, 0x80000000, False),
     ):
         eligible = allowed_slot and handler == 0x332cc0
         m.ww(G + 0x78, story)
@@ -311,16 +313,19 @@ def main():
             })
     m.ww(G + 0x78, 0)
     m.ww(G + 0x1a8, 0)
-    print('PASS moving rifle reload for Leon and both Ada campaigns, with event and handler guards')
+    print('PASS moving rifle reload for all eight armed campaigns/characters, with event and handler guards')
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3144a0)
     for story, slot, actor, stop, layout in product(
-            (0x1000, 0x80000000, 0x80001000, 0x40000000), (48, 10), (0, 2),
+            (0, 0x1000, 0x80000000, 0x80001000, 0x40000000), (48, 10), (0, 1, 2, 3, 4, 5),
             (0, 0x80000000), (1, 0x11)):
         m.ww(G + 0x78, story)
         m.w(G + 0x5034, bytes([slot]))
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x1a8, stop)
         m.ww(settings, layout)
-        modern = story in (0x1000, 0x80000000) and actor == 2 and slot == 48 and not stop and layout == 0x11
+        playing = ((actor, story) == (0, 0) or (actor == 2 and story in (0x1000, 0x80000000))
+                   or (actor != 1 and story == 0x40000000))
+        modern = playing and slot == 48 and not stop and layout == 0x11
         for site in (0x314544, 0x3147d4):
             run(site, 0x3446d4 if modern else 0x316b00, {})
     m.ww(G + 0x78, 0)
@@ -346,7 +351,9 @@ def main():
     m.wq(m.gun + 0x3f8, P)
     pairs = ((0, 0, 9, 0x332cc0), (0, 0, 10, 0x332cc0),
              (2, 0x1000, 10, 0x332cc0), (2, 0x80000000, 10, 0x332cc0),
-             (2, 0x1000, 48, 0x3144a0), (2, 0x80000000, 48, 0x3144a0))
+             (2, 0x1000, 48, 0x3144a0), (2, 0x80000000, 48, 0x3144a0),
+             *((actor, 0x40000000, slot, handler) for actor in (0, 2, 3, 4, 5)
+               for slot, handler in ((9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0))))
     for (actor, story, slot, handler), held, sub in product(pairs, (0, 16, 0x40), range(4)):
         m.ww(G + 0x78, story)
         m.w(G + 0x503c, bytes([actor]))
@@ -368,7 +375,7 @@ def main():
         assert abs(m.rf(P + 0xac)) == travelled
     for actor, story, slot, owner, phase, sub, allowed in (
         (2, 0x1000, 48, P, 4, 3, True), (2, 0x80000000, 48, P, 4, 2, True),
-        (0, 0, 48, P, 4, 1, False), (2, 0, 48, P, 4, 1, False),
+        (0, 0, 48, P, 4, 1, True), (2, 0, 48, P, 4, 1, False),
         (2, 0x1000, 10, P, 4, 1, False), (2, 0x1000, 48, P+8, 4, 1, False),
         (2, 0x1000, 48, P, 1, 1, False), (2, 0x1000, 48, P, 4, 4, False),
     ):
@@ -381,7 +388,7 @@ def main():
             UC_ARM64_REG_X0: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + 0x3144a0,
             UC_ARM64_REG_X9: MAIN + 0x3270f0,
         })
-        eligible = actor == 2 and story in (0x1000, 0x80000000) and slot == 48 and owner == P
+        eligible = (actor == 0 or (actor == 2 and story in (0x1000, 0x80000000))) and slot == 48 and owner == P
         run(0x655f24, 0x655f2c if eligible else 0x655f5c, {
             UC_ARM64_REG_X19: P, UC_ARM64_REG_X1: G, UC_ARM64_REG_X8: MAIN + 0x3144a0,
             UC_ARM64_REG_X9: MAIN + 0x3270f0,

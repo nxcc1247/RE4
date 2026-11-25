@@ -134,27 +134,36 @@ static void set_view_ray(const float *eye, float *target, float yaw, float pitch
 
 int crm_gun_playable_rig(const uint8_t *game)
 {
-    return game && (!game[CHARACTER] ||
-                    (crm_is_ada_campaign(game) && crm_ada_controls_available(game)));
+    enum CrmCampaign campaign = crm_campaign(game);
+    return crm_has_weapon_controls(campaign) && crm_player_controls_available(game);
 }
 
-static int camera_gameplay(const uint8_t *player, const uint8_t *game)
+/* Used by the original camera caves that used to compare the actor byte to zero.
+ * The caller still validates its own player, room, camera and action flags. */
+int crm_camera_role_blocked(const uint8_t *game)
 {
-    if (!player || !crm_gun_playable_rig(game) || game[0x28] != 3 ||
+    return crm_campaign(game) == CRM_CAMPAIGN_OTHER;
+}
+
+static int camera_state_allowed(const uint8_t *player, const uint8_t *game, int enemy_reaction)
+{
+    if (!player || !crm_campaign(game) || !crm_player_controls_available(game) ||
         *(const int16_t *)(game + HEALTH) <= 0 || (*(const uint32_t *)(player + 0x544) & 2u))
         return 0;
 
     const uint32_t *flags = (const uint32_t *)(game + 0x5090);
-    return !(flags[0] & 0x14149060u) && !(flags[1] & 0x1064a002u) &&
-           !(flags[2] & 0x40008000u) && !(flags[3] & 0x800u) &&
+    uint32_t blocked1 = enemy_reaction ? 0x10640002u : 0x1064a002u;
+    uint32_t blocked2 = enemy_reaction ? 0x00008000u : 0x40008000u;
+    return !(flags[0] & 0x14149060u) && !(flags[1] & blocked1) &&
+           !(flags[2] & blocked2) && !(flags[3] & 0x800u) &&
            !(*(const uint32_t *)(game + 0x1a8) & 0x90000000u);
 }
 
-/* The knife clip, body pitch and framing landmark are from Leon's skeleton. */
-static int gameplay(const uint8_t *player, const uint8_t *game)
+static int camera_gameplay(const uint8_t *player, const uint8_t *game)
 {
-    return game && !game[CHARACTER] && camera_gameplay(player, game);
+    return camera_state_allowed(player, game, 0);
 }
+
 
 struct {
     const uint8_t *player, *gun;
@@ -192,7 +201,7 @@ const uint8_t *crm_handgun_draw_clip(uintptr_t main, const uint8_t *player,
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
     const uint8_t *pose = (const uint8_t *)(main + 0xb2cd20);
     crm_handgun_draw.player = 0;
-    if (!player || !draw || !events || !camera_gameplay(player, g) ||
+    if (!player || !draw || !events || !crm_gun_playable_rig(g) || !camera_gameplay(player, g) ||
         player != *(const uint8_t *const *)(main + PLAYER) ||
         player != *(const uint8_t *const *)pose || *(const uint32_t *)(pose + 0x18) != 1 ||
         *(const uintptr_t *)(main + 0x1265a28) != main + 0x31cc60 ||
@@ -249,7 +258,7 @@ static unsigned finish_draw_before_wrap(uint8_t *p, const uint8_t *g)
 unsigned crm_handgun_draw_end(uint8_t *p, uintptr_t main)
 {
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
-    if (p == *(const uint8_t *const *)(main + PLAYER) && camera_gameplay(p, g) &&
+    if (p == *(const uint8_t *const *)(main + PLAYER) && crm_gun_playable_rig(g) && camera_gameplay(p, g) &&
         *(const uint32_t *)(p + PLAYER_STATE) == 0x04010600u && !g[0x86ff] &&
         *(const uintptr_t *)(main + 0x1265a28) == main + 0x31cc60 &&
         (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u) {
@@ -260,11 +269,31 @@ unsigned crm_handgun_draw_end(uint8_t *p, uintptr_t main)
     return ((unsigned (*)(uint8_t *))(main + 0x2b6400))(p);
 }
 
+// Native knife input at 0x338330 has the same actor/availability checks
+// for both control layouts. Evaluate them independently of the held button
+// so the same owner can finish its outgoing sheath.
+int crm_knife_playable_rig(const uint8_t *g)
+{
+    if (!crm_gun_playable_rig(g))
+        return 0;
+    unsigned actor = g[CHARACTER];
+    return actor == 0 || actor == 4 || (actor == 2 && !g[0x84f1]);
+}
+
+int crm_knife_owner(uintptr_t main, const uint8_t *p, const uint8_t *g)
+{
+    if (p != *(const uint8_t *const *)(main + PLAYER) ||
+        !crm_knife_playable_rig(g) || !camera_gameplay(p, g))
+        return 0;
+    const int8_t *weapon = *(const int8_t *const *)(p + 0x938);
+    return weapon && weapon[0x4e] <= 0;
+}
+
 unsigned crm_knife_draw_end(uint8_t *p, void *argument, uintptr_t main)
 {
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
     crm_knife_ready.player = 0;
-    if (p == *(const uint8_t *const *)(main + PLAYER) && gameplay(p, g) &&
+    if (crm_knife_owner(main, p, g) &&
         *(const uint32_t *)(p + PLAYER_STATE) == 0x04010b00u && !g[0x86ff] &&
         (*(const uint64_t *)(main + HELD) & 0x810u) == 0x800u) {
         crm_knife_ready.player = p;
@@ -282,7 +311,7 @@ void crm_action_camera_observe(unsigned classification, const uint8_t *player,
     unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
     if (!classification || (mode != CHASE && mode != ACTION_VIEW) ||
-        !gameplay(player, game) || player != *(const uint8_t *const *)(main + PLAYER)) {
+        !camera_gameplay(player, game) || player != *(const uint8_t *const *)(main + PLAYER)) {
         action.player = 0;
         return;
     }
@@ -328,7 +357,7 @@ void crm_action_camera_resume(const uint8_t *player, const uint8_t *game, uintpt
                 transition->generation == action.generation &&
                 transition->room == action.room && epoch - action.epoch <= MAX_RETURN_TICKS;
     action.player = 0;
-    if (!match || !gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+    if (!match || !camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         (*(const uint64_t *)(main + HELD) & (0x10u | 0x800u)) ||
         (kind != KNIFE && !action.preinput && !left_active(main)))
         return;
@@ -378,7 +407,7 @@ void crm_action_camera_follow(Transition *transition, uintptr_t main)
     if (!(transition->flags & EASE) || transition->generation != follow.generation ||
         transition->room != follow.room || transition->player != (uintptr_t)player ||
         player != follow.player || game != follow.game ||
-        !gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+        !camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         (*(const uint64_t *)(main + HELD) & (0x10u | 0x800u))) {
         follow.player = 0;
         return;
@@ -403,6 +432,140 @@ void crm_action_camera_follow(Transition *transition, uintptr_t main)
     }
 }
 
+float crm_knife_stick_y(uintptr_t main);
+float crm_aim_stick_axis(uintptr_t main, unsigned vertical);
+
+/* Keep the last displayed field camera across damage. A reaction can stay in
+ * Chase the whole time while the native table rotates both the eye and ray. */
+static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, float *eye,
+                        float *target, int (*manual)(void))
+{
+    static struct {
+        const uint8_t *p, *g;
+        enum CrmCampaign campaign;
+        uint32_t room, epoch, generation;
+        float yaw, pitch, offset[3], last_pos[3], pivot;
+        unsigned active, free_frames, health, grab;
+    } v;
+    unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
+    unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
+    unsigned reaction = state & 0xff;
+    unsigned health = g ? *(const uint16_t *)(g+HEALTH) : 0;
+    /* The Assignment Ada island soldier enters the shared routine 4 before
+     * releasing into routine 1. Kicks also use 4 but do not set catch flags. */
+    int caught = g && (*(const uint32_t *)(g+0x5094) & 0xa000u);
+    int hit = reaction == 1 || reaction == 2 || reaction == 3 ||
+              (reaction == 4 && v.p == p && (caught || v.grab || health < v.health));
+    if (!camera_state_allowed(p,g,hit || (v.active && v.p == p && !reaction)) ||
+        (mode != CHASE && !(hit && mode == ACTION_VIEW))) {
+        v.p = 0;
+        return 0;
+    }
+    const float *pos = (const float *)(p + PLAYER_POS);
+    float x = target[0]-eye[0], y = target[1]-eye[1], z = target[2]-eye[2];
+    float h = __builtin_sqrtf(x*x + z*z), length = __builtin_sqrtf(h*h + y*y);
+    float dt = *(const float *)(g+0xa4);
+    if (!(h > 1.f && length < 1.e6f && dt > 0.f && dt <= 3.f)) {
+        v.p = 0;
+        return 0;
+    }
+    uint32_t room = *(const uint32_t *)(g+ROOM);
+    uint32_t epoch = *(const uint32_t *)(main+INPUT_EPOCH);
+    Transition *tr = (Transition *)(main+TRANSITION);
+    enum CrmCampaign campaign = crm_campaign(g);
+    uint32_t gap = epoch-v.epoch;
+    int same = v.p == p && v.g == g && v.campaign == campaign && room == v.room &&
+               tr->generation == v.generation && gap <= 2;
+    for (int i=0; same && i<3; ++i)
+        same = __builtin_fabsf(pos[i]-v.last_pos[i]) < 850.f;
+    v.grab = reaction == 4 && same && hit;
+    v.health = health;
+    if (!same)
+        v.active = 0;
+    int free = (state & 0xfcffu) == 0 && !(*(const uint64_t *)(main+HELD) & 0x810u);
+    float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
+    if (!(same && (hit || (free && v.active)))) {
+        /* Events, scopes, death and reloads own their native camera. A clean
+         * chase or aimed frame can subsequently be interrupted by damage. */
+        if (hit || !(free || state == 0x600 || state == KNIFE)) {
+            v.p = 0;
+            return 0;
+        }
+        v.p = p;
+        v.g = g;
+        v.room = room;
+        v.campaign = campaign;
+        v.generation = tr->generation;
+        v.epoch = epoch;
+        v.active = v.free_frames = 0;
+        v.yaw = native_yaw;
+        v.pitch = native_pitch;
+        for (int i=0; i<3; ++i) {
+            v.last_pos[i] = pos[i];
+            v.offset[i] = eye[i]-pos[i];
+        }
+        float depth = -(v.offset[0]*x + v.offset[2]*z)/h;
+        v.pivot = __builtin_fmaxf(400.f,__builtin_fminf(2100.f,v.offset[1]+depth*y/h));
+        return 0;
+    }
+
+    v.active = 1;
+    v.epoch = epoch;
+    v.free_frames = hit ? 0 : v.free_frames+gap;
+    int stick = manual && manual();
+    if (stick && gap) {
+        float yaw_step = -.06f * crm_aim_stick_axis(main,0) * dt * gap;
+        v.yaw = wrap_angle(v.yaw+yaw_step);
+        v.pitch = clamp_angle(v.pitch + .025f*crm_knife_stick_y(main)*dt*gap, 1.3f);
+        float s = crm_sinf(yaw_step), c = crm_cosf(yaw_step);
+        float ox = v.offset[0], oz = v.offset[2];
+        v.offset[0] = c*ox + s*oz;
+        v.offset[2] = c*oz - s*ox;
+    }
+    /* Chase creates a fresh horizontal pin and pitch filter after the hit.
+     * Adjust its two yaw bases by the same angle, preserving their separation.
+     * Release ownership only after the displayed native ray agrees. */
+    int ready = 0;
+    if (free && tr->player == (uintptr_t)p && tr->room == room && tr->action == 0) {
+        uint32_t *lock = (uint32_t *)(main+ORBIT_LOCK);
+        uint32_t unlocked = 0;
+        if (__atomic_compare_exchange_n(lock,&unlocked,1u,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) {
+            uint8_t *pin = (uint8_t *)lock, *pitch = (uint8_t *)(main+ORBIT_PITCH);
+            if (*(const uint8_t **)(pin+8) == p && *(uint32_t *)(pin+4) &&
+                *(const uint8_t **)(pitch+8) == p && *(uint32_t *)(pitch+4)) {
+                float correction = wrap_angle(v.yaw-*(float *)(pin+0x10));
+                *(float *)(pin+0x14) = wrap_angle(*(float *)(pin+0x14)+correction);
+                *(float *)(pin+0x10) = v.yaw;
+                *(float *)pitch = tr->pitch = free_pitch_control(v.pitch);
+                tr->flags |= FREE_PITCH;
+                ready = 1;
+            }
+            __atomic_store_n(lock,0u,__ATOMIC_RELEASE);
+        }
+    }
+    float proposed[3], point[4], normal[4];
+    for (int i=0; i<3; ++i) {
+        proposed[i] = pos[i]+v.offset[i];
+        v.last_pos[i] = pos[i];
+    }
+    /* Once the field solver is back, ease its collision-resolved boom in.
+     * Keep the old boom relative to the moving player during the flinch. */
+    float t = __builtin_fminf(1.f,(float)v.free_frames/18.f);
+    t *= t*(3.f-2.f*t);
+    for (int i=0; i<3; ++i)
+        proposed[i] += t*(eye[i]-proposed[i]);
+    cam_ray_fn ray = (cam_ray_fn)(main+CAMERA_RAY);
+    if (!(ray(point,normal,pos[0],pos[1]+v.pivot,pos[2],proposed[0],proposed[1],proposed[2]) & 1u)) {
+        for (int i=0; i<3; ++i)
+            eye[i] = proposed[i];
+    }
+    set_view_ray(eye,target,v.yaw,v.pitch,length);
+    if (ready && t >= 1.f && __builtin_fabsf(wrap_angle(native_yaw-v.yaw)) < .012f &&
+        __builtin_fabsf(native_pitch-v.pitch) < .012f)
+        v.active = 0;
+    return 1;
+}
+
 // A native hit reaction may leave its last display eye fixed briefly while
 // Chase has already allowed Leon to walk. Observe the final display copy so
 // camera-table movement and earlier copies cannot seed a second correction.
@@ -420,6 +583,10 @@ int crm_hit_return_view(uintptr_t main, float *eye, float *target, int (*manual)
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
     unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
     int hit = (state & 0xffu) == 1 || (state & 0xffu) == 2;
+    if (damage_orbit(main, p, g, eye, target, manual)) {
+        view.player = 0;
+        return 1;
+    }
     if (!hit && !view.player)
         return 0;
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
@@ -536,7 +703,7 @@ int crm_hit_return_view(uintptr_t main, float *eye, float *target, int (*manual)
                 for (int i = 0; i < 3; ++i)
                     next[i] = native[i] + diff[i] * fraction;
                 cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
-                float pivot_y = crm_is_ada_campaign(g) ? target[1] : pos[1] + 1450.f;
+                float pivot_y = target[1];
                 if (!(ray(point, normal, native[0], native[1], native[2], next[0], next[1], next[2]) & 1u) &&
                     !(ray(point, normal, pos[0], pivot_y, pos[2], next[0], next[1], next[2]) & 1u)) {
                     for (int i = 0; i < 3; ++i) {
@@ -801,7 +968,7 @@ int crm_knife_draw_view(uintptr_t main, float *eye, float *target)
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     uint32_t gap = epoch - knife_draw.epoch;
     if (p != *(const uint8_t *const *)(main + PLAYER) || g != knife_draw.game ||
-        !gameplay(p, g) || *(const uint32_t *)(g + ROOM) != knife_draw.room ||
+        !crm_knife_owner(main, p, g) || *(const uint32_t *)(g + ROOM) != knife_draw.room ||
         ((const Transition *)(main + TRANSITION))->generation != knife_draw.generation ||
         gap > 2 || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u ||
@@ -885,7 +1052,7 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target)
     // The engine can queue the next draw while the old sheath still owns
     // the view. Its actual draw initializer consumes this return ticket.
     int queued_draw = held == 0x800u && knife_sheath.player == p && !knife_draw.player;
-    if ((held && !queued_draw) || !gameplay(p, g) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+    if ((held && !queued_draw) || !crm_knife_owner(main, p, g) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         (state == KNIFE ? p[0x116] > 3 : (state & 0xfcffu) != 0)) {
         knife_sheath.player = 0;
         if (held != 0x800u)
@@ -1046,7 +1213,7 @@ float crm_knife_body_seed(uintptr_t main, const uint8_t *player, float wanted)
     knife_draw.held_owner = 0;
     knife_sheath.player = 0;
     knife_body.player = 0;
-    if (player != *(const uint8_t *const *)(main + PLAYER) || !gameplay(player, game) ||
+    if (!crm_knife_owner(main, player, game) ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x800u)
         return wanted;
     const Transition *transition = (const Transition *)(main + TRANSITION);
@@ -1110,7 +1277,7 @@ void crm_knife_body_tick(uintptr_t main)
     uint8_t *player = *(uint8_t *const *)(main + PLAYER);
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     const Transition *transition = (const Transition *)(main + TRANSITION);
-    if (knife_body.player != player || knife_body.game != game || !gameplay(player, game) ||
+    if (knife_body.player != player || knife_body.game != game || !crm_knife_owner(main, player, game) ||
         knife_body.room != *(const uint32_t *)(game + ROOM) ||
         knife_body.generation != transition->generation || epoch - knife_body.epoch > 2 ||
         (*(const uint64_t *)(main + HELD) & (0x800u | 0x10u)) != 0x800u ||
@@ -1169,9 +1336,8 @@ float crm_knife_draw_basis_yaw(uintptr_t main, const uint8_t *p)
     return wrap_angle(knife_body.destination - body);
 }
 
-// Leon's knife ticket owns its animated draw and attack. Ada can use the
-// ordinary camera once her native ready handler owns the blade; her body,
-// draw, attacks and grapple transitions continue through their native paths.
+// An ordinary native knife can own the shoulder at draw, ready and strike.
+// A frame first seen in ready may lack a draw ticket after a load.
 int crm_knife_aim_camera(uintptr_t main, const uint8_t *player)
 {
     if (!player || *(const uint16_t *)(player + PLAYER_STATE) != KNIFE ||
@@ -1179,21 +1345,18 @@ int crm_knife_aim_camera(uintptr_t main, const uint8_t *player)
         (*(const uint64_t *)(main + HELD) & (0x800u | 0x10u)) != 0x800u)
         return 0;
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
-    if (crm_is_ada_campaign(game)) {
-        if (player != *(const uint8_t *const *)(main + PLAYER) ||
-            !camera_gameplay(player, game) || player[0x116] != 1 || player[0x117] > 1)
-            return 0;
-        const int8_t *wstate = *(const int8_t *const *)(player + 0x938);
-        return wstate && wstate[0x4e] <= 0;
-    }
+    if (!crm_knife_owner(main, player, game))
+        return 0;
+    if (player[0x116] == 1 && player[0x117] <= 1)
+        return 1;
     const uint8_t *(*identity)(void) = (const uint8_t *(*)(void))(main + 0x63a7f4);
     return identity() == player;
 }
 
-int crm_ada_bow_aim_camera(uintptr_t main, const uint8_t *player)
+int crm_bow_aim_camera(uintptr_t main, const uint8_t *player)
 {
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
-    if (!crm_ada_bow_owner(main, game, player) || !camera_gameplay(player, game) ||
+    if (!crm_bow_owner(main, game, player) || !camera_gameplay(player, game) ||
         *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
         *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
         !(*(const uint64_t *)(main + HELD) & 0x10u))
@@ -1365,7 +1528,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     if (aiming) {
         gun_return.from_entry = anchored;
         gun_return.have_gun_yaw = campaign != CRM_CAMPAIGN_OTHER && state == 0x600 &&
-            ((player[0x116] == 1 && (player[0x117] == 1 || crm_ada_bow_owner(main, game, player))) ||
+            ((player[0x116] == 1 && (player[0x117] == 1 || crm_bow_owner(main, game, player))) ||
              player[0x116] == 2);
         if (gun_return.have_gun_yaw) {
             save_gun_return_pitch(main, player, room, transition->generation, pitch);

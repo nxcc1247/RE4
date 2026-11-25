@@ -35,9 +35,9 @@ def _bl(site, target):
     return 0x94000000 | ((delta >> 2) & 0x3ffffff)
 
 
-# The Leon-specific ready-grip dispatcher has already handled slots 1, 2 and
-# 4–6. Tail-branch from its fallback so the Red9 can supply its own geometry.
-RED9_GRIP_SITE = 0x55B9A8
+# Insert Red9 into the valid slot table. The generic failure return is shared
+# by null-game and incompatible-controller branches and must stay unconditional.
+RED9_GRIP_SITE = 0x55B9A4
 RED9_HAND_LAYER = (
     (0x56B9A4, 0x5100114A, 0x51000D4A),
     (0x56B9A8, 0x7100095F, 0x71000D5F),
@@ -54,6 +54,7 @@ LEGACY = (
 )
 
 CAMERA_HANDOFF = (
+    (0x568a58, 0x528a0788, NOP),  # the next island checks the live rig
     (0x269918, 0x71000d1f, 0x7100111f),  # keep the view on an aim press during a standing turn
     (0x3372a4, 0x71000d1f, 0x7100111f),  # ordinary gun/knife input intent, move byte 0..4
     (0x33b178, 0x71000d1f, 0x7100111f),  # shotgun and TMP entry use a separate intent check
@@ -66,6 +67,7 @@ CAMERA_HANDOFF = (
 )
 
 HOOKS = (
+    (0xfe3c, 0x94190f95, 'crm_hook_display'),  # optional second CameraMain publication
     (0x1dfe18, 0x940257b3, 'crm_pause_orbit'),
     (0x1b9a48, 0x97ffa31b, 'crm_walk_gate'),  # pad movement and sprint latch
     (0x345044, 0x97f9759c, 'crm_walk_gate'),  # Chase orbit, pitch and publication
@@ -141,13 +143,23 @@ def main():
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
-    for site, old, name in ((0x24254, 0x14135c04, 'crm_ready_blend_first_beam'),
+    for site, old, name in ((0x55a244, 0x528a0789, 'crm_ready_grip_source'),
+                            (0x586e64, 0x528a078c, 'crm_gun_view_measure_rig'),
+                            (0x5ae788, 0x528a0788, 'crm_gun_early_view_rig'),
+                            (0x60df28, 0x38686a88, 'crm_knife_capture_rig'),
+                            (0x619cb8, 0x38696909, 'crm_knife_bound_rig'),
+                            (0x632958, 0x38696909, 'crm_knife_press_rig'),
+                            (0x5d3e14, 0x38686828, 'crm_frame_role'),
+                            (0x5dac64, 0x38686828, 'crm_frame_role_again'),
+                            (0x5df948, 0x38686928, 'crm_interaction_role'),
+                            (0x5f12e8, 0x38696909, 'crm_restore_role'),
+                            (0x24254, 0x14135c04, 'crm_ready_blend_first_beam'),
                             (0x51dbb4, 0x3500310d, 'crm_ready_blend_handoff'),
                             (0x51d1c4, 0x710c01bf, 'crm_turn_gun_wait'),
                             (0x6162b4, 0x710c011f, 'crm_turn_knife_entry')):
         edits.append((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)) ^ 0x80000000))
     grip = MOD_DELTA + symbol(args.elf, 'crm_red9_grip')
-    edits.append((RED9_GRIP_SITE, 0x2A1F03E0, _bl(RED9_GRIP_SITE, grip) ^ 0x80000000))
+    edits.append((RED9_GRIP_SITE, 0x540057A0, _bl(RED9_GRIP_SITE, grip) ^ 0x80000000))
     for site, old, new in edits:
         actual, = struct.unpack_from('<I', expected, site)
         assert actual == old, (hex(site), hex(actual), hex(old))

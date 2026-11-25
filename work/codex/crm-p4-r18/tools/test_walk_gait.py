@@ -56,7 +56,8 @@ def main(package, module):
     m.wq(P + 0x108, bones)
     for i in range(26):
         part = bones + i * stride
-        m.wq(part + 0x108, part + stride if i < 25 else 0)
+        # Native getPart uses stride alone on a contiguous skeleton.
+        m.wq(part + 0x108, 0)
         if i >= 17:
             parent = 0 if i == 17 else 17 if i == 22 else i - 1
             m.wq(part + 0x78, bones + parent * stride)
@@ -91,8 +92,31 @@ def main(package, module):
     before = bytes(u.mem_read(bones, 26 * stride))
     call('crm_walk_gait', (P, MAIN, 1), (-1., 0.))
     assert bytes(u.mem_read(bones, 26 * stride)) == before
+
+    # On a linked skeleton, consecutive logical joints can be anywhere.
+    parts = [bones + ((i * 7) % 26) * stride for i in range(26)]
+    m.w(P + 9, bytes([0]))
+    m.wq(P + 0x108, parts[0])
+    for i, part in enumerate(parts):
+        m.wq(part + 0x108, parts[i + 1] if i < 25 else 0)
+        if i >= 17:
+            parent = 0 if i == 17 else 17 if i == 22 else i - 1
+            m.wq(part + 0x78, parts[parent])
+    m.ww(MAIN + 0xb2c7e0, 200)
+    m.w(parts[20] + 0xa4, struct.pack('<3f', -175., 103., -380.))
+    m.w(parts[24] + 0xa4, struct.pack('<3f', 125., 168., 420.))
+    call('crm_walk_gait', (P, MAIN, 1), (1., 0.))
+    x0, y0, z0 = v3(parts[20] + 0xa4)
+    x1, y1, z1 = v3(parts[24] + 0xa4)
+    assert x0 < -175. and x1 > 125. and -380. < z0 < z1 < 420.
+    assert (y0, y1) == (103., 168.)
+    m.wq(parts[21] + 0x108, 0)
+    before = bytes(u.mem_read(bones, 26 * stride))
+    call('crm_walk_gait', (P, MAIN, 1), (1., 0.))
+    assert bytes(u.mem_read(bones, 26 * stride)) == before
     print('PASS native horizontal root ownership, slope Y, mirrored non-crossing steps, '
-          'bounded reversal, original torso/feet heights, alternate rig fallback')
+          'bounded reversal, original torso/feet heights, packed and linked joints, '
+          'alternate and incomplete rig fallback')
 
 
 if __name__ == '__main__':

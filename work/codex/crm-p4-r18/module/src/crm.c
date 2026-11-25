@@ -140,8 +140,9 @@ __attribute__((section(".data.crm_settings"), used))
 uint32_t crm_settings_word = 1u;
 void crm_gyro_report(float result[3]);
 int crm_gyro_aim_active(uintptr_t main);
+int crm_knife_owner(uintptr_t main, const uint8_t *player, const uint8_t *game);
 int crm_knife_aim_camera(uintptr_t main, const uint8_t *player);
-int crm_ada_bow_aim_camera(uintptr_t main, const uint8_t *player);
+int crm_bow_aim_camera(uintptr_t main, const uint8_t *player);
 float crm_knife_draw_basis_yaw(uintptr_t main, const uint8_t *player);
 
 void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
@@ -151,8 +152,7 @@ void crm_aim_camera_basis(uintptr_t camera, float *basis, uintptr_t main)
     uintptr_t player = *(const uintptr_t *)(main + 0x113b398);
     const void *game = *(const void *const *)(main + G_PTR);
     if (!player || *(const uint8_t *)(main + CAM_MODE) != AIM_MODE_CHASE ||
-        (crm_is_ada_campaign(game) && (!crm_ada_controls_available(game) ||
-         *(const uint16_t *)(player + 0x114) == STATE_KNIFE)))
+        !crm_gun_playable_rig(game))
         return;
     // Turn the camera basis with the current aim. Its position, native pitch
     // and local shoulder offsets still go through the regular camera solver.
@@ -1299,9 +1299,53 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void));
 #endif
 
+/* CameraMain may copy an enemy camera immediately after the regular field
+ * camera. Only a damage view published by the first copy owns that second
+ * destination, and only for the same frame. Movies retain the native source. */
+#if CRM_V11_GYRO
+static uint8_t *damage_copy;
+#endif
+static int publish_camera_pose(uintptr_t main_base, uint8_t *dst,
+                               const float *eye, const float *tgt)
+{
+    uint8_t tmp[0x100] __attribute__((aligned(16)));
+    memcpy(tmp, dst, CAMERA_SIZE);
+    memcpy(tmp + 0xA4, eye, 12);
+    memcpy(tmp + 0xB0, tgt, 12);
+    ((void (*)(uint8_t *))(main_base + VIEW_FN))(tmp);
+#if CRM_V11_GYRO
+    // A failed display-only solve must not replace the native camera or seed another blend.
+    if (!crm_camera_renderable(tmp) || !crm_camera_renderable(dst))
+        return 0;
+#endif
+    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
+    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
+    for (int k = 0; k < 6; k++)
+        g_restore_nat[k] = ((const float *)(dst + 0xA4))[k];
+    memcpy(dst, tmp, 0x30);                           // view matrix rows (translation = our eye)
+    memcpy(dst + 0xA4, tmp + 0xA4, 24);               // Eye, Target
+    memcpy(dst + 0xC4, tmp + 0xC4, 0x24);             // view basis
+    for (int k = 0; k < 6; k++)
+        g_restore_ours[k] = ((const float *)(dst + 0xA4))[k];
+    g_restore_cam = dst;
+    crm_record_shown(eye, tgt);
+    return 1;
+}
+
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
 {
     uintptr_t main_base = g_main_base;
+#if CRM_V11_GYRO
+    if (ret - main_base == 0xfe40) {
+        if (dst == damage_copy && dst == g_restore_cam && n == CAMERA_SIZE)
+            publish_camera_pose(main_base, dst, g_restore_ours, g_restore_ours + 3);
+        damage_copy = 0;
+        return;
+    }
+    if ((ret & 0xfff) == 0xb74 || (ret & 0xfff) == 0xe24)
+        damage_copy = 0;
+    int hit_adjusted = 0;
+#endif
     int frame_start = (ret & 0xFFF) == 0xB74;
     if (frame_start) {
         g_frame_starts++;
@@ -1321,7 +1365,7 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     int state = g_disp_state;
 #if CRM_V11_GYRO
     const void *display_game = *(const void *const *)(main_base + G_PTR);
-    if (crm_is_ada_campaign(display_game) && !crm_ada_controls_available(display_game))
+    if (!crm_campaign(display_game) || !crm_player_controls_available(display_game))
         state = g_disp_state = 0;
 #endif
     g_disp_count++;
@@ -1424,7 +1468,6 @@ int sv_apply = 0;
 #if CRM_SPECIAL_VIEW
         manual = crm_sv_right_stick;
 #endif
-        adjusted |= crm_hit_return_view(main_base, eye, tgt, manual);
         // Leon's blade hands its own final ray back to Chase. Measuring a
         // second, gun-adjusted return here can report a false match.
         if (crm_knife_draw_view(main_base, eye, tgt) ||
@@ -1432,6 +1475,8 @@ int sv_apply = 0;
             adjusted = 1;
         else
             adjusted |= crm_gun_return_view(main_base, eye, tgt, ne, nt, manual);
+        hit_adjusted = crm_hit_return_view(main_base, eye, tgt, manual);
+        adjusted |= hit_adjusted;
     }
 #endif
     if (!sv_apply && state != 2 && !adjusted) {
@@ -1441,27 +1486,13 @@ int sv_apply = 0;
         }
         return;
     }
-    uint8_t tmp[0x100] __attribute__((aligned(16)));
-    memcpy(tmp, dst, CAMERA_SIZE);
-    memcpy(tmp + 0xA4, eye, 12);
-    memcpy(tmp + 0xB0, tgt, 12);
-    ((void (*)(uint8_t *))(main_base + VIEW_FN))(tmp);
+    int published = publish_camera_pose(main_base, dst, eye, tgt);
 #if CRM_V11_GYRO
-    // A failed display-only solve must not replace the native camera or seed another blend.
-    if (!crm_camera_renderable(tmp) || !crm_camera_renderable(dst))
-        return;
+    if (last)
+        damage_copy = published && hit_adjusted ? dst : 0;
+#else
+    (void)published;
 #endif
-    crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
-    view_angles(eye, tgt, &g_va[2], &g_vp[2]);
-    for (int k = 0; k < 6; k++)
-        g_restore_nat[k] = ((const float *)(dst + 0xA4))[k];
-    memcpy(dst, tmp, 0x30);                           // view matrix rows (translation = our eye)
-    memcpy(dst + 0xA4, tmp + 0xA4, 24);               // Eye, Target
-    memcpy(dst + 0xC4, tmp + 0xC4, 0x24);             // view basis
-    for (int k = 0; k < 6; k++)
-        g_restore_ours[k] = ((const float *)(dst + 0xA4))[k];
-    g_restore_cam = dst;
-    crm_record_shown(eye, tgt);
 }
 
 static inline uint64_t ticks(void)
@@ -1494,12 +1525,12 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
     if (g_main_ok) {
         g = *(const uint8_t *const volatile *)(main_base + G_PTR);
 #if CRM_V11_GYRO && CRM_CAMERA
-        if (crm_is_ada_campaign(g) && !crm_ada_controls_available(g)) {
+        if (!crm_campaign(g) || !crm_player_controls_available(g)) {
             crm_camera_reset();
 #if CRM_SPECIAL_VIEW
             crm_sv_reset();
 #endif
-            return 1;  // retain the native collision exit during Ada's scripted camera
+            return 1;  // retain the native collision exit during scripted cameras
         }
 #endif
         held = *(const volatile uint32_t *)(main_base + HELD_NOW);
@@ -1543,8 +1574,9 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
 #if CRM_V11_GYRO
     if (!aim_cam && g_main_ok && state16 == STATE_KNIFE)
         aim_cam = crm_knife_aim_camera(main_base, pl);
-    if (!aim_cam && g_main_ok && state16 == STATE_GUN && gun_ctl == main_base + CRM_ADA_BOW_MOVE)
-        aim_cam = crm_ada_bow_aim_camera(main_base, pl);
+    if (!aim_cam && g_main_ok && state16 == STATE_GUN &&
+        (gun_ctl == main_base + CRM_ADA_BOW_MOVE || gun_ctl == main_base + CRM_KRAUSER_BOW_MOVE))
+        aim_cam = crm_bow_aim_camera(main_base, pl);
 #endif
     g_native_aim = native_aim ? 1u : 0u;
     g_intent = intent ? 1u : 0u;
@@ -1569,15 +1601,19 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
 #endif
     int handled = 0;
 #if CRM_CAMERA
+    int melee = owner && g_main_ok && state16 == STATE_KNIFE;
+#if CRM_V11_GYRO
+    melee = melee && crm_knife_owner(main_base, pl, g);
+#endif
     struct cam_env env = {
         .ray = (cam_ray_fn)(main_base + RAY_OFFSET),
         .cam_store = CRM_STORE_SYNC ? cam : 0,
         .tick = ticks(),
         .tick_hz = 19200000,
         .aiming = aim_cam,
-        .leon_return = CRM_V11_GYRO && owner && g &&
-                       (g[0x503c] == 0 || (crm_is_ada_campaign(g) && crm_ada_controls_available(g))),
-        .melee = (owner && g_main_ok && state16 == STATE_KNIFE && !crm_is_ada_campaign(g)),
+        .follow_return = CRM_V11_GYRO && owner && g &&
+                       crm_campaign(g) && crm_player_controls_available(g),
+        .melee = melee,
     };
     struct cam_report rep;
 #if CRM_RAISE_FIX && !CRM_PASSTHROUGH

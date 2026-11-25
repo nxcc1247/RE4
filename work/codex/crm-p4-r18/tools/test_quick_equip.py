@@ -176,7 +176,10 @@ def check_quick_equip(m, module):
             draw()
             icons, selected, alpha = draws[-1]
             assert icons[index] == item and selected == index and alpha == 255
-        for actor, flags in ((0,0),(2,0x1000),(2,0x80000000)):
+        from test_playable_roles import ROLES
+        for actor, flags in ROLES:
+            if actor == 1:
+                continue
             campaign(actor, flags)
             assert bind(0,8,0x8000) and bind(1,8,0x4000)
             assert tap(8) == 35
@@ -245,13 +248,17 @@ def check_quick_equip(m, module):
             intercept(MAIN + off, lambda name=name: calls.append(name))
         intercept(MAIN + 0x33b3b0, loaded)
 
-        for profile, (actor, flags) in enumerate(((0, 0), (2, 0x1000), (2, 0x80000000))):
+        from test_playable_roles import ROLES
+        for profile, (actor, flags) in enumerate(ROLES):
+            if actor == 1:
+                continue
+            prior_sounds = len(sounds)
             campaign(actor, flags)
             for index in range(8):
                 direction = (8, 2, 4, 1)[index // 2]
                 assert bind(index, direction, (0x8000, 0x4000)[index % 2]) == 1
                 assert writes[-1] == ((profile, index), ids[index])
-            assert len(sounds) == (profile + 1) * 8
+            assert len(sounds) == prior_sounds + 8
             # Empty cell, regular navigation, diagonals, repeat, both buttons, wrong type.
             count = len(writes)
             assert bind(0, 8, 0) == 0
@@ -363,7 +370,7 @@ def check_quick_equip(m, module):
         m.ww(G + 0x5380, read(G + 0x5380, 4) + 1)
         call('crm_quick_field', MAIN, P)
         assert read(read(manager + 0x10, 8), 2) == 16
-        campaign(2, 0x40000000)
+        campaign(1, 0)  # The playable Ashley has no weapon.
         sample(4)
         assert read(joy + 0x14, 4) == 0x50004
         count = len(writes)
@@ -372,7 +379,7 @@ def check_quick_equip(m, module):
     finally:
         for hook in hooks:
             u.hook_del(hook)
-    print('PASS three campaigns, all eight slots, held/diagonal/menu/aim input, '
+    print('PASS eight armed profiles and unarmed Ashley, all eight slots, held/diagonal/menu/aim input, '
           'native case lookup, weapon types, attachment resolution and equip/refresh, '
           'real field frame counter, key mapper and six locomotion dispatch states')
 
@@ -497,6 +504,7 @@ def check_icon_geometry(m, module):
         m.wq(MAIN+0xb1ae10,G+0x1000)
         m.w(G+0x1008,b'\x07')
         m.w(G+0x503c,b'\0\0'); m.wq(MAIN+0xb1ae08,G)
+        m.ww(G+0x78,0)
         for i in range(64):m.ww(MAIN+0x11829b0+i*16+8,0xffffffff)
         for i,pack in enumerate((0x3b000009,0x2e000009)):install_pack(pack,i)
         seen={}
@@ -515,6 +523,7 @@ def check_icon_geometry(m, module):
         assert opens==[0]
         assert render([0xffff]*8,0)==([],0)
         m.w(G+0x503c,b'\x02')
+        m.ww(G+0x78,0x1000)
         for selected in range(8):
             tex,count=render([39,14,37,50,81,153,109,171],selected,90,center=(256,185))
             assert len(tex)>=8 and count>=24
@@ -525,6 +534,7 @@ def check_icon_geometry(m, module):
         # The field may ask for a pack before anyone has opened the case.
         # An engine load in progress can expose raw offsets for one frame.
         m.w(G+0x503c,b'\0')
+        m.ww(G+0x78,0)
         m.ww(memory+0x900000+4,0)
         assert render(repeated,0)==([],0) and not requests
         registry=MAIN+0x11829b0

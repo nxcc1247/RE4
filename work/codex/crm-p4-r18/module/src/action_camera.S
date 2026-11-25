@@ -57,6 +57,54 @@ crm_pause_orbit:
     add \reg, \reg, #\low
 .endm
 
+// These displaced LDRB instructions execute inside legacy leaf routines.
+// Preserve the native return address, condition flags, and all live inputs.
+// The C predicate uses integer data only.
+.macro camera_role_gate name, game, dest, page, low
+.global \name
+.hidden \name
+.type \name,%function
+\name:
+    stp x0, x1, [sp, #-176]!
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x8, x9, [sp, #64]
+    stp x10, x11, [sp, #80]
+    stp x12, x13, [sp, #96]
+    stp x14, x15, [sp, #112]
+    stp x17, x18, [sp, #128]
+    mrs x16, nzcv
+    stp x16, x30, [sp, #144]
+    mov x0, \game
+    bl crm_camera_role_blocked
+    str w0, [sp, #160]
+    ldp x16, x30, [sp, #144]
+    msr nzcv, x16
+    ldp x17, x18, [sp, #128]
+    ldp x14, x15, [sp, #112]
+    ldp x12, x13, [sp, #96]
+    ldp x10, x11, [sp, #80]
+    ldp x8, x9, [sp, #64]
+    ldp x6, x7, [sp, #48]
+    ldp x4, x5, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp]
+    ldr \dest, [sp, #160]
+    add sp, sp, #176
+    adrp x16, __module_start
+    sub x16, x16, #0xc00, lsl #12
+    sub x16, x16, #0xc00, lsl #12
+    sub x16, x16, #0xbb8, lsl #12
+    native_address x16,x16,\page,\low
+    br x16
+.size \name,.-\name
+.endm
+camera_role_gate crm_frame_role, x1, w8, 0x5d3, 0xe18
+camera_role_gate crm_frame_role_again, x1, w8, 0x5da, 0xc68
+camera_role_gate crm_interaction_role, x9, w8, 0x5df, 0x94c
+camera_role_gate crm_restore_role, x8, w9, 0x5f1, 0x2ec
+
 .global crm_action_observe_hook
 .hidden crm_action_observe_hook
 .type crm_action_observe_hook, %function
@@ -118,7 +166,7 @@ crm_action_ease_hook:
 .size crm_action_ease_hook, .-crm_action_ease_hook
 
 // The pre-collision shoulder preset validates the owner and session twice.
-// Adapt its camera-only identity result to a bound Leon blade.
+// Supply the actor which owns the ordinary knife and its current room.
 .global crm_held_frame_identity
 .hidden crm_held_frame_identity
 .type crm_held_frame_identity, %function
@@ -129,18 +177,23 @@ crm_held_frame_identity:
     ldr x8, [x8]
     tbnz x8, #4, 1f
     tbz x8, #11, 2f
-    stp x18, x30, [sp, #-16]!
-    native_address x8, x16, 0x63a, 0x7f4
-    blr x8
-    ldp x18, x30, [sp], #16
-    cbz x0, 2f
-    ldrb w8, [x0, #0x116]
-    cmp w8, #2
-    b.hi 2f
+    add x8, x16, #0xfff, lsl #12
+    native_address x8, x8, 0x13c, 0x398
+    ldr x1, [x8]
+    stp x1, x30, [sp, #-16]!
+    mov x0, x16
+    bl crm_knife_aim_camera
+    mov w8, w0
+    ldp x0, x30, [sp], #16
+    cbz w8, 2f
     ldr x2, [x0, #0x938]
     main_base x16, x8
-    native_address x8, x16, 0xb2c, 0xfc8
-    ldp w3, w4, [x8]
+    native_address x8, x16, 0xb1a, 0xe08
+    ldr x1, [x8]
+    add x8, x1, #5, lsl #12
+    ldr w3, [x8, #0x20]
+    native_address x8, x16, 0xb2c, 0xc4c
+    ldr w4, [x8]
     ret
 1:  native_address x16, x16, 0x5a1, 0xb28
     br x16

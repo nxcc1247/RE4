@@ -51,7 +51,7 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
 {
     const uint8_t *game = (const uint8_t *)ptr_at(main + GAME_PTR);
     enum CrmCampaign campaign = crm_campaign(game);
-    if (!campaign || !player || ptr_at(main + PLAYER_PTR) != player ||
+    if (!crm_has_weapon_controls(campaign) || !player || ptr_at(main + PLAYER_PTR) != player ||
         game[0x28] != 3 || *(const int16_t *)(game + 0x5028) <= 0 ||
         (*(const uint32_t *)(game + 0x1a8) & 0xd2000000u) ||
         (*(const uint32_t *)(player + 0x544) & 2) ||
@@ -144,7 +144,8 @@ static uintptr_t find_item(uintptr_t manager, unsigned id, uintptr_t selected)
 
 int crm_shortcut_can_bind(uintptr_t main, uintptr_t selected)
 {
-    return selected && find_item(main + ITEM_MANAGER, 0, selected) &&
+    const void *game = (const void *)ptr_at(main + GAME_PTR);
+    return crm_has_weapon_controls(crm_campaign(game)) && selected && find_item(main + ITEM_MANAGER, 0, selected) &&
         weapon_or_grenade(main, *(const uint16_t *)selected);
 }
 

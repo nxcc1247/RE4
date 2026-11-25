@@ -11,6 +11,10 @@ from unicorn.arm64_const import *
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
+MERCENARIES = tuple((actor, 0x40000000) for actor in (0, 2, 3, 4, 5))
+GUN_CAMPAIGNS = ((0, 0), (2, 0x1000), (2, 0x80000000), *MERCENARIES)
+
+
 def test_weapon_gait(m):
     """Enter the installed motion dispatcher before its phase and intent gates."""
     u = m.uc
@@ -65,7 +69,7 @@ def test_weapon_gait(m):
         assert calls == expected, (phase, buttons, axis, calls, expected)
 
     try:
-        for compact, (actor, story) in product((0, 32), ((0, 0), (2, 0x1000), (2, 0x80000000))):
+        for compact, (actor, story) in product((0, 32), GUN_CAMPAIGNS):
             m.w(P + 9, bytes([compact]))
             m.w(G + 0x503c, bytes([actor]))
             m.ww(G + 0x78, story)
@@ -90,7 +94,7 @@ def test_weapon_gait(m):
         dispatch(4, 0x40, 4096, [])
     finally:
         u.hook_del(hook)
-    print('PASS shared Leon/Ada gun gait, running reload, stop, scripts and incompatible rigs')
+    print('PASS common armed rig gait, running reload, stop, scripts and incompatible rigs')
 
 
 def test_pause_orbit(m):
@@ -534,29 +538,57 @@ def test_action_camera(m, run):
     saved_table = bytes(u.mem_read(G + 0x70, 8))
     m.wq(G + 0x70, motion_table)
     m.ww(MAIN + 0xb2c7e0, 640)
+    m.ww(motion_table + 0x8c, 0x300)
+    m.ww(motion_table + 0x90, 0x380)
     m.ww(motion_table + 0x20c, 0x400)
+    campaigns = ((0,0), (2,0x1000), (2,0x80000000),
+                 *((actor,0x40000000) for actor in (0,2,4)))
+    no_knife = ((1,0),(3,0x40000000),(5,0x40000000))
+    for actor, story in (*campaigns, *no_knife):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for ada_lock, stop in ((0,0),(1,0),(0,0x40000000)):
+            m.w(G + 0x84f1, bytes([ada_lock]))
+            m.ww(G + 0x1a8, stop)
+            rejected = int((actor,story) in no_knife or (actor == 2 and ada_lock) or bool(stop))
+            for site, game_reg, output in ((0x60df28,UC_ARM64_REG_X20,UC_ARM64_REG_W8),
+                                           (0x619cb8,UC_ARM64_REG_X8,UC_ARM64_REG_W9),
+                                           (0x632958,UC_ARM64_REG_X8,UC_ARM64_REG_W9)):
+                run_hook(site, [(game_reg,G),(UC_ARM64_REG_X17,0x1234),(UC_ARM64_REG_NZCV,0x60000000)])
+                assert u.reg_read(output)==rejected
+                assert u.reg_read(game_reg)==G and u.reg_read(UC_ARM64_REG_X17)==0x1234
+                assert u.reg_read(UC_ARM64_REG_NZCV)==0x60000000
+    m.w(G+0x84f1,bytes(1))
+    m.ww(G+0x1a8,0)
     try:
-        for actor, owner, phase, age, down in (
-            (0, P, 2, 0, 0x600), (0, P, 2, 4, 0x600), (0, P, 2, 5, 0x600),
-            (1, P, 2, 0, 0x600), (0, 0, 2, 0, 0x600),
-            (0, P, 1, 0, 0x600), (0, P, 2, 0, 0),
+        for actor, story, owner, phase, age, down, native_pair in (
+            *((actor, story, P, 2, 0, 0x600, True) for actor, story in (*campaigns,*no_knife)),
+            (0,0,P,2,4,0x600,True), (0,0,P,2,5,0x600,True),
+            (1,0,P,2,0,0x600,True), (0,0,0,2,0,0x600,True),
+            (0,0,P,1,0,0x600,True), (0,0,P,2,0,0,True),
+            (2,0x1000,P,2,0,0x600,False),
         ):
             m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
             m.wq(ticket, owner)
             m.ww(ticket + 0x10, 640 - age)
             m.ww(ticket + 0x14, phase)
             m.ww(motion_table + 0x214, down)
-            run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, 0x1234),
-                                (UC_ARM64_REG_X3, 0x1234), (UC_ARM64_REG_X5, 0x5678),
+            draw = motion_table + 0x300 if native_pair else 0x1234
+            event = motion_table + 0x380
+            run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, draw),
+                                (UC_ARM64_REG_X3, draw), (UC_ARM64_REG_X5, event),
                                 (UC_ARM64_REG_W8, 4)])
-            active = not actor and owner == P and phase == 2 and age <= 4 and down
-            assert u.reg_read(UC_ARM64_REG_X3) == (motion_table + 0x400 if active else 0x1234)
-            assert u.reg_read(UC_ARM64_REG_X4) == (motion_table + down if active else 0x1234)
-            assert u.reg_read(UC_ARM64_REG_X2) == 0x1234 and u.reg_read(UC_ARM64_REG_X5) == 0x5678
+            active = (actor,story) in campaigns and owner == P and phase == 2 and age <= 4 and down and native_pair
+            assert u.reg_read(UC_ARM64_REG_X3) == (motion_table + 0x400 if active else draw)
+            assert u.reg_read(UC_ARM64_REG_X4) == (motion_table + down if active else draw)
+            assert u.reg_read(UC_ARM64_REG_X2) == draw and u.reg_read(UC_ARM64_REG_X5) == event
             assert u.reg_read(UC_ARM64_REG_W8) == 4
     finally:
         m.w(G + 0x70, saved_table)
-    print('PASS Leon draw uses directional ready tracks and retains the native draw/event clock')
+        m.w(G + 0x503c, bytes(1))
+        m.ww(G + 0x78, 0)
+    print('PASS each playable knife draws with its own motion archive and preserves alternate draw/event pairs')
     m.wq(P + 0x108, head)
     m.w(P + 0x11a, bytes([6]))
     m.wf(head + 0x84, m.rf(P+0xa8) + 1550.)
@@ -565,7 +597,9 @@ def test_action_camera(m, run):
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
     head_hook = u.hook_add(UC_HOOK_CODE, head_part, begin=MAIN+0x2b4f90, end=MAIN+0x2b4f90)
     try:
-        for pitch in (-.8, 0., .65):
+        for (actor, story), pitch in product(campaigns, (-.8, 0., .65)):
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
             results = []
             for state, held in ((0x01010600, 0x10), (0x01010b00, 0x800)):
                 m.ww(P + 0x114, state)
@@ -584,11 +618,12 @@ def test_action_camera(m, run):
             assert results[0] == results[1] and any(results[0][:12])
             assert results[0][12:] == bytes(32)
         m.w(G + 0x503c, bytes([1]))
+        m.ww(G + 0x78, 0)
         assert not call('crm_knife_aim_camera', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P))
-        m.w(G + 0x503c, bytes([2]))
         m.wq(ticket, 0)
         m.w(G + 0x28, bytes([3]))
-        for story in (0x1000, 0x80000000):
+        for actor, story in campaigns:
+            m.w(G + 0x503c, bytes([actor]))
             m.ww(G + 0x78, story)
             for state, stop, quick, expected in (
                 (0x01010b00, 0, 0, 1), (0x00010b00, 0, 0, 1), (0x00020b00, 0, 0, 0),
@@ -599,7 +634,15 @@ def test_action_camera(m, run):
                 m.ww(G + 0x1a8, stop)
                 assert call('crm_knife_aim_camera', (UC_ARM64_REG_X0, MAIN),
                             (UC_ARM64_REG_X1, P)) == expected
-        print('PASS both Ada knife ready states, native draw, swings, quick knife and script handoff')
+            m.wq(ticket, P)
+            m.ww(G + 0x1a8, 0)
+            m.w(m.wstate + 0x4e, bytes(1))
+            for phase in (0,1,2):
+                m.ww(P + 0x114, 0xb00 | (phase << 16))
+                assert call('crm_knife_aim_camera', (UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_X1, P))
+            m.wq(ticket, 0)
+        print('PASS playable knife tickets cover draw, ready and swings; quick knife and scripts retain native control')
+        m.w(G + 0x503c, bytes([2]))
         m.wq(MAIN + 0x124ec50, 0x10)
         m.ww(G + 0x1a8, 0)
         for story, slot, ctl, phase, sub, owner, expected in (
@@ -611,16 +654,25 @@ def test_action_camera(m, run):
             (0x1000, 48, 0x3144a0, 1, 1, 0, False),
             (0x1000, 4, 0x3144a0, 1, 1, P, False),
             (0x1000, 48, 0x31cc60, 1, 1, P, False),
-            (0x40000000, 48, 0x3144a0, 1, 1, P, False),
+            (0x40000000, 48, 0x3144a0, 1, 1, P, True),
+            (0x40000000, 28, 0x313790, 1, 3, P, True),
+            (0x40000000, 28, 0x313790, 2, 0, P, True),
+            (0x40000000, 28, 0x313790, 0, 1, P, False),
+            (0x40000000, 28, 0x313790, 3, 1, P, False),
+            (0x40000000, 28, 0x313790, 4, 0, P, False),
+            (0x40000000, 28, 0x3144a0, 1, 3, P, False),
+            (0x40000000, 48, 0x313790, 1, 3, P, False),
+            (0x40000000, 28, 0x313790, 1, 3, P+8, False),
         ):
+            m.w(G + 0x503c, bytes([4 if slot == 28 else 2]))
             m.ww(G + 0x78, story)
             m.w(G + 0x5034, bytes([slot]))
             m.wq(MAIN + 0x1265a28, MAIN + ctl)
             m.w(P + 0x114, bytes([0, 6, phase, sub]))
             m.wq(m.gun + 0x3f8, owner)
-            assert call('crm_ada_bow_aim_camera', (UC_ARM64_REG_X0, MAIN),
+            assert call('crm_bow_aim_camera', (UC_ARM64_REG_X0, MAIN),
                         (UC_ARM64_REG_X1, P)) == expected
-        print('PASS registered Ada bowgun shoulder, standing, strafe and fire; draw and reload stay native')
+        print('PASS both stock bow controllers use their own shoulder, aim-turn and firing states')
     finally:
         m.wq(m.gun + 0x3f8, P)
         m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
@@ -753,7 +805,9 @@ def test_action_camera(m, run):
     # the horizon stays fixed during draw, ready and strike. Moving the
     # stick on the next tick changes pitch exactly once, even on a repeat copy.
     try:
-        for pitch in (-1., 0., .5):
+        for (actor, story), pitch in product(campaigns, (-1., 0., .5)):
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
             set_render_pitch(pitch)
             inverted = pitch > 0
             m.ww(options, 0x80000000 if inverted else 0)
@@ -822,6 +876,8 @@ def test_action_camera(m, run):
             m.wq(MAIN + 0x124ec50, 0x800)
     finally:
         u.hook_del(rh)
+        m.w(G + 0x503c, bytes(1))
+        m.ww(G + 0x78, 0)
     for held, state, skip in ((0, 0xb00, 1), (0x10, 0x600, 1),
                               (0x800, 0x030b00, 1), (0x800, 0xb00, 3)):
         m.wq(MAIN + 0x124ec50, 0x800)
@@ -846,14 +902,17 @@ def test_action_camera(m, run):
 
     hook = u.hook_add(UC_HOOK_CODE, animation_step, begin=native_step, end=native_step)
     try:
-        for frame, dt, actor, state, held, result in (
-            (25.5, .5, 0, 0x4010b00, 0x800, 1), (25., 1., 0, 0x4010b00, 0x800, 1),
-            (25., .5, 0, 0x4010b00, 0x800, 1), (24.5003, .5, 0, 0x4010b00, 0x800, 4),
-            (25.0003, .5, 0, 0x4010b00, 0x800, 1), (25.5, .5, 0, 0x2010b00, 0x800, 4),
-            (25.5, .5, 0, 0x4010b00, 0, 4), (25.5, .5, 1, 0x4010b00, 0x800, 4),
+        for frame, dt, actor, story, state, held, result in (
+            *((25.5,.5,actor,story,0x4010b00,0x800,1) for actor,story in campaigns),
+            *((25.5,.5,actor,story,0x4010b00,0x800,4) for actor,story in no_knife),
+            (25., 1., 0, 0, 0x4010b00, 0x800, 1),
+            (25., .5, 0, 0, 0x4010b00, 0x800, 1), (24.5003, .5, 0, 0, 0x4010b00, 0x800, 4),
+            (25.0003, .5, 0, 0, 0x4010b00, 0x800, 1), (25.5, .5, 0, 0, 0x2010b00, 0x800, 4),
+            (25.5, .5, 0, 0, 0x4010b00, 0, 4),
         ):
             m.wf(G + 0xa4, dt)
             m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
             m.ww(P + 0x114, state)
             m.wq(MAIN + 0x124ec50, held)
             m.w(P + 0x2fc, struct.pack('<fIf', frame, 26, 1.))
@@ -863,13 +922,14 @@ def test_action_camera(m, run):
             assert math.isclose(m.rf(P + 0x2fc), frame, abs_tol=2.e-6)
             assert u.mem_read(P + 0x27e, 1)[0] == (result == 1)
             run_hook(0x320360, [(UC_ARM64_REG_X19, P)])
-            assert u.reg_read(UC_ARM64_REG_W6) == (10 if actor == 0 and state == 0x4010b00 and held else 3)
+            expected_blend = 10 if (actor, story) in campaigns and state == 0x4010b00 and held else 3
+            assert u.reg_read(UC_ARM64_REG_W6) == expected_blend
             run_hook(0x320360, [(UC_ARM64_REG_X19, P)])
             assert u.reg_read(UC_ARM64_REG_W6) == 3
     finally:
         u.hook_del(hook)
         m.w(G + 0x503c, bytes(1))
-    print('PASS held Leon blade retains the last draw pose at the native ready boundary')
+    print('PASS each supported knife retains the last draw pose at its native ready boundary')
 
     m.wf(G + 0xa4, .5)
     native_eye, native_target = matrix + 0x40, matrix + 0x50
@@ -1030,7 +1090,8 @@ def test_muzzle_attachment(m, run):
             u.reg_write(reg, value)
         u.emu_start(MAIN + MODDELTA + m.sym['crm_flash_sequence'], STOP, count=1000)
         assert u.reg_read(UC_ARM64_REG_PC) == STOP
-    for actor, story in ((0, 0), (2, 0x1000), (2, 0x80000000)):
+    muzzle_sequences = ((0x39,1), (0x48,0), (0x3b,1), (0x3e,0), (0x3f,0), (0x4c,0))
+    for (actor, story), (bank, variant) in product(GUN_CAMPAIGNS, muzzle_sequences):
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         m.wf(muzzle + 0x24, 0)
@@ -1043,9 +1104,10 @@ def test_muzzle_attachment(m, run):
         m.ww(MAIN + 0xb2c7e0, 45001)
         emit(0x15)
         emit(0x39, 2)
+        emit(0x3e, 1)
         emit(0x39, 0, 1)
         assert not m.rf(muzzle + 0x24)
-        emit(0x3b, 1)
+        emit(bank, variant)
         assert struct.unpack('<3f', u.mem_read(muzzle + 0x80, 12)) == (180, 220, 700)
         m.wf(root + 0x24, 160)
         m.wf(muzzle + 0x54, -850)  # firing clip moves the dummy independently
@@ -1065,7 +1127,7 @@ def test_muzzle_attachment(m, run):
         assert m.rf(muzzle + 0x24) == 240
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)
-    print('PASS effect socket follows the live barrel across all three campaigns; foreign and stale effects fall through')
+    print('PASS effect socket follows the live barrel across all eight armed campaigns/characters; foreign and stale effects fall through')
 
 
 def test_ordinary_pitch_stores(m, run):
@@ -1083,7 +1145,7 @@ def test_ordinary_pitch_stores(m, run):
     m.ww(MAIN + 0xb2c7e0, 90000)  # No current camera draw snapshot.
     control = P + 0x7100
     weight = 1.34 * .64
-    for actor, story in ((0, 0), (2, 0x1000), (2, 0x80000000)):
+    for actor, story in GUN_CAMPAIGNS:
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         for site, dst, addr in ((0x33e310, UC_ARM64_REG_S4, UC_ARM64_REG_X10),
@@ -1107,8 +1169,8 @@ def test_ordinary_pitch_stores(m, run):
     m.w(eye, struct.pack('<3f', 0, 1400, 0))
     m.wf(G + 0xa4, .5)
     m.w(MAIN + 0x113176c, bytes([10]))
-    for case, (story, initial) in enumerate(product((0, 0x1000, 0x80000000), (58., -60.))):
-        m.w(G + 0x503c, bytes([2 if story else 0]))
+    for case, ((actor, story), initial) in enumerate(product(GUN_CAMPAIGNS, (58., -60.))):
+        m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         native_target = struct.pack('<3f', 0, 1400 + 1000*math.tan(math.radians(initial)), 1000)
         m.w(native, native_target)
@@ -1190,6 +1252,8 @@ def test_draw_handoff(m, run):
 def main():
     m = M(Path(sys.argv[1]), Path(sys.argv[2]))
     u = m.uc
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x5028, 1200)
     loads, dynamic = elf2nso.load_segments(Path(sys.argv[2]).read_bytes())
     tags = elf2nso.dyn_tags(dynamic)
     for offset, info, addend in struct.iter_unpack('<QQq', elf2nso._vread(loads, tags[7], tags[8])):
@@ -1381,6 +1445,20 @@ def main():
         m.w(P + 0x114, bytes([0, 6, 0, 2]))
         frame(0x0a)
         assert aim_source(standing) == physical
+    m.w(G + 0x503c, bytes([4]))
+    m.ww(G + 0x78, 0x40000000)
+    m.w(G + 0x5034, bytes([28]))
+    m.wq(MAIN + 0x1265a28, MAIN + 0x313790)
+    m.w(P + 0x114, bytes([0, 6, 0, 1]))
+    frame(0x0a)
+    for sub in (1, 2, 3, 4):
+        m.w(P + 0x114, bytes([0, 6, 1, sub]))
+        frame(0x0a)
+        assert aim_source(moving) == combined
+    for phase in (0, 3, 4):
+        m.w(P + 0x114, bytes([0, 6, phase, 1]))
+        frame(0x0a)
+        assert aim_source(moving) == physical
     m.w(G + 0x503c, b'\x00')
     m.ww(P + 0x114, 0x01010600)
     m.w(G + 0x5034, bytes([4]))
@@ -1431,7 +1509,7 @@ def main():
         assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x15818
         return m.rf(P + 0xb4), m.rf(scope + 0x118)
 
-    campaigns = ((0, 0), (2, 0x1884), (2, 0x80000844))
+    campaigns = ((0, 0), (2, 0x1884), (2, 0x80000844), *MERCENARIES)
     for actor, story in campaigns:
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
@@ -1447,7 +1525,7 @@ def main():
                 assert all(math.isfinite(axis) and axis != 0 for axis in actual)
                 results.append(actual)
             assert results[0][0] == results[1][0] and results[0][1] == -results[1][1]
-    print('PASS scoped aim in all three campaigns matches native stick for both layouts and inversion')
+    print('PASS scoped aim in eight armed campaigns/characters matches native stick for both layouts and inversion')
     u.ctl_remove_cache(MAIN + scoped, MAIN + 0x15818)
 
     # Use inputs below saturation to check all ten gains for both channels
@@ -1530,7 +1608,7 @@ def main():
                 assert results[0][1] > 0 and results[0][1] == -results[1][1]
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)
-    print('PASS Leon and both Ada chapters: handheld and Pro motion match the native '
+    print('PASS all eight armed campaigns/characters: handheld and Pro motion match the native '
           'standing/moving stick through weapon readiness and final yaw/pitch')
 
     m.ww(settings, 0)
@@ -1560,22 +1638,31 @@ def main():
     print('PASS chase camera follows relative gun yaw independently of the gyro setting')
 
     grip_transform = MAIN + 0x55ca54
-    for slot in (0, 3, 7, 0xff):
-        u.reg_write(UC_ARM64_REG_X9, slot)
+    for (actor, story), slot, handler in product(GUN_CAMPAIGNS, (0, 3, 7, 255), (0x31cc60, 0x3270f0)):
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        u.reg_write(UC_ARM64_REG_X8, G)
+        u.reg_write(UC_ARM64_REG_X9, 3)  # HUNK's actor byte used to alias Red9's slot.
         u.reg_write(UC_ARM64_REG_X0, P)
         u.reg_write(UC_ARM64_REG_X1, P + 0x4000)
         u.reg_write(UC_ARM64_REG_X30, STOP)
-        destination = grip_transform if slot == 3 else STOP
-        u.emu_start(MAIN + 0x55b9a8, destination, count=32)
-        assert u.reg_read(UC_ARM64_REG_PC) == destination
-        if slot == 3:
+        calibrated = actor == 0 and slot == 3 and handler == 0x31cc60
+        destination = grip_transform if calibrated else STOP
+        u.emu_start(MAIN + 0x55a244, destination, count=200)
+        assert u.reg_read(UC_ARM64_REG_PC) == destination, (actor, story, slot, handler)
+        if calibrated:
             assert u.reg_read(UC_ARM64_REG_X0) == P
             assert u.reg_read(UC_ARM64_REG_X1) == P + 0x4000
             ray_z = struct.unpack('<f', u.reg_read(UC_ARM64_REG_S3).to_bytes(4, 'little'))[0]
             assert math.isclose(ray_z, 49979.8, abs_tol=.01)
         else:
             assert u.reg_read(UC_ARM64_REG_X0) == 0
-    print('PASS Red9 ready-grip dispatch and unsupported-weapon fallback')
+    m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
+    print('PASS measured Red9 FCV only for its original rig and controller. HUNK and other rigs use their own transforms')
 
     muzzle, endpoint = P + 0x600, P + 0x610
     native_muzzle, native_endpoint = P + 0x620, P + 0x630
@@ -1596,11 +1683,17 @@ def main():
         assert uc.reg_read(UC_ARM64_REG_S0) == 0x3f800000
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
+    def native_handler(slot):
+        if slot in (11, 12, 17, 27, 29, 39):
+            return 0x3270f0
+        return 0x3351a0 if slot == 7 else 0x31cc60
+
     def capture_laser(slot, pitch):
         nonlocal ray
         ray = (struct.pack('<3f', 10, 20, 30),
                struct.pack('<3f', 50010, 20 + pitch, 30))
         m.w(G + 0x5034, bytes([slot]))
+        m.wq(MAIN + 0x1265a28, MAIN + native_handler(slot))
         m.ww(MAIN + 0xb2c7e0, 10)
         m.wq(MAIN + 0x124ec50, 0x10)
         run(0x2e87b4, [(UC_ARM64_REG_X0, m.gun), (UC_ARM64_REG_X1, muzzle),
@@ -1621,15 +1714,15 @@ def main():
     m.w(MAIN + 0x113176c, bytes([0x0a]))
     ray = native_ray
     firing_slot = 0
-    for slot in (1, 2, 3, 4, 0x11):
+    for slot in (1, 2, 3, 4, 5, 6, 0x11):
         sites = (0x3284a8, 0x328364) if slot == 0x11 else (0x31dfe4,)
         for pitch in (-20000, 20000):
             capture_laser(slot, pitch)
             for site in sites:
                 assert fire(site, slot) == ray
 
-    m.w(G + 0x503c, b'\x02')
-    for story in (0x1000, 0x80000000):
+    for actor, story in GUN_CAMPAIGNS:
+        m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         for pitch in (20000, -20000):
             capture_laser(4, pitch)
@@ -1641,7 +1734,7 @@ def main():
         assert fire(0x31dfe4, 4) == native_ray
     m.w(G + 0x503c, b'\x00')
     m.ww(G + 0x78, 0)
-    print('PASS Ada Blacktail visible beam at both pitches; reject stale chapter and hook shot')
+    print('PASS current gun beam at both pitches for eight armed characters/campaigns, reject stale chapter and key stop')
 
     capture_laser(3, 20000)
     for epoch, equipped, slot, held, matches in (
@@ -1658,7 +1751,7 @@ def main():
         assert fire(0x31dfe4, slot) == (ray if matches else native_ray)
     capture_laser(7, -20000)
     assert fire(0x31dfe4, 7) == native_ray
-    print('PASS all five handguns match laser at both pitches, including Matilda burst and native fallback')
+    print('PASS pistols and magnums match laser at both pitches, including Matilda burst and native fallback')
 
     # The TMP and Matilda share the first and subsequent shot paths. Run the
     # native vector transform and check that only the TMP's center is corrected.
@@ -1666,11 +1759,13 @@ def main():
     tmp_dir = tmp_muzzle + 12
     m.w(pose, struct.pack('<12f', -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0))
     m.w(tmp_muzzle, struct.pack('<3f', 10, 20, 30))
-    for site in (0x3282c4, 0x3283f8):
+    for (actor, story), machine, site in product(GUN_CAMPAIGNS, (11, 12, 27, 29, 39), (0x3282c4, 0x3283f8)):
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
         for pitch in (-20000, 20000):
             for spread in ((0., 0.), (140., -230.)):
-                capture_laser(0x0b, pitch)
-                for epoch, slot, expected in ((11, 0x0b, True), (12, 0x0b, False),
+                capture_laser(machine, pitch)
+                for epoch, slot, expected in ((11, machine, True), (12, machine, False),
                                               (11, 0x11, False)):
                     m.ww(MAIN + 0xb2c7e0, epoch)
                     m.w(G + 0x5034, bytes([slot]))
@@ -1688,6 +1783,8 @@ def main():
                               native[0] * sine + native[1] * cosine, native[2])
                     assert math.dist(actual, target) < 0.01, (site, pitch, spread, actual, target)
                     assert math.isclose(math.hypot(*actual), math.hypot(*native), rel_tol=1e-6)
+    m.w(G + 0x503c, bytes(1))
+    m.ww(G + 0x78, 0)
     print('PASS TMP center follows the laser at both pitches, preserving native random spread')
 
     shot_pose_calls = []
@@ -1778,6 +1875,7 @@ def main():
     m.wf(aim + 0x3c, -.9)
     sp = u.reg_read(UC_ARM64_REG_SP)
     def layer_weight(caller, phase, slot, actor=0, story=0):
+        m.wq(MAIN + 0x1265a28, MAIN + native_handler(slot))
         m.w(G + 0x5034, bytes([slot]))
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)

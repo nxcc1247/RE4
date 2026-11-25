@@ -12,11 +12,6 @@ static struct {
     float side, along;
 } gait;
 
-static uint8_t *next_part(uint8_t *part)
-{
-    return *(uint8_t **)(part + 0x108);
-}
-
 static void set_ankle(uint8_t *part, float x, float z)
 {
     /* Mirror the motion decoder's local matrix translation as well as its
@@ -55,17 +50,12 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
         gait.along += ((active ? along : 1.f) - gait.along) * amount;
     }
     float lateral = __builtin_fabsf(gait.side);
+    uint8_t *ankles[2];
     if ((lateral < .001f && __builtin_fabsf(1.f - gait.along) < .001f) ||
-        !crm_locomotion_rig(player))
+        !crm_locomotion_rig(player, ankles))
         return;
 
-    uint8_t *first = *(uint8_t **)(player + 0x108);
-    if (player[9] & 32)
-        first += 20 * 0x1f0;
-    else
-        for (unsigned i = 0; i < 20; ++i)
-            first = next_part(first);
-    uint8_t *second = next_part(next_part(next_part(next_part(first))));
+    uint8_t *first = ankles[0], *second = ankles[1];
     float x0 = *(float *)(first + 0xa4), x1 = *(float *)(second + 0xa4);
     float z0 = *(float *)(first + 0xac), z1 = *(float *)(second + 0xac);
     float half_width = .5f * (x1 - x0);

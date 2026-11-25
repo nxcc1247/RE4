@@ -236,7 +236,7 @@ def main():
                                         str(menu_package), str(module / 'subsdk1.elf'), '--check'])
             run('settings-menu-tests', [sys.executable, 'tools/test_settings_menu.py', str(menu_package),
                                         str(module / 'subsdk1.elf')])
-            for test in ('quick_equip', 'case_sort', 'case_assignment'):
+            for test in ('quick_equip', 'case_sort', 'case_assignment', 'case_font', 'playable_roles'):
                 run(test + '-tests', [sys.executable, 'tools/test_' + test + '.py', str(menu_package),
                                       str(module / 'subsdk1.elf')])
             if args.auto_qte:

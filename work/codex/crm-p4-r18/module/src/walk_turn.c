@@ -50,7 +50,7 @@ int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
     const int *axes = (const int *)(main + 0xb2c7b0);
     int x = axes[0], y = axes[1];
     float view[2];
-    if (!crm_campaign(game) || !crm_ada_controls_available(game) ||
+    if (!crm_campaign(game) || !crm_player_controls_available(game) ||
         !*(const uintptr_t *)(main + 0xb2c7a0) || !walking_view(game, view)) {
         walk.player = 0;
         return 0;
@@ -118,7 +118,7 @@ static int current_walk(uintptr_t main, const uint8_t *player)
     const uint8_t *game = walk.game;
     return player && player == walk.player && player == *(uint8_t **)(main + 0x113b398) &&
            walk.frame == *(const uint32_t *)(main + 0xb2c7e0) &&
-           game == *(uint8_t **)(main + 0xb1ae08) && crm_campaign(game) && crm_ada_controls_available(game) &&
+           game == *(uint8_t **)(main + 0xb1ae08) && crm_campaign(game) && crm_player_controls_available(game) &&
            walk.room == *(const uint32_t *)(game + 0x5020) &&
            walk.generation == *(const uint32_t *)(main + 0xb2cc4c) &&
            !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&

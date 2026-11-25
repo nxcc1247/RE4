@@ -12,8 +12,10 @@ from unicorn.arm64_const import (UC_ARM64_REG_PC, UC_ARM64_REG_S0, UC_ARM64_REG_
 from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
-def main(base, module, capture=None):
+def main(base, module, capture=None, *, role=(0, 0)):
     m = M(base, module)
+    m.w(G + 0x503c, bytes([role[0]]))
+    m.ww(G + 0x78, role[1])
     u = m.uc
     player, board, pool, slots, cells, records = (P + i for i in
                                                    (0x1000, 0x1100, 0x2000, 0x4000, 0x4400, 0x5000))
@@ -260,4 +262,7 @@ def main(base, module, capture=None):
 
 
 if __name__ == '__main__':
-    main(*map(Path, sys.argv[1:]))
+    from test_playable_roles import ROLES
+    for role in ROLES:
+        main(*map(Path, sys.argv[1:]), role=role)
+    print('PASS common case operations for all nine playable contexts')

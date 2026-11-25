@@ -1,11 +1,54 @@
 .section .text.red9_grip,"ax",%progbits
 .p2align 2
+// These are leaf entries in older solver islands. Preserve the game's return
+// address and all live registers except for the result of the replaced load.
+.macro view_gun_rig name, result, resume
+.global \name
+.hidden \name
+\name:
+    stp x8, x20, [sp, #-32]!
+    str x30, [sp, #16]
+    mov x20, x23
+    bl crm_gun_rig_gate
+    mov \result, w8
+    ldr x30, [sp, #16]
+.ifc \result,w8
+    ldr x20, [sp, #8]
+    add sp, sp, #32
+.else
+    ldp x8, x20, [sp], #32
+.endif
+    b __module_start - (0x23b8000 - \resume)
+.endm
+view_gun_rig crm_gun_view_measure_rig, w12, 0x587084
+view_gun_rig crm_gun_early_view_rig, w8, 0x5af488
+
+.global crm_ready_grip_source
+.hidden crm_ready_grip_source
+crm_ready_grip_source:
+    // The legacy table contains coordinates measured from Leon's own FCVs.
+    // Other rigs use the caller's native gun matrix and chest joint instead.
+    stp x0, x1, [sp, #-32]!
+    stp x8, x30, [sp, #16]
+    mov x0, x8
+    bl crm_has_calibrated_grip
+    mov w9, w0
+    ldp x8, x30, [sp, #16]
+    ldp x0, x1, [sp], #32
+    cbz w9, 1f
+    b __module_start - (0x23b8000 - 0x55a288)
+1:  mov w0, wzr
+    ret
+
 .global crm_red9_grip
 .hidden crm_red9_grip
 .type crm_red9_grip, %function
 crm_red9_grip:
-    // This branch is reached only for unsupported Leon handgun slots.
-    cmp w9, #3
+    // The seventh comparison in the verified grip table replaces its final
+    // conditional branch. Keep the original slot-six calibration intact.
+    b.ne 2f
+    b __module_start - (0x23b8000 - 0x55c498)
+2:  cmp w9, #3
     b.eq 1f
     mov w0, wzr
     ret
@@ -286,9 +329,13 @@ crm_handgun_fire_layer:
     ldrb w15, [x14, #0x34]
     cmp w15, #0x11
     b.eq 3f
-    sub w15, w15, #1
-    cmp w15, #3
-    b.hi 1f
+    add x14, x13, #0xfff, lsl #12
+    add x14, x14, #0x266, lsl #12
+    ldr x15, [x14, #0xa28]          // active PlWepMove controller
+    add x14, x13, #0x31c, lsl #12
+    add x14, x14, #0xc60
+    cmp x15, x14
+    b.ne 1f
     add x14, x13, #0x31d, lsl #12
     add x14, x14, #0xe60
     cmp x30, x14

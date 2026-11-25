@@ -4,11 +4,14 @@ import sys
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
 from patch_qte import EDITS, SCENE_REACTIONS
-from test_c6_special import M, MAIN, MODDELTA, P
+from test_playable_roles import ROLES
+from test_c6_special import G, M, MAIN, MODDELTA, P
 
 
-def main():
+def main(actor, flags):
     m = M(Path(sys.argv[1]), Path(sys.argv[2]))
+    m.w(G + 0x503c, bytes([actor]))
+    m.ww(G + 0x78, flags)
     settings = MAIN + MODDELTA + m.sym['crm_settings_word']
     u = m.uc
     sp = u.reg_read(UC_ARM64_REG_SP)
@@ -396,4 +399,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    for role in ROLES:
+        main(*role)
+    print('PASS all nine playable contexts')

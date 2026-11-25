@@ -75,43 +75,24 @@ entry crm_buttons_reload_held
     br x16
 .size crm_buttons_reload_held, .-crm_buttons_reload_held
 
-// The two rifle initializers install the same handler. Ada's campaign rifle
-// uses slot 10; her bow has its own handler and occupies slot 48.
-.macro reload_slot game, ada_slot, rifles, fail
+// Both rifles have a native reload state, as does the separate explosive crossbow.
+// The longbow nocks an arrow during its firing clip and has no reload dispatch.
+.macro reload_slot game, bow_slot, rifles, fail
+    stp x20, x30, [sp, #-16]!
+    mov x20, \game
+    bl crm_gun_rig_gate
+    ldp x20, x30, [sp], #16
+    cbnz w8, \fail
     add x9, \game, #5, lsl #12
-    ldrb w8, [x9, #0x3c]
-.if \rifles
-    cbz w8, .Lleon_rifle\@
-.endif
-    cmp w8, #2
-    b.ne \fail
     ldrb w8, [x9, #0x34]
-    cmp w8, #\ada_slot
-    b.ne \fail
-    sub x9, x9, #5, lsl #12
-    ldrb w8, [x9, #0x28]
-    cmp w8, #3
-    b.ne \fail
-    ldr w8, [x9, #0x1a8]
-    tst w8, #0xc0000000
-    b.ne \fail
-    tbnz w8, #28, \fail
-    ldr w8, [x9, #0x78]
-    tbnz w8, #30, \fail
-    tbnz w8, #31, .Lassignment_rifle\@
-    tbz w8, #12, \fail
-    b .Lrifle_ok\@
-.Lassignment_rifle\@:
-    tbnz w8, #12, \fail
 .if \rifles
-    b .Lrifle_ok\@
-.Lleon_rifle\@:
-    ldrb w8, [x9, #0x34]
-    sub w8, w8, #9
+    sub w8, w8, #9           // Wep21/22, the two reloadable rifles
     cmp w8, #1
     b.hi \fail
+.else
+    cmp w8, #\bow_slot
+    b.ne \fail
 .endif
-.Lrifle_ok\@:
 .endm
 
 // x8 is the live handler, x9 is the native TMP handler. Each caller
@@ -182,10 +163,24 @@ reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8
 
 .macro held_reload name, ada_slot, rifles
 entry \name
-    adrp x9, __module_start
-    sub x9, x9, #0xfff, lsl #12
-    sub x9, x9, #0x89f, lsl #12
-    ldr x9, [x9, #0xe08]    // main+0xb1ae08, current game
+    adrp x16, __module_start
+    sub x16, x16, #0xfff, lsl #12
+    sub x16, x16, #0xfff, lsl #12
+    sub x16, x16, #0x3ba, lsl #12
+    add x9, x16, #0xfff, lsl #12
+    add x9, x9, #0x266, lsl #12
+    ldr x17, [x9, #0xa28]
+.if \rifles
+    add x8, x16, #0x332, lsl #12
+    add x8, x8, #0xcc0
+.else
+    add x8, x16, #0x314, lsl #12
+    add x8, x8, #0x4a0
+.endif
+    cmp x17, x8
+    b.ne 1f
+    add x9, x16, #0xb1a, lsl #12
+    ldr x9, [x9, #0xe08]
     cbz x9, 1f
     reload_slot x9, \ada_slot, \rifles, 1f
     b crm_buttons_reload_held
@@ -270,6 +265,36 @@ entry crm_case_model_entry
     ldp x0, x8, [sp], #32
     br x8
 .size crm_case_model_entry, .-crm_case_model_entry
+
+// Build the ordinary stock list or reveal the four-row weapon ITA.
+entry crm_case_list_entry
+    str x30, [sp, #-16]!
+    mov x4, x19
+    sub x5, x30, #0x648
+    sub x5, x5, #0x4d1, lsl #12
+    bl crm_case_assignment_build
+    ldr x30, [sp], #16
+    cbz w0, 1f
+    add x16, x30, #0x50
+    br x16
+1:  ret
+.size crm_case_list_entry, .-crm_case_list_entry
+
+// The weapon action table has three commands. The physical four-row list
+// inserts registration after Equip, leaving the retail table untouched.
+entry crm_case_command_index
+    ldrsb x8, [x20, #0x2f4]
+    ldrb w9, [x19, #0x124]
+    cmp w9, #4
+    b.ne 1f
+    cmp x8, #1
+    b.eq 2f
+    sub x9, x8, #1
+    csel x8, x9, x8, gt
+1:  ret
+2:  add x16, x30, #0x510
+    br x16
+.size crm_case_command_index, .-crm_case_command_index
 
 // Item action update, after projecting the native ITA list for this frame.
 entry crm_case_assignment_entry

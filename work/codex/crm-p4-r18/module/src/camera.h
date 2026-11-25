@@ -16,7 +16,7 @@ struct cam_env {
     // so the module raises the eye and the target by the same local Y (the view vector is then
     // exactly the native one). Old callers leave it zero and get the previous behaviour.
     int melee;
-    int leon_return;      // finish the aim-exit filter while the follow camera is still moving
+    int follow_return;      // finish the aim-exit filter while the follow camera is still moving
 };
 
 struct cam_tune {

@@ -8,7 +8,51 @@ from test_c6_special import G, HANDGUN, M, MAIN, P, STOP
 from unicorn import arm64_const as arm
 
 
+def check_mercenary_weapons(package, module):
+    """Execute retail module registration and read the same item/type rows as Equip."""
+    m = M(package, module)
+    u = m.uc
+    def word(addr):
+        return int.from_bytes(u.mem_read(MAIN + addr, 8), 'little')
+    def run(start, target):
+        u.reg_write(arm.UC_ARM64_REG_LR, STOP)
+        u.emu_start(MAIN + start, target, count=160)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == target
+
+    for got in (0xb27a70, 0xb27d90, 0xb27f90, 0xb27fc8, 0xb27fe0, 0xb28080, 0xb28088,
+                0xb28158, 0xb28160, 0xb28168, 0xb28170, 0xb28178, 0xb28268):
+        target = word(got)
+        assert 0x100000 < target < 0x1400000
+        m.wq(MAIN + got, MAIN + target)
+
+    for row, item, slot, actor, init, handler, effect in (
+        (0xa07cdc, 0x24, 2, 5, 0x34ea90, 0x31cc60, (0x2e29c0,0x2e29f0,0x39,1)),
+        (0xa07ff4, 0x3e, 11, 3, 0x3497a0, 0x3270f0, (0x2da5a8,0x2da5e8,0x48,0)),
+        (0xa07fde, 0x52, 28, 4, 0x349560, 0x313790, None),
+    ):
+        item_id, _, number, variant = struct.unpack('<HBBB', u.mem_read(MAIN + row, 5))
+        assert (item_id, number) == (item, slot)
+        m.w(G + 0x5034, bytes([number,variant]))
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, 0x40000000)
+        run(init, STOP)
+        assert word(0x1265a28) == MAIN + handler
+        if effect:
+            start, finish, bank, sequence = effect
+            u.reg_write(arm.UC_ARM64_REG_X8, G)
+            u.reg_write(arm.UC_ARM64_REG_X19, m.gun)
+            run(start, MAIN + finish)
+            assert tuple(u.reg_read(reg) for reg in (arm.UC_ARM64_REG_X0, arm.UC_ARM64_REG_W4,
+                         arm.UC_ARM64_REG_W5, arm.UC_ARM64_REG_W7)) == (m.gun, bank, sequence, 10)
+    # Longbow has four native phases and no reload entry. The aim table has
+    # an idle and three turn/finish substates; each uses the genuine bow FCV.
+    assert [word(0xb06a78 + 8*i) for i in range(5)] == [0x3137e0,0x313900,0x3139d0,0x3139f0,0]
+    assert [word(0xb06ab8 + 8*i) for i in range(5)] == [0x313e80,0x313f20,0x313f30,0x3140c0,0x314250]
+    print('PASS stock Mercenaries items, registration, suppressed handgun/TMP flash arguments and longbow phases')
+
+
 def main(package, module):
+    check_mercenary_weapons(package, module)
     m = M(package, module)
     u = m.uc
 
@@ -39,7 +83,8 @@ def main(package, module):
 
     for actor, flags, stop, accepted in (
         (0, 0, 0, True), (2, 0x1000, 0, True), (2, 0x80000000, 0, True),
-        (2, 0, 0, False), (2, 0x1000, 0x40000000, False), (3, 0, 0, False),
+        *((actor, 0x40000000, 0, True) for actor in (0, 2, 3, 4, 5)),
+        (1, 0, 0, False), (2, 0, 0, False), (2, 0x1000, 0x40000000, False), (3, 0, 0, False),
     ):
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, flags)
@@ -55,13 +100,23 @@ def main(package, module):
         assert (u.reg_read(arm.UC_ARM64_REG_X8) == 0) == accepted
         assert [u.reg_read(reg) for reg in regs] == args
         assert u.reg_read(arm.UC_ARM64_REG_NZCV) == 0xa0000000
+        for start, finish, result in ((0x586e64, 0x587084, arm.UC_ARM64_REG_X12),
+                                      (0x5ae788, 0x5af488, arm.UC_ARM64_REG_X8)):
+            u.reg_write(arm.UC_ARM64_REG_X23, G)
+            u.reg_write(arm.UC_ARM64_REG_X30, STOP)
+            u.reg_write(arm.UC_ARM64_REG_NZCV, 0xa0000000)
+            u.emu_start(MAIN + start, MAIN + finish, count=200)
+            assert u.reg_read(arm.UC_ARM64_REG_PC) == MAIN + finish
+            assert u.reg_read(result) == (0 if accepted else 1)
+            assert u.reg_read(arm.UC_ARM64_REG_X30) == STOP
+            assert u.reg_read(arm.UC_ARM64_REG_NZCV) == 0xa0000000
         draw(13.5, False)  # key 14 is still a real pose
         draw(14., accepted)  # key 14.5 would blend key 14 with the holstered pose
         draw(14., False, state=0x01010600)
         draw(14., False, held=0)
         draw(14., False, handler=0x332cc0)
     print('PASS shared handgun draw finishes before the outgoing pose wraps, with native fallback')
-    print('PASS Leon and both Ada stories seed the hand layer while events and other rigs fall through')
+    print('PASS all eight playable armed roles share hand-layer and early-view gates, with native fallback')
     check_ready_handoff(m)
     check_ready_motion(m, hook)
 

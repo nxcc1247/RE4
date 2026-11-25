@@ -144,10 +144,11 @@ crm_gun_capture_view:
 
 // The capture and hand-layer setup both retain the current game in x20.
 // Keep their live arguments while replacing the original actor-byte test.
-.global crm_gun_rig_gate
-.hidden crm_gun_rig_gate
-.type crm_gun_rig_gate, %function
-crm_gun_rig_gate:
+.macro rig_gate name, predicate
+.global \name
+.hidden \name
+.type \name, %function
+\name:
     // Both sites replace a byte test in an existing function. Preserve
     // integer temporaries and flags across the C predicate as well as args.
     stp x0, x1, [sp, #-160]!
@@ -162,7 +163,7 @@ crm_gun_rig_gate:
     mrs x17, nzcv
     str x17, [sp, #144]
     mov x0, x20
-    bl crm_gun_playable_rig
+    bl \predicate
     eor w8, w0, #1
     ldr x17, [sp, #144]
     msr nzcv, x17
@@ -176,7 +177,44 @@ crm_gun_rig_gate:
     ldp x2, x3, [sp, #16]
     ldp x0, x1, [sp], #160
     ret
-.size crm_gun_rig_gate, .-crm_gun_rig_gate
+.size \name, .-\name
+.endm
+
+rig_gate crm_gun_rig_gate, crm_gun_playable_rig
+rig_gate crm_knife_rig_gate, crm_knife_playable_rig
+
+// Legacy knife capture, ticket validation and button classification are leaf
+// routines. Tail-enter from their old rig loads and retain their incoming LR.
+.macro knife_rig name, source, result, page, offset
+.global \name
+.hidden \name
+.type \name, %function
+\name:
+    stp x8, x20, [sp, #-32]!
+    str x30, [sp, #16]
+    mov x20, \source
+    bl crm_knife_rig_gate
+    mov \result, w8
+    ldr x30, [sp, #16]
+.ifc \result,w8
+    ldr x20, [sp, #8]
+    add sp, sp, #32
+.else
+    ldp x8, x20, [sp], #32
+.endif
+    adrp x16, __module_start
+    sub x16, x16, #0xc00, lsl #12
+    sub x16, x16, #0xc00, lsl #12
+    sub x16, x16, #0xbb8, lsl #12
+    add x16, x16, #\page, lsl #12
+    add x16, x16, #\offset
+    br x16
+.size \name, .-\name
+.endm
+
+knife_rig crm_knife_capture_rig, x20, w8, 0x60d, 0xf2c
+knife_rig crm_knife_bound_rig, x8, w9, 0x619, 0xcbc
+knife_rig crm_knife_press_rig, x8, w9, 0x632, 0x95c
 
 .global crm_gun_near_contact
 .hidden crm_gun_near_contact
@@ -217,8 +255,13 @@ crm_knife_draw_tracks:
     add x9, x9, #0xb1a, lsl #12
     ldr x9, [x9, #0xe08]
     cbz x9, 1f
-    mov w12, #0x503c
-    ldrb w12, [x9, x12]
+    stp x8, x20, [sp, #-32]!
+    str x30, [sp, #16]
+    mov x20, x9
+    bl crm_knife_rig_gate
+    mov w12, w8
+    ldr x30, [sp, #16]
+    ldp x8, x20, [sp], #32
     cbnz w12, 1f
     mov w12, #0x5020
     ldr w12, [x9, x12]
@@ -236,6 +279,14 @@ crm_knife_draw_tracks:
     b.hi 1f
     ldr x9, [x9, #0x70]
     cbz x9, 1f
+    // The native draw and ready use the current actor's motion archive.
+    // Leave alternate weapon-specific draw/event pairs on their own tracks.
+    ldp w10, w11, [x9, #0x8c]
+    add x10, x9, x10
+    add x11, x9, x11
+    cmp x10, x2
+    ccmp x11, x5, #0, eq
+    b.ne 1f
     // The native ready mixer at 0x320330 selects these two pointers.
     ldr w10, [x9, #0x20c]
     ldr w11, [x9, #0x214]
@@ -268,7 +319,7 @@ crm_knife_draw_end_hook:
 .size crm_knife_draw_end_hook, .-crm_knife_draw_end_hook
 
 // The native pose mixer takes its interpolation count in w6. Only the first
-// ready clip after this Leon draw gets the longer arm/torso transition.
+// ready clip after this actor's draw gets the longer arm/torso transition.
 .global crm_knife_ready_blend
 .hidden crm_knife_ready_blend
 .type crm_knife_ready_blend, %function

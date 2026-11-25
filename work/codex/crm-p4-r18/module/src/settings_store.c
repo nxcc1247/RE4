@@ -150,9 +150,10 @@ static void crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
 }
 
 #define SHORTCUT_PATH "crmopt:/shortcuts.bin"
+_Static_assert(CRM_SHORTCUT_PROFILES <= 9, "allocate a new bank before adding shortcut profiles");
 struct shortcut_record {
     uint8_t magic[4];
-    uint16_t slots[CRM_SHORTCUT_PROFILES][CRM_SHORTCUT_SLOTS]; /* item ID + 1, or zero */
+    uint16_t slots[3][CRM_SHORTCUT_SLOTS]; /* item ID + 1, or zero */
     uint32_t checksum;
 };
 _Static_assert(offsetof(struct shortcut_record, checksum) == 52, "shortcut checksum offset");
@@ -161,6 +162,16 @@ _Static_assert(sizeof(struct shortcut_record) == 56, "shortcut record size");
 static struct shortcut_record shortcuts;
 static crm_uid shortcut_uid;
 static int shortcuts_loaded;
+static unsigned shortcut_bank;
+
+/* Preserve the original three story profiles and their exact save format.
+ * Each additional file stores three profiles using the same checksum. */
+static const char *shortcut_path(unsigned bank)
+{
+    if (bank == 0) return SHORTCUT_PATH;
+    if (bank == 1) return "crmopt:/shortcuts1.bin";
+    return "crmopt:/shortcuts2.bin";
+}
 
 static uint32_t shortcut_checksum(const struct shortcut_record *r)
 {
@@ -171,22 +182,23 @@ static uint32_t shortcut_checksum(const struct shortcut_record *r)
     return h;
 }
 
-static int load_shortcuts(uintptr_t base)
+static int load_shortcuts(uintptr_t base, unsigned bank)
 {
     crm_uid uid;
     if (!base || !crm_get_uid(base, &uid))
         return 0;
-    if (shortcuts_loaded && crm_uid_eq(&shortcut_uid, &uid))
+    if (shortcuts_loaded && bank == shortcut_bank && crm_uid_eq(&shortcut_uid, &uid))
         return 1;
     shortcuts_loaded = 0;
     struct shortcut_record fresh;
-    enum file_result result = read_record(base, &uid, SHORTCUT_PATH, &fresh, sizeof(fresh));
+    enum file_result result = read_record(base, &uid, shortcut_path(bank), &fresh, sizeof(fresh));
     if (result == FILE_MISSING) {
         fresh = (struct shortcut_record){.magic = {'C', 'R', 'S', 1}};
     } else if (result != FILE_OK || fresh.magic[0] != 'C' || fresh.magic[1] != 'R' ||
                fresh.magic[2] != 'S' || fresh.magic[3] != 1 || fresh.checksum != shortcut_checksum(&fresh)) {
         return 0;
     }
+    shortcut_bank = bank;
     shortcut_uid = uid;
     shortcuts = fresh;
     shortcuts_loaded = 1;
@@ -195,17 +207,18 @@ static int load_shortcuts(uintptr_t base)
 
 unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
 {
-    if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS || !load_shortcuts(base))
+    if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS || !load_shortcuts(base, profile / 3))
         return CRM_SHORTCUT_EMPTY;
-    uint16_t encoded = shortcuts.slots[profile][slot];
+    uint16_t encoded = shortcuts.slots[profile % 3][slot];
     return encoded ? (unsigned)encoded - 1u : CRM_SHORTCUT_EMPTY;
 }
 
 int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned item_id)
 {
     if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS ||
-        item_id > CRM_SHORTCUT_EMPTY || !load_shortcuts(base))
+        item_id > CRM_SHORTCUT_EMPTY || !load_shortcuts(base, profile / 3))
         return 0;
+    profile %= 3;
     uint16_t encoded = (uint16_t)(item_id + 1u);
     if (shortcuts.slots[profile][slot] == encoded)
         return 1;
@@ -217,7 +230,7 @@ int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned i
     }
     next.slots[profile][slot] = encoded;
     next.checksum = shortcut_checksum(&next);
-    if (!write_record(base, &shortcut_uid, SHORTCUT_PATH, &next, sizeof(next))) {
+    if (!write_record(base, &shortcut_uid, shortcut_path(shortcut_bank), &next, sizeof(next))) {
         shortcuts_loaded = 0;
         return 0;
     }

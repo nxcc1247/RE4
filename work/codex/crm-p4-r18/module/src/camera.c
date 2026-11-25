@@ -837,7 +837,7 @@ int crm_camera_frame(uint8_t *frame, const struct cam_env *env, struct cam_repor
     if (ret && S.ret_on && !cut) {
         float k = 1.0f - crm_expneg(T->ret_w * dt * 60.0f);
 #if CRM_V11_CAMERA
-        if (env->leon_return) {
+        if (env->follow_return) {
             // A moving Chase pose has a nonzero filtering error even after
             // a full second. Reach native gain before expiring the filter.
             float tail = maxf(2.f, T->ret_window * .3f);

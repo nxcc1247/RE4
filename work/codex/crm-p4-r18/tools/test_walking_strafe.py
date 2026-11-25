@@ -123,7 +123,8 @@ def main(package, module):
     # accidentally applying a world vector twice will change the result.
     camera = P + 0x18000
     m.wq(MAIN + 0xb25e30, camera - 0x2a8)
-    for actor, story in ((0,0), (2,0x1000), (2,0x80000000)):
+    from test_playable_roles import ROLES
+    for actor, story in ROLES:
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         for x, y, heading, view, pitch, busy in (
@@ -237,7 +238,7 @@ def main(package, module):
         m.w(off, old)
     poll(-4096, 0)
     assert consume(0x2b8098, P+0x7000) == [('original', 3, MAIN, P+0x7000)]
-    print('PASS camera-relative axes and Chase anchors in three campaigns, forward/back native clips, '
+    print('PASS camera-relative axes and Chase anchors in nine playable contexts, forward/back native clips, '
           'bounded body turns, same-tick dedupe, neutral root ownership, gait and action guards')
 
 

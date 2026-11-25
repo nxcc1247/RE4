@@ -5,11 +5,14 @@ import sys
 
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
-from test_c6_special import M, MAIN, P
+from test_playable_roles import ROLES
+from test_c6_special import G, M, MAIN, P
 
 
-def main():
+def main(actor, flags):
     m = M(Path(sys.argv[1]), Path(sys.argv[2]))
+    m.w(G + 0x503c, bytes([actor]))
+    m.ww(G + 0x78, flags)
     u = m.uc
     item = P + 0x3000
     message = P + 0x4000
@@ -135,4 +138,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    for role in ROLES:
+        main(*role)
+    print('PASS all nine playable contexts')

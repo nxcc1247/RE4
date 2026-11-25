@@ -120,7 +120,7 @@ static int aim_mode(uintptr_t main, uintptr_t player)
         *(const uint16_t *)(player + 0x114) != 0x600)
         return 0;
     const void *game = *(const void *const *)(main + GAME);
-    if (crm_is_ada_campaign(game) && !crm_ada_controls_available(game))
+    if (!crm_gun_playable_rig(game))
         return 0;
     uint8_t camera = *(const uint8_t *)(main + CAMERA_MODE);
     int mode = camera == CAMERA_AIM ? 1 : camera == CAMERA_RIFLE_SCOPE ? 2 : 0;
@@ -137,7 +137,7 @@ static int aim_mode(uintptr_t main, uintptr_t player)
     if (phase == 1) {
         uint8_t substate = *(const uint8_t *)(player + 0x117);
         if (mode == 2 || substate == 1 ||
-            (substate >= 2 && substate <= 4 && crm_ada_bow_owner(main, game, (const uint8_t *)player)))
+            (substate >= 2 && substate <= 4 && crm_bow_owner(main, game, (const uint8_t *)player)))
             return mode;
     }
     // Firing may keep an established aim. A transition cannot start one.
@@ -159,9 +159,8 @@ void crm_gyro_sample(uintptr_t main)
     int mode = aim_mode(main, player);
     // Warm on draw without queuing motion. Ada's hook shot and other
     // native camera events retain input ownership until the key stop clears.
-    int warming = !mode && (crm_settings_word & 1u) && game && player &&
-                  (!*(const uint8_t *)(game + 0x503c) ||
-                   (crm_is_ada_campaign((const void *)game) && crm_ada_controls_available((const void *)game))) &&
+    int warming = !mode && (crm_settings_word & 1u) && player &&
+                  crm_gun_playable_rig((const uint8_t *)game) &&
                   (*(const uint64_t *)(main + CURRENT_BUTTONS) & 0x10u) &&
                   *(const uint8_t *)(main + CAMERA_MODE) == CAMERA_AIM &&
                   *(const uint16_t *)(player + 0x114) == 0x600 &&
@@ -274,7 +273,7 @@ int crm_gyro_manual_input(uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-    if (!game || (*(const uint8_t *)(game + 0x503c) && !crm_is_ada_campaign((const void *)game)) ||
+    if (!crm_gun_playable_rig((const uint8_t *)game) ||
         motion.campaign != crm_campaign((const void *)game) || motion.mode != 1 ||
         motion.aim_owner != player || aim_mode(main, player) != 1)
         return 0;
@@ -288,6 +287,7 @@ int crm_gyro_aim_active(uintptr_t main)
     if (motion.used) {
         uintptr_t player = *(const uintptr_t *)(main + PLAYER);
         return (aim_stick.x || aim_stick.y) && motion.aim_owner == player &&
+               motion.campaign == crm_campaign(*(const void *const *)(main + GAME)) &&
                aim_mode(main, player) == 1;
     }
     return crm_gyro_manual_input(main);

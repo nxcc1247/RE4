@@ -3,6 +3,7 @@
  * game's archives (including LayeredFS replacements). */
 #include <stdint.h>
 #include <stddef.h>
+#include "campaign.h"
 
 #define NATIVE(type,off) ((type)(main+(off)))
 typedef void (*G1)(unsigned);
@@ -258,12 +259,14 @@ int crm_stock_model_draw(uintptr_t main,unsigned id,unsigned slot,float cx,float
 {
     if(slot>=8 || !id || id>=sizeof(items)/sizeof(items[0]) || !items[id].tpl) return 0;
     const uint8_t *game=*(const uint8_t **)(main+0xb1ae08);
-    unsigned ada=game && game[0x503c]>1;
-    if(game && !ada && id==52 && game[0x503d]==4) id=83;
+    enum CrmCampaign campaign = crm_campaign(game);
+    int extra_archive = crm_is_ada_campaign(game) || campaign >= CRM_MERC_LEON;
+    if ((campaign == CRM_CAMPAIGN_LEON || campaign == CRM_MERC_LEON) &&
+        id==52 && game[0x503d]==4) id=83;
     const char *lang=game_language(main);
     Pair pair=items[id];
     Slice mesh={0},tpl={0};
-    for(int c=(int)ada;c>=0;c--) {
+    for(int c=extra_archive;c>=0;c--) {
         Archive *a=archives+c;
         load_archive(main,a,(unsigned)c,lang);
         mesh=entry(a->file,pair.bin,0x4e4942);

@@ -6,7 +6,7 @@ typedef struct {
 } Point;
 
 static struct {
-    uintptr_t player, gun, game;
+    uintptr_t player, gun, game, handler;
     uint32_t epoch, room;
     enum CrmCampaign campaign;
     Point muzzle, endpoint;
@@ -24,9 +24,10 @@ enum {
     VIEW_MATRIX = 0xa8,
     WEAPON_SLOT = 0x5034,
     ROOM = 0x5020,
-    TMP_SLOT = 0x0b,
+    HANDLER = 0x1265a28,
+    HANDGUN_MOVE = 0x31cc60,
+    MACHINE_MOVE = 0x3270f0,
     MATILDA_SLOT = 0x11,
-    CHARACTER = 0x503c,
     AIM_POSE = 0xb2cd20,
     RECOIL_BASIS = 0x6c,
 };
@@ -37,11 +38,25 @@ static unsigned equipped_slot(uintptr_t main)
     return game ? *(const uint8_t *)(game + WEAPON_SLOT) : 0;
 }
 
+// Matilda uses the machine controller's burst branch. All other weapons
+// registered to that controller retain its native randomized shot cone.
+static int machine_weapon(uintptr_t main, unsigned slot)
+{
+    return slot != MATILDA_SLOT && *(const uintptr_t *)(main + HANDLER) == main + MACHINE_MOVE;
+}
+
+int crm_has_calibrated_grip(const uint8_t *game)
+{
+    enum CrmCampaign campaign = crm_campaign(game);
+    return (campaign == CRM_CAMPAIGN_LEON || campaign == CRM_MERC_LEON) &&
+           crm_player_controls_available(game);
+}
+
 static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
 {
     const void *game = *(const void *const *)(main + GAME);
     if (!player || player != *(const uintptr_t *)(main + PLAYER) ||
-        (crm_is_ada_campaign(game) && !crm_ada_controls_available(game)) ||
+        !crm_gun_playable_rig(game) ||
         *(const uint8_t *)(main + CAMERA_MODE) != 0x0a ||
         !(*(const uint64_t *)(main + HELD_INPUT) & 0x10u) ||
         *(const uint16_t *)(player + 0x114) != 0x600)
@@ -79,7 +94,9 @@ static void place_flash_socket(void)
 void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
-    if (!crm_gun_playable_rig((const uint8_t *)game) || ready_gun(main, player) != gun) {
+    uintptr_t handler = *(const uintptr_t *)(main + HANDLER);
+    if (handler == main + CRM_KRAUSER_BOW_MOVE || handler == main + CRM_ADA_BOW_MOVE ||
+        ready_gun(main, player) != gun) {
         flash.gun = 0;
         return;
     }
@@ -135,10 +152,14 @@ void crm_flash_sequence(const uint8_t *sequence, uintptr_t gun, unsigned bank,
         *(const uint32_t *)(main + INPUT_EPOCH) - flash.epoch > 2)
         return;
     // Match the weapon's muzzle effect bank across the native weapon classes.
-    // Blacktail alone has two distinct emitters for the same loaded sequence.
+    // Several guns select the suppressed or alternate emitter from G+0x5035.
     switch (bank) {
     case 0x38: case 0x39: case 0x3b: case 0x3c: case 0x3d:
     case 0x40: case 0x48: case 0x4b: case 0x4e:
+        break;
+    case 0x3e: case 0x3f: case 0x4c:
+        // Native muzzle calls 34167c/3420ac/344684 use only sequence zero.
+        if (variant) return;
         break;
     default:
         return;
@@ -168,11 +189,11 @@ static int view_basis_ok(const float *m)
 static void record_firing_beam(uintptr_t main, uintptr_t player)
 {
     laser.firing_beam = 0;
-    if (laser.slot != TMP_SLOT || *(const uint8_t *)(player + 0x116) != 2)
+    if (!machine_weapon(main, laser.slot) || *(const uint8_t *)(player + 0x116) != 2)
         return;
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     const float *m = (const float *)(game + VIEW_MATRIX);
-    if (*(const uint8_t *)(game + CHARACTER) || !view_basis_ok(m))
+    if (!crm_gun_playable_rig((const uint8_t *)game) || !view_basis_ok(m))
         return;
     Point p = {laser.endpoint.x-m[3], laser.endpoint.y-m[7], laser.endpoint.z-m[11]};
     laser.view_endpoint = (Point){p.x*m[0] + p.y*m[4] + p.z*m[8],
@@ -186,8 +207,8 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
     ((void (*)(uintptr_t, Point *, Point *))(main + 0x2e8ef0))(gun, muzzle, endpoint);
     laser.gun = 0;
     unsigned slot = equipped_slot(main);
-    // Punisher, Handgun, Red9 and Blacktail share a firing routine. Matilda has its own.
-    if ((slot < 1 || slot > 4) && slot != MATILDA_SLOT && slot != TMP_SLOT)
+    uintptr_t handler = *(const uintptr_t *)(main + HANDLER);
+    if (handler != main + HANDGUN_MOVE && handler != main + MACHINE_MOVE)
         return;
 
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
@@ -201,6 +222,7 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
 
     laser.player = player;
     laser.gun = gun;
+    laser.handler = handler;
     laser.game = *(const uintptr_t *)(main + GAME);
     laser.campaign = crm_campaign((const void *)laser.game);
     laser.room = *(const uint32_t *)(laser.game + ROOM);
@@ -214,7 +236,8 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
 static int same_context(uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
-    return game && laser.game == game && laser.room == *(const uint32_t *)(game + ROOM) &&
+    return game && laser.game == game && laser.handler == *(const uintptr_t *)(main + HANDLER) &&
+           laser.room == *(const uint32_t *)(game + ROOM) &&
            laser.campaign == crm_campaign((const void *)game);
 }
 
@@ -225,22 +248,23 @@ static int current_laser(uintptr_t main, uintptr_t player, unsigned slot)
            ready_gun(main, player) == laser.gun;
 }
 
-static int leon_tmp_pose(uintptr_t main, uintptr_t player)
+static int owned_tmp_pose(uintptr_t main, uintptr_t player)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     const uintptr_t *pose = (const uintptr_t *)(main + AIM_POSE);
-    return game && *(const uint8_t *)(game + CHARACTER) == 0 &&
+    return crm_gun_playable_rig((const uint8_t *)game) &&
            pose[0] == player && pose[1] == laser.gun;
 }
 
 int crm_tmp_keep_held_pose(uintptr_t player, unsigned weapon_class, uintptr_t main)
 {
-    if (weapon_class != 3 || equipped_slot(main) != TMP_SLOT ||
-        !current_laser(main, player, TMP_SLOT) || laser.endpoint.y >= laser.muzzle.y)
+    unsigned slot = equipped_slot(main);
+    if (weapon_class != 3 || !machine_weapon(main, slot) ||
+        !current_laser(main, player, slot) || laser.endpoint.y >= laser.muzzle.y)
         return 0;
     // The first firing clip has a different neutral transform from ready.
     // Ask the existing pose solver to align that clip once before drawing.
-    if (leon_tmp_pose(main, player)) {
+    if (owned_tmp_pose(main, player)) {
         uint32_t *basis = (uint32_t *)(main + AIM_POSE + RECOIL_BASIS);
         if (*basis == 0)
             *basis = 1;
@@ -251,7 +275,7 @@ int crm_tmp_keep_held_pose(uintptr_t player, unsigned weapon_class, uintptr_t ma
 void crm_handgun_fire_ray(uintptr_t player, const Point *muzzle, const Point *endpoint,
                           unsigned slot, unsigned flags, uintptr_t main, float power)
 {
-    if (slot != TMP_SLOT && equipped_slot(main) == slot && current_laser(main, player, slot)) {
+    if (!machine_weapon(main, slot) && equipped_slot(main) == slot && current_laser(main, player, slot)) {
         muzzle = &laser.muzzle;
         endpoint = &laser.endpoint;
     }
@@ -282,15 +306,16 @@ void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
     // before the in-place direction. The next game instructions own aim assist.
     ((void (*)(const float *, const Point *, Point *))(main + 0x279ab0))
         (muzzle_pose, direction, world_direction);
-    if (equipped_slot(main) != TMP_SLOT)
+    unsigned slot = equipped_slot(main);
+    if (!machine_weapon(main, slot))
         return;
     Point endpoint = laser.endpoint;
-    if (!current_laser(main, player, TMP_SLOT)) {
+    if (!current_laser(main, player, slot)) {
         // Six poll ticks separate consecutive TMP rounds. Only the native
         // repeat path may use a beam recorded during this same firing clip.
         uint32_t age = *(const uint32_t *)(main + INPUT_EPOCH) - laser.epoch;
         if (!repeat || !laser.firing_beam || age > 6 || !laser.gun || !same_context(main) ||
-            laser.player != player || laser.slot != TMP_SLOT || !leon_tmp_pose(main, player) ||
+            laser.player != player || laser.slot != slot || !owned_tmp_pose(main, player) ||
             ready_gun(main, player) != laser.gun || *(const uint8_t *)(player + 0x116) != 2 ||
             *(const uint32_t *)(main + AIM_POSE + RECOIL_BASIS) != 2)
             return;
