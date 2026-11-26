@@ -187,6 +187,20 @@ int main(void)
     check("hit behind torso fails closed", crm_sv_seed_for_body(&id, player, ray_stub, &body, tgt) == 0);
     crm_sv_reset();
 
+    for (int kind = CRM_SV_KIND_RIFLE_A; kind <= CRM_SV_KIND_RIFLE_B; ++kind) {
+        struct crm_sv_identity rifle = ident(kind);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            float pitch = sign * d2r(68.f);
+            snap(&shown, 0.f, pitch, 1000.f);
+            g_hit[2] = 1000.f;
+            g_hit[1] = 1450.f + tanf(pitch) * g_hit[2];
+            crm_sv_begin(&rifle, &shown, &g, player, 0.f, 1);
+            check("rifle keeps steep hit height", crm_sv_seed_for_body(&rifle, player, ray_stub, &body, tgt) &&
+                  nearf(tgt[1], g_hit[1], .1f));
+            crm_sv_reset();
+        }
+    }
+
     /* Finite inputs fail closed. */
     g_ray_result = 0;
     snap(&shown, 0.0f, 0.0f, 1000.0f);

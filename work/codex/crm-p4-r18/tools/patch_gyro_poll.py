@@ -54,6 +54,10 @@ LEGACY = (
 )
 
 CAMERA_HANDOFF = (
+    # Keep the selected hit height in the shoulder solver. Its pose still
+    # uses the native control range and the forward-contact check.
+    (0x4085b4, 0x1e254884, NOP),  # fmax s4, s4, lower slope
+    (0x4085b8, 0x1e265884, NOP),  # fmin s4, s4, upper slope
     (0x568a58, 0x528a0788, NOP),  # the next island checks the live rig
     (0x269918, 0x71000d1f, 0x7100111f),  # keep the view on an aim press during a standing turn
     (0x3372a4, 0x71000d1f, 0x7100111f),  # ordinary gun/knife input intent, move byte 0..4
@@ -88,8 +92,6 @@ HOOKS = (
     (0x655ce8, 0x97f02666, 'crm_motion_after_pad'),
     (0x33e0fc, 0x29402a89, 'crm_motion_moving'),
     (0x33e7bc, 0x29402aa9, 'crm_motion_standing'),
-    (0x33e310, 0xbd000544, 'crm_gun_pitch_moving'),
-    (0x33e890, 0xbd000505, 'crm_gun_pitch_standing'),
     (0x155f4, 0xf946e16b, 'crm_motion_scope'),
     (0x1513c, 0xb9011a7f, 'crm_rifle_scope_entry'),
     (0x327da8, 0x97ffc46a, 'crm_tmp_draw_resume'),

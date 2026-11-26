@@ -1073,24 +1073,24 @@ static void shoulder_eye_direction(uintptr_t main, float *eye, const uint8_t *pl
             eye[i] = dest[i];
 }
 
-// Shared shoulder view and physical stick limits. Positive pitch looks up.
-static const float gun_min_pitch = -.69813170f, gun_max_pitch = .61086524f;
+// Knife shoulder framing. Positive pitch looks up.
+static const float knife_min_pitch = -.69813170f, knife_max_pitch = .61086524f;
 
-static float gun_pitch_limit(float pitch)
+static float knife_pitch_limit(float pitch)
 {
-    return __builtin_fmaxf(gun_min_pitch, __builtin_fminf(gun_max_pitch, pitch));
+    return __builtin_fmaxf(knife_min_pitch, __builtin_fminf(knife_max_pitch, pitch));
 }
 
-static float shoulder_pitch(float current, float delta, float elapsed)
+static float knife_shoulder_pitch(float current, float delta, float elapsed)
 {
-    float bound = gun_pitch_limit(current);
+    float bound = knife_pitch_limit(current);
     if (current == bound)
-        return gun_pitch_limit(current + delta);
+        return knife_pitch_limit(current + delta);
     float next = current + clamp_angle(bound - current, .065f * elapsed);
     if (delta * (bound - current) > 0.f) {
         next += delta;
         if ((next - bound) * (current - bound) <= 0.f)
-            next = gun_pitch_limit(next);
+            next = knife_pitch_limit(next);
     }
     return next;
 }
@@ -1175,7 +1175,7 @@ int crm_knife_draw_view(uintptr_t main, float *eye, float *target)
         // Same mapped stick response and pitch rate as the knife release path.
         float delta = crm_knife_stick_y(main) * .02f * dt * gap;
         knife_draw.frame.time += dt * gap;
-        knife_draw.pitch = shoulder_pitch(knife_draw.pitch, delta, dt * gap);
+        knife_draw.pitch = knife_shoulder_pitch(knife_draw.pitch, delta, dt * gap);
     }
     float yaw, pitch, length;
     if (!knife_angles(eye, target, 0.f, &yaw, &pitch, &length))
@@ -1588,22 +1588,6 @@ static struct {
     int sampled;
 } gun_entry;
 
-float crm_gun_control_limit(uintptr_t main, const uint8_t *player, float value)
-{
-    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
-    // The input accumulator is still live if a camera cut, reload or
-    // skipped render invalidates the draw snapshot.
-    if (player != *(const uint8_t *const *)(main + PLAYER) || !camera_gameplay(player, game) ||
-        *(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
-        *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
-        (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u)
-        return value;
-    // Ordinary ready pose uses 1.34 control units per radian, normalized
-    // to the game's stick accumulator by its 0.64 layer weight.
-    const float weight = 1.34f * .64f;
-    return __builtin_fmaxf(gun_min_pitch * weight, __builtin_fminf(gun_max_pitch * weight, value));
-}
-
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
 {
     gun_entry.player = 0;
@@ -1629,9 +1613,7 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     // The native draw just seeded body yaw from a cached Chase vector.
     // Use the picture the player actually saw, including on a rapid redraw.
     *(float *)(player + PLAYER_YAW) = gun_entry.yaw;
-    // Feed the bounded ray to the physical pose from its first sample. The
-    // displayed ray approaches that boundary from the pre-draw frame below.
-    set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_pitch_limit(gun_entry.pitch), 4096.f);
+    set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_entry.pitch, 4096.f);
     gun_entry.sampled = 0;
     gun_entry.player = player;
 }
@@ -1687,7 +1669,6 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     int anchored = aiming && state == 0x600 && mode == CHASE && player == gun_entry.player &&
                    game == gun_entry.game && room == gun_entry.room &&
                    transition->generation == gun_entry.generation && epoch - gun_entry.epoch <= 2;
-    int limited = 0;
     if (anchored) {
         // Native shoulder placement and animation can move the optical axis
         // on neutral input. Carry only the turn commanded by the player.
@@ -1697,7 +1678,8 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
             if (motion || crm_aim_stick_axis(main, 0) != 0.f)
                 gun_entry.yaw = wrap_angle(gun_entry.yaw + wrap_angle(yaw - gun_entry.previous_yaw));
             float delta = motion || crm_knife_stick_y(main) != 0.f ? pitch - gun_entry.previous_pitch : 0.f;
-            gun_entry.pitch = shoulder_pitch(gun_entry.pitch, delta, dt * (epoch - gun_entry.epoch));
+            // Pitch is an elevation, so crossing a vertical pole would reverse yaw.
+            gun_entry.pitch = clamp_angle(gun_entry.pitch + delta, 1.57079633f);
         }
         gun_entry.previous_yaw = yaw;
         gun_entry.previous_pitch = pitch;
@@ -1709,18 +1691,6 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         set_view_ray(eye, target, yaw, pitch, length);
     } else {
         gun_entry.player = 0;
-        const float bound = gun_pitch_limit(pitch);
-        if (aiming && state == 0x600 && mode == CHASE && pitch != bound) {
-            // A cut can discard the draw snapshot with the player still aiming.
-            // Ease from the last displayed frame and consume each frame only once.
-            float prior = same ? gun_return.shown_pitch : pitch;
-            float elapsed = dt * (same ? epoch - gun_return.epoch : 1u);
-            float eased = shoulder_pitch(prior, 0.f, elapsed);
-            pitch = pitch > bound ? __builtin_fminf(pitch, __builtin_fmaxf(bound, eased))
-                                  : __builtin_fmaxf(pitch, __builtin_fminf(bound, eased));
-            set_view_ray(eye, target, yaw, pitch, length);
-            limited = 1;
-        }
     }
     if (aiming) {
         gun_return.from_entry = anchored;
@@ -1781,5 +1751,5 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     gun_return.native_pitch = native_pitch;
     gun_return.shown_yaw = yaw;
     gun_return.shown_pitch = pitch;
-    return anchored || limited || neutral_release || gun_return.manual;
+    return anchored || neutral_release || gun_return.manual;
 }

@@ -115,29 +115,6 @@ entry \name
 aim_source crm_motion_moving, x20, 0x100
 aim_source crm_motion_standing, x21, 0x7c0
 
-// Both native paths use the same signed pose weight. Bound it before the
-// game's own stores so a reversal at the shoulder limit takes effect at once.
-.macro gun_pitch_store name, dst, base, low
-entry \name
-    preserve
-    fmov s0, \dst
-    sub x0, x30, #\low
-    sub x0, x0, #0x33e, lsl #12
-    mov x1, x19
-    bl crm_gun_control_limit
-    str s0, [sp, #(176 + 16 * \base)]
-    restore
-.if \base == 4
-    str s4, [x10, #4]
-.else
-    str s5, [x8, #4]
-.endif
-    ret
-.size \name, .-\name
-.endm
-gun_pitch_store crm_gun_pitch_moving, s4, 4, 0x314
-gun_pitch_store crm_gun_pitch_standing, s5, 5, 0x894
-
 entry crm_motion_scope
     ldr x11, [x11, #0xdc0]
     preserve

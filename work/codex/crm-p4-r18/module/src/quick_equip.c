@@ -86,10 +86,12 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
         *(const uint32_t *)(main + SUBSCREEN + 0x2c) ||
         (*(const uint8_t *)(main + SUBSCREEN + 0x30) & 2))
         return CRM_CAMPAIGN_OTHER;
-    /* Movies/events, case, suspension/grab/vehicle, merchant and title. */
+    /* The merchant sets STA_INTO_SHOP (status[2] bit 18) on contact. It
+       can outlive the shop. The native stop, subscreen and event states
+       above/below own menu input, including on a repeat visit. */
     const uint32_t *status = (const uint32_t *)(game + 0x5090);
     if ((status[0] & 0x14141000u) || (status[1] & 0x1064a002u) ||
-        (status[2] & 0x44048000u))
+        (status[2] & 0x44008000u))
         return CRM_CAMPAIGN_OTHER;
     const uint8_t *action = (const uint8_t *)(player + 0x114);
     /* Ordinary movement, firearm stance or knife stance. Scripted player

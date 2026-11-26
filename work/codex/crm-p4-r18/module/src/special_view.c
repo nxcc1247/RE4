@@ -309,17 +309,11 @@ static int sv_select_target(cam_ray_fn ray)
     float h = __builtin_sqrtf(hx * hx + hz * hz);
     if (!sv_finite(h) || !(h >= 1.0f) || !(h <= SV_DIST_LIMIT))
         return 0;
-    float dy = target[1] - (S.player[1] + SV_TORSO);
-    if (!sv_finite(dy))
-        return 0;
-    float lo = h * SV_LOWER_TAN, hi = h * SV_UPPER_TAN;
-    if (dy < lo)
-        dy = lo;
-    if (dy > hi)
-        dy = hi;
-    target[1] = S.player[1] + SV_TORSO + dy;
-    if (!sv_finite3(target))
-        return 0;
+    if (S.kind == CRM_SV_KIND_GRENADE) {
+        float dy = target[1] - (S.player[1] + SV_TORSO);
+        float lo = h * SV_LOWER_TAN, hi = h * SV_UPPER_TAN;
+        target[1] = S.player[1] + SV_TORSO + __builtin_fmaxf(lo, __builtin_fminf(dy, hi));
+    }
     for (int k = 0; k < 3; k++) {
         S.target[k] = target[k];
         R.target[k] = target[k];

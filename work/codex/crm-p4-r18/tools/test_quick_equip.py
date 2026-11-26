@@ -345,7 +345,7 @@ def check_quick_equip(m, module):
             u.reg_write(R.UC_ARM64_REG_SP, saved_sp)
         m.ww(P + 0x114, 0)
         assert tap(2) == 16
-        for addr, value in ((G + 0x1a8, 0x10000000), (G + 0x5098, 0x40000),
+        for addr, value in ((G + 0x1a8, 0x10000000), (G + 0x5098, 0x04040000),
                             (G + 0x5090, 0x1000), (screen + 0x2c, 1), (P + 0x114, 0x900)):
             m.ww(addr, value)
             sample(0)
@@ -354,6 +354,45 @@ def check_quick_equip(m, module):
             call('crm_quick_field', MAIN, P)
             assert read(read(manager + 0x10, 8), 2) == 16
             m.ww(addr, 0)
+        # Run the merchant's retail contact store. Its visit bit survives
+        # the return to play, including when the merchant is visited again.
+        u.reg_write(reg(9), G + 0x5098)
+        u.reg_write(reg(10), 0)
+        u.emu_start(MAIN + 0x4d5d84, MAIN + 0x4d5d8c, count=2)
+        assert read(G + 0x5098, 4) == 0x40000
+        m.wq(logical + 0x18, 0)  # The earlier sprint input has been released.
+        m.wq(MAIN + 0x124ec50, 0)
+        m.ww(MAIN + 0xb2cc28, 0)
+        m.ww(joy, 0)
+        # Load 20, talk at the typewriter, then leave the Buy/Sell/Tune screen.
+        # These are the live game and subscreen values on either side of that exit.
+        for _ in range(2):
+            m.ww(G + 0x1a8, 0xffffffbf)
+            m.w(G + 0x5090, struct.pack('<III', 0x10c0010, 0x206, 0x4040000))
+            m.ww(screen + 0x2c, 16)
+            m.ww(joy + 4, -100 & 0xffffffff)
+            sample(0)
+            sample(4 | 0x20)
+            call('crm_quick_field', MAIN, P)
+            assert read(joy + 0x14, 4) & 0x2f == 0x24
+            assert not (read(logical + 0x20, 8) & 0x100)
+            m.ww(G + 0x1a8, 0)
+            m.ww(screen + 0x2c, 0)
+            m.w(G + 0x5090, struct.pack('<II', 0x3080110, 0x204))
+            m.ww(G + 0x5098, read(G + 0x5098, 4) & ~0x4000000)
+            assert read(G + 0x5098, 4) == 0x40000
+            assert tap(4) == 47 and read(joy + 0x14, 4) == 0x50000
+            assert tap(2) == 16
+            m.w(MAIN + 0x113176c, bytes([10]))
+            sample(0)
+            sample(0x20)
+            call('crm_quick_field', MAIN, P)
+            assert read(logical + 0x20, 8) & 0x100
+            m.wq(logical + 0x20, 0)
+        sample(0)
+        m.ww(joy + 4, 0)
+        m.w(G + 0x5090, bytes(12))
+        print('PASS repeat merchant visits: native navigation in shop, equip and back+R on return')
         m.ww(P + 0x114, 0x600)
         assert tap(8) == 16 and read(joy + 0x14, 4) == 0x50000
         m.ww(P + 0x114, 0)

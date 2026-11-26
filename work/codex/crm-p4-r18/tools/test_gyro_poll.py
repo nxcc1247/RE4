@@ -811,7 +811,7 @@ def test_action_camera(m, run):
     # optical hook may change its output registers, never the caller's bytes.
     saved = struct.pack('<7f', 10., 20., 30., 40., 50., 60., 70.)
     sp = u.reg_read(UC_ARM64_REG_SP)
-    for pitch in (-1., -.3, .3, .9):
+    for pitch in (-1.16, -1., -.3, .3, .9, 1.16):
         set_render_pitch(pitch)
         m.w(sp + 0x50, saved)
         run(0x3d95c8, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X20, G),
@@ -821,8 +821,7 @@ def test_action_camera(m, run):
             return struct.unpack('<4f', u.reg_read(reg).to_bytes(16, 'little'))[:3]
         eye, end = vector(UC_ARM64_REG_Q0), vector(UC_ARM64_REG_Q1)
         assert eye == (0., 1450., -1000.)
-        assert abs(math.atan2(end[1]-eye[1], end[2]-eye[2]) -
-                   max(math.radians(-40), min(math.radians(35), pitch))) < .001
+        assert abs(math.atan2(end[1]-eye[1], end[2]-eye[2]) - pitch) < .001
     set_render_pitch(0.)
     m.w(G + 0x14c, struct.pack('<6f', 0., 1450., -1000., 0., 1450., 0.))
     m.w(cam, struct.pack('<3f', 500., 1450., -1000.))
@@ -1180,8 +1179,8 @@ def test_muzzle_attachment(m, run):
         m.wf(muzzle + 0x54, -850)  # firing clip moves the dummy independently
         build_pose()
         assert m.rf(muzzle + 0x24) == 240 and m.rf(muzzle + 0x54) == -850
-        # Rotate the live barrel through both shared limits during recoil.
-        for degrees in (-40, 35):
+        # Include steep recoil outside the former shoulder range.
+        for degrees in (-65, -40, 35, 65):
             angle = math.radians(degrees)
             c, s = math.cos(angle), math.sin(angle)
             m.w(root + 0x18, struct.pack('<12f', 0,0,1,160, s,c,0,200, -c,s,0,300))
@@ -1211,25 +1210,33 @@ def test_ordinary_pitch_stores(m, run):
     m.uc.ctl_remove_cache(MAIN + 0x33e0f0, MAIN + 0x33e920)
     m.ww(MAIN + 0xb2c7e0, 90000)  # No current camera draw snapshot.
     control = P + 0x7100
-    weight = 1.34 * .64
+    # Follow the actual contact-height calculation up to the save of the world
+    # target. A camera-only fix could otherwise leave the barrel aiming low.
+    for rise in (-2700., 2700.):
+        for reg, value in ((UC_ARM64_REG_S2, 1450.), (UC_ARM64_REG_S3, 1000.), (UC_ARM64_REG_S4, rise)):
+            m.uc.reg_write(reg, int.from_bytes(struct.pack('<f', value), 'little'))
+        m.uc.emu_start(MAIN + 0x406c74, MAIN + 0x40ecb4, count=32)
+        assert m.uc.reg_read(UC_ARM64_REG_PC) == MAIN + 0x40ecb4
+        target = struct.unpack('<4f', m.uc.reg_read(UC_ARM64_REG_Q0).to_bytes(16, 'little'))
+        assert target[1] == 1450. + rise
     for actor, story in GUN_CAMPAIGNS:
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         for site, dst, addr in ((0x33e310, UC_ARM64_REG_S4, UC_ARM64_REG_X10),
                                 (0x33e890, UC_ARM64_REG_S5, UC_ARM64_REG_X8)):
-            for mode, stop, value, expected in (
-                (10, 0, 1., math.radians(35)*weight), (10, 0, -1., math.radians(-40)*weight),
-                (10, 0, -.13, -.13), (16, 0, 1., 1.), (10, 0x80000000, -1., -1.),
+            for mode, stop, value in (
+                (10, 0, 1.), (10, 0, -1.), (10, 0, .8),
+                (10, 0, -.13), (16, 0, 1.), (10, 0x80000000, -1.),
             ):
                 m.ww(G + 0x1a8, stop)
                 m.w(MAIN + 0x113176c, bytes([mode]))
                 bits = int.from_bytes(struct.pack('<f', value), 'little')
                 run(site, [(UC_ARM64_REG_X19, P), (dst, bits), (addr, control)])
-                assert abs(m.rf(control + 4) - expected) < 1.e-6
+                assert abs(m.rf(control + 4) - value) < 1.e-6
     m.ww(G + 0x1a8, 0)
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)
-    print('PASS native standing and moving shoulder pitch stores enforce -40/+35 without a draw snapshot in all campaigns')
+    print('PASS native standing and moving shoulder pitch stores preserve the full native range without a draw snapshot in all campaigns')
 
     u = m.uc
     eye, raw, native = P + 0x8100, P + 0x8120, P + 0x8140
@@ -1242,22 +1249,20 @@ def test_ordinary_pitch_stores(m, run):
         native_target = struct.pack('<3f', 0, 1400 + 1000*math.tan(math.radians(initial)), 1000)
         m.w(native, native_target)
         expected = math.radians(initial)
-        bound = math.radians(35 if initial > 0 else -40)
         for tick in range(20):
             m.ww(MAIN + 0xb2c7e0, 91000 + 32 * case + tick)
-            expected += max(-.0325, min(.0325, bound - expected))
             for _ in range(2):
                 m.w(raw, native_target)
                 for i, arg in enumerate((MAIN, eye, raw, eye, native, 0)):
                     u.reg_write(UC_ARM64_REG_X0 + i, arg)
                 u.reg_write(UC_ARM64_REG_X30, STOP)
                 u.emu_start(MAIN + MODDELTA + m.sym['crm_gun_return_view'], STOP, count=3000)
-                assert u.reg_read(UC_ARM64_REG_PC) == STOP and u.reg_read(UC_ARM64_REG_X0) == 1
+                assert u.reg_read(UC_ARM64_REG_PC) == STOP and u.reg_read(UC_ARM64_REG_X0) == 0
                 actual = math.atan2(m.rf(raw + 4) - 1400, m.rf(raw + 8))
                 assert abs(actual - expected) < .001, (story, initial, tick, actual, expected)
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)
-    print('PASS shoulder limits recover smoothly after a missing draw snapshot without advancing twice per frame')
+    print('PASS high and low shoulder aim stay put after a missing draw snapshot, including repeat renders')
 
 
 def test_ordinary_alignment(m, run):
