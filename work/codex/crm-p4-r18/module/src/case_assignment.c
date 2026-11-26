@@ -11,7 +11,7 @@ enum { SHORTCUT_ROW = 1, WEAPON_LIST = 0, FOUR_ROW_LIST = 1 };
 static struct {
     uintptr_t action, menu, record, game;
     uint32_t frame, saved_frame;
-    uint8_t selecting, slot, last_direction, profile, saved, visible;
+    uint8_t selecting, slot, last_direction, profile, saved, visible, save_failed;
 } choice;
 
 static uintptr_t ptr(uintptr_t address)
@@ -123,6 +123,7 @@ int crm_case_assignment_step(uintptr_t action, uintptr_t menu, uintptr_t main)
         choice.last_direction = 0;
         choice.slot = 0;
         choice.saved = 0;
+        choice.save_failed = 0;
         for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i) {
             if (crm_shortcut_get(main, choice.profile, i) == *(uint16_t *)choice.record) {
                 choice.slot = (uint8_t)i;
@@ -140,13 +141,15 @@ int crm_case_assignment_step(uintptr_t action, uintptr_t menu, uintptr_t main)
             choice.saved_frame = choice.frame;
             choice.saved = 1;
             choice.selecting = 0;
-        }
+        } else
+            choice.save_failed = 1;
     } else {
         unsigned dirs = ((unsigned)pressed >> 24) & 15u;
         if (dirs && !(dirs & (dirs - 1))) {
             unsigned first = dirs == 1 ? 0 : dirs == 4 ? 2 : dirs == 2 ? 4 : 6;
             choice.slot = choice.last_direction == dirs ? choice.slot ^ 1u : first;
             choice.last_direction = (uint8_t)dirs;
+            choice.save_failed = 0;
             cursor_sound(main);
         }
     }
@@ -190,6 +193,8 @@ void crm_case_assignment_draw(uintptr_t main)
     uint16_t ids[CRM_SHORTCUT_SLOTS];
     crm_shortcut_owned_icons(main, choice.profile, ids);
     crm_shortcut_icons(main, ids, choice.slot, 256,185,255,1.f);
-    crm_case_text(main, "Press the same direction for the second slot", 150,246,8,211,0xf2eee5ff);
-    crm_case_text(main, "[A] Confirm    [B] Back", 150,260,9,211,0xffdfa0ff);
+    const char *hint = choice.save_failed ? "Could not save shortcut." : "Press the same direction for the second slot";
+    const char *buttons = choice.save_failed ? "[A] Retry    [B] Back" : "[A] Confirm    [B] Back";
+    crm_case_text(main, hint, 150,246,8,211,0xf2eee5ff);
+    crm_case_text(main, buttons, 150,260,9,211,0xffdfa0ff);
 }

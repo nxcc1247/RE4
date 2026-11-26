@@ -6,6 +6,7 @@
 typedef struct { uint64_t lo, hi; } crm_uid;
 
 #define CRM_OFF_MGR     0x21fd60
+#define CRM_OFF_ENSURE  0x6547b0
 #define CRM_OFF_MOUNT   0x6547c0
 #define CRM_OFF_UNMOUNT 0x654800
 #define CRM_OFF_OPEN    0x654810
@@ -15,6 +16,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 #define CRM_OFF_GETSZ   0x654850
 #define CRM_OFF_WRITE   0x654870
 #define CRM_OFF_COMMIT  0x6547f0
+#define CRM_OFF_RENAME  0x654dd0
 
 #define CRM_MOUNT "crmopt"
 #define CRM_PATH  "crmopt:/settings.bin"
@@ -28,6 +30,8 @@ extern uint32_t crm_settings_word;
 
 /* Native nn::fs entry points in RE4 1.0.2. */
 typedef uint32_t (*mount_fn)(const char *, const crm_uid *);
+typedef uint32_t (*ensure_fn)(const crm_uid *);
+typedef uint32_t (*rename_fn)(const char *, const char *);
 typedef void (*unmount_fn)(const char *);
 typedef uint32_t (*open_fn)(uint64_t *, const char *, int);
 typedef uint32_t (*read_fn)(size_t *, uint64_t, int64_t, void *, size_t);
@@ -84,38 +88,31 @@ static void crm_build(uint8_t *b, uint32_t word) {
     b[7] = (uint8_t)~b[6];
 }
 
-/* The SDK closes files before committing the mount. A missing file is the
- * only read error that permits starting a new shortcut table. */
-enum file_result { FILE_ERROR, FILE_MISSING, FILE_OK };
+enum file_result { FILE_ERROR, FILE_MISSING, FILE_INVALID, FILE_OK };
 
-static enum file_result read_record(uintptr_t base, const crm_uid *uid,
-                                    const char *path, void *buf, size_t length)
+static enum file_result read_mounted(uintptr_t base, const char *path, void *buf, size_t length)
 {
-    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return FILE_ERROR;
     uint64_t handle;
     uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 1);
     enum file_result result = FILE_ERROR;
     if (rc == 0) {
         int64_t size;
         size_t got = 0;
-        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0 &&
-            size == (int64_t)length &&
-            SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length) == 0 && got == length)
-            result = FILE_OK;
+        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0) {
+            if (size != (int64_t)length)
+                result = FILE_INVALID;
+            else if (SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length) == 0 && got == length)
+                result = FILE_OK;
+        }
         SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
     } else if ((rc & 0x3fffffu) == 0x202u) {
         result = FILE_MISSING;
     }
-    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return result;
 }
 
-static int write_record(uintptr_t base, const crm_uid *uid, const char *path,
-                        const void *buf, size_t length)
+static int write_mounted(uintptr_t base, const char *path, const void *buf, size_t length)
 {
-    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return 0;
     uint64_t handle;
     uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2);
     if ((rc & 0x3fffffu) == 0x202u &&
@@ -131,22 +128,27 @@ static int write_record(uintptr_t base, const crm_uid *uid, const char *path,
         if (ok)
             ok = SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
     }
-    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return ok;
 }
 
 static void crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
 {
     uint8_t buf[CRM_SIZE];
-    if (read_record(base, uid, CRM_PATH, buf, sizeof(buf)) == FILE_OK)
+    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
+        return;
+    if (read_mounted(base, CRM_PATH, buf, sizeof(buf)) == FILE_OK)
         (void)crm_parse(buf, word);
+    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
 }
 
 static void crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
 {
     uint8_t buf[CRM_SIZE];
     crm_build(buf, word);
-    (void)write_record(base, uid, CRM_PATH, buf, sizeof(buf));
+    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
+        return;
+    (void)write_mounted(base, CRM_PATH, buf, sizeof(buf));
+    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
 }
 
 #define SHORTCUT_PATH "crmopt:/shortcuts.bin"
@@ -182,6 +184,25 @@ static uint32_t shortcut_checksum(const struct shortcut_record *r)
     return h;
 }
 
+static enum file_result read_shortcuts(uintptr_t base, unsigned bank, struct shortcut_record *r)
+{
+    enum file_result result = read_mounted(base, shortcut_path(bank), r, sizeof(*r));
+    if (result == FILE_OK && (r->magic[0] != 'C' || r->magic[1] != 'R' ||
+        r->magic[2] != 'S' || r->magic[3] != 1 || r->checksum != shortcut_checksum(r)))
+        result = FILE_INVALID;
+    if (result == FILE_MISSING || result == FILE_INVALID)
+        *r = (struct shortcut_record){.magic = {'C', 'R', 'S', 1}};
+    return result;
+}
+
+static void cache_shortcuts(const crm_uid *uid, unsigned bank, const struct shortcut_record *r)
+{
+    shortcut_uid = *uid;
+    shortcut_bank = bank;
+    shortcuts = *r;
+    shortcuts_loaded = 1;
+}
+
 static int load_shortcuts(uintptr_t base, unsigned bank)
 {
     crm_uid uid;
@@ -191,17 +212,13 @@ static int load_shortcuts(uintptr_t base, unsigned bank)
         return 1;
     shortcuts_loaded = 0;
     struct shortcut_record fresh;
-    enum file_result result = read_record(base, &uid, shortcut_path(bank), &fresh, sizeof(fresh));
-    if (result == FILE_MISSING) {
-        fresh = (struct shortcut_record){.magic = {'C', 'R', 'S', 1}};
-    } else if (result != FILE_OK || fresh.magic[0] != 'C' || fresh.magic[1] != 'R' ||
-               fresh.magic[2] != 'S' || fresh.magic[3] != 1 || fresh.checksum != shortcut_checksum(&fresh)) {
+    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0)
         return 0;
-    }
-    shortcut_bank = bank;
-    shortcut_uid = uid;
-    shortcuts = fresh;
-    shortcuts_loaded = 1;
+    enum file_result result = read_shortcuts(base, bank, &fresh);
+    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    if (result == FILE_ERROR)
+        return 0;
+    cache_shortcuts(&uid, bank, &fresh);
     return 1;
 }
 
@@ -213,16 +230,44 @@ unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
     return encoded ? (unsigned)encoded - 1u : CRM_SHORTCUT_EMPTY;
 }
 
+/* Preserve the exact original alongside the replacement in a single save-data commit. */
+static int preserve_invalid_shortcuts(uintptr_t base, unsigned bank)
+{
+    char backup[] = "crmopt:/shortcuts0.bad00";
+    backup[sizeof("crmopt:/shortcuts") - 1] = (char)('0' + bank);
+    for (unsigned i = 0; i < 100; ++i) {
+        backup[sizeof(backup) - 3] = (char)('0' + i / 10);
+        backup[sizeof(backup) - 2] = (char)('0' + i % 10);
+        uint32_t rc = SDK(base, CRM_OFF_RENAME, rename_fn)(shortcut_path(bank), backup);
+        if (rc == 0) return 1;
+        if ((rc & 0x3fffffu) != 0x402u) break; /* already exists */
+    }
+    return 0;
+}
+
 int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned item_id)
 {
+    crm_uid uid;
     if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS ||
-        item_id > CRM_SHORTCUT_EMPTY || !load_shortcuts(base, profile / 3))
+        item_id > CRM_SHORTCUT_EMPTY || !base || !crm_get_uid(base, &uid))
         return 0;
+    unsigned bank = profile / 3;
     profile %= 3;
+    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) {
+        if (SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid) != 0 ||
+            SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0)
+            return 0;
+    }
+    struct shortcut_record next;
+    enum file_result result = read_shortcuts(base, bank, &next);
+    int ok = 0;
+    if (result == FILE_ERROR || (result == FILE_INVALID && !preserve_invalid_shortcuts(base, bank)))
+        goto done;
     uint16_t encoded = (uint16_t)(item_id + 1u);
-    if (shortcuts.slots[profile][slot] == encoded)
-        return 1;
-    struct shortcut_record next = shortcuts;
+    if (result == FILE_OK && next.slots[profile][slot] == encoded) {
+        ok = 1;
+        goto done;
+    }
     if (encoded) {
         for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i)
             if (next.slots[profile][i] == encoded)
@@ -230,12 +275,14 @@ int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned i
     }
     next.slots[profile][slot] = encoded;
     next.checksum = shortcut_checksum(&next);
-    if (!write_record(base, &shortcut_uid, shortcut_path(shortcut_bank), &next, sizeof(next))) {
+    ok = write_mounted(base, shortcut_path(bank), &next, sizeof(next));
+done:
+    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    if (ok)
+        cache_shortcuts(&uid, bank, &next);
+    else
         shortcuts_loaded = 0;
-        return 0;
-    }
-    shortcuts = next;
-    return 1;
+    return ok;
 }
 
 static void settings_for_uid(uintptr_t base, const crm_uid *uid)

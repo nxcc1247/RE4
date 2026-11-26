@@ -20,6 +20,7 @@ def main(package, elf):
     arg = lambda i: u.reg_read(reg(i))
     slots, saves, rects, panels, labels = {}, [], [], [], []
     frame = 1
+    writable = True
 
     def stub(address, fn):
         def hook(uc, _, size, data):
@@ -30,6 +31,8 @@ def main(package, elf):
         u.hook_add(UC_HOOK_CODE,hook,begin=address,end=address)
 
     def save():
+        if not writable:
+            return 0
         slots[arg(1),arg(2)] = arg(3)
         saves.append((arg(1),arg(2),arg(3)))
         return 1
@@ -185,6 +188,15 @@ def main(package, elf):
             assert draw()==[] and labels[0][0]=='Saved'
             assert step(b)=='native B'
     assert build()==4 and step(down)=='idle' and step(a)=='idle'
+    assert step(left)=='idle' and draw()==[6]
+    writable = False
+    count = len(saves)
+    assert step(a)=='idle' and draw()==[6] and len(saves)==count
+    assert [label[0] for label in labels[-2:]]==['Could not save shortcut.', '[A] Retry    [B] Back']
+    writable = True
+    assert step(a)=='idle' and draw()==[] and labels[0][0]=='Saved'
+    assert len(saves)==count+1 and saves[-1][1]==6
+    assert step(a)=='idle'
     m.w(item+4,b'\0')
     count=len(saves)
     assert step(a)=='idle' and len(saves)==count

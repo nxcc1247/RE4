@@ -16,51 +16,66 @@ def check_quick_slots(m, module):
     pending = None
     mounted = False
     fail_commit = False
+    fail_read = False
+    missing_archive = False
     mounts = 0
 
     def path_at(address):
         return bytes(m.uc.mem_read(address, 32)).split(b'\0', 1)[0]
 
     def sdk(u, address, _size, _user):
-        nonlocal pending, mounted, mounts, current_path
+        nonlocal pending, mounted, mounts, current_path, missing_archive
         a, b, c, d = (u.reg_read(reg) for reg in regs)
         op = address - MAIN
         result = 0
         if op == 0x21fd60:
             result = mgr
+        elif op == 0x6547b0:
+            assert not mounted and int.from_bytes(u.mem_read(a, 8), 'little') == uid
+            missing_archive = False
         elif op == 0x6547c0:
             assert not mounted and path_at(a) == b'crmopt'
             assert int.from_bytes(u.mem_read(b, 8), 'little') == uid
-            mounted, pending, current_path = True, None, None
+            mounted, pending, current_path = not missing_archive, files.copy(), None
+            result = 1 if missing_archive else 0
             mounts += 1
         else:
             assert mounted
             if op == 0x654810:
                 requested = path_at(b)
                 assert requested in paths
-                if current_path != requested:
-                    current_path = requested
-                    pending = files.get((uid,current_path))
-                if pending is None:
+                current_path = requested
+                if (uid, current_path) not in pending:
                     result = 0x202
                 else:
                     m.wq(a, 1)
             elif op == 0x654840:
-                assert path_at(a) == current_path and pending is None
-                pending = bytes(b)
+                assert path_at(a) == current_path and (uid, current_path) not in pending
+                pending[uid, current_path] = bytes(b)
+            elif op == 0x654dd0:
+                src, dst = (uid, path_at(a)), (uid, path_at(b))
+                if dst in pending:
+                    result = 0x402
+                else:
+                    pending[dst] = pending.pop(src)
             elif op == 0x654850:
-                m.wq(a, len(pending))
+                m.wq(a, len(pending[uid, current_path]))
             elif op == 0x654820:
-                m.wq(a, len(pending))
-                m.w(d, pending)
+                if fail_read:
+                    result = 1
+                else:
+                    data = pending[uid, current_path]
+                    m.wq(a, len(data))
+                    m.w(d, data)
             elif op == 0x654870:
-                assert len(pending) == d
-                pending = bytes(u.mem_read(c, d))
+                assert len(pending[uid, current_path]) == d
+                pending[uid, current_path] = bytes(u.mem_read(c, d))
             elif op == 0x6547f0:
                 if fail_commit:
                     result = 1
                 else:
-                    files[uid,current_path] = pending
+                    files.clear()
+                    files.update(pending)
             elif op == 0x654800:
                 mounted, pending = False, None
         u.reg_write(UC_ARM64_REG_X0, result)
@@ -78,7 +93,7 @@ def check_quick_slots(m, module):
 
     hooks = [m.uc.hook_add(UC_HOOK_CODE, sdk, begin=MAIN + off, end=MAIN + off)
              for off in (0x21fd60, 0x6547c0, 0x654800, 0x654810, 0x654840, 0x654850,
-                         0x654820, 0x654830, 0x654870, 0x6547f0)]
+                         0x654820, 0x654830, 0x654870, 0x6547f0, 0x654dd0, 0x6547b0)]
     try:
         assert call('get', 0, 7) == empty and not files
         before = mounts
@@ -106,13 +121,34 @@ def check_quick_slots(m, module):
         assert call('get', 0, 7) == 0x23 and call('set', 0, 7, empty)
         assert call('get', 0, 7) == empty and call('get', 1, 0) == 0x23
         uid = 103
-        files[uid,paths[0]] = previous[:-1] + bytes([previous[-1] ^ 1])
-        corrupt = files[uid,paths[0]]
-        assert call('get', 0, 7) == empty and not call('set', 0, 7, 1)
-        assert files[uid,paths[0]] == corrupt
+        for bank, corrupt in enumerate((previous[:-1] + bytes([previous[-1] ^ 1]), b'', b'X' * 56)):
+            key = (uid, paths[bank])
+            prefix = f'crmopt:/shortcuts{bank}.bad'.encode()
+            files[key] = corrupt
+            files[uid,prefix+b'00'] = b'older backup'
+            original = files.copy()
+            assert call('get', bank*3, 7) == empty and files == original
+            fail_commit = True
+            assert not call('set', bank*3, 7, 1) and files == original
+            fail_commit = False
+            assert call('set', bank*3, 7, 1)
+            assert files[uid,prefix+b'00'] == b'older backup'
+            assert files[uid,prefix+b'01'] == corrupt and len(files[key]) == 56
+            assert call('get', (bank*3+3)%9, 0) == empty
+            assert call('get', bank*3, 7) == 1
+        fail_read = True
+        original = files.copy()
+        assert not call('set', 0, 1, 8) and files == original
+        fail_read = False
+        assert call('set', 0, 1, 8) and call('get', 0, 7) == 1
+        uid = 104
+        missing_archive = True
+        assert call('get', 0, 0) == empty and missing_archive
+        assert call('set', 0, 0, 6) and not missing_archive and call('get', 0, 0) == 6
         uid = 0
         assert call('get', 1, 0) == empty and not call('set', 0, 0, 1)
     finally:
         for hook in hooks:
             m.uc.hook_del(hook)
-    print('PASS eight shortcut slots, campaign/user isolation, remap, no repeat reads and commit failure')
+    print('PASS eight shortcut slots, per-user banks, cached reads, first save, corrupt-file backup, '
+          'rollback and retry after I/O failure')
