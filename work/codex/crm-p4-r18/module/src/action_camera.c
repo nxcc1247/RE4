@@ -145,16 +145,20 @@ int crm_camera_role_blocked(const uint8_t *game)
     return crm_campaign(game) == CRM_CAMPAIGN_OTHER;
 }
 
-static int camera_state_allowed(const uint8_t *player, const uint8_t *game, int enemy_reaction)
+enum CameraAction { NORMAL_CAMERA, ENEMY_REACTION, ENTER_RIFLE_SCOPE };
+
+static int camera_state_allowed(const uint8_t *player, const uint8_t *game, enum CameraAction action)
 {
     if (!player || !crm_campaign(game) || !crm_player_controls_available(game) ||
         *(const int16_t *)(game + HEALTH) <= 0 || (*(const uint32_t *)(player + 0x544) & 2u))
         return 0;
 
     const uint32_t *flags = (const uint32_t *)(game + 0x5090);
-    uint32_t blocked1 = enemy_reaction ? 0x10640002u : 0x1064a002u;
-    uint32_t blocked2 = enemy_reaction ? 0x00008000u : 0x40008000u;
-    return !(flags[0] & 0x14149060u) && !(flags[1] & blocked1) &&
+    // 145e8 sets these two camera ownership bits immediately before constructing the scope.
+    uint32_t blocked0 = action == ENTER_RIFLE_SCOPE ? (0x14149060u & ~0x8040u) : 0x14149060u;
+    uint32_t blocked1 = action == ENEMY_REACTION ? 0x10640002u : 0x1064a002u;
+    uint32_t blocked2 = action == ENEMY_REACTION ? 0x00008000u : 0x40008000u;
+    return !(flags[0] & blocked0) && !(flags[1] & blocked1) &&
            !(flags[2] & blocked2) && !(flags[3] & 0x800u) &&
            !(*(const uint32_t *)(game + 0x1a8) & 0x90000000u);
 }
@@ -162,6 +166,151 @@ static int camera_state_allowed(const uint8_t *player, const uint8_t *game, int 
 static int camera_gameplay(const uint8_t *player, const uint8_t *game)
 {
     return camera_state_allowed(player, game, 0);
+}
+
+static struct {
+    const uint8_t *game, *player, *gun;
+    uintptr_t handler;
+    uint32_t room, generation, epoch;
+    float eye[3], dir[3];
+} draw_view;
+
+// The TMP draw and ready handlers use the same weapon archive. The draw's
+// neutral FCV straightens the forearms, even with the torso already pitched.
+// Use the entire ready set so neutral/up/down have identical channel layouts.
+unsigned crm_tmp_draw_tracks(uintptr_t main, const uint8_t *player, const uint16_t *draw,
+                             const uint16_t **tracks)
+{
+    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    if (!game || !player || player != *(const uint8_t *const *)(main + PLAYER) ||
+        game[0x5034] != 11 || !camera_gameplay(player, game) ||
+        !crm_gun_playable_rig(game) || *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
+        player[0x116] || !(*(const uint64_t *)(main + HELD) & 0x10))
+        return 0;
+    const float *aim = (const float *)(main + 0x1265a08);
+    int fresh = draw_view.player == player && draw_view.game == game &&
+                draw_view.handler == main + 0x3270f0 &&
+                draw_view.room == *(const uint32_t *)(game + ROOM) &&
+                draw_view.generation == *(const uint32_t *)(main + 0xb2cc4c) &&
+                *(const uint32_t *)(main + INPUT_EPOCH) - draw_view.epoch <= 4;
+    int looking_down = fresh ? draw_view.dir[1] < -.025f : aim[1] < -.015f && aim[1] >= -1.01f;
+    if (!looking_down)
+        return 0;
+    const uint32_t *arc = *(const uint32_t *const *)(game + 0x58);
+    if (!arc || arc[0] < 31 || arc[0] > 512)
+        return 0;
+    const uint8_t *base = (const uint8_t *)arc;
+    const unsigned offsets[] = { 0x68, 0x6c, 0x7c, 0x84 };
+    const uint16_t *clips[4];
+    for (unsigned i = 0; i < 4; ++i) {
+        unsigned at = arc[offsets[i]/4], end = arc[offsets[i]/4 + 1];
+        if (at < 16 + 4 * arc[0] || at >= 0x1000000 || end < at + 4 || end > 0x1000000)
+            return 0;
+        clips[i] = (const uint16_t *)(base + at);
+    }
+    if (draw != clips[0] || draw[0] < 2 || clips[1][0] < draw[0] ||
+        !clips[1][1] || clips[1][1] != clips[2][1] || clips[1][1] != clips[3][1] ||
+        clips[1][0] != clips[2][0] || clips[1][0] != clips[3][0])
+        return 0;
+    for (unsigned i = 0; i < 3; ++i)
+        tracks[i] = clips[i+1];
+    return draw[0];
+}
+
+// Run immediately before the display hook restores the native camera for
+// the next tick. G still contains the exact matrix used for the last picture.
+void crm_remember_aim_entry(uintptr_t main)
+{
+    if (*(const uint64_t *)(main + HELD) & 0x10)
+        return;
+    draw_view.player = 0;
+    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
+    if (handler != main + 0x332cc0 && handler != main + 0x333df0 && handler != main + 0x3270f0)
+        return;
+    const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    if (!g || (handler == main + 0x3270f0 && g[0x5034] != 11) ||
+        !camera_gameplay(p, g) || !crm_gun_playable_rig(g) ||
+        *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
+        return;
+    const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
+    const uint8_t *gun = state ? *(const uint8_t *const *)(state + 0x38) : 0;
+    if (!gun || *(const uint8_t *const *)(gun + 0x3f8) != p)
+        return;
+    const float *view = (const float *)(g + 0xa8);
+    const float *eye = (const float *)(g + CAMERA_POS);
+    float length2 = 0.f;
+    for (unsigned i = 0; i < 3; ++i) {
+        if (!(__builtin_fabsf(eye[i]) < 1.e8f))
+            return;
+        draw_view.eye[i] = eye[i];
+        draw_view.dir[i] = -view[4*i+2];
+        length2 += draw_view.dir[i] * draw_view.dir[i];
+    }
+    if (!(length2 > .99f && length2 < 1.01f))
+        return;
+    draw_view.game = g;
+    draw_view.gun = gun;
+    draw_view.handler = handler;
+    draw_view.room = *(const uint32_t *)(g + ROOM);
+    draw_view.generation = *(const uint32_t *)(main + 0xb2cc4c);
+    draw_view.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    draw_view.player = p;
+}
+
+void crm_rifle_enter(uintptr_t main, uint8_t *scope)
+{
+    const uint8_t *p = draw_view.player;
+    draw_view.player = 0;
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    if ((draw_view.handler != main + 0x332cc0 && draw_view.handler != main + 0x333df0) ||
+        !p || p != *(const uint8_t *const *)(main + PLAYER) || g != draw_view.game ||
+        !(*(const uint64_t *)(main + HELD) & 0x10) ||
+        *(const uint16_t *)(p + PLAYER_STATE) != 0x600 || !camera_state_allowed(p, g, ENTER_RIFLE_SCOPE) ||
+        *(const uintptr_t *)(main + 0x1265a28) != draw_view.handler ||
+        *(const uint32_t *)(g + ROOM) != draw_view.room ||
+        *(const uint32_t *)(main + 0xb2cc4c) != draw_view.generation ||
+        *(const uint32_t *)(main + INPUT_EPOCH) - draw_view.epoch > 120)
+        return;
+    const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
+    if (!state || *(const uint8_t *const *)(state + 0x38) != draw_view.gun)
+        return;
+    const float *eye = draw_view.eye, *dir = draw_view.dir;
+    float far[3], hit[3], normal[3];
+    for (unsigned i = 0; i < 3; ++i)
+        far[i] = eye[i] + 50000.f * dir[i];
+    unsigned contact = ((cam_ray_fn)(main + CAMERA_RAY))(hit, normal, eye[0], eye[1], eye[2],
+                                                         far[0], far[1], far[2]);
+    const float *local = (const float *)(scope + 0x100);
+    const float *pos = (const float *)(p + PLAYER_POS);
+    float yaw = crm_atan2f(dir[0], dir[2]), pitch = 0.f;
+    float bore = crm_atan2f(local[4], local[5]);
+    if (!(local[5] > 1.f) || !(__builtin_fabsf(local[3]) < local[5]))
+        return;
+    // Account for the offset between the chase camera and the rifle eyepiece
+    // at close range. In open space the two axes simply remain parallel.
+    for (unsigned pass = 0; pass < 3; ++pass) {
+        float dx = dir[0], dy = dir[1], dz = dir[2];
+        if (contact & 1u) {
+            float s = crm_sinf(yaw), c = crm_cosf(yaw);
+            float x = hit[0] - pos[0] - (c*local[0] + s*local[2]);
+            float y = hit[1] - pos[1] - local[1];
+            float z = hit[2] - pos[2] - (c*local[2] - s*local[0]);
+            if (x*dx + y*dy + z*dz > 16.f) {
+                dx = x;
+                dy = y;
+                dz = z;
+            }
+        }
+        float horizontal = __builtin_sqrtf(dx*dx + dz*dz);
+        pitch = clamp_angle(bore - crm_atan2f(dy, horizontal), *(const float *)(scope + 0x130));
+        float forward = crm_sinf(pitch)*local[4] + crm_cosf(pitch)*local[5];
+        yaw = wrap_angle(crm_atan2f(dx, dz) - crm_atan2f(local[3], forward));
+    }
+    if (__builtin_fabsf(yaw) <= 3.14160f && __builtin_fabsf(pitch) <= 1.571f) {
+        *(float *)(p + PLAYER_YAW) = yaw;
+        *(float *)(scope + 0x118) = pitch;
+    }
 }
 
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game)

@@ -67,6 +67,7 @@ void crm_camera_shown(const float *eye_w, const float *tgt_w);
 int crm_camera_renderable(const uint8_t *camera);
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game);
 void crm_center_gun_stance(uintptr_t main, uint8_t *player);
+void crm_remember_aim_entry(uintptr_t main);
 // Display copy hook (crm.c), entered from crt0's crm_hook_display.
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret);
 float crm_sinf(float x);

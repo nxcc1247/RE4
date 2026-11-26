@@ -152,6 +152,54 @@ entry crm_motion_scope
     ret
 .size crm_motion_scope, .-crm_motion_scope
 
+// Scope construction clears the pitch after building the native local sight
+// vector. The regular scope update is the sole owner of both axes afterwards.
+entry crm_rifle_scope_entry
+    str wzr, [x19, #0x118]
+    preserve
+    mov x1, x19
+    sub x0, x30, #0x140
+    sub x0, x0, #0x15, lsl #12
+    bl crm_rifle_enter
+    restore
+    ret
+.size crm_rifle_scope_entry, .-crm_rifle_scope_entry
+
+// 318f50 also takes its mode and start frame on the stack. For a low
+// TMP draw only, feed the ready grip to the original native pose mixer.
+.macro tmp_draw name, return_low
+entry \name
+    sub sp, sp, #112
+    ldp x9, x10, [sp, #112]
+    stp x9, x10, [sp]
+    stp x0, x1, [sp, #16]
+    stp x2, x3, [sp, #32]
+    stp x4, x5, [sp, #48]
+    stp x6, x7, [sp, #64]
+    stp x19, x30, [sp, #80]
+    sub x0, x30, #\return_low
+    sub x0, x0, #0x327, lsl #12
+    add x3, sp, #32
+    bl crm_tmp_draw_tracks
+    mov w19, w0
+    ldp x6, x7, [sp, #64]
+    cbz w19, 1f
+    mov w6, #10
+1:  ldp x4, x5, [sp, #48]
+    ldp x2, x3, [sp, #32]
+    ldp x0, x1, [sp, #16]
+    bl __module_start - (0x23b8000 - 0x318f50)
+    cbz w19, 2f
+    ldr x9, [sp, #24]
+    strh w19, [x9, #0x300]
+2:  ldp x19, x30, [sp, #80]
+    add sp, sp, #112
+    ret
+.size \name, .-\name
+.endm
+tmp_draw crm_tmp_draw_start, 0xe00
+tmp_draw crm_tmp_draw_resume, 0xdac
+
 // The stationary timeout goes through the anchor calculation one last time.
 // Commit the resulting angles now, for relative aim starting on the next tick.
 entry crm_aim_settle_phase

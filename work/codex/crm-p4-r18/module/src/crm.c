@@ -1347,6 +1347,10 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     int frame_start = (ret & 0xFFF) == 0xB74;
     if (frame_start) {
         g_frame_starts++;
+#if CRM_V11_GYRO
+        if (g_main_ok)
+            crm_remember_aim_entry(main_base);
+#endif
         restore_native();
     }
 #if CRM_SPECIAL_POSE
