@@ -118,6 +118,7 @@ def main(package, module):
     print('PASS shared handgun draw finishes before the outgoing pose wraps, with native fallback')
     print('PASS all eight playable armed roles share hand-layer and early-view gates, with native fallback')
     check_ready_handoff(m)
+    check_machine_draw_manual(m)
     check_ready_motion(m, hook)
 
 
@@ -165,6 +166,46 @@ def check_ready_handoff(m):
         assert all(u.reg_read(reg) == value for reg, value in registers)
         assert m.uc.mem_read(MAIN + 0x124ec50, 8) == struct.pack('<Q', 0x110)
     print('PASS shared ready pose stays calibrated while its native blend is active; fire and inputs survive')
+
+
+def check_machine_draw_manual(m):
+    u = m.uc
+    capture = MAIN + 0xb2cd20
+    # The first four TMP rows follow Leon's slot-20 draw with the stick held.
+    # The same controller drives HUNK's equipped TMP and Matilda's burst fire.
+    for handler, slot, phase, state, blend, expected in (
+        (0x3270f0, 11, 1, 0x00000600, 0, 0),
+        (0x3270f0, 11, 2, 0x01000600, 0, 0),
+        (0x3270f0, 11, 2, 0x04010600, 0, 0),
+        (0x3270f0, 11, 3, 0x00010600, 0, 0),
+        (0x3270f0, 11, 3, 0x01010600, 2, 0),
+        (0x3270f0, 11, 3, 0x01010600, 0, 1),
+        (0x3270f0, 11, 4, 0x01010600, 0, 1),
+        (0x3270f0, 11, 3, 0x00020600, 2, 1),
+        (0x3270f0, 0x11, 2, 0x04010600, 0, 1),
+        (HANDGUN, 3, 2, 0x04010600, 0, 1),
+        (0x3351a0, 7, 2, 0x04010600, 0, 1),
+    ):
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        m.w(G + 0x5034, bytes([slot]))
+        m.ww(P + 0x114, state)
+        m.w(P + 0x309, bytes([blend]))
+        m.ww(capture + 0x18, phase)
+        m.ww(capture + 0x4c, 0)
+        for reg, value in ((arm.UC_ARM64_REG_X8, capture), (arm.UC_ARM64_REG_X9, P),
+                           (arm.UC_ARM64_REG_X11, G)):
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + 0x519078, MAIN + 0x519d18, count=40)
+        assert u.reg_read(arm.UC_ARM64_REG_PC) == MAIN + 0x519d18
+        assert bytes(u.mem_read(capture + 0x4c, 4)) == struct.pack('<I', expected)
+        if phase == 2 and slot == 11:
+            # Execute the real first-beam decision without a handgun ticket.
+            m.ww(MAIN + 0xb2cf60, 0)
+            u.reg_write(arm.UC_ARM64_REG_W8, expected)
+            u.reg_write(arm.UC_ARM64_REG_X21, capture)
+            u.emu_start(MAIN + 0x4e2d04, MAIN + 0x4e2d08, count=25)
+            assert u.reg_read(arm.UC_ARM64_REG_PC) == MAIN + 0x4e2d08
+    print('PASS early machine-gun input preserves first-beam alignment through the ready blend')
 
 
 def check_ready_motion(m, hook):

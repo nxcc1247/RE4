@@ -68,6 +68,39 @@ crm_red9_grip:
     br x16
 .size crm_red9_grip, .-crm_red9_grip
 
+// The TMP publishes its first beam in ready substate 0 or 4, before its
+// pitched ready clip has finished blending. A manual-input flag here would
+// cancel the draw solve and briefly publish the level muzzle from that clip.
+// The caller already checked the player, equipped gun, room and aim button.
+// Keep processing real stick/gyro input; delay only the calibration handoff.
+.global crm_machine_draw_manual
+.hidden crm_machine_draw_manual
+crm_machine_draw_manual:
+    adrp x16, __module_start - (0x23b8000 - 0x1265000)
+    ldr x16, [x16, #0xa28]
+    adrp x17, __module_start - (0x23b8000 - 0x327000)
+    add x17, x17, #0xf0
+    cmp x16, x17
+    b.ne 1f
+    add x16, x11, #5, lsl #12
+    ldrb w16, [x16, #0x34]
+    cmp w16, #0x11             // Matilda uses this controller for burst fire
+    b.eq 1f
+    ldrb w16, [x9, #0x116]
+    cmp w16, #2
+    b.hs 1f                   // fire, reload and other actions
+    ldr w16, [x8, #0x18]
+    cmp w16, #3
+    b.lo 2f                   // capture or first visible beam
+    b.hi 1f                   // already using relative aim
+    ldrh w16, [x9, #0x116]
+    cmp w16, #0x101
+    b.ne 2f
+    ldrb w16, [x9, #0x309]
+    cbnz w16, 2f              // native ready mixer still active
+1:  str w12, [x8, #0x4c]
+2:  b __module_start - (0x23b8000 - 0x519d18)
+
 // Keep the title's original event FCV (x5), native frame clock, starting
 // frame and stack arguments. Only change the visual FCVs for a verified
 // late-raising grip; the native mixer interpolates out of the current pose.
