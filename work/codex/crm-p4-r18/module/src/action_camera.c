@@ -175,6 +175,11 @@ static struct {
     float eye[3], dir[3];
 } draw_view;
 
+struct {
+    const uint8_t *player, *gun;
+    uint32_t serial, tmp;
+} crm_handgun_draw;
+
 // The TMP draw and ready handlers use the same weapon archive. The draw's
 // neutral FCV straightens the forearms, even with the torso already pitched.
 // Use the entire ready set so neutral/up/down have identical channel layouts.
@@ -182,6 +187,7 @@ unsigned crm_tmp_draw_tracks(uintptr_t main, const uint8_t *player, const uint16
                              const uint16_t **tracks)
 {
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    crm_handgun_draw.player = 0;
     if (!game || !player || player != *(const uint8_t *const *)(main + PLAYER) ||
         game[0x5034] != 11 || !camera_gameplay(player, game) ||
         !crm_gun_playable_rig(game) || *(const uint16_t *)(player + PLAYER_STATE) != 0x600 ||
@@ -214,6 +220,13 @@ unsigned crm_tmp_draw_tracks(uintptr_t main, const uint8_t *player, const uint16
         return 0;
     for (unsigned i = 0; i < 3; ++i)
         tracks[i] = clips[i+1];
+    const uint8_t *pose = (const uint8_t *)(main + 0xb2cd20);
+    if (*(const uint8_t *const *)pose == player) {
+        crm_handgun_draw.gun = *(const uint8_t *const *)(pose + 8);
+        crm_handgun_draw.serial = *(const uint32_t *)(pose + 0x1c);
+        crm_handgun_draw.tmp = 1;
+        crm_handgun_draw.player = player;
+    }
     return draw[0];
 }
 
@@ -345,11 +358,6 @@ void crm_center_gun_stance(uintptr_t main, uint8_t *player)
 }
 
 
-struct {
-    const uint8_t *player, *gun;
-    uint32_t serial;
-} crm_handgun_draw;
-
 static uint32_t hash_bytes(uint32_t hash, const uint8_t *data, unsigned size)
 {
     for (unsigned i = 0; i < size; ++i)
@@ -405,6 +413,7 @@ const uint8_t *crm_handgun_draw_clip(uintptr_t main, const uint8_t *player,
         return 0;
     crm_handgun_draw.gun = *(const uint8_t *const *)(pose + 8);
     crm_handgun_draw.serial = *(const uint32_t *)(pose + 0x1c);
+    crm_handgun_draw.tmp = 0;
     crm_handgun_draw.player = player;
     return ready;
 }

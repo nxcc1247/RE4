@@ -45,6 +45,10 @@ def main(package, module):
         return direction
 
     registers = [getattr(reg, f'UC_ARM64_REG_X{i}') for i in range(8)]
+    pose = MAIN + 0xb2cd20
+    machine.wq(pose, P)
+    machine.wq(pose + 8, machine.gun)
+    machine.ww(pose + 0x1c, 42)
     for slot, pitch, changes in ((11, -.6, True), (11, .4, False), (11, 0, False),
                                  (17, -.6, False)):
         machine.w(G + 0x5034, bytes([slot]))
@@ -62,6 +66,12 @@ def main(package, module):
                 args[6] = 10
             assert [u.reg_read(r) for r in registers] == args
             assert int.from_bytes(u.mem_read(P + 0x300, 2), 'little') == (12 if changes else 7)
+            for register, value in ((reg.UC_ARM64_REG_X19, P), (reg.UC_ARM64_REG_X20, pose),
+                                    (reg.UC_ARM64_REG_X21, machine.gun)):
+                u.reg_write(register, value)
+            u.reg_write(reg.UC_ARM64_REG_S0, 0x3e800000)  # 1/4 of the draw
+            site(0x540818)
+            assert u.reg_read(reg.UC_ARM64_REG_S0) == (0x3f000000 if changes else 0x3e800000)
     print('PASS TMP draw catches low prepress before the control is seeded, retains timing and events')
 
     def enter():
