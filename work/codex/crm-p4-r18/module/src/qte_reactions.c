@@ -97,19 +97,17 @@ static unsigned attack_category(const uint8_t *actor)
 
 extern __attribute__((visibility("hidden"))) uint32_t crm_settings_word;
 
-int crm_qte_check_button(void *actions, const struct ActionWork *work, uintptr_t main)
+int crm_qte_auto_reaction(const struct ActionWork *work, uintptr_t main)
 {
-    typedef int (*CheckButton)(void *, const struct ActionWork *);
-    int native = ((CheckButton)(main + 0x6c10))(actions, work);
     const unsigned flags = crm_settings_word;
-    if (native || !(flags & (QTE_SCENE | QTE_BOSS)))
-        return native;
+    if (!(flags & (QTE_SCENE | QTE_BOSS)))
+        return 0;
 
     switch (work->button) {
     case 3: case 4: case 17: case 18:
         break;
     default:
-        return native;
+        return 0;
     }
     const uintptr_t callback = work->callback - main;
     for (size_t i = 0; i < sizeof reactions / sizeof reactions[0]; ++i) {
@@ -119,5 +117,5 @@ int crm_qte_check_button(void *actions, const struct ActionWork *work, uintptr_t
             return (flags & category) != 0;
         }
     }
-    return native;
+    return 0;
 }

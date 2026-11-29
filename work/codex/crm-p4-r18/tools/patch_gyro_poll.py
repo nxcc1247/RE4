@@ -80,6 +80,8 @@ HOOKS = (
     (0x1e0db4, 0x9404fab1, 'crm_walk_busy'),
     (0x1dce34, 0x1e210804, 'crm_walk_turn_rate'),
     (0x1de0e4, 0x1a9f27f7, 'crm_sprint_forward'),
+    (0xa658, 0x94000d12, 'crm_wall_contact'),  # native wall solve with a contact normal
+    (0xa704, 0x94000ce7, 'crm_wall_contact'),  # same solve without a normal output
     (0x655cc4, 0xd63f0200, 'crm_walk_motion'),  # player motion and pre-IK layer
     (0x2b7dac, 0x97ff4df1, 'crm_walk_root_hook'),
     (0x311778, 0x940d114a, 'crm_notify_player_motion'),

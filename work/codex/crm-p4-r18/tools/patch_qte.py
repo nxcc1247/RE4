@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Patch QTE/grab call sites to redirect into a local module.
 
-Candidate patch built only on supported paths. Uses native targets for the
-crm_scene_mash, crm_scene_quick, crm_boss_mash, and crm_grab_count symbols.
+Route active events to their own progress or completion code after retail input handling.
 
 Usage:
     python tools/patch_qte.py <src> <out> <local_module_elf> [--check]
@@ -16,28 +15,43 @@ import patchdiff as pd
 import crm_build as cb
 from patch_gyro_poll import symbol, _bl, MOD_DELTA
 
-# (site, native_target, name) family tuples; original BL is derived from source.
-FAMILIES = (
-    ('scene_mash', 0x261390,
-     (0x1bca68, 0x179a38, 0x208238, 0x2e7708, 0x3ecf30, 0x3eeeac, 0x3eef5c,
-      0x41f80c, 0x41f820, 0x448bc8, 0x448c74,
-      # Engaged mechanisms with a one-way native progress accumulator.
-      0x39af48, 0x3adf2c, 0x3bf0b4, 0x3e9efc)),
-    ('scene_quick', 0x6c10,
-     (0x6a04,)),
-    ('boss_mash', 0x261390,
-     (0x104328, 0x104ce0, 0x104da4, 0x306ef4)),
-    ('grab_count', 0x337080,
-     (0xb7f1c, 0xb9188, 0xb9198, 0xbac98, 0xbaf44, 0xbaf54, 0xbbdb4, 0xfe468, 0x11de0c,
-      0x122914, 0x13ff10, 0x142798, 0x143678, 0x14cf54, 0x14e1fc,
-      0x15b1f0, 0x15d098, 0x1721a8, 0x197d60)),
-)
+# The same table assembles the retail continuations and validates the displaced
+# instruction. A wrong condition or destination must fail before packaging.
+def event_sites():
+    table = Path(__file__).resolve().parents[1] / 'module/src/qte_events.inc'
+    for line in table.read_text(encoding='ascii').splitlines():
+        if not line or line.startswith('//'):
+            continue
+        kind, args = line.split(' ', 1)
+        name, *values = args.split(', ')
+        yield kind, 'crm_' + name, values
 
-EDITS = tuple(
-    (site, target, f'crm_{name}')
-    for name, target, sites in FAMILIES
-    for site in sites
-)
+
+def decision_edits():
+    for kind, name, values in event_sites():
+        if kind == 'step':
+            _, site, advance, idle = (int(value, 0) for value in values)
+            if advance == site + 4:
+                op, dest = 0x34000000, idle  # cbz w0, idle
+            else:
+                assert idle == site + 4
+                op, dest = 0x35000000, advance  # cbnz w0, advance
+            word = op | (((dest - site) // 4 & 0x7ffff) << 5)
+        elif kind == 'escape':
+            site, cond, dest, taken = values
+            site, dest = int(site, 0), int(dest, 0)
+            condition = {'hs': 2, 'lo': 3, 'hi': 8, 'ls': 9}[cond]
+            assert bool(int(taken)) == (cond in ('hi', 'hs'))
+            word = 0x54000000 | (((dest - site) // 4 & 0x7ffff) << 5) | condition
+        elif kind == 'select_escape':
+            offset, dst, priority = values
+            site = int(offset, 0)
+            rd, rn = int(dst[1:]), int(priority[1:])
+            word = 0x1a808000 | (rd << 16) | (rn << 5) | rd  # csel dst, priority, dst, hi
+        else:
+            raise ValueError(kind)
+        yield site, word, name
+
 
 # Each reaction hook follows a native prompt and enters its existing success path.
 SCENE_REACTIONS = (
@@ -66,7 +80,8 @@ def main():
 
     orig_source = pd.apply('main', src)
     expected = bytearray(orig_source)
-    edits = [(site, _bl(site, target), name) for site, target, name in EDITS]
+    edits = list(decision_edits())
+    edits.append((0x6a08, 0x3607f780, 'crm_reaction_dispatch'))
     edits.extend((site, word, name) for site, word, name, _ in SCENE_REACTIONS)
     for site, old, name in edits:
         (cur,) = struct.unpack_from('<I', expected, site)

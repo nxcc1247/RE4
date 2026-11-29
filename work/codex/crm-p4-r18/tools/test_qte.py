@@ -3,7 +3,7 @@ import struct
 import sys
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import *
-from patch_qte import EDITS, SCENE_REACTIONS
+from patch_qte import event_sites, SCENE_REACTIONS
 from test_playable_roles import ROLES
 from test_c6_special import G, M, MAIN, MODDELTA, P
 
@@ -27,37 +27,76 @@ def main(actor, flags):
     m.ww(P + 0x114, 4)
     m.wq(P + 0x478, enemy)
     m.wq(enemy + 0x478, P)
-    # Controls, real data, and original native predicates are exercised on all inactive paths.
-    bit_by_symbol = {'crm_scene_mash': 1, 'crm_grab_count': 2, 'crm_boss_mash': 3}
+    def word(address):
+        return int.from_bytes(u.mem_read(address, 4), 'little')
 
-    def run(site, flags, mask=0x80000):
-        m.ww(settings, flags)
-        for reg, value in ((UC_ARM64_REG_X0, mask), (UC_ARM64_REG_X1, work),
-                           (UC_ARM64_REG_X19, enemy), (UC_ARM64_REG_X20, work)):
-            u.reg_write(reg, value)
-        u.emu_start(MAIN + site, MAIN + site + 4, count=4000)
-        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + site + 4
+    def until_either(start, a, b):
+        # A continuation can be immediately adjacent to the patched branch.
+        hooks = [u.hook_add(UC_HOOK_CODE, lambda uc, *args: uc.emu_stop(), begin=MAIN+pc, end=MAIN+pc)
+                 for pc in (a, b)]
+        try:
+            u.emu_start(MAIN + start, 0, count=1000)
+            return u.reg_read(UC_ARM64_REG_PC) - MAIN
+        finally:
+            for hook in hooks:
+                u.hook_del(hook)
+
+    for kind, name, fields in event_sites():
+        if kind == 'step':
+            bit, site, advance, idle = (int(x, 0) for x in fields)
+            assert word(MAIN + site - 4) == 0x94000000 | (((0x261390 - site + 4) // 4) & 0x3ffffff)
+            for flags in range(16):
+                for manual in (0, 0x80000):
+                    m.wq(pad + 0x20, manual)
+                    m.ww(settings, flags)
+                    u.reg_write(UC_ARM64_REG_X0, 0x80000)
+                    dest = until_either(site-4, advance, idle)
+                    assert dest == (advance if manual or flags & (1 << bit) else idle), name
+                    # Even when the event advances automatically the real input is zero.
+                    assert u.reg_read(UC_ARM64_REG_W0) == (0xffffffff if manual else 0)
+                    assert word(pad + 0x20) == manual
+        else:
+            site = int(fields[0], 0)
+            for linked in (False, True):
+                m.wq(enemy + 0x478, P if linked else 0)
+                for state in (4, 6):
+                    m.ww(P + 0x114, state)
+                    for flags in (0, 2, 4, 8, 14):
+                        m.ww(settings, flags)
+                        auto = linked and state == 4 and flags & 4
+                        # LT, EQ, GT from the real unsigned struggle comparison.
+                        for nzcv, cmp in ((0x80000000, -1), (0x60000000, 0), (0x20000000, 1)):
+                            u.reg_write(UC_ARM64_REG_NZCV, nzcv)
+                            u.reg_write(UC_ARM64_REG_X0, 9)
+                            u.reg_write(UC_ARM64_REG_X19, enemy)
+                            if kind == 'escape':
+                                _, cond, target, accept_taken = fields
+                                target = int(target, 0)
+                                take = {'hi':cmp > 0, 'hs':cmp >= 0, 'ls':cmp <= 0, 'lo':cmp < 0}[cond]
+                                if auto:
+                                    take = bool(int(accept_taken))
+                                assert until_either(site, site+4, target) == (target if take else site+4), name
+                            else:
+                                dst, priority = [globals()['UC_ARM64_REG_W'+x[1:]] for x in fields[1:]]
+                                u.reg_write(dst, 17)
+                                u.reg_write(priority, 9999)
+                                u.emu_start(MAIN + site, MAIN + site+4, count=100)
+                                assert u.reg_read(dst) == (9999 if auto or cmp > 0 else 17)
+                            assert u.reg_read(UC_ARM64_REG_W0) == 9 and word(P + 0x684) == 6
+                            assert u.reg_read(UC_ARM64_REG_NZCV) == nzcv
         assert u.reg_read(UC_ARM64_REG_SP) == sp
-        assert u.reg_read(UC_ARM64_REG_X19) == enemy and u.reg_read(UC_ARM64_REG_X20) == work
-        assert int.from_bytes(u.mem_read(P + 0x684, 4), 'little') == 6
-        return u.reg_read(UC_ARM64_REG_X0) & 0xffffffff
-
-    for site, native, name in EDITS:
-        if name == 'crm_scene_quick':
-            continue
-        for flags in range(16):
-            for manual in (0, 0x80000):
-                m.wq(pad + 0x20, manual)
-                active = bool(flags & (1 << bit_by_symbol[name]))
-                want = (127 if active else 9) if name == 'crm_grab_count' else (0xffffffff if active or manual else 0)
-                assert run(site, flags) == want, (hex(site), flags, manual, want)
-                assert bytes(u.mem_read(pad + 0x20, 8)) == struct.pack('<Q', manual)
-    m.wq(enemy + 0x478, 0)
-    assert run(0xfe468, 4) == 9
     m.wq(enemy + 0x478, P)
-    m.ww(P + 0x114, 6)
-    assert run(0xfe468, 4) == 9
-    print('PASS all three independent QTE bits, input forwarding and manual fallback')
+    m.ww(P + 0x114, 4)
+    print('PASS native input results and grab counts preserved through every automatic event decision')
+
+    def run(site, flags):
+        assert site == 0x6a04
+        m.ww(settings, flags)
+        u.reg_write(UC_ARM64_REG_X1, work)
+        u.reg_write(UC_ARM64_REG_X20, work)
+        dest = until_either(site, 0x6a0c, 0x68f8)
+        assert dest in (0x6a0c, 0x68f8)
+        return int(dest == 0x6a0c)
 
     # Both events use the native reaction handler. An unrelated callback stays manual.
     quick_cases = [(37, 3, 0x1bcfa0, True),
@@ -246,6 +285,8 @@ def main(actor, flags):
 
     escape_checks = (
         (0xbbdb4, 0xbbdc0, 0xbbf4c),
+        (0xe3908, 0xe3928, 0xe3914),
+        (0xebcc8, 0xebce8, 0xebcd4),
         (0x14cf54, 0x14cf60, 0x14d020),
         (0x197d60, 0x197d8c, 0x197d9c),
     )
@@ -398,7 +439,28 @@ def main(actor, flags):
     print('PASS native manual success and failure in both controller layouts')
 
 
+def check_grab_readers(package):
+    # The remaining direct reader is El Gigante's animation blend weight.
+    # It scales the count to 0..255 and never decides whether the player escapes.
+    from patchdiff import TEXT_END, apply, flat
+    def readers(game):
+        return {pc * 4 for pc, (insn,) in enumerate(struct.iter_unpack('<I', game[:TEXT_END['main']]))
+                if insn == (0x94000000 | ((0x337080 // 4 - pc) & 0x3ffffff))}
+    callers = readers(flat('main'))
+    assert readers(apply('main', package)) == callers
+    for kind, name, fields in event_sites():
+        if kind not in ('escape', 'select_escape'):
+            continue
+        decision = int(fields[0], 0)
+        previous = max(pc for pc in callers if pc < decision)
+        assert decision - previous <= 48, name
+        callers.remove(previous)
+    assert callers == {0x102c00}, sorted(map(hex, callers))
+    print('PASS 22 native struggle decisions and one animation-only reader accounted for')
+
+
 if __name__ == '__main__':
+    check_grab_readers(Path(sys.argv[1]))
     for role in ROLES:
         main(*role)
     print('PASS all nine playable contexts')

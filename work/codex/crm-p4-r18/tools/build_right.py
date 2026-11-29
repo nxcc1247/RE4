@@ -232,6 +232,8 @@ def main():
                                 str(module / 'subsdk1.elf')])
         run('walking-strafe-tests', [sys.executable, 'tools/test_walking_strafe.py',
                                     str(gyro_package), str(module / 'subsdk1.elf')])
+        run('sacrifice-ramp-tests', [sys.executable, 'tools/test_sacrifice_ramp.py',
+                                     str(gyro_package), str(module / 'subsdk1.elf')])
         run('walk-gait-tests', [sys.executable, 'tools/test_walk_gait.py',
                                 str(gyro_package), str(module / 'subsdk1.elf')])
         if settings_menu:

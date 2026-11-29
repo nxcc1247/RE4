@@ -19,6 +19,7 @@ SECTIONS
         KEEP(*(.text.gyro_hooks))
         KEEP(*(.text.walk_turn))
         KEEP(*(.text.walk_gait))
+        KEEP(*(.text.crm_wall_contact))
         KEEP(*(.text.red9_grip))
         KEEP(*(.text.handgun_ray))
         KEEP(*(.text.action_camera))
