@@ -134,7 +134,7 @@ def main(actor, flags):
     queued_reactions = {
         2: {
             26: (0x2e74c0,),
-            37: (0x1bcfa0, 0x1bd450, 0x2de670, 0x2deb10, 0x3f2f70, 0x4320b0, 0x470070),
+            37: (0x1bcfa0, 0x1bd450, 0x2de670, 0x2deb10, 0x3724c0, 0x3f2f70, 0x4320b0, 0x470070),
             48: (0x3d1670, *range(0x420260, 0x420320, 0x20)),
             65: (0x485360,),
         },
@@ -177,7 +177,7 @@ def main(actor, flags):
     m.w(work + 0x18, bytes((37, 11, 0, 18)))
     assert run(0x6a04, 0) == 1
     m.wq(pad + 0x20, 0)
-    print('PASS all 38 timed callback identities, boss IDs, settings and normal-action exclusions')
+    print('PASS all 39 timed callback identities, boss IDs, settings and normal-action exclusions')
 
     general_regs = tuple(globals()[f'UC_ARM64_REG_X{i}'] for i in range(30))
     for site, _, _, success in SCENE_REACTIONS:
@@ -347,6 +347,30 @@ def main(actor, flags):
                     assert actual == (0x80000480 if success else 0x480)
     u.hook_del(hook)
     print('PASS barn intro EVD prompt scheduling and native success flag in both layouts')
+
+    # r104 registers a type-zero callback; it writes the success bit directly.
+    for style in (0, 1):
+        m.ww(styles, style)
+        for alternate in (0, 1):
+            marker = 0x480 | (alternate << 26)
+            button = (18 if style else 3) if alternate else 4
+            for flags in (0, 2, 4, 8, 14):
+                m.ww(settings, flags)
+                m.ww(intro_result, marker)
+                m.w(action, bytes(0x208))
+                m.wq(pad + 0x18, 0)
+                m.wq(pad + 0x20, 0)
+                u.reg_write(UC_ARM64_REG_X20, MAIN + 0xb1ae08)
+                u.emu_start(MAIN + 0x36fe98, MAIN + 0x36fee4, count=300)
+                queued = action + 0x88
+                assert tuple(u.mem_read(queued + 0x18, 4)) == (37, 5, 0, button)
+                assert int.from_bytes(u.mem_read(queued + 8, 8), 'little') == MAIN + 0x3724c0
+                u.reg_write(UC_ARM64_REG_X1, queued)
+                u.reg_write(UC_ARM64_REG_X20, queued)
+                result = until_either(0x6a04, 0x6a38, 0x68f8)
+                assert result == (0x6a38 if flags & 2 else 0x68f8)
+                assert word(intro_result) == (marker | (0x80000000 if flags & 2 else 0))
+    print('PASS bound Leon and Luis axe dodge, real registration and event flag')
 
     # Run the original crank handlers through their actual accumulation branches.
     # A live register combination bypasses the unrelated sound call.

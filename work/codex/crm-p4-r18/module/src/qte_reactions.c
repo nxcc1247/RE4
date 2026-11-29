@@ -61,6 +61,8 @@ static const struct Reaction reactions[] = {
     {0x150a30, ACT_STOOP, QTE_BOSS},
     {0x1514e0, ACT_GUARD, QTE_BOSS},
     {0x3934d0, ACT_GUARD, QTE_BOSS},
+    // The bound Leon/Luis axe dodge in r104 dispatches immediately.
+    {0x3724c0, ACT_GUARD, QTE_SCENE},
     // Rock fall, chase, falling objects and the minecart leap.
     {0x1bcfa0, ACT_GUARD, QTE_SCENE},
     {0x1bd450, ACT_GUARD, QTE_SCENE},
