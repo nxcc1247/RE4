@@ -35,14 +35,14 @@ entry crm_buttons_route
 1:  ret
 .size crm_buttons_route, .-crm_buttons_route
 
-// x3 contains native held input, including KEY_RUN. Retire the L3 latch.
+// Choose the field gait. A held reload can finish through its native lowering clip.
 entry crm_buttons_run
     modern w16
     adrp x17, reload_sprint
     add x17, x17, :lo12:reload_sprint
-    tbz w16, #4, .Lstock_run
     sub x11, x30, #0x1bf, lsl #12
-    sub x11, x11, #0x9cc         // main
+    sub x11, x11, #0x9cc
+    tbz w16, #4, .Lstock_run
     cbz x0, .Lcheck_reload_exit
     ldr w8, [x0, #0x114]
     and w8, w8, #0xffffff
@@ -87,8 +87,7 @@ entry crm_buttons_run
     ldr x10, [x17, #8]
     cmp x9, x10
     b.ne .Lforget_reload
-    ldr x9, [x2, #0x10]        // sprint must already be latched
-    tbz x9, #6, .Lforget_reload
+    // crm_run_intent validates the previous owner, epoch and room itself.
     tst x3, #0x10               // held gun or knife takes control immediately
     b.ne .Lforget_reload
     tbnz x3, #11, .Lforget_reload
@@ -111,15 +110,30 @@ entry crm_buttons_run
 .Lforget_reload:
     str xzr, [x17]
 .Lrun_latch:
-    add x16, x30, #0x22, lsl #12
-    add x16, x16, #0xb78
-    br x16
+    sub x7, x30, #0x1bf, lsl #12
+    sub x7, x7, #0x9cc
+    b crm_run_intent
 .Lstock_run:
     str xzr, [x17]
-    str xzr, [x4]
-    mov x0, x3
-    ret
+    b .Lrun_latch
 .size crm_buttons_run, .-crm_buttons_run
+
+// End of the pad task. Event handlers see real directions and mapped
+// buttons even if the orbit implementation used a forward stride internally.
+entry crm_publish_field_input
+    adrp x16, crm_field_sample
+    add x16, x16, :lo12:crm_field_sample
+    ldr x17, [x16]
+    str xzr, [x16]
+    eor x17, x17, x24
+    cbnz x17, .Lpublish
+    ldr x8, [x16, #8]
+    str x8, [x24, #0x18]
+    mov x28, x8
+.Lpublish:
+    str x8, [x24, #0x10]
+    ret
+.size crm_publish_field_input, .-crm_publish_field_input
 
 // Native ordinary stance predicate and the existing B-to-reload extension.
 entry crm_buttons_reload_free

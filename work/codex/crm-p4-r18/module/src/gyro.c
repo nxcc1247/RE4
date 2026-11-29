@@ -27,7 +27,7 @@ enum {
 };
 
 typedef struct {
-    uint64_t timestamp, sequence;
+    uint64_t interval_ns, sequence;
     float acceleration[3], rate[3], orientation[12];
     uint32_t attributes, padding;
 } MotionSample;
@@ -47,6 +47,7 @@ static struct {
     uint64_t sequence;
     uint32_t id, style, handle;
     int started, seeded, mode, used, warming;
+    unsigned idle_polls;
     enum CrmCampaign campaign;
     AimMotion pending;
 } motion;
@@ -110,7 +111,9 @@ static float usable_rate(float rate)
 {
     // nn::hid reports turns per second. Ignore idle noise and invalid samples.
     float magnitude = rate < 0.f ? -rate : rate;
-    return magnitude >= 0.004f && magnitude <= 8.0f ? rate : 0.0f;
+    if (!(magnitude > .006f && magnitude <= 8.f))
+        return 0.f;
+    return __builtin_copysignf(magnitude - .006f, rate);
 }
 
 static int aim_mode(uintptr_t main, uintptr_t player)
@@ -172,11 +175,12 @@ void crm_gyro_sample(uintptr_t main)
     motion.mode = mode;
     motion.aim_owner = player;
     if (!mode && !warming) {
-        if (!(crm_settings_word & 1u))
+        if (motion.started && (!(crm_settings_word & 1u) || ++motion.idle_polls >= 90))
             stop_sensor();
         return;
     }
 
+    motion.idle_polls = 0;
     if (!motion.sdk)
         motion.sdk = sdk_base(main);
     if (!motion.sdk)
@@ -206,9 +210,23 @@ void crm_gyro_sample(uintptr_t main)
     float elapsed = game ? *(const float *)(game + 0xa4) : 0.0f;
     if (!(elapsed > 0.0f && elapsed <= 3.0f))
         return;
+    // HID reports turns/s. Integrate fresh samples in seconds; a stalled
+    // controller cannot release a backlog of motion into a new frame.
+    float seconds = elapsed / 30.f;
+    uint64_t gap = sample.sequence - previous;
+    if (gap > 32 || sample.interval_ns > 100000000)
+        return;
+    if (sample.interval_ns) {
+        float measured = (float)sample.interval_ns * (float)gap * 1.e-9f;
+        if (measured > .1f)
+            return;
+        seconds = measured;
+    }
+    float gain = 6.28318531f * seconds *
+                 ((float)crm_sensitivity(crm_settings_word) / CRM_SENSITIVITY_DEFAULT);
     motion.pending = (AimMotion){
-        usable_rate(sample.rate[style == 2 ? 1 : 2]),
-        usable_rate(sample.rate[0]),
+        usable_rate(sample.rate[style == 2 ? 1 : 2]) * gain,
+        usable_rate(sample.rate[0]) * gain,
     };
 }
 
@@ -219,80 +237,66 @@ void crm_gyro_report(float result[3])
     result[2] = (float)motion.started;
 }
 
-typedef struct {
-    int32_t x, y;
-    uint32_t other[4];
-} RightStick;
-
-static RightStick aim_stick;
-
-static int32_t combine_axis(int32_t physical, float rate)
+// Use the same angular units for both signs, for every weapon and stance.
+// The retail input routines still consume the real, unmodified right stick.
+static int pending_motion(uintptr_t main, uintptr_t player, int mode)
 {
-    if (rate == 0.0f)
-        return physical;
-    float gain = (240.0f / CRM_SENSITIVITY_DEFAULT) * crm_sensitivity(crm_settings_word);
-    float mapped = (float)physical + rate * gain;
-    if (mapped <= -63.0f)
-        return -63;
-    if (mapped >= 63.0f)
-        return 63;
-    return (int32_t)(mapped + (mapped < 0.0f ? -0.5f : 0.5f));
+    return motion.mode == mode && motion.aim_owner == player &&
+           (motion.pending.yaw || motion.pending.pitch) &&
+           motion.campaign == crm_campaign(*(const void *const *)(main + GAME)) &&
+           aim_mode(main, player) == mode;
 }
 
-const RightStick *crm_gyro_stick(const RightStick *native, uintptr_t main,
-                                uintptr_t owner, int mode)
+void crm_apply_aim_motion(uintptr_t main, uintptr_t owner, unsigned source)
 {
+    int scoped = source == 2;
     uintptr_t player = owner;
-    // Both ordinary weapon input paths arrive here even with motion disabled.
-    if (mode == 1 && native)
-        crm_center_gun_stance(main, (uint8_t *)owner);
-    if (mode == 2) {
-        if (*(const uintptr_t *)(main + SCOPE_CAMERA) != owner)
-            return native;
+    if (scoped) {
+        if (!owner || owner != *(const uintptr_t *)(main + SCOPE_CAMERA))
+            return;
         player = *(const uintptr_t *)(main + PLAYER);
+    } else {
+        crm_center_gun_stance(main, (uint8_t *)owner);
     }
-    if (!native || motion.used || motion.mode != mode || motion.aim_owner != player ||
-        motion.campaign != crm_campaign(*(const void *const *)(main + GAME)) ||
-        aim_mode(main, player) != mode)
-        return native;
+    if (motion.used || !pending_motion(main, player, scoped ? 2 : 1))
+        return;
 
-    // Map a rate of about a quarter turn per second to full stick travel.
-    // The native consumers apply the game's inversion setting to this input.
-    int32_t x = combine_axis(native->x, -motion.pending.yaw);
-    int32_t y = combine_axis(native->y, motion.pending.pitch);
-    if (x == native->x && y == native->y)
-        return native;
-
+    const uint32_t *system = *(const uint32_t *const *)(main + 0xb1ae10);
+    float pitch = motion.pending.pitch;
+    if (system && (*system >> 31))
+        pitch = -pitch;
+    float *body = (float *)(player + 0xb4);
+    if (!(__builtin_fabsf(*body) <= 6.283186f))
+        return;
+    if (scoped) {
+        float *angle = (float *)(owner + 0x118);
+        float lo = *(const float *)(owner + 0x124), hi = *(const float *)(owner + 0x130);
+        if (!(lo < hi && *angle >= lo && *angle <= hi))
+            return;
+        *angle = __builtin_fmaxf(lo, __builtin_fminf(hi, *angle - pitch));
+    } else {
+        // Retail stores current, requested and recoil offsets in this order.
+        // Both controllers consume their own record after this callback.
+        float *aim = (float *)(main + (source == 1 ? 0x1265a08 : 0x12661c4));
+        if (!(aim[1] >= -1.f && aim[1] <= 1.f))
+            return;
+        aim[1] = __builtin_fmaxf(-1.f, __builtin_fminf(1.f, aim[1] + pitch));
+        if (aim[2] == 0.f)
+            aim[0] = aim[1];
+    }
+    float yaw = *body + motion.pending.yaw;
+    if (yaw > 3.14159265f) yaw -= 6.28318531f;
+    if (yaw < -3.14159265f) yaw += 6.28318531f;
+    *body = yaw;
     motion.used = 1;
-    aim_stick = *native;
-    aim_stick.x = x;
-    aim_stick.y = y;
-    return &aim_stick;
 }
 
-// The weapon calibration and shoulder camera check manual input at different
-// points in the frame. Both need the same decision, including before the
-// native stick consumer runs. An early query never consumes motion.
 int crm_gyro_manual_input(uintptr_t main)
 {
-    uintptr_t game = *(const uintptr_t *)(main + GAME);
-    uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-    if (!crm_gun_playable_rig((const uint8_t *)game) ||
-        motion.campaign != crm_campaign((const void *)game) || motion.mode != 1 ||
-        motion.aim_owner != player || aim_mode(main, player) != 1)
-        return 0;
-    if (motion.used)
-        return aim_stick.x || aim_stick.y;
-    return combine_axis(0, -motion.pending.yaw) || combine_axis(0, motion.pending.pitch);
+    return pending_motion(main, *(const uintptr_t *)(main + PLAYER), 1);
 }
 
 int crm_gyro_aim_active(uintptr_t main)
 {
-    if (motion.used) {
-        uintptr_t player = *(const uintptr_t *)(main + PLAYER);
-        return (aim_stick.x || aim_stick.y) && motion.aim_owner == player &&
-               motion.campaign == crm_campaign(*(const void *const *)(main + GAME)) &&
-               aim_mode(main, player) == 1;
-    }
     return crm_gyro_manual_input(main);
 }

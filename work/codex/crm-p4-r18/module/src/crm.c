@@ -274,9 +274,11 @@ static size_t put_ints(char *b, size_t i, const char *tag, const int32_t *v, int
 // state: 0 = no camera frame since the last copy, 1 = ours equals native, 2 = ours differs
 static int g_disp_state, g_disp_aim, g_disp_hold;
 static float g_disp_eye[3], g_disp_tgt[3];
+#if CRM_TELEMETRY
 static float g_nat_eye[3], g_nat_tgt[3];      // native frame result in world space (for telemetry)
 static float g_disp_dev[3];                   // last copy: state, native display vs native frame eye/target
 static float g_va[3], g_vp[3];                // last copy: view yaw/pitch (deg) of native frame, P4R1 display, shown
+#endif
 static float g_raise_cleared;                 // last deferred raise turn cleared on an aim press (rad)
 static uint32_t g_raise_count;
 static uint32_t g_frame_starts;               // frame-start display copies, used for capture freshness
@@ -307,12 +309,14 @@ static float g_body, g_pos[3];
 __attribute__((unused)) static int g_special_armed;                   // C6 special aim session
 __attribute__((unused)) static uintptr_t g_special_owner, g_special_ctl;
 
+#if CRM_TELEMETRY
 static void view_angles(const float *e, const float *t, float *yaw, float *pitch)
 {
     float dx = t[0] - e[0], dy = t[1] - e[1], dz = t[2] - e[2];
     *yaw = crm_atan2f(dx, dz) * 57.29578f;
     *pitch = crm_atan2f(dy, __builtin_sqrtf(dx * dx + dz * dz)) * 57.29578f;
 }
+#endif
 // Knife-only phase-0 trampoline. Entered from subsdk0+0x34191c with aim_gate's original
 // ABI (w0 mode, x1 main, x2 player). x17 is preserved; it branches back to the real
 // phase_ok/fail path so every common gate check still runs. See patch_knife_phase0.py.
@@ -1244,11 +1248,13 @@ static void crm_record_shown(const float *eye, const float *tgt)
 
 static uint32_t g_disp_count, g_disp_set;     // copies so far; copy count when the state was set
 
+#if CRM_TELEMETRY
 static void xf3(const float *m, const float *l, float *w)
 {
     for (int r = 0; r < 3; r++)
         w[r] = m[r * 4] * l[0] + m[r * 4 + 1] * l[1] + m[r * 4 + 2] * l[2] + m[r * 4 + 3];
 }
+#endif
 
 static float dist3(const float *a, const float *b)
 {
@@ -1316,7 +1322,9 @@ static int publish_camera_pose(uintptr_t main_base, uint8_t *dst,
         return 0;
 #endif
     crm_camera_shown(eye, tgt);                       // blends go on from what is really shown
+#if CRM_TELEMETRY
     view_angles(eye, tgt, &g_va[2], &g_vp[2]);
+#endif
     for (int k = 0; k < 6; k++)
         g_restore_nat[k] = ((const float *)(dst + 0xA4))[k];
     memcpy(dst, tmp, 0x30);                           // view matrix rows (translation = our eye)
@@ -1376,6 +1384,7 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     if (last)
         g_disp_state = 0;
     const float *ne = (const float *)(src + 0xA4), *nt = (const float *)(src + 0xB0);
+#if CRM_TELEMETRY
     g_disp_dev[0] = (float)state;
     g_disp_dev[1] = dist3(ne, g_nat_eye);
     g_disp_dev[2] = dist3(nt, g_nat_tgt);
@@ -1383,6 +1392,7 @@ void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret)
     view_angles(ne, nt, &g_va[1], &g_vp[1]);
     g_va[2] = g_va[1];
     g_vp[2] = g_vp[1];
+#endif
 
 int sv_apply = 0;
     float sv_tgt[3] = {0.0f, 0.0f, 0.0f};
@@ -1661,11 +1671,13 @@ int crm_camera_hook(uint8_t *frame, uintptr_t owner, uintptr_t main_base)
         copy[c] = frame[c];
     env.cam_store = 0;
     int done = crm_camera_frame(copy, &env, &rep);
+#if CRM_TELEMETRY
     if (done) {                                       // native frame result in world space
         const float *m = (const float *)(frame + 0x58);
         xf3(m, (const float *)(frame + 0x08), g_nat_eye);
         xf3(m, (const float *)(frame + 0x14), g_nat_tgt);
     }
+#endif
 #if CRM_DISPLAY && !CRM_PASSTHROUGH
     g_disp_state = 0;
     if (done) {

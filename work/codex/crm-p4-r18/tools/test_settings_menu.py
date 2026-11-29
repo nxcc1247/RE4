@@ -18,6 +18,7 @@ def check_settings_store(m, module, settings):
              4: b'CRM\x03\x00\xff\x0b\xf4', 5: b'CRM\x03\x00\xff\x07\x00'}
     uid = 0
     writes = []
+    mount_available = True
     def sdk(uc, address, *_):
         a, b, c, d = (uc.reg_read(r) for r in (UC_ARM64_REG_X0, UC_ARM64_REG_X1,
                                                UC_ARM64_REG_X2, UC_ARM64_REG_X3))
@@ -25,6 +26,8 @@ def check_settings_store(m, module, settings):
         result = 0
         if offset == 0x21fd60:
             result = mgr
+        elif offset == 0x6547c0 and not mount_available:
+            result = 0x402
         elif offset == 0x654810:  # Open file for the active Switch user.
             if uid not in files:
                 result = 0x202
@@ -66,6 +69,15 @@ def check_settings_store(m, module, settings):
             m.wq(mgr + 0x10, uid)
             assert call('crm_settings_load') == expected | 6 << 8
         assert writes == [1,2,3]
+        mount_available = False
+        assert call('crm_settings_change', 5, 1) == (1 | 6 << 8)
+        assert u.reg_read(UC_ARM64_REG_X0) == 0
+        uid = 2
+        m.wq(mgr + 0x10, uid)
+        assert call('crm_settings_load') == 1
+        mount_available = True
+        assert call('crm_settings_change', 5, 1) == (0x19 | 7 << 8)
+        assert writes == [1,2,3,2]
     finally:
         for hook in hooks:
             u.hook_del(hook)
@@ -157,7 +169,17 @@ def check_reload_sprint(package, elf):
             u.reg_write(reg, value)
         u.emu_start(MAIN + 0x1bf9c8, MAIN + 0x1bf9cc, count=5000)
         assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x1bf9cc
-        return u.reg_read(UC_ARM64_REG_X0)
+        internal = u.reg_read(UC_ARM64_REG_X0)
+        # Pad publication returns the physical mapped mask, even while a run
+        # is active. Scripted rooms, cranks and menus can read both axes.
+        original_axes = bytes(u.mem_read(raw, 8))
+        u.reg_write(UC_ARM64_REG_X8, internal | 1)
+        u.reg_write(UC_ARM64_REG_X19, raw)
+        u.reg_write(UC_ARM64_REG_X24, pad)
+        u.emu_start(MAIN + 0x260aa0, MAIN + 0x260aa4, count=64)
+        assert bytes(u.mem_read(raw, 8)) == original_axes
+        assert int.from_bytes(u.mem_read(pad + 0x18, 8), 'little') == held & ~64
+        return internal
 
     for slot, handler, release in ((11, 0x3270f0, 0x1030600),
                                    (9, 0x332cc0, 0x30600), (10, 0x332cc0, 0x30600)):
@@ -167,7 +189,8 @@ def check_reload_sprint(package, elf):
             m.wq(MAIN + 0x124d928, m.gun)
             m.wq(MAIN + 0x113b398, P)
             m.wq(owner, P)
-            assert poll(P, 0x1040600, 100, 64) == 64
+            assert poll(P, 0, 99, 0, stick=0) == 0
+            assert poll(P, 0x1040600, 100, 0, l3=(case != 'walk')) == (0 if case == 'walk' else 64)
             if case == 'swap':
                 m.wq(MAIN + 0x124d928, m.gun + 32)
             if case == 'new_player':
@@ -180,7 +203,7 @@ def check_reload_sprint(package, elf):
             expected = 64 if case == 'keep' else 0
             assert kept == held | expected, (slot, case, kept)
             m.ww(G + 0x1a8, 0)
-            assert poll(P, 0x20000, 105, kept) == expected
+            assert poll(P, 0x20000, 102, 0) == expected
         assert poll(0, release, 106, 64, l3=True) == 0
     print('PASS TMP and both rifle reloads retain existing sprint through lowering and release it on interruption')
 
@@ -316,11 +339,13 @@ def main():
             run(site, held, {})
     m.ww(settings, 1)
     m.wq(pad, P)
-    run(0x1bf9c8, 0x1bf9cc, {UC_ARM64_REG_X3: 0x840040, UC_ARM64_REG_X4: pad})
+    run(0x1bf9c8, 0x1bf9cc, {UC_ARM64_REG_X0: 0, UC_ARM64_REG_X2: 0, UC_ARM64_REG_X5: 0,
+                               UC_ARM64_REG_X3: 0x840040, UC_ARM64_REG_X4: pad})
     assert u.reg_read(UC_ARM64_REG_X0) == 0x840040
     assert bytes(u.mem_read(pad, 8)) == bytes(8)
     m.ww(settings, 0x11)
-    run(0x1bf9c8, 0x1e2544, {UC_ARM64_REG_X0: 0})
+    run(0x1bf9c8, 0x1bf9cc, {UC_ARM64_REG_X0: 0, UC_ARM64_REG_X4: pad})
+    assert u.reg_read(UC_ARM64_REG_X0) & 64 == 0
     print('PASS both presets route native sprint, R/R3 and reload independently')
 
     check_reload_sprint(Path(sys.argv[1]), elf)

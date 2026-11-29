@@ -258,9 +258,15 @@ void crm_menu_first(uintptr_t base, void *menu, const char *label,
         draw_single(menu, label_back(lang), 1);
         return;
     }
-    native_draw(base, menu, label_scene_qte(lang), value_for_bit(base, dict, 1u << 1), 1, 1, 0);
-    native_draw(base, menu, label_grab_qte(lang), value_for_bit(base, dict, 1u << 2), 1, 1, 0);
-    native_draw(base, menu, label_boss_qte(lang), value_for_bit(base, dict, 1u << 3), 1, 1, 0);
+    const char *(*const labels[])(int) = {label_scene_qte, label_grab_qte, label_boss_qte};
+    const char *values[2] = {0};
+    for (unsigned row = 0; row < sizeof labels / sizeof labels[0]; ++row) {
+        unsigned bit = 1u << (row + 1);
+        unsigned on = !!(crm_settings_word & bit);
+        if (!values[on])
+            values[on] = value_for_bit(base, dict, bit);
+        native_draw(base, menu, labels[row](lang), values[on], 1, 1, 0);
+    }
     draw_single(menu, label_back(lang), 1);
 }
 

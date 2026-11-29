@@ -101,45 +101,6 @@ crm_machine_draw_manual:
 1:  str w12, [x8, #0x4c]
 2:  b __module_start - (0x23b8000 - 0x519d18)
 
-// Keep the title's original event FCV (x5), native frame clock, starting
-// frame and stack arguments. Only change the visual FCVs for a verified
-// late-raising grip; the native mixer interpolates out of the current pose.
-.macro draw_pose name, low
-.global \name
-.hidden \name
-\name:
-    sub x16, x30, #\low
-    sub x16, x16, #0x31d, lsl #12
-    cmp x2, x3
-    ccmp x2, x4, #0, eq
-    b.ne .Ldraw_native\@
-    stp x0, x1, [sp, #-80]!
-    stp x2, x3, [sp, #16]
-    stp x4, x5, [sp, #32]
-    stp x6, x7, [sp, #48]
-    stp x16, x30, [sp, #64]
-    mov x0, x16
-    mov x3, x5
-    bl crm_handgun_draw_clip
-    mov x17, x0
-    ldp x16, x30, [sp, #64]
-    ldp x6, x7, [sp, #48]
-    ldp x4, x5, [sp, #32]
-    ldp x2, x3, [sp, #16]
-    ldp x0, x1, [sp], #80
-    cbz x17, .Ldraw_native\@
-    mov x2, x17
-    mov x3, x17
-    mov x4, x17
-    mov w6, #8
-.Ldraw_native\@:
-    add x16, x16, #0x318, lsl #12
-    add x16, x16, #0xf50
-    br x16
-.endm
-draw_pose crm_handgun_draw_standing, 0x6ac
-draw_pose crm_handgun_draw_other, 0x73c
-
 // A strong stick or gyro input can request relative aiming on the very
 // first laser frame. Sample the changing bore until the native ready blend
 // finishes; locking the preceding pose makes the torso lurch one frame later.
@@ -211,8 +172,8 @@ crm_handgun_warm_weight:
     b.ne 1f
     ldr w9, [x8, #20]
     cbz w9, 2f
-    // The low TMP ready grip rises sooner than the holster clip. Match
-    // the torso to it in the first half of the draw so the hands settle
+    // The directional ready grip rises sooner than the holster clip. Match
+    // the torso to the selected ready track in the first half so the hands settle
     // together instead of overtaking the final sight line.
     fadd s0, s0, s0
     fmov s1, #1.0

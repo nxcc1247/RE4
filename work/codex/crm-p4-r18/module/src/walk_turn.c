@@ -18,6 +18,63 @@ static struct {
     enum StrideMode mode;
 } walk;
 
+extern __attribute__((visibility("hidden"))) uint32_t crm_settings_word;
+
+static struct {
+    const uint8_t *player, *game;
+    uint32_t room, generation, frame;
+} sprint;
+
+/* The older orbit service uses a run bit in a local register while calculating
+ * turn rate. Keep that register local and publish the mapped physical buttons
+ * before the engine computes edges or schedules events. */
+__attribute__((visibility("hidden"))) struct {
+    uintptr_t pad;
+    uint64_t buttons;
+} crm_field_sample;
+
+int crm_field_sprinting(uintptr_t main, const uint8_t *player)
+{
+    if (!player || player != sprint.player || player != *(uint8_t **)(main + 0x113b398))
+        return 0;
+    const uint8_t *game = *(const uint8_t *const *)(main + 0xb1ae08);
+    return game && game == sprint.game && crm_player_controls_available(game) &&
+           sprint.room == *(const uint32_t *)(game + 0x5020) &&
+           sprint.generation == *(const uint32_t *)(main + 0xb2cc4c) &&
+           *(const uint32_t *)(main + 0xb2c7e0) - sprint.frame <= 1;
+}
+
+uint64_t crm_run_intent(const uint8_t *player, const int32_t *axes, uintptr_t pad,
+                        uint64_t held, const uint8_t **legacy_owner, const uint32_t *joy,
+                        unsigned allow_start, uintptr_t main)
+{
+    int modern = (crm_settings_word & 16u) != 0;
+    uint64_t physical = modern ? held & ~UINT64_C(0x40) : held;
+    crm_field_sample.pad = pad;
+    crm_field_sample.buttons = physical;
+    *legacy_owner = modern ? player : 0;
+    const uint8_t *game = *(const uint8_t *const *)(main + 0xb1ae08);
+    int moving = player && game && axes && (axes[0] || axes[1]);
+    int run = 0;
+    if (moving) {
+        if (modern)
+            run = (allow_start && joy && ((joy[5] & ~joy[4]) & 0x8000)) ||
+                  crm_field_sprinting(main, player);
+        else
+            run = (held & 0x40) != 0;
+    }
+    if (run) {
+        sprint.player = player;
+        sprint.game = game;
+        sprint.room = *(const uint32_t *)(game + 0x5020);
+        sprint.generation = *(const uint32_t *)(main + 0xb2cc4c);
+        sprint.frame = *(const uint32_t *)(main + 0xb2c7e0);
+    } else {
+        sprint.player = 0;
+    }
+    return physical | (run ? UINT64_C(0x40) : 0);
+}
+
 typedef void (*MovePlayer)(uint8_t *, const uint8_t *, const int *, uintptr_t, uint32_t, const float *);
 
 /* G's last displayed camera matrix still contains the rendered basis at the
@@ -207,17 +264,15 @@ static float prepare_stride(uintptr_t main, uint8_t *player, const uint8_t *game
     return radius;
 }
 
-int crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
+void crm_strafe_input(uintptr_t main, uint8_t *player, const uint8_t *game)
 {
     const int *axes = (const int *)(main + 0xb2c7b0);
     float radius = prepare_stride(main, player, game, axes, WALK);
     if (radius == 0.f)
-        return 0;
+        return;
     float amplitude = __builtin_fminf(radius / 4096.f, 1.f);
     *(float *)(main + 0xb2cc30) = amplitude;
     *(const uint8_t **)(main + 0xb2cc38) = player;
-    int magnitude = (int)__builtin_ceilf(amplitude * 63.f);
-    return walk.backward ? -magnitude : magnitude;
 }
 
 /* The native weapon dispatcher also handles quick strikes and sheathing.
@@ -243,6 +298,8 @@ void crm_weapon_step(uint8_t *player, const uint8_t *game, const int *axes, uint
         (knife || (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game)))) {
         /* The weapon dispatcher selects 140.f only on an actual sprint.
          * A held aiming stance still selects its own 30.f walking speed. */
+        if (!knife && speed == 0x42680000 && crm_field_sprinting(main, player))
+            speed = 0x430c0000;
         enum StrideMode mode = knife ? KNIFE_WALK : speed == 0x430c0000 ? RELOAD_RUN : RELOAD_WALK;
         if (prepare_stride(main, player, game, axes, mode))
             view = walk.view;
@@ -286,6 +343,9 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
     int shared = (knife || (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game))) &&
                  *(const uint8_t *)(main + 0x113176c) == 10 && crm_player_controls_available(game) &&
                  walking_view(game, view);
+    if (shared && !knife && !(*(const uint64_t *)(main + 0x124ec50) & 0x810u) &&
+        crm_field_sprinting(main, player))
+        intent |= 4u;
     decode(player, main, layer, shared ? intent | 8u : intent);
     if (!shared || (intent & 4u))
         return;
@@ -299,15 +359,30 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
         side = cs*dx - sn*dz;
         forward = sn*dx + cs*dz;
     }
-    crm_walk_gait(player, main, side, forward, (intent & 2u) != 0, *(const uint32_t *)(layer + 0xc) != 0);
+    int valid_stride = crm_walk_gait(player, main, side, forward, (intent & 2u) != 0,
+                                     *(const uint32_t *)(layer + 0xc) != 0);
     if (!knife || player[0x116] == 1)
-        crm_weapon_weight_shift(player, layer);
+        crm_weapon_weight_shift(player, layer, valid_stride);
 }
 
 static int current_walk(uintptr_t main, const uint8_t *player)
 {
-    return walk.mode == WALK && current_stride(main, player) && !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
+    return walk.mode == WALK && current_stride(main, player) && !crm_field_sprinting(main, player) && !(*(const uint64_t *)(main + 0x124ec50) & 0x850) &&
            !player[0x114] && player[0x115] <= 4;
+}
+
+/* Return a player animation, never a button mask. The original selector
+ * still has first say over aiming, knife actions and quick turns. */
+int crm_field_walk_action(uintptr_t main, const uint8_t *player)
+{
+    if (crm_field_sprinting(main, player) && !player[0x114] && player[0x115] <= 4 &&
+        *(const uint8_t *)(main + 0x113176c) == 10 && !(*(const uint64_t *)(main + 0x124ec50) & 0x810u))
+        return 3;
+    if (!current_walk(main, player) || *(const uint8_t *)(main + 0x113176c) != 10)
+        return -1;
+    if (!walk.axes[0] && !walk.axes[1])
+        return 0;
+    return walk.backward ? 2 : 1;
 }
 
 int crm_walk_owns_stride(uintptr_t main, const uint8_t *player)
@@ -386,7 +461,8 @@ int crm_sprint_root(uintptr_t main, const uint8_t *player, const float *pos, con
         sprint_turn.frame != *(const uint32_t *)(main + 0xb2c7e0) ||
         sprint_turn.generation != *(const uint32_t *)(main + 0xb2cc4c) ||
         sprint_turn.room != *(const uint32_t *)(game + 0x5020) ||
-        (*(const uint64_t *)(main + 0x124ec50) & 0x850) != 0x40 ||
+        ((*(const uint64_t *)(main + 0x124ec50) & 0x850) != 0x40 &&
+         !crm_field_sprinting(main, player)) ||
         *(const uint8_t *)(main + 0x113176c) != 10)
         return 0;
     float travel = __builtin_sqrtf(delta[0]*delta[0] + delta[2]*delta[2]);

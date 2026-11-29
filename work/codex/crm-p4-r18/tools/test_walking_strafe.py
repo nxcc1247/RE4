@@ -24,6 +24,7 @@ def main(package, module):
     m.ww(original, 0xd65f03c0)  # ret; record the forwarded arguments below
     m.wq(MAIN + 0xb2c7a8, original)
     m.wq(MAIN + 0x124ec50, 0)
+    m.w(MAIN + 0x113176c, bytes([10]))
     m.ww(G + 0x28, 3)
     m.ww(G + 0x1a8, 0)
     m.wf(G + 0xa4, .5)
@@ -87,6 +88,13 @@ def main(package, module):
         assert reg(8) == held
         return held
 
+    def walk_action():
+        set_reg(0, MAIN)
+        set_reg(1, P)
+        set_reg(30, STOP)
+        u.emu_start(MAIN + MODDELTA + m.sym['crm_field_walk_action'], STOP, count=2000)
+        return reg(0) & 0xffffffff
+
     def consume(site=0x311778, player=P, was_moving=False):
         calls.clear()
         for number in range(20, 30):
@@ -141,15 +149,26 @@ def main(package, module):
             geometry = bytes(u.mem_read(G + 0xa8, 0xc0))
             poll(0, 0, mapped=0)
             held = poll(x, y, busy=busy)
-            assert held in (0x2000001, 0x2000002)
+            assert held == 0x2000009
+            desired = walk_action()
+            assert desired in (1, 2)
+            set_reg(19, P)
+            set_reg(20, pad)
+            set_reg(8, 0)
+            run(0x315f94, 0x315fc0 if desired == 1 else 0x3166cc)
+            set_reg(9, 0)
+            if desired == 1:
+                run(0x30d838, 0x30d880)
+            else:
+                run(0x30d9c8, 0x30d9fc)
             radius = math.hypot(x, y)
             amplitude = min(1., radius / 4096.)
-            assert words(mid, '<ii') == (0, (1 if held & 1 else -1) * math.ceil(amplitude * 63.))
+            assert words(mid, '<ii') == (x // 32, y // 32)
             assert abs(m.rf(MAIN + 0xb2cc30) - amplitude) < .0001
             assert words(MAIN + 0xb2cc38, '<Q') == (P,)
             # Exercise the installed native cMot3 advance, not just the
             # scalar stored by our pad callback.
-            m.ww(P + 0x114, 0x100 if held & 1 else 0x200)
+            m.ww(P + 0x114, desired << 8)
             m.wf(P + 0x228 + 0xdc, 1.5)
             set_reg(0, P + 0x228)
             run(0x2b8f38, 0x2b8f3c)
@@ -187,9 +206,9 @@ def main(package, module):
                      (math.sin(facing)*dx + math.cos(facing)*dz)/(radius*scale))
             assert math.dist(gait[4:], local) < .001, (gait, local)
             if local[1] > -.15:
-                assert held & 1
+                assert desired == 1
             elif local[1] < -.40:
-                assert held & 2
+                assert desired == 2
             assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
 
     # Release while the native clip is still playing. Its horizontal root

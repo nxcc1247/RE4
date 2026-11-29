@@ -40,21 +40,15 @@ _Static_assert(sizeof(CaseBoard) == 0x50 && offsetof(CaseBoard, slots) == 0x10,
 _Static_assert(offsetof(CasePlayer, active) == 0x58, "Switch pzlPlayer layout");
 
 typedef struct {
-    uint8_t x0, y0, x1, y1, area;
+    uint8_t x0, y0, x1, y1, area, first;
     int8_t dx, dy;
 } Footprint;
 
 /* Keep holes and rotation. Only the cells occupied by this label may move. */
-static int first_fit(unsigned width, unsigned height, const uint8_t *source,
+static int first_fit(unsigned width, unsigned height, const uint8_t *offsets,
                      uint8_t *output, Footprint *f, uint8_t label)
 {
-    uint8_t offsets[CELLS];
-    unsigned count = 0;
-    for (unsigned y = f->y0; y <= f->y1; ++y)
-        for (unsigned x = f->x0; x <= f->x1; ++x)
-            if (source[y * width + x] == label)
-                offsets[count++] = (uint8_t)((y - f->y0) * width + x - f->x0);
-
+    unsigned count = f->area;
     for (unsigned y = 0; y + f->y1 - f->y0 < height; ++y) {
         for (unsigned x = 0; x + f->x1 - f->x0 < width; ++x) {
             uint8_t *start = output + y * width + x;
@@ -105,8 +99,24 @@ static int plan(unsigned width, unsigned height, const uint8_t *source,
         }
         order[i] = (uint8_t)id;
     }
+    /* Each occupied cell contributes one offset. Reuse this exact shape on
+     * every retry, including rotated pieces with holes and fixed neighbours. */
+    uint8_t offsets[CELLS], used[PIECES + 1] = {0};
+    unsigned cells = 0;
+    for (unsigned i = 0; i < count; ++i) {
+        Footprint *f = &pieces[order[i]];
+        f->first = (uint8_t)cells;
+        cells += f->area;
+    }
+    for (unsigned i = 0; i < total; ++i) {
+        unsigned id = source[i];
+        if (!id || id == FIXED)
+            continue;
+        const Footprint *f = &pieces[id];
+        offsets[f->first + used[id]++] = (uint8_t)(i - f->y0 * width - f->x0);
+    }
     unsigned i = 0;
-    while (i < count && first_fit(width, height, source, output, &pieces[order[i]], order[i]))
+    while (i < count && first_fit(width, height, offsets + pieces[order[i]].first, output, &pieces[order[i]], order[i]))
         ++i;
     if (i == count)
         return 1;
@@ -123,10 +133,11 @@ static int plan(unsigned width, unsigned height, const uint8_t *source,
             uint8_t id = order[i];
             Footprint *f = &pieces[id];
             int old_x = f->dx, old_y = f->dy;
-            for (unsigned cell = 0; cell < total; ++cell)
-                if (output[cell] == id)
-                    output[cell] = 0;
-            if (!first_fit(width, height, source, output, f, id))
+            const uint8_t *shape = offsets + f->first;
+            uint8_t *anchor = output + ((int)f->y0 + old_y) * (int)width + (int)f->x0 + old_x;
+            for (unsigned cell = 0; cell < f->area; ++cell)
+                anchor[shape[cell]] = 0;
+            if (!first_fit(width, height, shape, output, f, id))
                 return 0;
             /* The current spot always fits. Every move strictly decreases
              * its row-major index, so rechecking freed gaps terminates. */

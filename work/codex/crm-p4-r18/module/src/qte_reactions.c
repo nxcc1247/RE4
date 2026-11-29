@@ -33,10 +33,9 @@ struct Reaction {
 };
 
 static const struct Reaction reactions[] = {
-    // El Gigante registers the same dodge for his tree and other swings.
+    /* Sorted by native callback address for the active event lookup. */
     {0x101760, ACT_GUARD, QTE_BOSS},
     {0x101c60, ACT_STOOP, QTE_BOSS},
-    // Enemy attack windows. Actor ID distinguishes boss attacks from scene hazards.
     {0x111f80, ACT_GUARD, QTE_ATTACK},
     {0x111fc0, ACT_STOOP, QTE_ATTACK},
     {0x113550, ACT_GUARD, QTE_ATTACK},
@@ -45,6 +44,8 @@ static const struct Reaction reactions[] = {
     {0x1460a0, ACT_GUARD, QTE_ATTACK},
     {0x146780, ACT_GUARD, QTE_ATTACK},
     {0x146d70, ACT_STOOP, QTE_ATTACK},
+    {0x150a30, ACT_STOOP, QTE_BOSS},
+    {0x1514e0, ACT_GUARD, QTE_BOSS},
     {0x168b50, ACT_GUARD, QTE_ATTACK},
     {0x1690b0, ACT_GUARD, QTE_ATTACK},
     {0x169600, ACT_GUARD, QTE_ATTACK},
@@ -56,20 +57,14 @@ static const struct Reaction reactions[] = {
     {0x19a650, ACT_GUARD, QTE_ATTACK},
     {0x19a6a0, ACT_GUARD, QTE_ATTACK},
     {0x1a5c40, ACT_GUARD, QTE_ATTACK},
-    {0x1c8d40, ACT_GUARD, QTE_ATTACK},
-    // Mendez's combat and barn intro use different native dispatch modes.
-    {0x150a30, ACT_STOOP, QTE_BOSS},
-    {0x1514e0, ACT_GUARD, QTE_BOSS},
-    {0x3934d0, ACT_GUARD, QTE_BOSS},
-    // The bound Leon/Luis axe dodge in r104 dispatches immediately.
-    {0x3724c0, ACT_GUARD, QTE_SCENE},
-    // Rock fall, chase, falling objects and the minecart leap.
     {0x1bcfa0, ACT_GUARD, QTE_SCENE},
     {0x1bd450, ACT_GUARD, QTE_SCENE},
+    {0x1c8d40, ACT_GUARD, QTE_ATTACK},
     {0x2de670, ACT_GUARD, QTE_SCENE},
     {0x2deb10, ACT_GUARD, QTE_SCENE},
     {0x2e74c0, ACT_JUMP, QTE_SCENE},
-    // Scripted reaction callbacks in room events.
+    {0x3724c0, ACT_GUARD, QTE_SCENE},
+    {0x3934d0, ACT_GUARD, QTE_BOSS},
     {0x3d1670, ACT_NO_DISP, QTE_SCENE},
     {0x3f2f70, ACT_GUARD, QTE_SCENE},
     {0x420260, ACT_NO_DISP, QTE_SCENE},
@@ -112,9 +107,17 @@ int crm_qte_auto_reaction(const struct ActionWork *work, uintptr_t main)
         return 0;
     }
     const uintptr_t callback = work->callback - main;
-    for (size_t i = 0; i < sizeof reactions / sizeof reactions[0]; ++i) {
-        const struct Reaction *r = &reactions[i];
-        if (callback == r->callback && work->kind == r->kind) {
+    size_t first = 0, end = sizeof reactions / sizeof reactions[0];
+    while (first < end) {
+        size_t mid = first + (end - first) / 2;
+        const struct Reaction *r = &reactions[mid];
+        if (callback < r->callback)
+            end = mid;
+        else if (callback > r->callback)
+            first = mid + 1;
+        else {
+            if (work->kind != r->kind)
+                return 0;
             unsigned category = r->category ? r->category : attack_category(work->actor);
             return (flags & category) != 0;
         }

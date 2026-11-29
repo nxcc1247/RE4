@@ -38,31 +38,46 @@ entry \name
 
 // The native count and difficulty comparison have already run. Preserve NZCV,
 // the count and the threshold, including thresholds held in w8 or w9.
-.macro current_grab automatic, manual
-    stp x8, x9, [sp, #-16]!
+// Return the validated native grabber in x8, or zero. x8/x9/LR are
+// restored by the caller. NZCV belongs to the retail difficulty comparison.
+.type crm_native_grabber,%function
+crm_native_grabber:
     adrp x8, crm_settings_word
     ldr w8, [x8, :lo12:crm_settings_word]
-    tbz w8, #2, .Lordinary\@
-    cbz x19, .Lordinary\@
+    tbz w8, #2, .Lno_grabber
+    cbz x19, .Lno_grabber
     adrp x8, g_main_base
     ldr x8, [x8, :lo12:g_main_base]
+    cbz x8, .Lno_grabber
     movz x9, #0xb398
     movk x9, #0x113, lsl #16
     ldr x8, [x8, x9]
-    cbz x8, .Lordinary\@
+    cbz x8, .Lno_grabber
     ldrb w9, [x8, #0x114]
     eor w9, w9, #4
-    cbnz w9, .Lordinary\@
+    cbnz w9, .Lno_grabber
     ldr x9, [x8, #0x478]
     eor x9, x9, x19
-    cbnz x9, .Lordinary\@
+    cbnz x9, .Lno_grabber
     ldr x9, [x19, #0x478]
     eor x9, x9, x8
-    cbnz x9, .Lordinary\@
-    ldp x8, x9, [sp], #16
+    cbnz x9, .Lno_grabber
+    ret
+.Lno_grabber:
+    mov x8, xzr
+    ret
+.size crm_native_grabber, .-crm_native_grabber
+
+.macro current_grab automatic, manual
+    stp x8, x9, [sp, #-32]!
+    str x30, [sp, #16]
+    bl crm_native_grabber
+    ldr x30, [sp, #16]
+    cbz x8, .Lordinary\@
+    ldp x8, x9, [sp], #32
     b \automatic
 .Lordinary\@:
-    ldp x8, x9, [sp], #16
+    ldp x8, x9, [sp], #32
     b \manual
 .endm
 

@@ -44,13 +44,38 @@ def main(package, module):
         machine.wq(MAIN + 0x124ec50, 0x10)
         return direction
 
+    # Run every installed weapon initializer with a queued movement turn.
+    # A real sample overrides it only for the same draw. Both paths consume
+    # the native pending value and leave the actual body animation to the game.
+    from patch_gyro_poll import HOOKS
+    camera = P + 0x16000
+    machine.wq(MAIN + 0xb25e30, camera)
+    for address, _, name in HOOKS:
+        if name != 'crm_weapon_draw_turn':
+            continue
+        for yaw, facing, owner, held, expected in (
+                (-2.9, 3.0, P, 16, 2*math.pi-5.9),
+                (1.1, -.7, P, 16, 1.8),
+                (1.1, -.7, P+0x200, 16, -.41),
+                (1.1, -.7, P, 0, -.41)):
+            machine.ww(P + 0x114, 0x600)
+            capture(0x3270f0, yaw, -.35)
+            machine.wq(MAIN + 0x124ec50, held)
+            machine.wf(P + 0xb4, facing)
+            machine.wf(camera + 0x51c, -.41)
+            u.reg_write(reg.UC_ARM64_REG_X19, owner)
+            site(address)
+            value = struct.unpack('<f', struct.pack('<I', u.reg_read(reg.UC_ARM64_REG_S0)))[0]
+            assert abs(value - expected) < .002, (hex(address), value, expected)
+            assert bytes(u.mem_read(camera + 0x51c, 4)) == bytes(4)
+    print('PASS weapon draw pending yaw: signed shortest turn, stale owner and physical release')
     registers = [getattr(reg, f'UC_ARM64_REG_X{i}') for i in range(8)]
     pose = MAIN + 0xb2cd20
     machine.wq(pose, P)
     machine.wq(pose + 8, machine.gun)
     machine.ww(pose + 0x1c, 42)
-    for slot, pitch, changes in ((11, -.6, True), (11, .4, False), (11, 0, False),
-                                 (17, -.6, False)):
+    for slot, pitch, changes in ((11, -.6, True), (11, .4, True), (11, 0, False),
+                                 (17, -.6, True)):
         machine.w(G + 0x5034, bytes([slot]))
         machine.ww(P + 0x114, 0x600)
         machine.wf(MAIN + 0x1265a0c, 0)  # the native control has not been seeded yet
@@ -73,6 +98,35 @@ def main(package, module):
             site(0x540818)
             assert u.reg_read(reg.UC_ARM64_REG_S0) == (0x3f000000 if changes else 0x3e800000)
     print('PASS TMP draw catches low prepress before the control is seeded, retains timing and events')
+
+    # Exercise both forms of each native draw, reading each gun's own archive
+    # exactly as the retail ready handler does. Keep event and frame arguments.
+    for handler, entries, sites in (
+            (0x31cc60, (0x88, 0x98, 0x9c, 0xa0), (0x31d6a8, 0x31d738)),
+            (0x3351a0, (0x60, 0x68, 0x80, 0x88), (0x335d44, 0x335dd4))):
+        def track(entry):
+            return arc + 0x400 + (entry // 4) * 0x80
+        for offset in range(0x10, 0xb0, 4):
+            machine.ww(arc + offset, track(offset) - arc)
+            machine.w(track(offset), struct.pack('<HH', 40, 282))
+        machine.w(track(entries[0]), struct.pack('<HH', 14, 1047))
+        for pitch in (-.66, 0., .57):
+            for site_addr in sites:
+                for compatible in (True, False):
+                    capture(handler, .45, pitch)
+                    machine.w(track(entries[3]), struct.pack('<HH', 40, 282 if compatible else 288))
+                    args = [P+0x1800, P, *([track(entries[0])]*3), P+0x1900, 3, 0]
+                    for register, val in zip(registers, args):
+                        u.reg_write(register, val)
+                    machine.w(P + 0x300, struct.pack('<H', 22))
+                    site(site_addr)
+                    change = bool(pitch) and compatible
+                    if change:
+                        args[2:5] = [track(k) for k in entries[1:]]
+                        args[6] = 10
+                    assert [u.reg_read(r) for r in registers] == args
+                    assert int.from_bytes(u.mem_read(P+0x300, 2),'little') == (14 if change else 22)
+    print('PASS handgun and shotgun draw poses for high/low/level views, event tracks and incompatible assets')
 
     def enter():
         machine.ww(G + 0x5090, 0x8040)  # native camera manager, main+145e8

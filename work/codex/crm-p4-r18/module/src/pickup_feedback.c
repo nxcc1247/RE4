@@ -73,14 +73,17 @@ void crm_pickup_remember(uintptr_t message, uintptr_t item, int y)
     }
 }
 
-static void show_pickup(uintptr_t item, uintptr_t main, uintptr_t viewer)
+static void finish_pickup(uintptr_t item, uintptr_t main, uintptr_t viewer, int show)
 {
-    if (pickup.item == item && pickup.message) {
-        uintptr_t message = pickup.message;
-        pickup.message = 0;
+    if (pickup.item != item)
+        return;
+    uintptr_t message = pickup.message;
+    int y = pickup.y;
+    pickup.item = pickup.message = 0;
+    if (show && message) {
         uint16_t id = *(const uint16_t *)(item + 0x94);
         ((void (*)(uintptr_t, int, int, int, unsigned, int, int, int, int))
-            (main + 0x2b15c0))(message, 0x15, 100, pickup.y, 0x11, 0, 0, 5, 0);
+            (main + 0x2b15c0))(message, 0x15, 100, y, 0x11, 0, 0, 5, 0);
         *(uint16_t *)(message + 0x32) = id;
         set_pickup_count(message, item, main, id);
         ((void (*)(int, int, void *, int, int, void *))(main + 0x261c20))
@@ -104,12 +107,12 @@ static void show_pickup(uintptr_t item, uintptr_t main, uintptr_t viewer)
 void crm_pickup_finish_model(uintptr_t viewer, uintptr_t item, unsigned accepted,
                              uintptr_t main)
 {
-    if ((accepted & 1u) && *(const uint8_t *)(main + 0x126bccc) == 0)
-        show_pickup(item, main, viewer);
+    int show = (accepted & 1u) && *(const uint8_t *)(main + 0x126bccc) == 0;
+    finish_pickup(item, main, viewer, show);
     ((void (*)(uintptr_t))(main + 0x211770))(viewer);
 }
 
 void crm_pickup_finish_unloaded(uintptr_t item, uintptr_t main)
 {
-    show_pickup(item, main, 0);
+    finish_pickup(item, main, 0, 1);
 }

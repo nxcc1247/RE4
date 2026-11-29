@@ -131,24 +131,27 @@ static int write_mounted(uintptr_t base, const char *path, const void *buf, size
     return ok;
 }
 
-static void crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
+static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
 {
     uint8_t buf[CRM_SIZE];
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return;
-    if (read_mounted(base, CRM_PATH, buf, sizeof(buf)) == FILE_OK)
+        return 0;
+    enum file_result result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
+    if (result == FILE_OK)
         (void)crm_parse(buf, word);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    return result != FILE_ERROR;
 }
 
-static void crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
+static int crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
 {
     uint8_t buf[CRM_SIZE];
     crm_build(buf, word);
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return;
-    (void)write_mounted(base, CRM_PATH, buf, sizeof(buf));
+        return 0;
+    int saved = write_mounted(base, CRM_PATH, buf, sizeof(buf));
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    return saved;
 }
 
 #define SHORTCUT_PATH "crmopt:/shortcuts.bin"
@@ -222,6 +225,17 @@ static int load_shortcuts(uintptr_t base, unsigned bank)
     return 1;
 }
 
+/* Bindings belong to one save user and one campaign. Resolve that user once
+ * for a complete HUD or case snapshot, including the failure/empty case. */
+void crm_shortcut_profile(uintptr_t base, unsigned profile, uint16_t ids[CRM_SHORTCUT_SLOTS])
+{
+    int loaded = profile < CRM_SHORTCUT_PROFILES && load_shortcuts(base, profile / 3);
+    for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i) {
+        unsigned value = loaded ? shortcuts.slots[profile % 3][i] : 0;
+        ids[i] = value ? (uint16_t)(value - 1) : CRM_SHORTCUT_EMPTY;
+    }
+}
+
 unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
 {
     if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS || !load_shortcuts(base, profile / 3))
@@ -285,15 +299,29 @@ done:
     return ok;
 }
 
-static void settings_for_uid(uintptr_t base, const crm_uid *uid)
+static int settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
 {
-    if (crm_have_uid && crm_uid_eq(&crm_cached_uid, uid))
-        return;
-    crm_cached_uid = *uid;
-    crm_have_uid = 1;
+    static unsigned retry_after;
+    if (!crm_uid_eq(&crm_cached_uid, uid)) {
+        crm_cached_uid = *uid;
+        crm_settings_word = CRM_DEF;
+        crm_have_uid = 0;
+        retry_after = 0;
+    }
+    if (crm_have_uid)
+        return 1;
+    if (!changing && retry_after) {
+        --retry_after;
+        return 0;
+    }
     uint32_t word = CRM_DEF;
-    crm_do_load(base, uid, &word);
+    if (!crm_do_load(base, uid, &word)) {
+        retry_after = 60;
+        return 0;
+    }
     crm_settings_word = word;
+    crm_have_uid = 1;
+    return 1;
 }
 
 void crm_settings_load(uintptr_t base)
@@ -304,7 +332,7 @@ void crm_settings_load(uintptr_t base)
         return;
     if (!crm_get_uid(base, &uid))
         return;
-    settings_for_uid(base, &uid);
+    settings_for_uid(base, &uid, 0);
 }
 
 /* Settings 0..4 are switches. Setting 5 uses -1/+1 for the arrows and
@@ -318,18 +346,20 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
         return 0;
     if (base != 0 && crm_get_uid(base, &uid))
         have = 1;
-    if (have)
-        settings_for_uid(base, &uid);
+    if (have && !settings_for_uid(base, &uid, 1))
+        return 0;
+    uint32_t next = crm_settings_word;
     if (setting == 5) {
         int current = (int)crm_sensitivity(crm_settings_word);
         int level = step ? current + step : current % CRM_SENSITIVITY_MAX + 1;
         if (level < 1 || level > CRM_SENSITIVITY_MAX)
             return 0;
-        crm_settings_word = (crm_settings_word & ~0xf00u) | ((uint32_t)level << 8);
+        next = (next & ~0xf00u) | ((uint32_t)level << 8);
     } else {
-        crm_settings_word ^= 1u << setting;
+        next ^= 1u << setting;
     }
-    if (have)
-        crm_do_save(base, &uid, crm_settings_word);
+    if (have && !crm_do_save(base, &uid, next))
+        return 0;
+    crm_settings_word = next;
     return 1;
 }

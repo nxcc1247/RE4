@@ -49,7 +49,9 @@ def main(package, elf):
     stub(module+m.sym['crm_case_text'], text_label)
     stub(module+m.sym['crm_case_row_text'], text_label)
     stub(module+m.sym['crm_shortcut_set'],save)
-    stub(module+m.sym['crm_shortcut_get'],lambda: slots.get((arg(1),arg(2)),0xffff))
+    def read_profile():
+        m.w(arg(2), struct.pack('<8H', *(slots.get((arg(1), i), 0xffff) for i in range(8))))
+    stub(module+m.sym['crm_shortcut_profile'], read_profile)
     stub(module+m.sym['crm_shortcut_rects'],rectangle_batch)
     stub(module+m.sym['crm_shortcut_icons'],lambda: panels.append(arg(2)))
     stub(MAIN+0x261c20,lambda: None)

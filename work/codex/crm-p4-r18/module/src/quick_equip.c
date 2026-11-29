@@ -18,6 +18,8 @@ static uint32_t pending_frame;
 /* Physical directions are always nonzero single bits. Zero means no request. */
 static unsigned pending_direction, last_direction;
 static unsigned r_down, r_consumed, pending_turn;
+/* Consumed by the field action selector, after native event and menu priorities. */
+__attribute__((visibility("hidden"))) uintptr_t crm_field_turn_owner;
 static uintptr_t equip_stack;
 static unsigned short_polls;
 /* The stock loader can yield to other game tasks. Only use prefetched data
@@ -125,7 +127,7 @@ static int back_and_r(uintptr_t main, uintptr_t player, enum CrmCampaign campaig
     int turn = down && !r_down && campaign && *(const uint8_t *)(player + 0x115) <= 2 &&
                *(const uint8_t *)(main + 0x113176c) == 10 &&
                !(*(const uint64_t *)(main + 0x124ec50) & 0x850u) &&
-               walking_back(main, joy);
+               !crm_field_sprinting(main, (const uint8_t *)player) && walking_back(main, joy);
     if (turn)
         r_consumed = 1;
     if (r_consumed)
@@ -143,6 +145,7 @@ void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
     unsigned previous = previous_pad;
     unsigned pressed = held & ~previous;
     previous_pad = held;
+    crm_field_turn_owner = 0;
     pending_direction = 0;
     uintptr_t player = ptr_at(main + PLAYER_PTR);
     /* PadRead also runs in the disc/I/O wait loop at 8b088. Its navigation
@@ -259,12 +262,11 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
     if (*(const uint32_t *)(game + 0x5380) != pending_frame)
         return;
     if (turn) {
-        /* actionSelect checks this native KEY_180TURN edge at 315f8c, after
-         * the game's keyConfig has rebuilt the edges for the active layout. */
+        /* Request the native turn state for this actor and this poll only. */
         uintptr_t keys = ptr_at(main + 0xb25da8);
         if (keys && *(const uint8_t *)(player + 0x115) <= 2 &&
             !(*(const uint64_t *)(keys + 0x18) & 0x850u)) {
-            *(uint64_t *)(keys + 0x20) |= 0x100u;
+            crm_field_turn_owner = player;
             crm_begin_walk_turn(main, (const uint8_t *)player, (const uint8_t *)game);
         }
         return;
@@ -272,9 +274,9 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
     uintptr_t manager = main + ITEM_MANAGER;
     uintptr_t equipped = ptr_at(manager + 0x10);
     unsigned slot = slot_for(direction);
-    unsigned ids[2];
-    ids[0] = crm_shortcut_get(main, campaign - 1, slot);
-    ids[1] = crm_shortcut_get(main, campaign - 1, slot + 1);
+    uint16_t bindings[CRM_SHORTCUT_SLOTS];
+    crm_shortcut_profile(main, campaign - 1, bindings);
+    const uint16_t *ids = bindings + slot;
     unsigned first = cycle_player == player && cycle_campaign == campaign &&
         last_direction == direction && equipped && *(const uint16_t *)equipped == ids[0];
     for (unsigned i = 0; i < 2; ++i) {
@@ -313,11 +315,30 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
 void crm_shortcut_owned_icons(uintptr_t main, unsigned profile, uint16_t ids[8])
 {
     uintptr_t manager = main + ITEM_MANAGER;
-    for (unsigned n = 0; n < 8; ++n) {
-        unsigned bound = crm_shortcut_get(main, profile, n);
-        uintptr_t item = bound <= 0x10f ? find_item(manager, bound, 0) : 0;
-        ids[n] = item ? (uint16_t)((unsigned (*)(uintptr_t, uintptr_t))
-            (main + 0x298b40))(manager, item) : UINT16_MAX;
+    uint16_t bindings[CRM_SHORTCUT_SLOTS];
+    crm_shortcut_profile(main, profile, bindings);
+    for (unsigned n = 0; n < CRM_SHORTCUT_SLOTS; ++n)
+        ids[n] = CRM_SHORTCUT_EMPTY;
+
+    const uint8_t *item = (const uint8_t *)ptr_at(manager + 0x20);
+    int count = *(const int *)(manager + 0x30);
+    unsigned owner = *(const uint8_t *)(manager + 0x1b);
+    if (!item || owner == 1)
+        return;
+    for (int i = 0; i < count; ++i, item += 14) {
+        if (!(item[4] & 1) || item[5] != owner || !item[13] || !*(const uint16_t *)(item + 2))
+            continue;
+        unsigned id = *(const uint16_t *)item;
+        if (id > 0x10f)
+            continue;
+        unsigned resolved = CRM_SHORTCUT_EMPTY;
+        for (unsigned n = 0; n < CRM_SHORTCUT_SLOTS; ++n) {
+            if (bindings[n] != id || ids[n] != CRM_SHORTCUT_EMPTY)
+                continue;
+            if (resolved == CRM_SHORTCUT_EMPTY)
+                resolved = ((unsigned (*)(uintptr_t, const uint8_t *))(main + 0x298b40))(manager, item);
+            ids[n] = (uint16_t)resolved;
+        }
     }
 }
 
@@ -331,7 +352,7 @@ static void warm_field_icons(uintptr_t main)
     static uint32_t room,frame,refresh;
     static enum CrmCampaign profile;
     static uint16_t ids[8];
-    static unsigned next;
+    static unsigned next, pending;
     uintptr_t player=ptr_at(main+PLAYER_PTR);
     enum CrmCampaign campaign=field_campaign(main,player);
     if(!crm_has_weapon_controls(campaign)) {
@@ -343,6 +364,10 @@ static void warm_field_icons(uintptr_t main)
     uint32_t area=*(const uint32_t *)(game+0x5020);
     if(owner!=player || profile!=campaign || room!=area || current-refresh>=120) {
         crm_shortcut_owned_icons(main,campaign-1,ids);
+        pending = 0;
+        for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i)
+            if (ids[i] != CRM_SHORTCUT_EMPTY)
+                pending |= 1u << i;
         owner=player;
         profile=campaign;
         room=area;
@@ -352,11 +377,14 @@ static void warm_field_icons(uintptr_t main)
     }
     frame=current;
     crm_shortcut_asset_tick(main);
+    if (!pending)
+        return;
     crm_stock_frame();
     for(unsigned i=0;i<8;i++) {
         unsigned slot=next++ & 7;
-        if(ids[slot]!=UINT16_MAX) {
-            crm_stock_model_warm(main,ids[slot],slot);
+        if (pending & (1u << slot)) {
+            if (crm_stock_model_warm(main, ids[slot], slot))
+                pending &= ~(1u << slot);
             break;
         }
     }

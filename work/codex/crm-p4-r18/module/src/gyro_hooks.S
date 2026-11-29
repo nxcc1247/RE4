@@ -96,38 +96,44 @@ entry crm_motion_after_pad
     add sp, sp, #688
 .endm
 
-.macro aim_source name, input, low
+.macro aim_source name, input, low, source
 entry \name
     preserve
-    mov x0, \input
-    sub x1, x30, #\low
-    sub x1, x1, #0x33e, lsl #12
-    mov x2, x19
-    mov w3, #1
-    bl crm_gyro_stick
-    mov \input, x0
+    sub x0, x30, #\low
+    sub x0, x0, #0x33e, lsl #12
+    mov x1, x19
+    mov w2, #\source
+    bl crm_apply_aim_motion
     restore
     ldp w9, w10, [\input]
     ret
 .size \name, .-\name
 .endm
 
-aim_source crm_motion_moving, x20, 0x100
-aim_source crm_motion_standing, x21, 0x7c0
+aim_source crm_motion_moving, x20, 0x100, 1
+aim_source crm_motion_standing, x21, 0x7c0, 0
 
 entry crm_motion_scope
     ldr x11, [x11, #0xdc0]
     preserve
-    mov x0, x11
-    sub x1, x30, #0x5f8
-    sub x1, x1, #0x15, lsl #12
-    mov x2, x19
-    mov w3, #2
-    bl crm_gyro_stick
-    str x0, [sp, #88]
+    sub x0, x30, #0x5f8
+    sub x0, x0, #0x15, lsl #12
+    mov x1, x19
+    mov w2, #2
+    bl crm_apply_aim_motion
     restore
     ret
 .size crm_motion_scope, .-crm_motion_scope
+
+// Same native draw-turn query in each equipped weapon's raise initializer.
+entry crm_weapon_draw_turn
+    adrp x0, __module_start
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0x3ba, lsl #12
+    mov x1, x19
+    b crm_native_draw_turn
+.size crm_weapon_draw_turn, .-crm_weapon_draw_turn
 
 // Scope construction clears the pitch after building the native local sight
 // vector. The regular scope update is the sole owner of both axes afterwards.
@@ -142,10 +148,8 @@ entry crm_rifle_scope_entry
     ret
 .size crm_rifle_scope_entry, .-crm_rifle_scope_entry
 
-// 318f50 also takes its mode and start frame on the stack. For a low
-// TMP draw only, feed the ready grip to the original native pose mixer.
-.macro tmp_draw name, return_low
-entry \name
+// Preserve all stock event, frame and stack arguments to the animation mixer.
+entry crm_weapon_draw_tracks
     sub sp, sp, #112
     ldp x9, x10, [sp, #112]
     stp x9, x10, [sp]
@@ -154,14 +158,16 @@ entry \name
     stp x4, x5, [sp, #48]
     stp x6, x7, [sp, #64]
     stp x19, x30, [sp, #80]
-    sub x0, x30, #\return_low
-    sub x0, x0, #0x327, lsl #12
+    adrp x0, __module_start
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0x3ba, lsl #12
     add x3, sp, #32
-    bl crm_tmp_draw_tracks
-    mov w19, w0
+    bl crm_draw_tracks
+    mov x19, x0
     ldp x6, x7, [sp, #64]
-    cbz w19, 1f
-    mov w6, #10
+    cbz x19, 1f
+    lsr x6, x19, #32
 1:  ldp x4, x5, [sp, #48]
     ldp x2, x3, [sp, #32]
     ldp x0, x1, [sp, #16]
@@ -172,13 +178,8 @@ entry \name
 2:  ldp x19, x30, [sp, #80]
     add sp, sp, #112
     ret
-.size \name, .-\name
-.endm
-tmp_draw crm_tmp_draw_start, 0xe00
-tmp_draw crm_tmp_draw_resume, 0xdac
+.size crm_weapon_draw_tracks, .-crm_weapon_draw_tracks
 
-// The stationary timeout goes through the anchor calculation one last time.
-// Commit the resulting angles now, for relative aim starting on the next tick.
 entry crm_aim_settle_phase
     ldr w8, [x20, #0x4c]
     mov w9, #0x41800000

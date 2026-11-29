@@ -25,6 +25,7 @@ EDITS = (
     (0x6ba0, 0x940aaa88, 'crm_ashley_prompt'),
     (0x1fe98, 0x39401268, 'crm_ashley_icon_refresh'),
     (0x20020, 0x9409b280, 'crm_ashley_icon'),
+    (0x260aa0, 0xf9000b08, 'crm_publish_field_input'),
     (0x1bf9c8, 0x94008adf, 'crm_buttons_run'),
     (0x315f0c, 0x940cfff1, 'crm_buttons_reload_free'),
     (0x314544, _bl(0x314544, 0x316b00), 'crm_ada_bow_reload_held'),
@@ -38,6 +39,7 @@ EDITS = (
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
     (0x2608e0, _bl(0x2608e0, 0x362b90), 'crm_quick_pad_entry'),
     (0x315f28, _bl(0x315f28, 0x338330), 'crm_quick_field_entry'),
+    (0x315f90, 0x37000449, 'crm_select_walk_turn'),
     (0x2a203c, _bl(0x2a203c, 0x2b12c0), 'crm_quick_notice_entry'),
     (0x8adbc, _bl(0x8adbc, 0x653ec0), 'crm_quick_io_sleep_entry'),
     (0x4952f0, _bl(0x4952f0, 0x89610), 'crm_shortcut_rel_request'),
@@ -76,9 +78,17 @@ def main():
 
     orig_source = pd.apply('main', src)
     expected = bytearray(orig_source)
-    site, old, new = VISIBLE_ROWS
-    assert struct.unpack_from('<I', expected, site)[0] == old, hex(site)
-    struct.pack_into('<I', expected, site, new)
+    # The historical orbit routine used to publish its calculated animation
+    # direction as held buttons and replace both physical left-stick axes.
+    # Only its facing, magnitude and owner belong to the movement solver now.
+    for site, old, new in (VISIBLE_ROWS,
+            (0x1c0638, 0xf9000f1c, 0xd503201f),  # calculated sprint
+            (0x1deb54, 0xf9000f08, 0xd503201f),  # forward clip
+            (0x1dfda4, 0xf9000f1c, 0xd503201f),  # centered stick
+            (0x328078, 0xf9000f1c, 0xd503201f),  # camera lock contention
+            (0x1f8068, 0x2900267f, 0xd503201f)): # JOY left axes
+        assert struct.unpack_from('<I', expected, site)[0] == old, hex(site)
+        struct.pack_into('<I', expected, site, new)
     for site, old, name in EDITS:
         (cur,) = struct.unpack_from('<I', expected, site)
         assert cur == old, (

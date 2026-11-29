@@ -274,13 +274,133 @@ crm_reload_layer_hook:
     mov x1, x20
     mov x2, x21
     bl crm_strafe_input
-    cbz w0, 1f
-    stp wzr, w0, [x19]
-    cmp w0, #0
-    mov w8, #1
-    cinc w8, w8, lt
-    bic x28, x28, #15
-    orr x28, x28, x8
-    str x28, [x24, #0x18]
-1:  ldp x29, x30, [sp], #16
+    ldp x29, x30, [sp], #16
     ret
+
+// Query the same actor/room/epoch that owns native root motion. Keep the
+// original action and held data in x8/x9 for every fallback continuation.
+.macro get_walk_action
+    stp x8, x9, [sp, #-32]!
+    stp x0, x30, [sp, #16]
+    adrp x0, __module_start
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0xfff, lsl #12
+    sub x0, x0, #0x3ba, lsl #12
+    mov x1, x19
+    bl crm_field_walk_action
+    mov w16, w0
+    ldp x0, x30, [sp, #16]
+    ldp x8, x9, [sp], #32
+.endm
+
+.global crm_choose_walk_action
+.hidden crm_choose_walk_action
+.type crm_choose_walk_action,%function
+crm_choose_walk_action:
+    get_walk_action
+    tbnz w16, #31, .Lstock_choose
+    ldr x9, [x20, #0x18]
+    cbz w16, .Lwalk_interactions
+    cmp w16, #3
+    b.ne .Lchoose_stride
+    cmp w8, #1
+    b.eq .Lwalk_interactions
+    cmp w8, #3
+    b.eq .Lwalk_interactions
+    mov w16, #1                // retail walk handler checks permission to run
+.Lchoose_stride:
+    cmp w8, w16
+    b.eq .Lwalk_interactions
+    cmp w16, #2
+    b.eq .Lstart_back
+    add x16, x30, #0x28         // 315fc0: initialize the forward animation
+    br x16
+.Lstart_back:
+    add x16, x30, #0x734        // 3166cc: initialize the retreat animation
+    br x16
+.Lwalk_interactions:
+    add x16, x30, #0x38         // 315fd0: keep checking reload and interactions
+    br x16
+.Lstock_choose:
+    cmp w8, #3
+    ret
+.size crm_choose_walk_action,.-crm_choose_walk_action
+
+// Continue the correct clip without applying the native tank-steering yaw
+// on top of the player's already updated orientation.
+.macro clip name, dir, bit, native, next, step
+.global \name
+.hidden \name
+.type \name,%function
+\name:
+    get_walk_action
+    tbnz w16, #31, .Loriginal\@
+.if \dir == 1
+    cmp w16, #3
+    b.eq .Lcontinue_clip\@
+.endif
+    cmp w16, #\dir
+    b.ne .Lidle\@
+.Lcontinue_clip\@:
+    add x16, x30, #\step
+    br x16
+.Loriginal\@:
+    tbz w8, #\bit, .Lidle\@
+    add x16, x30, #(\native-\next)
+    br x16
+.Lidle\@:
+    ret
+.size \name,.-\name
+.endm
+clip crm_keep_forward_clip, 1, 0, 0x30d84c, 0x30d83c, 0x44
+clip crm_keep_backward_clip, 2, 1, 0x30d9dc, 0x30d9cc, 0x30
+
+.global crm_start_running
+.hidden crm_start_running
+.type crm_start_running,%function
+crm_start_running:
+    get_walk_action
+    cmp w16, #3
+    b.eq .Ltry_run
+    tbnz w8, #6, .Ltry_run
+    add x16, x30, #0xc         // existing walk
+    br x16
+.Ltry_run:
+    ret                        // stock 338230 decides whether running is allowed
+.size crm_start_running,.-crm_start_running
+
+.global crm_run_stride
+.hidden crm_run_stride
+.type crm_run_stride,%function
+crm_run_stride:
+    get_walk_action
+    tbnz w16, #31, .Lstock_stride
+    cbz w16, .Lrun_idle
+    cmp w16, #3
+    b.ne .Lrun_walk
+    add x16, x30, #0x60        // normalize player's current heading
+    br x16
+.Lrun_walk:
+    add x16, x30, #0xc         // stock run-to-walk animation blend
+    br x16
+.Lrun_idle:
+    add x16, x30, #0xd0
+    br x16
+.Lstock_stride:
+    mov w9, #0x41
+    ret
+.size crm_run_stride,.-crm_run_stride
+
+.global crm_run_continue
+.hidden crm_run_continue
+.type crm_run_continue,%function
+crm_run_continue:
+    get_walk_action
+    cmp w16, #3
+    b.ne .Lstock_run_end
+    add x16, x30, #0xc         // retail run update after the obstacle check
+    br x16
+.Lstock_run_end:
+    mvn w9, w8
+    ret
+.size crm_run_continue,.-crm_run_continue

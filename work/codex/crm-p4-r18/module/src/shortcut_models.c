@@ -305,13 +305,16 @@ static Model *resolve_model(uintptr_t main,unsigned id,unsigned slot,Slice *mate
     return r;
 }
 
-void crm_stock_model_warm(uintptr_t main,unsigned id,unsigned slot)
+int crm_stock_model_warm(uintptr_t main, unsigned id, unsigned slot)
 {
     Slice tpl;
-    Model *r=resolve_model(main,id,slot,&tpl);
-    if(r)
-        for(unsigned g=0;g<r->groups;g++)
-            bind_texture(main,tpl,r->group[g].material,0);
+    Model *model = resolve_model(main, id, slot, &tpl);
+    if (!model)
+        return 0;
+    int ready = 1;
+    for (unsigned g = 0; g < model->groups; ++g)
+        ready &= bind_texture(main, tpl, model->group[g].material, 0);
+    return ready;
 }
 
 /* The GX wrappers enqueue one command per attribute, each taking the native

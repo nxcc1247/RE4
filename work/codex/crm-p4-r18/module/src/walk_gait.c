@@ -21,12 +21,12 @@ static void set_ankle(uint8_t *part, float x, float z)
     *(float *)(part + 0xac) = *(float *)(part + 0x74) = z;
 }
 
-void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward)
+int crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward)
 {
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
     if (!game || player[0x114] || (player[0x115] > 2 && !(player[0x115] == 6 && player[0x116] == 4) &&
                                    !(player[0x115] == 11 && player[0x116] <= 2)))
-        return;
+        return 0;
 
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);
     uint32_t room = *(const uint32_t *)(game + 0x5020);
@@ -45,7 +45,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
         gait.frame = frame;
         float dt = *(const float *)(game + 0xa4);
         if (!(dt > 0.f && dt <= 3.f))
-            return;
+            return 0;
         float amount = .34f * dt / (1.f + .34f * dt);
         float along = backward ? -forward : forward;
         gait.side += ((active ? side : 0.f) - gait.side) * amount;
@@ -55,7 +55,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
     uint8_t *ankles[2];
     if ((lateral < .001f && __builtin_fabsf(1.f - gait.along) < .001f) ||
         !crm_locomotion_rig(player, ankles))
-        return;
+        return 0;
 
     uint8_t *first = ankles[0], *second = ankles[1];
     float x0 = *(float *)(first + 0xa4), x1 = *(float *)(second + 0xa4);
@@ -63,7 +63,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
     float half_width = .5f * (x1 - x0);
     if (!(half_width > 8.f && half_width < 600.f &&
           __builtin_fabsf(z0) < 4000.f && __builtin_fabsf(z1) < 4000.f))
-        return;
+        return 0;
 
     float center_x = .5f * (x0 + x1), center_z = .5f * (z0 + z1);
     float half_stride = .5f * (z1 - z0);
@@ -75,6 +75,7 @@ void crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, i
     float depth = half_stride * gait.along;
     set_ankle(first, center_x - width, center_z - depth);
     set_ankle(second, center_x + width, center_z + depth);
+    return 1;
 }
 
 /* The leg clip starts at joint 17. Joint 1 is its sibling under the model
@@ -110,9 +111,11 @@ void crm_clear_reload_sway(const uint8_t *player)
         pose[i] = sway.base[i];
 }
 
-void crm_weapon_weight_shift(uint8_t *player, const uint8_t *layer)
+void crm_weapon_weight_shift(uint8_t *player, const uint8_t *layer, int valid_stride)
 {
     crm_clear_reload_sway(player);
+    if (!valid_stride)
+        return;
     float phase = *(const float *)(layer + 0x18);
     float blend = *(const float *)(layer + 0x1c);
     if (!(phase >= 0.f && phase < 1.f && blend >= 0.f && blend <= 1.f) ||
@@ -120,8 +123,7 @@ void crm_weapon_weight_shift(uint8_t *player, const uint8_t *layer)
         return;
     uint8_t *spine = upper_root(player);
     float weight = blend * gait.side;
-    if (!spine || gait.player != player || __builtin_fabsf(weight) < .001f ||
-        !crm_locomotion_rig(player, 0))
+    if (!spine || gait.player != player || __builtin_fabsf(weight) < .001f)
         return;
     float *pose = (float *)(spine + 0x48);
     for (int i = 0; i < 12; ++i)

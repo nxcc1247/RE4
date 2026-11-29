@@ -124,8 +124,10 @@ int crm_case_assignment_step(uintptr_t action, uintptr_t menu, uintptr_t main)
         choice.slot = 0;
         choice.saved = 0;
         choice.save_failed = 0;
+        uint16_t bindings[CRM_SHORTCUT_SLOTS];
+        crm_shortcut_profile(main, choice.profile, bindings);
         for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i) {
-            if (crm_shortcut_get(main, choice.profile, i) == *(uint16_t *)choice.record) {
+            if (bindings[i] == *(uint16_t *)choice.record) {
                 choice.slot = (uint8_t)i;
                 break;
             }

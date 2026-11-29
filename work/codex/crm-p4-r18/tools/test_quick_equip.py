@@ -84,9 +84,25 @@ def check_quick_equip(m, module):
             uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(R.UC_ARM64_REG_X30))
         hooks.append(u.hook_add(UC_HOOK_CODE, stop, begin=address, end=address))
 
+    def selects_turn(native=0, actor=P):
+        stops = (MAIN + 0x315f94, MAIN + 0x316018)
+        u.reg_write(reg(9), native)
+        u.reg_write(reg(19), actor)
+        handles = [u.hook_add(UC_HOOK_CODE, lambda uc, *_: uc.emu_stop(),
+                              begin=addr, end=addr) for addr in stops]
+        try:
+            u.emu_start(MAIN + 0x315f90, STOP, count=18)
+            pc = u.reg_read(R.UC_ARM64_REG_PC)
+            assert pc in stops
+            return pc == stops[1]
+        finally:
+            for hook in handles:
+                u.hook_del(hook)
+
+    assert selects_turn(native=1) and not selects_turn()
     def get_slot():
-        result = bindings.get((u.reg_read(reg(1)), u.reg_read(reg(2))), 0xffff)
-        u.reg_write(reg(0), result)
+        profile = u.reg_read(reg(1))
+        m.w(u.reg_read(reg(2)), struct.pack('<8H', *(bindings.get((profile, i), 0xffff) for i in range(8))))
 
     def set_slot():
         key = (u.reg_read(reg(1)), u.reg_read(reg(2)))
@@ -241,7 +257,7 @@ def check_quick_equip(m, module):
         # Imported trigonometry on one unrotated shape at (0,0).
         intercept(MAIN + 0x654050, lambda: u.reg_write(R.UC_ARM64_REG_S0, 0x3f800000))
         intercept(MAIN + 0x654060, lambda: u.reg_write(R.UC_ARM64_REG_S0, 0))
-        intercept(module + m.sym['crm_shortcut_get'], get_slot)
+        intercept(module + m.sym['crm_shortcut_profile'], get_slot)
         intercept(module + m.sym['crm_shortcut_set'], set_slot)
         intercept(MAIN + 0x261c20, lambda: sounds.append(u.reg_read(reg(1))))
         for off, name in ((0x263b00, 'stop sound'), (0x33b190, 'release'),
@@ -387,7 +403,8 @@ def check_quick_equip(m, module):
             sample(0)
             sample(0x20)
             call('crm_quick_field', MAIN, P)
-            assert read(logical + 0x20, 8) & 0x100
+            assert not (read(logical + 0x20, 8) & 0x100)
+            assert selects_turn() and not selects_turn()
             m.wq(logical + 0x20, 0)
         sample(0)
         m.ww(joy + 4, 0)
@@ -435,7 +452,8 @@ def check_quick_equip(m, module):
                     m.wq(logical + 0x20, 0)
                     sample(0x20)
                     call('crm_quick_field', MAIN, P)
-                    assert bool(read(logical + 0x20,8) & 0x100) == (expected and edge)
+                    assert not (read(logical + 0x20, 8) & 0x100)
+                    assert selects_turn() == (expected and edge) and not selects_turn()
                     assert bool(read(joy + 0x14,4) & 0x20) != expected
     finally:
         for hook in hooks:

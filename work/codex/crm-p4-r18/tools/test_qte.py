@@ -177,7 +177,12 @@ def main(actor, flags):
     m.w(work + 0x18, bytes((37, 11, 0, 18)))
     assert run(0x6a04, 0) == 1
     m.wq(pad + 0x20, 0)
-    print('PASS all 39 timed callback identities, boss IDs, settings and normal-action exclusions')
+    expected_callbacks = sorted(cb for kinds in queued_reactions.values() for callbacks in kinds.values()
+                                for cb in callbacks)
+    table = MAIN + MODDELTA + m.sym['reactions']
+    native_callbacks = [word(table + i*8) for i in range(len(expected_callbacks))]
+    assert native_callbacks == expected_callbacks and len(set(native_callbacks)) == len(native_callbacks)
+    print(f'PASS {len(native_callbacks)} timed callback identities, boss IDs, settings and normal-action exclusions')
 
     general_regs = tuple(globals()[f'UC_ARM64_REG_X{i}'] for i in range(30))
     for site, _, _, success in SCENE_REACTIONS:

@@ -95,7 +95,7 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
 {
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     uintptr_t handler = *(const uintptr_t *)(main + HANDLER);
-    if (handler == main + CRM_KRAUSER_BOW_MOVE || handler == main + CRM_ADA_BOW_MOVE ||
+    if (!gun || handler == main + CRM_KRAUSER_BOW_MOVE || handler == main + CRM_ADA_BOW_MOVE ||
         ready_gun(main, player) != gun) {
         flash.gun = 0;
         return;

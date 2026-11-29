@@ -53,3 +53,24 @@ crm_quick_io_sleep_entry:
     sub x2, x30, x9
     b crm_quick_io_sleep
 .size crm_quick_io_sleep_entry, .-crm_quick_io_sleep_entry
+
+// The original selector branches on the physical 180-turn edge in w9.
+// Our request takes the same action branch once, without writing a logical key.
+// EOR/CBZ preserve the condition flags of the displaced test.
+.global crm_select_walk_turn
+.hidden crm_select_walk_turn
+.type crm_select_walk_turn,%function
+crm_select_walk_turn:
+    adrp x16, crm_field_turn_owner
+    ldr x17, [x16, :lo12:crm_field_turn_owner]
+    str xzr, [x16, :lo12:crm_field_turn_owner]
+    tbnz w9, #0, .Lselect_turn
+    cbz x17, .Lcontinue_field
+    eor x17, x17, x19
+    cbnz x17, .Lcontinue_field
+.Lselect_turn:
+    add x16, x30, #0x84
+    br x16
+.Lcontinue_field:
+    ret
+.size crm_select_walk_turn, .-crm_select_walk_turn
