@@ -38,11 +38,85 @@ entry crm_buttons_route
 // x3 contains native held input, including KEY_RUN. Retire the L3 latch.
 entry crm_buttons_run
     modern w16
-    tbz w16, #4, 1f
+    adrp x17, reload_sprint
+    add x17, x17, :lo12:reload_sprint
+    tbz w16, #4, .Lstock_run
+    sub x11, x30, #0x1bf, lsl #12
+    sub x11, x11, #0x9cc         // main
+    cbz x0, .Lcheck_reload_exit
+    ldr w8, [x0, #0x114]
+    and w8, w8, #0xffffff
+    mov w9, #0x600
+    movk w9, #4, lsl #16
+    cmp w8, w9                  // the free-movement gate admitted a native reload
+    b.ne .Lforget_reload
+    add x10, x11, #0xfff, lsl #12
+    add x10, x10, #0x24e, lsl #12
+    ldr x10, [x10, #0x928]     // currently equipped item
+    stp x0, x10, [x17]
+    ldr w8, [x4, #0x78]        // input epoch, relative to the latch owner
+    str w8, [x17, #16]
+    b .Lrun_latch
+.Lcheck_reload_exit:
+    ldr x8, [x17]
+    cbz x8, .Lrun_latch
+    ldr x9, [x4]
+    cmp x8, x9
+    b.ne .Lforget_reload
+    add x9, x11, #0xfff, lsl #12
+    add x9, x9, #0x13c, lsl #12
+    ldr x9, [x9, #0x398]
+    cmp x8, x9
+    b.ne .Lforget_reload
+    // The TMP lowers through 00/06/03/01, the rifle through 00/06/03/00.
+    // These same poses occur after aiming. Only bridge a just-observed reload.
+    ldr w9, [x8, #0x114]
+    bic w9, w9, #0x1000000
+    mov w10, #0x600
+    movk w10, #3, lsl #16
+    cmp w9, w10
+    b.ne .Lforget_reload
+    ldr w9, [x4, #0x78]
+    ldr w10, [x17, #16]
+    sub w9, w9, w10
+    cmp w9, #2
+    b.hi .Lforget_reload
+    add x9, x11, #0xfff, lsl #12
+    add x9, x9, #0x24e, lsl #12
+    ldr x9, [x9, #0x928]
+    ldr x10, [x17, #8]
+    cmp x9, x10
+    b.ne .Lforget_reload
+    ldr x9, [x2, #0x10]        // sprint must already be latched
+    tbz x9, #6, .Lforget_reload
+    tst x3, #0x10               // held gun or knife takes control immediately
+    b.ne .Lforget_reload
+    tbnz x3, #11, .Lforget_reload
+    stp x1, x30, [sp, #-32]!
+    stp x2, x3, [sp, #16]
+    add x1, x11, #0xb1a, lsl #12
+    ldr x1, [x1, #0xe08]
+    cbz x1, .Lreload_gate_done
+    mov x0, x8
+    add x16, x11, #0x1ad, lsl #12
+    add x16, x16, #0x9b4        // ordinary gameplay/camera/input checks
+    blr x16
+.Lreload_gate_done:
+    ldp x2, x3, [sp, #16]
+    ldp x1, x30, [sp], #32
+    mov w6, wzr                 // retain only; centering the stick still cancels
+    cbnz x0, .Lrun_latch
+    adrp x17, reload_sprint
+    add x17, x17, :lo12:reload_sprint
+.Lforget_reload:
+    str xzr, [x17]
+.Lrun_latch:
     add x16, x30, #0x22, lsl #12
     add x16, x16, #0xb78
     br x16
-1:  str xzr, [x4]
+.Lstock_run:
+    str xzr, [x17]
+    str xzr, [x4]
     mov x0, x3
     ret
 .size crm_buttons_run, .-crm_buttons_run
@@ -313,5 +387,8 @@ entry crm_case_assignment_entry
 .size crm_case_assignment_entry, .-crm_case_assignment_entry
 
 .section .bss.control_layout,"aw",%nobits
+.p2align 3
+reload_sprint:
+    .skip 20
 crm_ashley_last_label:
     .byte 0

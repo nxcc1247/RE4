@@ -132,6 +132,59 @@ def check_case_controls(m, module):
     print('PASS inventory navigation, sort-on-release, binding chords and pending pickups')
 
 
+def check_reload_sprint(package, elf):
+    # Follow the actual pad latch through the two recovery poses captured in Eden.
+    # The input gate returns a null player in these frames, even with the stick held.
+    m = M(package, elf)
+    u = m.uc
+    m.ww(MAIN + MODDELTA + m.sym['crm_settings_word'], 0x11)
+    pad = P + 0x3000
+    owner = MAIN + 0xb2c768
+    axes, raw = pad + 0x100, pad + 0x200
+    m.w(G + 0x28, bytes([3]))
+    m.wq(MAIN + 0x124ec50, 0)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    def poll(player, pose, frame, previous, stick=3000, held=0, l3=False):
+        m.ww(P + 0x114, pose)
+        m.ww(owner + 0x78, frame)
+        m.wq(pad + 0x10, previous)
+        m.w(axes, struct.pack('<ii', 0, stick))
+        m.w(raw + 0x10, struct.pack('<II', 0, int(l3) << 15))
+        regs = {UC_ARM64_REG_X0: player, UC_ARM64_REG_X1: axes,
+            UC_ARM64_REG_X2: pad, UC_ARM64_REG_X3: held, UC_ARM64_REG_X4: owner,
+            UC_ARM64_REG_X5: raw, UC_ARM64_REG_X6: 1}
+        for reg, value in regs.items():
+            u.reg_write(reg, value)
+        u.emu_start(MAIN + 0x1bf9c8, MAIN + 0x1bf9cc, count=5000)
+        assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x1bf9cc
+        return u.reg_read(UC_ARM64_REG_X0)
+
+    for slot, handler, release in ((11, 0x3270f0, 0x1030600),
+                                   (9, 0x332cc0, 0x30600), (10, 0x332cc0, 0x30600)):
+        m.w(G + 0x5034, bytes([slot]))
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        for case in ('keep', 'center', 'walk', 'aim', 'knife', 'pause', 'swap', 'new_player', 'stale', 'hit'):
+            m.wq(MAIN + 0x124d928, m.gun)
+            m.wq(MAIN + 0x113b398, P)
+            m.wq(owner, P)
+            assert poll(P, 0x1040600, 100, 64) == 64
+            if case == 'swap':
+                m.wq(MAIN + 0x124d928, m.gun + 32)
+            if case == 'new_player':
+                m.wq(MAIN + 0x113b398, P + 32)
+            if case == 'pause':
+                m.ww(G + 0x1a8, 0x80000000)
+            held = {'aim': 16, 'knife': 0x800}.get(case, 0)
+            kept = poll(0, 4 if case == 'hit' else release, 104 if case == 'stale' else 101,
+                        0 if case == 'walk' else 64, 0 if case == 'center' else 3000, held)
+            expected = 64 if case == 'keep' else 0
+            assert kept == held | expected, (slot, case, kept)
+            m.ww(G + 0x1a8, 0)
+            assert poll(P, 0x20000, 105, kept) == expected
+        assert poll(0, release, 106, 64, l3=True) == 0
+    print('PASS TMP and both rifle reloads retain existing sprint through lowering and release it on interruption')
+
+
 def main():
     elf = Path(sys.argv[2])
     m = M(Path(sys.argv[1]), elf)
@@ -267,8 +320,10 @@ def main():
     assert u.reg_read(UC_ARM64_REG_X0) == 0x840040
     assert bytes(u.mem_read(pad, 8)) == bytes(8)
     m.ww(settings, 0x11)
-    run(0x1bf9c8, 0x1e2544, {})
+    run(0x1bf9c8, 0x1e2544, {UC_ARM64_REG_X0: 0})
     print('PASS both presets route native sprint, R/R3 and reload independently')
+
+    check_reload_sprint(Path(sys.argv[1]), elf)
 
     # Both rifles share a handler. Another scoped weapon has no reload
     # dispatch, so it must never enter phase 4 through the modern binding.
