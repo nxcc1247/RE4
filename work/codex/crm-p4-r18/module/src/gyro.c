@@ -49,8 +49,11 @@ static struct {
     int started, seeded, mode, used, warming;
     unsigned idle_polls;
     enum CrmCampaign campaign;
-    AimMotion pending;
+    AimMotion pending, applied;
 } motion;
+
+// One delta for each native pitch consumer, cleared at the next sample.
+__attribute__((visibility("hidden"))) float crm_weapon_pitch_delta[2];
 
 static uintptr_t sdk_base(uintptr_t main)
 {
@@ -152,6 +155,8 @@ static int aim_mode(uintptr_t main, uintptr_t player)
 void crm_gyro_sample(uintptr_t main)
 {
     motion.pending = (AimMotion){0};
+    motion.applied = (AimMotion){0};
+    crm_weapon_pitch_delta[0] = crm_weapon_pitch_delta[1] = 0.f;
     motion.used = 0;
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
     uintptr_t game = *(const uintptr_t *)(main + GAME);
@@ -224,10 +229,16 @@ void crm_gyro_sample(uintptr_t main)
     }
     float gain = 6.28318531f * seconds *
                  ((float)crm_sensitivity(crm_settings_word) / CRM_SENSITIVITY_DEFAULT);
-    motion.pending = (AimMotion){
-        usable_rate(sample.rate[style == 2 ? 1 : 2]) * gain,
-        usable_rate(sample.rate[0]) * gain,
-    };
+    // Project rotations onto vertical even when the controller is tilted.
+    // The nominal axis supplies a stable sign for each controller orientation.
+    float gy = sample.acceleration[1], gz = sample.acceleration[2];
+    float norm = gy*gy + gz*gz;
+    float yaw_rate = sample.rate[style == 2 ? 1 : 2];
+    float nominal = style == 2 ? gy : gz;
+    if (norm > .49f && norm < 1.69f && __builtin_fabsf(nominal) > .20f)
+        yaw_rate = (gy*sample.rate[1] + gz*sample.rate[2]) *
+                   __builtin_copysignf(1.f / __builtin_sqrtf(norm), nominal);
+    motion.pending = (AimMotion){usable_rate(yaw_rate)*gain, usable_rate(sample.rate[0])*gain};
 }
 
 void crm_gyro_report(float result[3])
@@ -271,18 +282,23 @@ void crm_apply_aim_motion(uintptr_t main, uintptr_t owner, unsigned source)
     if (scoped) {
         float *angle = (float *)(owner + 0x118);
         float lo = *(const float *)(owner + 0x124), hi = *(const float *)(owner + 0x130);
-        if (!(lo < hi && *angle >= lo && *angle <= hi))
+        if (!(lo < hi && __builtin_fabsf(*angle) <= 1.7f))
             return;
-        *angle = __builtin_fmaxf(lo, __builtin_fminf(hi, *angle - pitch));
+        // Scope breathing can carry the displayed pitch just beyond its stop.
+        // Horizontal motion remains usable there, in either direction.
+        if (pitch)
+            *angle = __builtin_fmaxf(lo, __builtin_fminf(hi, *angle - pitch));
     } else {
-        // Retail stores current, requested and recoil offsets in this order.
-        // Both controllers consume their own record after this callback.
-        float *aim = (float *)(main + (source == 1 ? 0x1265a08 : 0x12661c4));
+        // The game's normalized aim control spans +/-pi/2. Supply a delta at
+        // the native addition, where both the pose update and its moved flag see it.
+        const float *aim = (const float *)(main + (source == 1 ? 0x1265a08 : 0x12661c4));
         if (!(aim[1] >= -1.f && aim[1] <= 1.f))
             return;
-        aim[1] = __builtin_fmaxf(-1.f, __builtin_fminf(1.f, aim[1] + pitch));
-        if (aim[2] == 0.f)
-            aim[0] = aim[1];
+        const float scale = CRM_AIM_CONTROL_GAIN * .6366197724f;
+        float target = __builtin_fmaxf(-1.f, __builtin_fminf(1.f, aim[1] + pitch * scale));
+        float step = target - aim[1];
+        crm_weapon_pitch_delta[source] = step;
+        motion.applied = (AimMotion){motion.pending.yaw, step / scale};
     }
     float yaw = *body + motion.pending.yaw;
     if (yaw > 3.14159265f) yaw -= 6.28318531f;
@@ -299,4 +315,12 @@ int crm_gyro_manual_input(uintptr_t main)
 int crm_gyro_aim_active(uintptr_t main)
 {
     return crm_gyro_manual_input(main);
+}
+
+void crm_gyro_view_step(const uint8_t *owner, float *yaw, float *pitch)
+{
+    if (motion.mode == 1 && (uintptr_t)owner == motion.aim_owner) {
+        *yaw = motion.applied.yaw;
+        *pitch = motion.applied.pitch;
+    }
 }

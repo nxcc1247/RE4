@@ -1430,6 +1430,7 @@ def main():
     m.w(stick, struct.pack('<ii4I', *stick_data))
     m.wq(MAIN + 0xb25dc0, stick)
 
+    gravity = (0., 0., 0.)
     def stub(uc, address, *_):
         nonlocal camera_calls
         x0 = uc.reg_read(UC_ARM64_REG_X0)
@@ -1459,6 +1460,7 @@ def main():
             result = 0
         elif address == sdk + 0x4db220:
             m.wq(x0 + 8, sequence)
+            m.w(x0 + 0x10, struct.pack('<3f', *gravity))
             m.wf(x0 + 0x1c, pitch_rate)
             m.wf(x0 + 0x20, yaw_rate)
             m.wf(x0 + 0x24, -.5 * yaw_rate)  # Distinct Z axis on the Pro Controller.
@@ -1600,7 +1602,27 @@ def main():
                         expected = gain * ((.125 if pad_style == 2 else -.0625) - (.006 if pad_style == 2 else -.006))
                         assert abs(right[0] - baseline[0] - expected) < 1.e-5
                         vertical = (right[1]-baseline[1]) * (-1 if inverted else 1)
-                        assert vertical * (-1 if site == scoped else 1) > 0
+                        # Compare in optical radians: the native ordinary arm control
+                        # ranges from -1 to +1 and the scope stores negative pitch.
+                        optical = -vertical if site == scoped else vertical * (math.pi/2) / 1.34
+                        assert abs(optical - gain * (.125 - .006)) < 1.e-5, (site, optical, gain)
+
+    # Turn the tilted controller in both directions. Measure the same optical
+    # angle in the ordinary and scoped routines even with the real stick active.
+    gravity = (0., .6, .8)
+    pad_id, pad_style = 0, 1
+    m.ww(settings, 1 | 5 << 8)
+    for site in (standing, moving, scoped):
+        pitch_control = MAIN + (0x12661c4 if site == standing else 0x1265a08)
+        turns = []
+        for sign in (-1, 0, 1):
+            pitch_rate, yaw_rate = 0., sign * .25
+            mode = 16 if site == scoped else 10
+            frame(mode); frame(mode)
+            turns.append((native_scope(0, False) if site == scoped else native_ordinary(site, False))[0])
+        want = (.25 * (.6 - .5*.8) - .006) * 2 * math.pi / 30
+        assert abs(turns[2]-turns[1]-want) < 1.e-5 and abs(turns[0]-turns[1]+want) < 1.e-5
+    gravity = (0., 0., 0.)
 
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)

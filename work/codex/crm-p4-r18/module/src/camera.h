@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <stddef.h>
 
+// Native ordinary-gun pose control per radian of optical elevation.
+#define CRM_AIM_CONTROL_GAIN 1.34f
+
 // Native ray cast (main 0x10940): hit point and normal out, segment from -> to in world space.
 typedef uint32_t (*cam_ray_fn)(float *hit, float *normal, float fx, float fy, float fz, float tx, float ty, float tz);
 
@@ -68,6 +71,7 @@ int crm_camera_renderable(const uint8_t *camera);
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game);
 void crm_center_gun_stance(uintptr_t main, uint8_t *player);
 void crm_remember_aim_entry(uintptr_t main);
+int crm_rifle_raise_view(uintptr_t main, float *eye, float *target);
 // Display copy hook (crm.c), entered from crt0's crm_hook_display.
 void crm_display_hook(uint8_t *dst, const uint8_t *src, size_t n, uintptr_t ret);
 float crm_sinf(float x);

@@ -113,6 +113,26 @@ entry \name
 aim_source crm_motion_moving, x20, 0x100, 1
 aim_source crm_motion_standing, x21, 0x7c0, 0
 
+// Enter at the game's pitch addition, after its per-weapon stick curve.
+.macro native_pitch name, offset, delta, previous, result
+entry \name
+    sub sp, sp, #32
+    str x16, [sp]
+    str q16, [sp, #16]
+    adrp x16, crm_weapon_pitch_delta
+    add x16, x16, :lo12:crm_weapon_pitch_delta
+    ldr s16, [x16, #\offset]
+    str wzr, [x16, #\offset]
+    fadd \delta, \delta, s16
+    ldr q16, [sp, #16]
+    ldr x16, [sp], #32
+    fadd \result, \previous, \delta
+    ret
+.size \name, .-\name
+.endm
+native_pitch crm_pitch_moving, 4, s3, s5, s4
+native_pitch crm_pitch_standing, 0, s5, s7, s5
+
 entry crm_motion_scope
     ldr x11, [x11, #0xdc0]
     preserve
@@ -149,7 +169,7 @@ entry crm_rifle_scope_entry
 .size crm_rifle_scope_entry, .-crm_rifle_scope_entry
 
 // Preserve all stock event, frame and stack arguments to the animation mixer.
-entry crm_weapon_draw_tracks
+entry crm_gun_raise_mixer
     sub sp, sp, #112
     ldp x9, x10, [sp, #112]
     stp x9, x10, [sp]
@@ -163,22 +183,19 @@ entry crm_weapon_draw_tracks
     sub x0, x0, #0xfff, lsl #12
     sub x0, x0, #0x3ba, lsl #12
     add x3, sp, #32
-    bl crm_draw_tracks
+    bl crm_start_gun_raise
     mov x19, x0
     ldp x6, x7, [sp, #64]
     cbz x19, 1f
-    lsr x6, x19, #32
+    mov w6, w19
 1:  ldp x4, x5, [sp, #48]
     ldp x2, x3, [sp, #32]
     ldp x0, x1, [sp, #16]
     bl __module_start - (0x23b8000 - 0x318f50)
-    cbz w19, 2f
-    ldr x9, [sp, #24]
-    strh w19, [x9, #0x300]
-2:  ldp x19, x30, [sp, #80]
+    ldp x19, x30, [sp, #80]
     add sp, sp, #112
     ret
-.size crm_weapon_draw_tracks, .-crm_weapon_draw_tracks
+.size crm_gun_raise_mixer, .-crm_gun_raise_mixer
 
 entry crm_aim_settle_phase
     ldr w8, [x20, #0x4c]

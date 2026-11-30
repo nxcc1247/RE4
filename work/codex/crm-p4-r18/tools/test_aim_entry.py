@@ -69,12 +69,19 @@ def main(package, module):
             assert abs(value - expected) < .002, (hex(address), value, expected)
             assert bytes(u.mem_read(camera + 0x51c, 4)) == bytes(4)
     print('PASS weapon draw pending yaw: signed shortest turn, stale owner and physical release')
+    for addr, handler in ((0x33368c, 0x332cc0), (0x33441c, 0x333df0)):
+        capture(handler, 1.22, .36)
+        machine.wf(P + 0xb4, -2.5)
+        u.reg_write(reg.UC_ARM64_REG_X19, P)
+        site(addr)
+        assert abs(machine.rf(P + 0xb4) - 1.22) < .002
+        assert u.reg_read(reg.UC_ARM64_REG_S0) == 0   # no queued second turn
     registers = [getattr(reg, f'UC_ARM64_REG_X{i}') for i in range(8)]
     pose = MAIN + 0xb2cd20
     machine.wq(pose, P)
     machine.wq(pose + 8, machine.gun)
     machine.ww(pose + 0x1c, 42)
-    for slot, pitch, changes in ((11, -.6, True), (11, .4, True), (11, 0, False),
+    for slot, pitch, changes in ((11, -.6, True), (11, .4, True), (11, 0, True),
                                  (17, -.6, True)):
         machine.w(G + 0x5034, bytes([slot]))
         machine.ww(P + 0x114, 0x600)
@@ -87,17 +94,17 @@ def main(package, module):
             machine.w(P + 0x300, struct.pack('<H', 7))
             site(addr)
             if changes:
-                args[2:5] = [neutral, upper, lower]
-                args[6] = 10
+                args[3:5] = [upper, lower]
+                args[6] = 8
             assert [u.reg_read(r) for r in registers] == args
-            assert int.from_bytes(u.mem_read(P + 0x300, 2), 'little') == (12 if changes else 7)
+            assert int.from_bytes(u.mem_read(P + 0x300, 2), 'little') == 7
             for register, value in ((reg.UC_ARM64_REG_X19, P), (reg.UC_ARM64_REG_X20, pose),
                                     (reg.UC_ARM64_REG_X21, machine.gun)):
                 u.reg_write(register, value)
             u.reg_write(reg.UC_ARM64_REG_S0, 0x3e800000)  # 1/4 of the draw
             site(0x540818)
-            assert u.reg_read(reg.UC_ARM64_REG_S0) == (0x3f000000 if changes else 0x3e800000)
-    print('PASS TMP draw catches low prepress before the control is seeded, retains timing and events')
+            assert u.reg_read(reg.UC_ARM64_REG_S0) == 0x3e800000
+    print('PASS TMP uses its draw clock, original event track and independent elevation overlay')
 
     # Exercise both forms of each native draw, reading each gun's own archive
     # exactly as the retail ready handler does. Keep event and frame arguments.
@@ -120,12 +127,12 @@ def main(package, module):
                         u.reg_write(register, val)
                     machine.w(P + 0x300, struct.pack('<H', 22))
                     site(site_addr)
-                    change = bool(pitch) and compatible
+                    change = compatible
                     if change:
-                        args[2:5] = [track(k) for k in entries[1:]]
-                        args[6] = 10
+                        args[3:5] = [track(k) for k in entries[2:]]
+                        args[6] = 8
                     assert [u.reg_read(r) for r in registers] == args
-                    assert int.from_bytes(u.mem_read(P+0x300, 2),'little') == (14 if change else 22)
+                    assert int.from_bytes(u.mem_read(P+0x300, 2),'little') == 22
     print('PASS handgun and shotgun draw poses for high/low/level views, event tracks and incompatible assets')
 
     def enter():
@@ -152,13 +159,19 @@ def main(package, module):
                 machine.w(G + 0x14c, struct.pack('<3f', *eye))
                 direction = capture(handler, yaw, pitch)
                 pending_hit = tuple(e + distance*d for e, d in zip(eye, direction)) if distance else None
+                # The native eyepiece offset and weapon axis can both start off-centre.
+                machine.w(scope+0x100, struct.pack('<6f', *origin, 80., -30., 10000.))
                 result_yaw, result_pitch = enter()
-                if pending_hit:
-                    s, c = math.sin(result_yaw), math.cos(result_yaw)
-                    offset = (c*origin[0]+s*origin[2],origin[1],c*origin[2]-s*origin[0])
-                    yaw, pitch = angles([h-o for h,o in zip(pending_hit,offset)])
-                assert close(result_yaw, yaw) and close(result_pitch, -pitch), (
-                    handler, actor, result_yaw, result_pitch, yaw, pitch)
+                assert close(result_yaw, yaw) and close(result_pitch, -pitch)
+                local = struct.unpack('<6f', u.mem_read(scope+0x100, 24))
+                sy, cy = math.sin(yaw), math.cos(yaw)
+                origin_world = (cy*local[0]+sy*local[2], local[1], cy*local[2]-sy*local[0])
+                delta = tuple(o-e for o,e in zip(origin_world,eye))
+                depth = sum(d*v for d,v in zip(delta,direction))
+                assert max(abs(d-depth*v) for d,v in zip(delta,direction)) < 1.0
+                assert local[3:5] == (0.,0.) and local[5] > 9900
+                if distance:
+                    assert depth < distance
                 machine.wf(P + 0xb4, -.75)
                 assert enter() == (-.75, 0.)  # no stale capture on another constructor call
     capture(0x332cc0, .8, -.6)

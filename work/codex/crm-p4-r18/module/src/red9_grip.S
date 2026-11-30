@@ -155,8 +155,7 @@ crm_ready_blend_first_beam:
     add x16, x16, #0xd08      // r9_solve_native
     br x16
 
-// Match the torso correction to the selected draw. Ada's holster clips
-// raise the muzzle late, while the substituted low TMP grip rises early.
+// The two matched Ada holster assets raise the muzzle late in the draw.
 .global crm_handgun_warm_weight
 .hidden crm_handgun_warm_weight
 crm_handgun_warm_weight:
@@ -170,16 +169,6 @@ crm_handgun_warm_weight:
     ldr w10, [x20, #0x1c]
     cmp w9, w10
     b.ne 1f
-    ldr w9, [x8, #20]
-    cbz w9, 2f
-    // The directional ready grip rises sooner than the holster clip. Match
-    // the torso to the selected ready track in the first half so the hands settle
-    // together instead of overtaking the final sight line.
-    fadd s0, s0, s0
-    fmov s1, #1.0
-    fmin s0, s0, s1
-    b 1f
-2:
     fmov s1, #0.25
     fsub s0, s0, s1
     fmov s1, wzr

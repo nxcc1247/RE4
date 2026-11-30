@@ -94,7 +94,6 @@
 #define WEAPON_OWNER   0x3F8u      // gun+0x3F8: native owner player
 #define WEAPON_CONTROL 0x28u       // wstate+0x28: native control accumulator (radians)
 #define TORSO_HEIGHT   1450.0f     // ordinary-gun target torso offset (r8_torso_height)
-#define CONTROL_GAIN   1.34f       // ordinary-gun inverse neutral pose gain
 #define CONTROL_LIMIT  1.5707964f  // original normalized +/-1 maps to +/-pi/2
 #define C8_COORD_LIMIT 1.0e8f      // reject non-finite or implausible game coordinates
 #define C8_DIST_LIMIT  1.0e8f
@@ -430,7 +429,7 @@ static int crm_c8_prepare(uintptr_t P, float tx, float ty, float tz,
     float angle = crm_atan2f(ty - (py + TORSO_HEIGHT), h);
     if (!crm_c8_finite(angle) || angle < -CONTROL_LIMIT || angle > CONTROL_LIMIT)
         return 0;
-    float control = angle * CONTROL_GAIN;
+    float control = angle * CRM_AIM_CONTROL_GAIN;
     if (control > CONTROL_LIMIT)
         control = CONTROL_LIMIT;
     else if (control < -CONTROL_LIMIT)
@@ -1483,7 +1482,8 @@ int sv_apply = 0;
 #endif
         // Leon's blade hands its own final ray back to Chase. Measuring a
         // second, gun-adjusted return here can report a false match.
-        if (crm_knife_draw_view(main_base, eye, tgt) ||
+        if (crm_rifle_raise_view(main_base, eye, tgt) ||
+            crm_knife_draw_view(main_base, eye, tgt) ||
             crm_knife_sheath_view(main_base, eye, tgt))
             adjusted = 1;
         else

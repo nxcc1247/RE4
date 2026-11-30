@@ -45,10 +45,8 @@ RED9_HAND_LAYER = (
 
 
 LEGACY = (
-    (0x33e304, 0x140c5eaf, 0x1e2328a4),
     (0x33e3c0, 0x140c5e86, 0xbd452667),
     (0x33e3d8, 0x140c5e86, 0xbd052661),
-    (0x33e888, 0x140c5d6e, 0x1e2528e5),
     (0x33e918, 0x140c5d50, 0xbd00b662),
     (0x655d6c, 0xd63f0100, NOP),
 )
@@ -100,15 +98,17 @@ HOOKS = (
     (0x655ce8, 0x97f02666, 'crm_motion_after_pad'),
     (0x33e0fc, 0x29402a89, 'crm_motion_moving'),
     (0x33e7bc, 0x29402aa9, 'crm_motion_standing'),
+    (0x33e304, 0x140c5eaf, 'crm_pitch_moving'),
+    (0x33e888, 0x140c5d6e, 'crm_pitch_standing'),
     (0x155f4, 0xf946e16b, 'crm_motion_scope'),
     *((site, _bl(site, 0x14380), 'crm_weapon_draw_turn') for site in (
         0x313b60, 0x315250, 0x31bf00, 0x31d4c8, 0x31d5b8, 0x3219d4,
         0x327aec, 0x33368c, 0x33441c, 0x335b48, 0x335c80)),
     (0x1513c, 0xb9011a7f, 'crm_rifle_scope_entry'),
-    (0x335d44, _bl(0x335d44, 0x318f50), 'crm_weapon_draw_tracks'),
-    (0x335dd4, _bl(0x335dd4, 0x318f50), 'crm_weapon_draw_tracks'),
-    (0x327da8, 0x97ffc46a, 'crm_weapon_draw_tracks'),
-    (0x327dfc, 0x97ffc455, 'crm_weapon_draw_tracks'),
+    (0x335d44, _bl(0x335d44, 0x318f50), 'crm_gun_raise_mixer'),
+    (0x335dd4, _bl(0x335dd4, 0x318f50), 'crm_gun_raise_mixer'),
+    (0x327da8, 0x97ffc46a, 'crm_gun_raise_mixer'),
+    (0x327dfc, 0x97ffc455, 'crm_gun_raise_mixer'),
     (0x19b48, 0x97fff8fe, 'crm_aim_camera_horizontal'),
     (0x5b2398, 0x97f40db4, 'crm_motion_manual'),
     (0x50eda8, 0x97f69b30, 'crm_motion_calibration_manual'),
@@ -126,8 +126,8 @@ HOOKS = (
     (0x3200d0, 0xbd4002a0, 'crm_knife_draw_clock'),
     (0x320784, 0x97fe5d37, 'crm_knife_draw_end_hook'),
     (0x31dc70, 0x97fe61e4, 'crm_handgun_draw_end_hook'),
-    (0x31d6a8, 0x97ffee2a, 'crm_weapon_draw_tracks'),
-    (0x31d738, 0x97ffee06, 'crm_weapon_draw_tracks'),
+    (0x31d6a8, 0x97ffee2a, 'crm_gun_raise_mixer'),
+    (0x31d738, 0x97ffee06, 'crm_gun_raise_mixer'),
     (0x540818, 0x1e202801, 'crm_handgun_warm_weight'),
     (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),
