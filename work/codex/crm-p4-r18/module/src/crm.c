@@ -857,7 +857,7 @@ static int crm_sv_identity_fill(uintptr_t P, uintptr_t G, uintptr_t gc,
         return 0;                                  // normal-loop camera only
     if (*(const volatile uint32_t *)(P + 0x544) & 2u)
         return 0;                                  // owner/event flag
-    uint32_t w9 = *(const volatile uint32_t *)(G + 0x5090);
+    uint32_t w9 = crm_field_status0((const uint8_t *)G);
     uint32_t w10 = *(const volatile uint32_t *)(G + 0x5094);
     uint32_t w13 = *(const volatile uint32_t *)(G + 0x5098);
     uint32_t w14 = *(const volatile uint32_t *)(G + 0x509Cu);

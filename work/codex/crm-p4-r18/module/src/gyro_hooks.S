@@ -197,6 +197,22 @@ entry crm_gun_raise_mixer
     ret
 .size crm_gun_raise_mixer, .-crm_gun_raise_mixer
 
+// Inside the early bore solve the muzzle and mutable world target are
+// already on the caller's stack. The original next call reads both.
+entry crm_raise_sway_target
+    mov x3, sp
+    add x4, sp, #0x20
+    str x30, [sp, #-16]!
+    sub x0, x30, #0xaec
+    sub x0, x0, #0x4e9, lsl #12
+    mov x1, x20
+    mov x2, x19
+    bl crm_raise_native_sway
+    ldr x30, [sp], #16
+    mov x0, sp
+    ret
+.size crm_raise_sway_target, .-crm_raise_sway_target
+
 entry crm_aim_settle_phase
     ldr w8, [x20, #0x4c]
     mov w9, #0x41800000

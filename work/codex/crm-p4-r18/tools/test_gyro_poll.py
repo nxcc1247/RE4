@@ -1648,6 +1648,26 @@ def main():
     frame(10, advance=False)
     check_manual(0)
     assert delta_at(standing)==0
+    # Keep the sensor through the same 2 -> 1/4 -> 1/0 -> 1/1
+    # transitions as an actual pistol. Neither reloading nor a fresh draw
+    # may inherit that permission.
+    m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+    m.ww(G + 0x5028, 1200)
+    m.w(G + 0x5090, bytes(16))
+    for actor, story in GUN_CAMPAIGNS:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        m.ww(P + 0x114, 0x01010600)
+        frame(10); frame(10)
+        for pose in (0x00020600, 0x01020600, 0x04010600, 0x00010600, 0x01010600):
+            m.ww(P + 0x114, pose)
+            frame(10)
+            check_manual(1)
+            assert delta_at(moving) != 0, (actor, story, hex(pose))
+        for pose in (0x01040600, 0x01000600, 0x04010600):
+            m.ww(P + 0x114, pose)
+            frame(10)
+            check_manual(0)
     for actor,story,slot,h in ((2,0x1000,48,0x3144a0),(2,0x80000000,48,0x3144a0),(4,0x40000000,28,0x313790)):
         m.w(G+0x503c,bytes([actor]));m.ww(G+0x78,story)
         m.w(G+0x5034,bytes([slot]));m.wq(MAIN+0x1265a28,MAIN+h)
@@ -1800,6 +1820,20 @@ def main():
     m.ww(G + 0x78, 0)
     print('PASS current gun beam at both pitches for eight armed characters/campaigns, reject stale chapter and key stop')
 
+    for slot, enabled, phase, age, expected in (
+        (3, 1, 2, 1, True), (17, 1, 2, 1, True), (11, 1, 2, 1, False),
+        (3, 0, 2, 1, False), (3, 1, 4, 1, False), (3, 1, 2, 8, False),
+    ):
+        m.ww(P + 0x114, 0x01010600)
+        capture_laser(slot, 20000)
+        m.ww(settings, enabled)
+        m.ww(P + 0x114, 0x01000600 | phase << 16)
+        m.ww(MAIN + 0xb2c7e0, 10 + age)
+        m.w(m.gun + 0x404, bytes([0x80]))
+        run(0x2b4f64, [(UC_ARM64_REG_X19, m.gun)])
+        assert bytes(u.mem_read(m.gun + 0x404, 1)) == bytes([0x80 | expected])
+    m.ww(settings, 0)
+    m.ww(P + 0x114, 0x01010600)
     capture_laser(3, 20000)
     for epoch, equipped, slot, held, matches in (
         (11, 3, 3, 0x10, True),

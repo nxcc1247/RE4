@@ -39,7 +39,7 @@ def build(out):
         srcs.append(str(HERE / 'src' / 'gyro.c'))
         srcs.append(str(HERE / 'src' / 'gyro_hooks.S'))
         srcs.extend(str(HERE / 'src' / n) for n in
-                    ('walk_turn.c', 'walk_turn.S', 'walk_gait.c', 'walk_gait.S', 'locomotion.c', 'sacrifice_ramp.c'))
+                    ('walk_turn.c', 'walk_turn.S', 'walk_gait.c', 'walk_gait.S', 'vehicle_controls.S', 'locomotion.c', 'sacrifice_ramp.c'))
         srcs.append(str(HERE / 'src' / 'red9_grip.S'))
         srcs.append(str(HERE / 'src' / 'handgun_ray.c'))
         srcs.append(str(HERE / 'src' / 'camera_lookat.c'))

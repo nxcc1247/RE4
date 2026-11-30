@@ -134,6 +134,7 @@ HOOKS = (
     (0x27e454, 0x940dc01c, 'crm_action_resume_hook'),
     (0x5cccd4, 0x97f20044, 'crm_action_ease_hook'),
     (0x589c84, 0x52800048, 'crm_aim_settle_phase'),
+    (0x4e9ae8, 0x910003e0, 'crm_raise_sway_target'),
     (0x5ff4d8, 0x3d800be0, 'crm_knife_capture_point'),
     (0x600e44, 0x94014c93, 'crm_knife_capture_yaw'),
     (0x5d3638, 0x97ff393c, 'crm_held_frame_identity'),
@@ -164,7 +165,12 @@ def main():
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
-    for site, old, name in ((0x55a244, 0x528a0789, 'crm_ready_grip_source'),
+    for site, old, name in ((0x1b2864, 0xf9400043, 'crm_ride_walk'),
+                            (0x259828, 0x29402909, 'crm_ride_camera'),
+                            (0x34aee4, 0x29400d02, 'crm_ride_lower'),
+                            (0x612284, 0x29402909, 'crm_ride_knife'),
+                            (0x5e2734, 0x29402d0a, 'crm_ride_interaction'),
+                            (0x55a244, 0x528a0789, 'crm_ready_grip_source'),
                             (0x586e64, 0x528a078c, 'crm_gun_view_measure_rig'),
                             (0x5ae788, 0x528a0788, 'crm_gun_early_view_rig'),
                             (0x60df28, 0x38686a88, 'crm_knife_capture_rig'),
@@ -192,6 +198,10 @@ def main():
     # The pad producer in subsdk0 seeds both weapons from the rendered view
     # on the press edge. Its common guard already checked primary action 0.
     sub = pd.apply('subsdk0', args.src)
+    ride_site = 0x341a84
+    assert struct.unpack_from('<III', sub, ride_site) == (0xf9400109, 0x58fff30a, 0xea0a013f)
+    ride_target = MOD_DELTA + symbol(args.elf, 'crm_ride_aim')
+    struct.pack_into('<I', sub, ride_site, _bl(0x1cc0000 + ride_site, ride_target) ^ 0x80000000)
     assert struct.unpack_from('<III', sub, 0x341b6c) == (0x39445688, 0x71000d1f, 0x540007a8)
     struct.pack_into('<I', sub, 0x341b70, 0x7100111f)
     # Admit compatible playable rigs after the weapon-state and owner gates.

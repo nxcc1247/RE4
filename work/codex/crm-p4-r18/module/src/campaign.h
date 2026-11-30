@@ -75,6 +75,20 @@ static inline int crm_player_controls_available(const void *game)
     return base[0x28] == 3 && !(stop & 0xd0000000u);
 }
 
+// The game also uses the passenger bit on the statue's hand. Only the playable
+// vehicle rooms may keep field controls while the native platform moves.
+int crm_combat_platform_room(unsigned room);
+
+static inline uint32_t crm_field_status0(const uint8_t *game)
+{
+    uint32_t flags = *(const uint32_t *)(game + 0x5090);
+#if CRM_V11_GYRO
+    if ((flags & 0x20u) && crm_combat_platform_room(*(const uint16_t *)(game + 0x5020)))
+        flags &= ~0x20u;
+#endif
+    return flags;
+}
+
 enum { CRM_KRAUSER_BOW_MOVE = 0x313790, CRM_ADA_BOW_MOVE = 0x3144a0 };
 
 static inline int crm_bow_owner(uintptr_t main, const uint8_t *game, const uint8_t *player)

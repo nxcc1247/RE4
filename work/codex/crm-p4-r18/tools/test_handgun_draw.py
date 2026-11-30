@@ -1,4 +1,5 @@
 """Exercise the installed native handgun draw and hand-layer capture gates."""
+import math
 import os
 import struct
 import sys
@@ -117,9 +118,64 @@ def main(package, module):
         draw(14., False, handler=0x332cc0)
     print('PASS shared handgun draw finishes before the outgoing pose wraps, with native fallback')
     print('PASS all eight playable armed roles share hand-layer and early-view gates, with native fallback')
+    check_raise_sway(m, hook)
     check_ready_handoff(m)
     check_machine_draw_manual(m)
     check_ready_motion(m, hook)
+
+
+def check_raise_sway(m, hook):
+    u = m.uc
+    sp = u.reg_read(arm.UC_ARM64_REG_SP)
+    muzzle, target = (38120., -32800., -114508.), (27920., -42000., -96408.)
+    m.w(sp, struct.pack('<3f', *muzzle))
+    m.wf(m.gun + 0x3e0, .1)
+    m.wf(m.wstate + 0x28, -.5)
+    m.wf(m.wstate + 0x2c, .2)
+    m.wq(MAIN + 0x124ec50, 0x10)
+    m.wq(MAIN + 0x1265a28, MAIN + HANDGUN)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    actors = [(0, 0), (2, 0x1000), (2, 0x80000000)]
+    actors += [(actor, 0x40000000) for actor in (0, 2, 3, 4, 5)]
+
+    def sample(pitch, yaw, state, gun):
+        m.ww(P + 0x114, state)
+        m.wf(MAIN + 0x1265a0c, (-.5 + pitch) / (math.pi/2))
+        m.wf(P + 0x524, .2 + yaw)
+        m.w(sp + 0x20, struct.pack('<4f', *target, 42.))
+        u.reg_write(arm.UC_ARM64_REG_X19, gun)
+        u.reg_write(arm.UC_ARM64_REG_X20, P)
+        hook(0x4e9ae8)
+        assert u.reg_read(arm.UC_ARM64_REG_X0) == u.reg_read(arm.UC_ARM64_REG_SP) == sp
+        assert len(u.mem_read(sp, 12)) == 12 and tuple(struct.unpack('<3f', u.mem_read(sp,12))) == muzzle
+        point = struct.unpack('<4f', u.mem_read(sp + 0x20, 16))
+        assert point[3] == 42.
+        return point[:3]
+
+    def direction(point):
+        x, y, z = (v-s for v,s in zip(point,muzzle))
+        return math.atan2(x,z), math.atan2(y,math.hypot(x,z))
+
+    base_yaw, base_pitch = direction(target)
+    m.ww(G + 0x1a8, 0)
+    for actor, flags in actors:
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, flags)
+        for yaw, pitch in ((.02,.03),(-.02,-.03),(-.02,.03)):
+            # Same sway from the first visible laser through the ready blend.
+            for state in (0x04010600, 0x01010600):
+                point = sample(pitch, yaw, state, m.gun)
+                actual_yaw, actual_pitch = direction(point)
+                assert abs(actual_yaw-base_yaw-yaw) < .00001
+                assert abs(actual_pitch-base_pitch-pitch/1.34) < .00001
+                assert abs(math.dist(muzzle, target)-math.dist(muzzle, point)) < .05
+    assert sample(.03, .02, 0x00020600, m.gun) == target  # recoil owns the firing pose
+    assert sample(.03, .02, 0x01010600, m.gun+4) == target
+    assert sample(.03, .5, 0x01010600, m.gun) == target  # aim centre hasn't been seeded
+    m.w(G + 0x503c, bytes([1]))
+    m.ww(G + 0x78, 0)
+    assert sample(.03, .02, 0x01010600, m.gun) == target
+    print('PASS early bore solve preserves signed stock weapon sway from first laser to ready in all armed roles')
 
 
 def check_ready_handoff(m):

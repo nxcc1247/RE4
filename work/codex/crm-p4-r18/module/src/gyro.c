@@ -141,14 +141,19 @@ static int aim_mode(uintptr_t main, uintptr_t player)
     }
 
     uint8_t phase = *(const uint8_t *)(player + 0x116);
+    int established = motion.mode == mode && motion.aim_owner == player;
     if (phase == 1) {
         uint8_t substate = *(const uint8_t *)(player + 0x117);
+        // Handguns return from recoil through ready substates 4 and 0.
+        // Carry the held session across them; a fresh draw still waits for aim.
         if (mode == 2 || substate == 1 ||
+            (established && (substate == 0 || substate == 4) &&
+             crm_ordinary_gun_aim(main, (const uint8_t *)player, game)) ||
             (substate >= 2 && substate <= 4 && crm_bow_owner(main, game, (const uint8_t *)player)))
             return mode;
     }
     // Firing may keep an established aim. A transition cannot start one.
-    return phase == 2 && motion.mode == mode && motion.aim_owner == player ? mode : 0;
+    return phase == 2 && established ? mode : 0;
 }
 
 // Run before the game's aiming update. The only output is private, frame-local motion.

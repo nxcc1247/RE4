@@ -226,6 +226,8 @@ def main():
                                 str(module / 'subsdk1.elf')])
         run('handgun-draw-tests', [sys.executable, 'tools/test_handgun_draw.py', str(gyro_package),
                                    str(module / 'subsdk1.elf')])
+        run('vehicle-controls-tests', [sys.executable, 'tools/test_vehicle_controls.py', str(gyro_package),
+                                       str(module / 'subsdk1.elf')])
         run('aim-entry-tests', [sys.executable, 'tools/test_aim_entry.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
         run('walk-turn-tests', [sys.executable, 'tools/test_walk_turn.py', str(gyro_package),

@@ -158,7 +158,7 @@ static int camera_state_allowed(const uint8_t *player, const uint8_t *game, enum
     uint32_t blocked0 = action == ENTER_RIFLE_SCOPE ? (0x14149060u & ~0x8040u) : 0x14149060u;
     uint32_t blocked1 = action == ENEMY_REACTION ? 0x10640002u : 0x1064a002u;
     uint32_t blocked2 = action == ENEMY_REACTION ? 0x00008000u : 0x40008000u;
-    return !(flags[0] & blocked0) && !(flags[1] & blocked1) &&
+    return !(crm_field_status0(game) & blocked0) && !(flags[1] & blocked1) &&
            !(flags[2] & blocked2) && !(flags[3] & 0x800u) &&
            !(*(const uint32_t *)(game + 0x1a8) & 0x90000000u);
 }
@@ -408,6 +408,40 @@ void crm_center_gun_stance(uintptr_t main, uint8_t *player)
     *relative -= step;
 }
 
+
+// The early bore solve corrects the changing draw clip to a world point.
+// Carry the stock PlWepLockRand offset into that point until the solver
+// releases it. After handoff the very same offset is already in the pose.
+void crm_raise_native_sway(uintptr_t main, const uint8_t *p, const uint8_t *gun,
+                           const float *muzzle, float *target)
+{
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    if (!crm_ordinary_gun_aim(main, p, g) || p[0x116] != 1)
+        return;
+    const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
+    if (!state || !gun || *(const uint8_t *const *)(state + 0x38) != gun)
+        return;
+    // main+33e5ec writes the randomized, normalized pitch to the requested
+    // controller value. Its neutral pitch and yaw are stored in radians.
+    float pitch = *(const float *)(main + 0x1265a0c) * 1.57079633f -
+                  *(const float *)(state + 0x28);
+    float yaw = *(const float *)(p + 0x524) - *(const float *)(state + 0x2c);
+    float limit = *(const float *)(gun + 0x3e0) + .00001f;
+    if (!(limit > 0.f && limit < 1.57f && __builtin_fabsf(pitch) <= limit &&
+          __builtin_fabsf(yaw) <= limit) || (pitch == 0.f && yaw == 0.f))
+        return;
+    pitch /= CRM_AIM_CONTROL_GAIN;
+    float x = target[0] - muzzle[0], y = target[1] - muzzle[1], z = target[2] - muzzle[2];
+    float flat = __builtin_sqrtf(x*x + z*z);
+    if (!(flat > 1.f))
+        return;
+    float sp = crm_sinf(pitch), cp = crm_cosf(pitch);
+    float sy = crm_sinf(yaw), cy = crm_cosf(yaw);
+    float ratio = (flat*cp - y*sp) / flat;
+    target[0] = muzzle[0] + (cy*x + sy*z)*ratio;
+    target[1] = muzzle[1] + y*cp + flat*sp;
+    target[2] = muzzle[2] + (cy*z - sy*x)*ratio;
+}
 
 static uint32_t hash_bytes(uint32_t hash, const uint8_t *data, unsigned size)
 {

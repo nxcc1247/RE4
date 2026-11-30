@@ -1,6 +1,8 @@
 #include <stdint.h>
 #include "campaign.h"
 
+extern uint32_t crm_settings_word;
+
 typedef struct {
     float x, y, z;
 } Point;
@@ -106,6 +108,16 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
     uint32_t room = *(const uint32_t *)(game + ROOM);
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     enum CrmCampaign campaign = crm_campaign((const void *)game);
+    // The ready handler submits the stock laser every tick. Its fire handler
+    // still updates aim but omits that submission until the clip is over.
+    // Request a native sight update on the equipped model while it recoils.
+    if (phase == 2 && (crm_settings_word & 1u) &&
+        (handler == main + HANDGUN_MOVE ||
+         (handler == main + MACHINE_MOVE && equipped_slot(main) == MATILDA_SLOT)) &&
+        laser.gun == gun && laser.player == player && laser.game == game &&
+        laser.handler == handler && laser.room == room && laser.campaign == campaign &&
+        epoch - laser.epoch <= 3)
+        *(uint8_t *)(gun + 0x404) |= 1u;
     int same = flash.gun == gun && flash.root == root && flash.game == game &&
                flash.room == room && flash.campaign == campaign &&
                flash.count == count && epoch - flash.epoch <= 2;
