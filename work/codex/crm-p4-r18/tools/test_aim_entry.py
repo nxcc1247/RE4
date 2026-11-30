@@ -1,12 +1,13 @@
 """Exercise TMP's draw mixer boundary and the two rifle scope constructors on ARM64."""
 import math
+import os
 import struct
 import sys
 from pathlib import Path
 
 from unicorn import UC_HOOK_CODE
 from unicorn import arm64_const as reg
-from test_c6_special import G, M, MAIN, P
+from test_c6_special import G, M, MAIN, MODDELTA, P, STOP
 
 
 def main(package, module):
@@ -18,10 +19,15 @@ def main(package, module):
     arc, scope = P + 0x11000, P + 0x12000
     machine.wq(G + 0x58, arc)
     machine.ww(arc, 54)
-    for index, offset in enumerate(range(0x200, 0x500, 0x20)):
+    machine.w(P + 0x11a, bytes([26]))
+    def clip(addr, frames, joints=(0, 2, 13)):
+        count = len(joints)
+        desc = struct.pack('<' + 'H'*count, *([0x5002]*count))
+        machine.w(addr, struct.pack('<HB', frames, count) + desc + bytes(joints))
+    for index, offset in enumerate(range(0x200, 0xe00, 0x80)):
         machine.ww(arc + 0x68 + 4*index, offset)
-        machine.w(arc + offset, struct.pack('<HH', 12 if index == 0 else 40, 283 if index == 0 else 282))
-    neutral, upper, lower = [arc + (0x200 + 0x20*i) for i in (1, 5, 7)]
+        clip(arc + offset, 12 if index == 0 else 40)
+    upper, lower = [arc + (0x200 + 0x80*i) for i in (5, 7)]
     pending_hit = None
     def ray(uc, addr, size, data):
         if pending_hit:
@@ -115,25 +121,45 @@ def main(package, module):
             return arc + 0x400 + (entry // 4) * 0x80
         for offset in range(0x10, 0xb0, 4):
             machine.ww(arc + offset, track(offset) - arc)
-            machine.w(track(offset), struct.pack('<HH', 40, 282))
-        machine.w(track(entries[0]), struct.pack('<HH', 14, 1047))
+            clip(track(offset), 40)
         for pitch in (-.66, 0., .57):
             for site_addr in sites:
-                for compatible in (True, False):
+                for case in ('match', 'encoding', 'count', 'joint order', 'missing joint',
+                             'channel', 'truncated', 'wrist translation', 'draw order'):
                     capture(handler, .45, pitch)
-                    machine.w(track(entries[3]), struct.pack('<HH', 40, 282 if compatible else 288))
+                    # WEP01-04 translate both wrists (10, 16) in draw while the
+                    # ready layers only rotate them. Even if both overlays match
+                    # one another, keep all of the retail draw tracks and blend.
+                    draw_joints = ((0, 10, 10, 16, 16) if case == 'wrist translation' else
+                                   (0, 13, 2) if case == 'draw order' else (0, 2, 13))
+                    clip(track(entries[0]), 14, draw_joints)
+                    if case == 'wrist translation':
+                        for i in (2, 4): machine.w(track(entries[0])+3+2*i, b'\x04')
+                    clip(track(entries[2]), 40, (0, 10, 16) if case == 'wrist translation' else (0, 2, 13))
+                    down = track(entries[3])
+                    joints = {'count': (0, 2), 'joint order': (0, 13, 2),
+                              'missing joint': (0, 2, 26), 'wrist translation': (0, 10, 16)}.get(case, (0, 2, 13))
+                    clip(down, 40, joints)
+                    if case == 'encoding': machine.w(down+8, b'\x60')
+                    if case == 'channel': machine.w(down+7, b'\x04')
+                    machine.ww(arc + entries[3] + 4,
+                               (down + 10 if case == 'truncated' else track(entries[3]+4)) - arc)
                     args = [P+0x1800, P, *([track(entries[0])]*3), P+0x1900, 3, 0]
                     for register, val in zip(registers, args):
                         u.reg_write(register, val)
                     machine.w(P + 0x300, struct.pack('<H', 22))
                     site(site_addr)
-                    change = compatible
+                    change = case in ('match', 'encoding')
                     if change:
                         args[3:5] = [track(k) for k in entries[2:]]
                         args[6] = 8
-                    assert [u.reg_read(r) for r in registers] == args
+                    assert [u.reg_read(r) for r in registers] == args, (hex(site_addr), case)
                     assert int.from_bytes(u.mem_read(P+0x300, 2),'little') == 22
     print('PASS handgun and shotgun draw poses for high/low/level views, event tracks and incompatible assets')
+
+    assets = os.getenv('CRM_MOTION_ASSETS')
+    if assets:
+        check_stock_motion_banks(machine, Path(assets), capture)
 
     def enter():
         machine.ww(G + 0x5090, 0x8040)  # native camera manager, main+145e8
@@ -184,6 +210,90 @@ def main(package, module):
     assert enter() == (-.25, 0)
     print('PASS both rifle controllers in eight armed roles: high, low, off-axis, close target, '
           'one-shot, room reset and unarmed Ashley fallback')
+
+
+def check_stock_motion_banks(machine, folder, capture):
+    """Replay the user's own weapon and playable model banks, without bundling them."""
+    import collections
+    u = machine.uc
+    scratch, tracks = 0x510000000, P+0x1f000
+    u.mem_map(scratch, 0x1000000)
+    machine.w(P+0x11a, bytes([255]))
+    machine.wq(G+0x58, scratch)
+    machine.ww(G+0x78, 0)
+    machine.w(G+0x503c, bytes([0]))
+    machine.ww(G+0x1a8, 0)
+
+    def layout(arc, byte):
+        if byte+8 > len(arc): return None
+        total, = struct.unpack_from('<I', arc)
+        if total > 512 or byte+8 > 16+4*total: return None
+        start,end = struct.unpack_from('<II',arc,byte)
+        if not 16+4*total <= start <= end-4 <= len(arc)-4: return None
+        frames,n = struct.unpack_from('<HB',arc,start)
+        if not n or ((3+3*n+7)&~3)+8*n > end-start: return None
+        typ = struct.unpack_from('<'+'H'*n, arc, start+3)
+        ids = arc[start+3+2*n:start+3+3*n]
+        if 255 in ids: return None
+        return frames, tuple((i,t & 0x0f0f) for i,t in zip(ids,typ)), scratch+start
+
+    def execute(name, args, original):
+        for regno,val in enumerate(args):
+            u.reg_write(getattr(reg,f'UC_ARM64_REG_X{regno}'),val)
+        machine.w(tracks, struct.pack('<4Q', *original))
+        u.reg_write(reg.UC_ARM64_REG_LR,STOP)
+        u.emu_start(MAIN+MODDELTA+machine.sym[name],STOP,count=12000)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP
+        return u.reg_read(reg.UC_ARM64_REG_W0), struct.unpack('<4Q',u.mem_read(tracks,32))
+
+    profiles = collections.defaultdict(list)
+    files = sorted(folder.glob('wep*.udas')) + sorted(folder.glob('pl*.udas'))
+    assert files
+    for file in files:
+        data = file.read_bytes()
+        arc = data[struct.unpack_from('<I',data,0x2c)[0]:]
+        if len(arc)<4: continue
+        assert len(arc) < 0x1000000
+        machine.w(scratch,arc)
+        if file.stem.startswith('wep'):
+            for handler, entries in ((0x31cc60,(0x88,0x9c,0xa0)), (0x3270f0,(0x68,0x7c,0x84)),
+                                     (0x3351a0,(0x60,0x80,0x88))):
+                draw,hi,lo = (layout(arc,k) for k in entries)
+                if not draw or not hi or not lo or not 2 <= draw[0] <= hi[0] == lo[0] or hi[1] != lo[1]:
+                    continue
+                machine.ww(P+0x114,0x600)
+                capture(handler,.2,-.3)
+                # Validate the generic mixer directly. The two asset-specific
+                # matched Ada replacements also have a separate event/hash test.
+                machine.wq(MAIN+0xb2cd20,0)
+                original = (draw[2],draw[2],draw[2],P+0x1a00)
+                actual = execute('crm_start_gun_raise',(MAIN,P,draw[2],tracks),original)
+                safe = draw[1] == hi[1]
+                expect = (8,(draw[2],hi[2],lo[2],original[3])) if safe else (0,original)
+                assert actual == expect, file.stem
+                profiles['gun overlay' if safe else 'native gun draw'].append(file.stem)
+        else:
+            draw,neutral,hi,lo = (layout(arc,k) for k in (0x8c,0x204,0x20c,0x214))
+            if not all((draw,neutral,hi,lo)) or not 2 <= draw[0] <= neutral[0] == hi[0] == lo[0]:
+                continue
+            event = scratch+struct.unpack_from('<I',arc,0x90)[0]
+            original = (draw[2], draw[2], draw[2], event)
+            actual = execute('crm_start_knife_raise',(scratch,P,tracks),original)
+            valid = (hi[1] == lo[1] and neutral[1] in (hi[1], ((0,1),)+hi[1]))
+            if not valid: expect = (0xffffffff,original)
+            else:
+                same = draw[1] == neutral[1]
+                expect = (0 if same else draw[0],(draw[2] if same else neutral[2],hi[2],lo[2],event))
+            assert actual == expect, file.stem
+            profiles['knife draw overlay' if expect[0] == 0 else 'knife ready set'
+                     if expect[0] != 0xffffffff else 'native knife draw'].append(file.stem)
+    for mode,names in profiles.items():
+        print('PASS', mode, ','.join(names))
+    # The original first-village handgun exercises the actual regression.
+    if any(f.stem == 'wep02' for f in files):
+        assert 'wep02' in profiles['native gun draw']
+    machine.wq(G+0x58,0)
+    machine.w(P+0x11a,bytes([26]))
 
 
 if __name__ == '__main__':

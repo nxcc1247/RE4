@@ -74,7 +74,7 @@ static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
 // still supplies recoil, skinning and all effect sequence offsets each frame.
 enum { MAX_READY_PARTS = 32 };
 static struct {
-    uintptr_t gun, root, game, socket, parent;
+    uintptr_t gun, root, game, player;
     uint32_t room, epoch, count, index;
     enum CrmCampaign campaign;
     struct { uintptr_t part, parent; Point offset; } ready[MAX_READY_PARTS];
@@ -82,10 +82,24 @@ static struct {
 
 static void place_flash_socket(void)
 {
-    const float *parent = (const float *)(flash.parent + 0x18);
+    // The effect can be delivered after a costume or weapon rebuilt its parts.
+    // Resolve the socket on the live model before reading any cached bone.
+    uintptr_t part = *(const uintptr_t *)(flash.gun + 0x108);
+    if (!part || part != flash.root || *(const uint8_t *)(flash.gun + 0x11a) != flash.count)
+        return;
+    if (*(const uint8_t *)(flash.gun + 9) & 32u) {
+        part += flash.index * 0x1f0u;
+    } else {
+        for (unsigned i = 0; i < flash.index && part; ++i)
+            part = *(const uintptr_t *)(part + 0x108);
+    }
+    if (!part || part != flash.ready[flash.index].part ||
+        *(const uintptr_t *)(part + 0x78) != flash.root)
+        return;
+    const float *parent = (const float *)(flash.root + 0x18);
     const Point *local = &flash.ready[flash.index].offset;
-    float *world = (float *)(flash.socket + 0x18);
-    float *position = (float *)(flash.socket + 0x80);
+    float *world = (float *)(part + 0x18);
+    float *position = (float *)(part + 0x80);
     for (unsigned i = 0; i < 3; ++i) {
         const float *row = parent + 4 * i;
         position[i] = world[4 * i + 3] =
@@ -118,12 +132,12 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
         laser.handler == handler && laser.room == room && laser.campaign == campaign &&
         epoch - laser.epoch <= 3)
         *(uint8_t *)(gun + 0x404) |= 1u;
-    int same = flash.gun == gun && flash.root == root && flash.game == game &&
+    int same = flash.gun == gun && flash.player == player && flash.root == root && flash.game == game &&
                flash.room == room && flash.campaign == campaign &&
                flash.count == count && epoch - flash.epoch <= 2;
     if (phase == 2 && same) {
         flash.epoch = epoch;
-        if (flash.socket && *(const uintptr_t *)(flash.socket + 0x78) == flash.parent)
+        if (flash.index)
             place_flash_socket();
         return;
     }
@@ -132,10 +146,11 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
         flash.gun = 0;
         return;
     }
-    if (same && flash.epoch == epoch && !flash.socket)
+    if (same && flash.epoch == epoch && !flash.index)
         return;
-    flash.socket = 0;
+    flash.index = 0;
     flash.gun = gun;
+    flash.player = player;
     flash.game = game;
     flash.campaign = campaign;
     flash.root = root;
@@ -177,11 +192,10 @@ void crm_flash_sequence(const uint8_t *sequence, uintptr_t gun, unsigned bank,
         return;
     }
     unsigned index = sequence[0x30 + 7];
-    if (!index || index >= flash.count || flash.ready[index].parent != flash.root)
+    if (!index || index >= flash.count || flash.ready[index].parent != flash.root ||
+        ready_gun(main, flash.player) != gun)
         return;
     flash.index = index;
-    flash.socket = flash.ready[index].part;
-    flash.parent = flash.ready[index].parent;
     place_flash_socket();
 }
 

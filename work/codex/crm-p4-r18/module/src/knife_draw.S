@@ -279,59 +279,25 @@ crm_knife_draw_tracks:
     b.hi 1f
     ldr x9, [x9, #0x70]
     cbz x9, 1f
-    // The native draw and ready use the current actor's motion archive.
-    // Leave alternate weapon-specific draw/event pairs on their own tracks.
-    ldp w10, w11, [x9, #0x8c]
-    add x10, x9, x10
-    add x11, x9, x11
-    cmp x10, x2
-    ccmp x11, x5, #0, eq
-    b.ne 1f
-    // The mixer's neutral track defines the channel layout. Leon's draw
-    // matches his neutral ready layout. Ada's draw has a different channel
-    // count and encoding; pairing it with her ready elevation tracks can
-    // stretch the forearm even on the subsequent held pose.
-    ldr w12, [x9, #0x204]
-    cbz w12, 1f
-    add x12, x9, x12
-    ldrh w14, [x12, #2]
-    ldrh w13, [x2, #2]
-    cbz w13, 1f
-    // The native ready mixer at 0x320330 selects these two pointers.
-    ldr w10, [x9, #0x20c]
-    ldr w11, [x9, #0x214]
-    cbz w10, 1f
-    cbz w11, 1f
-    cmp w14, w13
-    b.eq .Lknife_pitch_tracks
-    // Some rigs change channel layout between draw and ready. Blend the
-    // complete native ready set from the outgoing pose. Keep the draw event
-    // track and its original number of frames for input and strike timing.
-    add x10, x9, x10
-    add x11, x9, x11
-    ldr w13, [x12]
-    ldr w14, [x10]
-    ldr w15, [x11]
-    cmp w13, w14
-    ccmp w13, w15, #0, eq
-    b.ne 1f
-    ldrh w14, [x2]
-    cmp w14, #2
-    b.lo 1f
-    uxth w13, w13
-    cmp w14, w13
-    b.hi 1f
-    strh w14, [sp, #12]
-    mov x2, x12
-    mov x3, x10
-    mov x4, x11
-    mov w6, #10
-    ret
-.Lknife_pitch_tracks:
-    add x3, x9, x10
-    add x4, x9, x11
-    // Let the native mixer carry the standing torso into the aimed pose.
-    // The chosen angle is live on the first tick, including during a turn.
+    // Keep native FCV initializer arguments on a mismatch. The local four
+    // track slots include the untouched sequence at x5.
+    stp x0, x1, [sp, #-80]!
+    stp x2, x3, [sp, #16]
+    stp x4, x5, [sp, #32]
+    stp x6, x7, [sp, #48]
+    stp x8, x30, [sp, #64]
+    mov x0, x9
+    mov x1, x19
+    add x2, sp, #16
+    bl crm_start_knife_raise
+    mov w10, w0
+    ldp x8, x30, [sp, #64]
+    ldp x6, x7, [sp, #48]
+    ldp x4, x5, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp], #80
+    tbnz w10, #31, 1f
+    strh w10, [sp, #12]
     mov w6, #10
 1:  ret
 .size crm_knife_draw_tracks, .-crm_knife_draw_tracks

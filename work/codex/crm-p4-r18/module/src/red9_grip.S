@@ -1,5 +1,47 @@
 .section .text.red9_grip,"ax",%progbits
 .p2align 2
+// getPartsPtr(2) in the retail model is the joint originally saved by
+// the aim solver. A model can be replaced without replacing its player or
+// weapon. Compare against the current joint before reading the saved pivot.
+.macro current_chest name, model, state, joint, resume
+.global \name
+.hidden \name
+\name:
+    ldr \joint, [\state, #0x50]
+    cbz \joint, 3f
+    stp x9, x10, [sp, #-16]!
+    ldrb w10, [\model, #0x11a]
+    sub w10, w10, #3
+    tbnz w10, #31, 2f
+    ldr x9, [\model, #0x108]
+    cbz x9, 2f
+    ldrb w10, [\model, #9]
+    tbnz w10, #5, 1f
+    ldr x9, [x9, #0x108]
+    cbz x9, 2f
+    ldr x9, [x9, #0x108]
+    b 4f
+1:  add x9, x9, #0x3e0
+4:  eor x9, x9, \joint
+    cbz x9, 5f
+2:  mov \joint, xzr
+5:  ldp x9, x10, [sp], #16
+3:  b __module_start - (0x23b8000 - \resume)
+.endm
+current_chest crm_aim_chest, x0, x1, x3, 0x4fc918
+current_chest crm_recoil_chest, x19, x21, x8, 0x5472bc
+current_chest crm_fire_chest, x19, x20, x22, 0x5527c8
+
+.global crm_aim_next_joint
+.hidden crm_aim_next_joint
+crm_aim_next_joint:
+    ldrb w7, [x0, #9]
+    tbz w7, #5, 1f
+    add x4, x4, #0x1f0
+    b __module_start - (0x23b8000 - 0x501d78)
+1:  ldr x4, [x4, #0x108]
+    b __module_start - (0x23b8000 - 0x501d78)
+
 // These are leaf entries in older solver islands. Preserve the game's return
 // address and all live registers except for the result of the replaced load.
 .macro view_gun_rig name, result, resume

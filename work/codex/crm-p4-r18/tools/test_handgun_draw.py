@@ -56,6 +56,7 @@ def main(package, module):
     check_mercenary_weapons(package, module)
     m = M(package, module)
     u = m.uc
+    check_upper_body_world(m)
 
     def hook(site):
         u.emu_start(MAIN + site, MAIN + site + 4, count=120000)
@@ -122,6 +123,84 @@ def main(package, module):
     check_ready_handoff(m)
     check_machine_draw_manual(m)
     check_ready_motion(m, hook)
+
+
+def check_upper_body_world(m):
+    """Aim is a world-space transform of the current chest and its descendants."""
+    u = m.uc
+    pose = MAIN + 0xb2cd20
+    origin = (12200., -3300., -47000.)
+    rotation = (0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0)
+    identity = (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)
+    m.w(pose + 0x70, struct.pack('<12f', *rotation))
+    for packed in (False, True):
+        stride = 0x1f0 if packed else 0x260
+        parts = [P + 0x2000 + stride*i for i in range(6)]
+        foreign = P + 0x5000
+        chest = parts[2]
+        m.w(P + 9, bytes([0x20 if packed else 0]))
+        m.w(P + 0x11a, bytes([len(parts)]))
+        m.wq(P + 0x108, parts[0])
+        originals = {}
+        for i, (part, parent) in enumerate(zip(parts+[foreign],
+                [P, parts[0], parts[1], chest, parts[3], parts[0], chest])):
+            # An unused link in a packed model may still address another object.
+            nxt = foreign if packed else (parts[i+1] if i+1 < len(parts) else 0)
+            m.wq(part+0x108, nxt if part != foreign else 0)
+            m.wq(part+0x78, parent)
+            pos = tuple(a+(i-2)*d for a,d in zip(origin, (5, 13, 29)))
+            rows = list(identity)
+            rows[3::4] = pos
+            originals[part] = pos
+            m.w(part+0x18, struct.pack('<12f', *rows))
+            m.w(part+0x80, struct.pack('<3f', *pos))
+
+        def apply(saved, expect_rotation):
+            m.wq(pose + 0x50, saved)
+            u.reg_write(arm.UC_ARM64_REG_X0, P)
+            u.reg_write(arm.UC_ARM64_REG_X1, pose)
+            u.reg_write(arm.UC_ARM64_REG_LR, STOP)
+            u.emu_start(MAIN + 0x4fc914, STOP, count=3500)
+            assert u.reg_read(arm.UC_ARM64_REG_PC) == STOP
+            for i, (part, pos) in enumerate(originals.items()):
+                rotated = expect_rotation and i in (2,3,4)
+                expect = list(rotation if rotated else identity)
+                x,y,z = pos
+                a,b,c = origin
+                expect[3::4] = (a+z-c, y, c-x+a) if rotated else pos
+                rows = struct.unpack('<12f', u.mem_read(part+0x18, 48))
+                assert tuple(expect) == rows, (packed, i, expect, rows)
+                assert tuple(rows[3::4]) == struct.unpack('<3f', u.mem_read(part+0x80, 12))
+
+        for saved in (0, foreign, 0xfafafafaf0, chest):
+            # All three replaced loads keep the original ABI, even when the
+            # cached skeleton has been freed and its address is unmapped.
+            for site, resume, model, state, joint in (
+                (0x4fc914,0x4fc918,0,1,3), (0x5472b8,0x5472bc,19,21,8),
+                (0x5527c4,0x5527c8,19,20,22),
+            ):
+                m.wq(pose+0x50, saved)
+                def reg(i): return getattr(arm, f'UC_ARM64_REG_X{i}')
+                u.reg_write(reg(model), P)
+                u.reg_write(reg(state), pose)
+                u.reg_write(reg(9), 0x123456789)
+                u.reg_write(reg(10), 0xabcdefab)
+                u.reg_write(arm.UC_ARM64_REG_NZCV, 0x90000000)
+                regs = [reg(i) for i in range(31) if i != joint]
+                regs += [arm.UC_ARM64_REG_SP, arm.UC_ARM64_REG_NZCV]
+                before = [u.reg_read(r) for r in regs]
+                u.reg_write(arm.UC_ARM64_REG_PC, MAIN+site)
+                for _ in range(40):
+                    pc = u.reg_read(arm.UC_ARM64_REG_PC)
+                    if pc == MAIN+resume: break
+                    u.emu_start(pc, STOP, count=1)
+                assert u.reg_read(arm.UC_ARM64_REG_PC) == MAIN+resume
+                assert u.reg_read(reg(joint)) == (chest if saved == chest else 0)
+                changed = [(r, old, u.reg_read(r)) for r,old in zip(regs,before) if u.reg_read(r) != old]
+                assert not changed, (hex(site), packed, hex(saved), changed)
+            if saved != chest: apply(saved, False)
+        apply(chest, True)
+    print('PASS linked and packed upper-body joints, world-space origins and stale pose on aim/recoil/fire')
 
 
 def check_raise_sway(m, hook):
@@ -282,6 +361,7 @@ def check_ready_motion(m, hook):
     m.ww(G + 0x1a8, 0)
     m.ww(P + 0x114, 0x600)
     draw, event, ready = 0x200, 0x1100, 0x1200
+    m.w(P + 0x11a, bytes([26]))
     m.ww(arc, 60)
     for index, offset in ((0x88, draw), (0x8c, event), (0x98, ready), (0x9c, ready + 5728)):
         m.ww(arc + index, offset)

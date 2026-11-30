@@ -185,6 +185,51 @@ static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigne
 static const uint8_t *matched_holster_grip(uintptr_t main, const uint8_t *player,
                                      const uint8_t *draw, const uint16_t *events);
 
+// The native FCV sampler reads channel descriptors and joint numbers from
+// separate tables. Replacements can have the same frame/channel counts while
+// targeting a different armature, or animate the wrist position in the draw
+// and only its rotation in ready. All three sampler layouts must agree.
+static const uint8_t *motion_joint_ids(const uint8_t *clip, unsigned bytes, unsigned parts)
+{
+    if (bytes < 4) return 0;
+    unsigned count = clip[2];
+    unsigned table = (3 + 3 * count + 7) & ~3u;
+    if (!count || table + 8 * count > bytes) return 0;
+    const uint8_t *joints = clip + 3 + 2 * count;
+    for (unsigned i = 0; i < count; ++i)
+        if (joints[i] >= parts) return 0;
+    return joints;
+}
+
+static const uint16_t *model_motion(const uint32_t *arc, unsigned k, unsigned parts)
+{
+    if (!arc || arc[0] > 512 || k + 1 >= 4 + arc[0] ||
+        arc[k] < 16 + 4 * arc[0] || arc[k] > 0xfffffc ||
+        arc[k+1] < arc[k] + 4 || arc[k+1] > 0x1000000)
+        return 0;
+    const uint8_t *clip = (const uint8_t *)arc + arc[k];
+    return motion_joint_ids(clip, arc[k+1] - arc[k], parts) ? (const uint16_t *)clip : 0;
+}
+
+static unsigned motion_channel(const uint8_t *clip, unsigned i)
+{
+    unsigned count = clip[2], k = 3 + 2*i;
+    return (unsigned)clip[3 + 2*count + i] << 16 |
+           (clip[k+1] & 15u) << 8 | (clip[k] & 15u);
+}
+
+static int same_motion_channels(const uint16_t *first, const uint16_t *second, int allow_root)
+{
+    const uint8_t *a = (const uint8_t *)first, *b = (const uint8_t *)second;
+    // PL00 and the other Leon knife banks omit only the leading whole-model
+    // channel from their elevation overlays. All wrist/arm channels still align.
+    unsigned skip = allow_root && a[2] == b[2] + 1 && motion_channel(a, 0) == 1;
+    if (a[2] != b[2] + skip) return 0;
+    for (unsigned i = 0; i < b[2]; ++i)
+        if (motion_channel(a, i + skip) != motion_channel(b, i)) return 0;
+    return 1;
+}
+
 /* The retail mixer owns two independent samplers. Keep the actual draw clip
  * and its event clock in the main sampler. The secondary sampler supplies
  * elevation from the equipped character's own ready poses during the raise. */
@@ -215,24 +260,37 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
         }
     }
     const uint32_t *arc = *(const uint32_t *const *)(game + 0x58);
-    if (!arc || arc[0] > 512 || arc[0] + 4 <= down + 1 ||
-        !same_draw(main, player, game, 8))
+    if (!same_draw(main, player, game, 8)) return 0;
+    const uint16_t *base = model_motion(arc, first, player[0x11a]);
+    const uint16_t *hi = model_motion(arc, up, player[0x11a]);
+    const uint16_t *lo = model_motion(arc, down, player[0x11a]);
+    if (base != draw || !hi || !lo || draw[0] < 2 || hi[0] < draw[0] || hi[0] != lo[0] ||
+        !same_motion_channels(base, hi, 0) || !same_motion_channels(hi, lo, 0))
         return 0;
-    const unsigned index[3] = {first, up, down};
-    const uint16_t *clips[3];
-    for (unsigned i = 0; i < 3; ++i) {
-        unsigned k = index[i];
-        if (arc[k] < 16 + 4*arc[0] || arc[k] > 0xfffffc ||
-            arc[k+1] < arc[k]+4 || arc[k+1] > 0x1000000)
-            return 0;
-        clips[i] = (const uint16_t *)((const uint8_t *)arc + arc[k]);
-    }
-    if (draw != clips[0] || draw[0] < 2 || clips[1][0] < draw[0] ||
-        clips[1][0] != clips[2][0] || !clips[1][1] || clips[1][1] != clips[2][1])
-        return 0;
-    tracks[1] = clips[1];
-    tracks[2] = clips[2];
+    tracks[1] = hi;
+    tracks[2] = lo;
     return 8;
+}
+
+// The knife has a native neutral/up/down set. When draw has its own wrist
+// positions, use that complete set and return the original draw event duration.
+int crm_start_knife_raise(const uint32_t *arc, const uint8_t *player, const uint16_t **tracks)
+{
+    unsigned parts = player[0x11a];
+    const uint16_t *draw = model_motion(arc, 0x8c/4, parts);
+    const uint16_t *ready = model_motion(arc, 0x204/4, parts);
+    const uint16_t *up = model_motion(arc, 0x20c/4, parts);
+    const uint16_t *down = model_motion(arc, 0x214/4, parts);
+    if (!draw || !ready || !up || !down || draw != tracks[0] ||
+        (const uint8_t *)tracks[3] != (const uint8_t *)arc + arc[0x90/4] ||
+        draw[0] < 2 || ready[0] < draw[0] || ready[0] != up[0] || ready[0] != down[0] ||
+        !same_motion_channels(ready, up, 1) || !same_motion_channels(up, down, 0))
+        return -1;
+    tracks[1] = up;
+    tracks[2] = down;
+    if (same_motion_channels(draw, ready, 0)) return 0;
+    tracks[0] = ready;
+    return draw[0];
 }
 
 // Run immediately before the display hook restores the native camera for
@@ -567,7 +625,8 @@ static const uint8_t *matched_holster_grip(uintptr_t main, const uint8_t *player
     // WEP38 and WEP54 share the same two FCVs. The stock Leon clips have
     // different contents. Model/texture replacements may move these entries.
     const uint8_t *ready = (const uint8_t *)arc + arc[0x98/4];
-    if (motion_hash(draw, 3840, 76, 22) != 0x77e1fabeu ||
+    if (!motion_joint_ids(ready, 5728, player[0x11a]) ||
+        motion_hash(draw, 3840, 76, 22) != 0x77e1fabeu ||
         motion_hash(ready, 5728, 80, 24) != 0x72773941u)
         return 0;
     crm_handgun_draw.gun = *(const uint8_t *const *)(pose + 8);

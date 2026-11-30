@@ -542,12 +542,24 @@ def test_action_camera(m, run):
     saved_table = bytes(u.mem_read(G + 0x70, 8))
     m.wq(G + 0x70, motion_table)
     m.ww(MAIN + 0xb2c7e0, 640)
+    m.ww(motion_table, 136)
+    m.w(P + 0x11a, bytes([100]))
     m.ww(motion_table + 0x8c, 0x300)
     m.ww(motion_table + 0x90, 0x380)
     m.ww(motion_table + 0x204, 0x500)
-    m.w(motion_table+0x300, struct.pack('<HBB', 25, 27, 1))
-    m.w(motion_table+0x500, struct.pack('<HBB', 42, 27, 1))
+    m.ww(motion_table + 0x208, 0x580)
     m.ww(motion_table + 0x20c, 0x400)
+    m.ww(motion_table + 0x210, 0x480)
+    m.ww(motion_table + 0x218, 0x680)
+    def knife_clip(offset, frames, channels):
+        count = len(channels)
+        desc = struct.pack('<' + 'H'*count, *(typ for bone,typ in channels))
+        m.w(motion_table+offset, struct.pack('<HB',frames,count) + desc + bytes(b for b,t in channels))
+    neutral = [(0, 1), (0, 4), (10, 2), (16, 2)]
+    for offset, frames in ((0x300, 25), (0x500, 42)):
+        knife_clip(offset, frames, neutral)
+    for offset in (0x400, 0x600):
+        knife_clip(offset, 42, neutral[1:])  # PL00 omits the root channel in overlays
     campaigns = ((0,0), (2,0x1000), (2,0x80000000),
                  *((actor,0x40000000) for actor in (0,2,4)))
     no_knife = ((1,0),(3,0x40000000),(5,0x40000000))
@@ -591,15 +603,16 @@ def test_action_camera(m, run):
             assert u.reg_read(UC_ARM64_REG_X4) == (motion_table + down if active else draw)
             assert u.reg_read(UC_ARM64_REG_X2) == draw and u.reg_read(UC_ARM64_REG_X5) == event
             assert u.reg_read(UC_ARM64_REG_W8) == 4
-        # Both native archives use 25 draw frames and 42 ready frames.
-        # Verify the channel count and encoding independently of the role.
+        # Same frame count and channel header, but the last wrist in the
+        # downward track differs. Reject the whole substitution in every role.
+        knife_clip(0x600, 42, [(0,4),(10,2),(17,2)])
         for actor, story in campaigns:
             m.w(G + 0x503c, bytes([actor]))
             m.ww(G + 0x78, story)
             m.ww(motion_table + 0x214, 0x600)
             draw = motion_table + 0x300
-            for count, encoding in ((23, 1), (24, 4), (27, 4)):
-                m.w(draw, struct.pack('<HBB', 25, count, encoding))
+            for channels in (neutral, [(0,4),(10,2),(16,2)], [(0,4),(10,4),(16,4)]):
+                knife_clip(0x300, 25, channels)
                 run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, draw),
                                     (UC_ARM64_REG_X3, draw), (UC_ARM64_REG_X5, motion_table+0x380),
                                     (UC_ARM64_REG_W6, 3), (UC_ARM64_REG_W8, 4)])
@@ -611,10 +624,11 @@ def test_action_camera(m, run):
         m.ww(G + 0x78, 0x1000)
         draw = motion_table + 0x300
         ready = [motion_table + n for n in (0x500, 0x400, 0x600)]
-        m.w(draw, struct.pack('<HBB', 25, 23, 1))
+        knife_clip(0x300, 25, [(0,1),(10,4),(16,4)])
         for clip in ready:
-            m.w(clip, struct.pack('<HBB', 42, 24, 4))
+            knife_clip(clip-motion_table, 42, [(0,4),(10,2),(16,2)])
         for end_frame, compatible in ((42, True), (18, False)):
+            m.ww(motion_table, 136)
             m.w(ready[2], struct.pack('<H', end_frame))
             event = motion_table + 0x380
             run_hook(0x3200bc, [(UC_ARM64_REG_X19, P), (UC_ARM64_REG_X2, draw),
@@ -1191,9 +1205,46 @@ def test_muzzle_attachment(m, run):
         m.wf(root + 0x24, 0)
         build_pose()
         assert m.rf(muzzle + 0x24) == 240
-    m.w(G + 0x503c, bytes(1))
+    # Rebuilding a model can keep the same weapon, root and part count.
+    # Deliver the queued effect both before and after its first emission.
+    m.w(G + 0x503c, bytes([0]))
     m.ww(G + 0x78, 0)
-    print('PASS effect socket follows the live barrel across all eight armed campaigns/characters; foreign and stale effects fall through')
+    m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+    replacement = muzzle + 0x200
+    m.wq(replacement + 0x78, root)
+    for updated in (False, True):
+        for change in ('linked-part', 'root', 'equipped', 'parent'):
+            m.wq(m.wstate + 0x38, m.gun)
+            m.wq(m.gun + 0x108, root)
+            m.wq(root + 0x108, muzzle)
+            m.wq(muzzle + 0x78, root)
+            m.wf(muzzle + 0x54, -400)
+            m.ww(P + 0x114, 0x1010600)
+            m.ww(MAIN + 0xb2c7e0, 46000)
+            build_pose()
+            m.ww(P + 0x114, 0x1020600)
+            if updated:
+                emit(0x39)
+            m.wf(muzzle + 0x24, 777.)
+            m.wf(replacement + 0x24, 888.)
+            if change == 'linked-part':
+                m.wq(root + 0x108, replacement)
+            elif change == 'root':
+                m.wq(m.gun + 0x108, replacement)
+            elif change == 'equipped':
+                m.wq(m.wstate + 0x38, 0)
+            else:
+                m.wq(muzzle + 0x78, replacement)
+            if updated:
+                build_pose()
+            else:
+                emit(0x39)
+            assert m.rf(muzzle + 0x24) == 777. and m.rf(replacement + 0x24) == 888., (updated,change)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.wq(m.gun + 0x108, root)
+    m.wq(root + 0x108, muzzle)
+    m.wq(muzzle + 0x78, root)
+    print('PASS muzzle effects retain the live socket and skip replaced weapon parts')
 
 
 def test_ordinary_pitch_stores(m, run):
