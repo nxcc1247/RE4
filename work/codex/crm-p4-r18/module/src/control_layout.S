@@ -185,14 +185,14 @@ entry crm_buttons_reload_held
 
 // x8 is the live handler, x9 is the native TMP handler. Each caller
 // immediately branches on NE; preserve LR, SP and all other live registers.
-.macro reload_compare name, game, player, resume, entering=0
+.macro reload_compare name, game, player, resume, entering=0, intent=0
 entry \name
     cmp x8, x9
     b.eq 3f
     add x9, x9, #0xb, lsl #12
     add x9, x9, #0xbd0
     cmp x8, x9
-    b.ne .Lcheck_bow\@
+    b.ne .Lcheck_matilda\@
     reload_slot \game, 10, 1, 2f
 .if !\entering
     ldrh w9, [\player, #0x114]
@@ -206,7 +206,68 @@ entry \name
     cmp wzr, wzr
     b 3f
 .endif
+.Lcheck_matilda\@:
+    // Wep17 has its own ready/fire/reload dispatcher. The primary pad uses
+    // reload states 0/1, the alternate pad uses 0..3 (34576c, 3457d4).
+    add x9, x9, #0x12, lsl #12
+    add x9, x9, #0x610
+    cmp x8, x9
+    b.ne .Lcheck_bow\@
+    reload_slot \game, 17, 0, 2f
+.if \intent
+    ldr x9, [\player, #0x938]
+    cbz x9, 2f
+    ldr x9, [x9, #0x38]
+    cbz x9, 2f
+    ldr x9, [x9, #0x3f8]
+    cmp x9, \player
+    b.ne 3f
+    // As with other equipped weapons, reject non-gameplay actions. Wep17's
+    // real draw, ready, fire and reload tables contain 4, 5, 2 and 4 states.
+    ldrb w9, [\player, #0x115]
+    cmp w9, #3
+    b.ls .Lmatilda_gun\@
+    cmp w9, #6
+    b.ne 3f
+    ldrb w9, [\player, #0x116]
+    cbz w9, .Lmatilda_four\@
+    cmp w9, #1
+    b.eq .Lmatilda_ready\@
+    cmp w9, #4
+    b.eq .Lmatilda_four\@
+    cmp w9, #2
+    b.ne 3f
+    ldrb w9, [\player, #0x117]
+    cmp w9, #1
+    b.hi 2f
+    b .Lmatilda_gun\@
+.Lmatilda_ready\@:
+    ldrb w9, [\player, #0x117]
+    cmp w9, #4
+    b.hi 2f
+    b .Lmatilda_gun\@
+.Lmatilda_four\@:
+    ldrb w9, [\player, #0x117]
+    cmp w9, #3
+    b.hi 2f
+.Lmatilda_gun\@:
+    b __module_start - (0x23b8000 - 0x33fb48)
+.elseif !\entering
+    ldrh w9, [\player, #0x114]
+    cmp w9, #0x600
+    b.ne 3f
+    ldrb w9, [\player, #0x116]
+    cmp w9, #4
+    b.ne 3f
+    ldrb w9, [\player, #0x117]
+    cmp w9, #3
+    b.hi 2f
+.endif
+    cmp wzr, wzr
+    b 3f
 .Lcheck_bow\@:
+    sub x9, x9, #0x12, lsl #12
+    sub x9, x9, #0x610
     sub x9, x9, #0x1e, lsl #12   // PlAdaBowMove = rifle handler - 0x1e820
     sub x9, x9, #0x820
     cmp x8, x9
@@ -247,7 +308,7 @@ entry \name
 .endm
 reload_compare crm_rifle_reload_entry, x1, x19, 0x655f28, 1
 reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8
-reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8
+reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8, 0, 1
 
 .macro held_reload name, ada_slot, rifles
 entry \name

@@ -1946,7 +1946,9 @@ def main():
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
     def native_handler(slot):
-        if slot in (11, 12, 17, 27, 29, 39):
+        if slot == 17:
+            return 0x3452d0
+        if slot in (11, 12, 27, 29, 39):
             return 0x3270f0
         return 0x3351a0 if slot == 7 else 0x31cc60
 
@@ -1976,12 +1978,10 @@ def main():
     m.w(MAIN + 0x113176c, bytes([0x0a]))
     ray = native_ray
     firing_slot = 0
-    for slot in (1, 2, 3, 4, 5, 6, 0x11):
-        sites = (0x3284a8, 0x328364) if slot == 0x11 else (0x31dfe4,)
+    for slot in (1, 2, 3, 4, 5, 6):
         for pitch in (-20000, 20000):
             capture_laser(slot, pitch)
-            for site in sites:
-                assert fire(site, slot) == ray
+            assert fire(0x31dfe4, slot) == ray
 
     for actor, story in GUN_CAMPAIGNS:
         m.w(G + 0x503c, bytes([actor]))
@@ -2027,22 +2027,26 @@ def main():
         assert fire(0x31dfe4, slot) == (ray if matches else native_ray)
     capture_laser(7, -20000)
     assert fire(0x31dfe4, 7) == native_ray
-    print('PASS pistols and magnums match laser at both pitches, including Matilda burst and native fallback')
+    print('PASS pistols and magnums match laser at both pitches, including native fallback')
 
-    # The TMP and Matilda share the first and subsequent shot paths. Run the
-    # native vector transform and check that only the TMP's center is corrected.
+    # Wep11 and Wep17 have independent shooting code and different native
+    # stack layouts. Both keep the two random offsets on the actual shot.
     pose, tmp_muzzle = P + 0x660, P + 0x690
     tmp_dir = tmp_muzzle + 12
     m.w(pose, struct.pack('<12f', -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0))
     m.w(tmp_muzzle, struct.pack('<3f', 10, 20, 30))
-    for (actor, story), machine, site in product(GUN_CAMPAIGNS, (11, 12, 27, 29, 39), (0x3282c4, 0x3283f8)):
+    shots_to_check = [(s, a) for s in (11, 12, 27, 29, 39) for a in (0x3282c4, 0x3283f8)]
+    shots_to_check.append((17, 0x346f3c))
+    for (actor, story), (machine, site) in product(GUN_CAMPAIGNS, shots_to_check):
+        if machine == 17:
+            m.w(tmp_dir + 16, struct.pack('<3f', 10, 20, 30))
         m.w(G + 0x503c, bytes([actor]))
         m.ww(G + 0x78, story)
         for pitch in (-20000, 20000):
             for spread in ((0., 0.), (140., -230.)):
                 capture_laser(machine, pitch)
                 for epoch, slot, expected in ((11, machine, True), (12, machine, False),
-                                              (11, 0x11, False)):
+                                              (11, 11 if machine == 17 else 17, False)):
                     m.ww(MAIN + 0xb2c7e0, epoch)
                     m.w(G + 0x5034, bytes([slot]))
                     m.w(tmp_dir, struct.pack('<3f', -50000, *spread))
@@ -2061,7 +2065,7 @@ def main():
                     assert math.isclose(math.hypot(*actual), math.hypot(*native), rel_tol=1e-6)
     m.w(G + 0x503c, bytes(1))
     m.ww(G + 0x78, 0)
-    print('PASS TMP center follows the laser at both pitches, preserving native random spread')
+    print('PASS real TMP and Matilda origins follow the laser at both pitches, preserving native random spread')
 
     shot_pose_calls = []
 
@@ -2167,7 +2171,7 @@ def main():
     assert ready != float_bits(-.25)
     for slot, sites in ((1, (0x31de60, 0x31de94)), (2, (0x31de60, 0x31de94)),
                         (3, (0x31de60, 0x31de94)), (4, (0x31de60, 0x31de94)),
-                        (0x11, (0x32822c, 0x32850c))):
+                        (0x11, (0x346e54, 0x346e88))):
         for site in sites:
             assert layer_weight(site, 2, slot) == ready
     m.w(G + 0x28, bytes([3]))

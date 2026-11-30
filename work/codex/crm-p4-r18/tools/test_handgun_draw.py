@@ -307,7 +307,7 @@ def check_machine_draw_manual(m):
     u = m.uc
     capture = MAIN + 0xb2cd20
     # The first four TMP rows follow Leon's slot-20 draw with the stick held.
-    # The same controller drives HUNK's equipped TMP and Matilda's burst fire.
+    # HUNK's equipped TMP shares this controller; Matilda has a separate one.
     for handler, slot, phase, state, blend, expected in (
         (0x3270f0, 11, 1, 0x00000600, 0, 0),
         (0x3270f0, 11, 2, 0x01000600, 0, 0),
@@ -317,7 +317,7 @@ def check_machine_draw_manual(m):
         (0x3270f0, 11, 3, 0x01010600, 0, 1),
         (0x3270f0, 11, 4, 0x01010600, 0, 1),
         (0x3270f0, 11, 3, 0x00020600, 2, 1),
-        (0x3270f0, 0x11, 2, 0x04010600, 0, 1),
+        (0x3452d0, 0x11, 2, 0x04010600, 0, 1),
         (HANDGUN, 3, 2, 0x04010600, 0, 1),
         (0x3351a0, 7, 2, 0x04010600, 0, 1),
     ):

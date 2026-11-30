@@ -29,7 +29,6 @@ enum {
     HANDLER = 0x1265a28,
     HANDGUN_MOVE = 0x31cc60,
     MACHINE_MOVE = 0x3270f0,
-    MATILDA_SLOT = 0x11,
     AIM_POSE = 0xb2cd20,
     RECOIL_BASIS = 0x6c,
 };
@@ -40,11 +39,15 @@ static unsigned equipped_slot(uintptr_t main)
     return game ? *(const uint8_t *)(game + WEAPON_SLOT) : 0;
 }
 
-// Matilda uses the machine controller's burst branch. All other weapons
-// registered to that controller retain its native randomized shot cone.
+// The retail registration for Wep17 is separate from Wep11 (TMP).
+static int matilda_weapon(uintptr_t main, unsigned slot)
+{
+    return slot == CRM_MATILDA_SLOT && *(const uintptr_t *)(main + HANDLER) == main + CRM_MATILDA_MOVE;
+}
+
 static int machine_weapon(uintptr_t main, unsigned slot)
 {
-    return slot != MATILDA_SLOT && *(const uintptr_t *)(main + HANDLER) == main + MACHINE_MOVE;
+    return slot != CRM_MATILDA_SLOT && *(const uintptr_t *)(main + HANDLER) == main + MACHINE_MOVE;
 }
 
 int crm_has_calibrated_grip(const uint8_t *game)
@@ -127,7 +130,7 @@ void crm_gun_effect_pose(uintptr_t gun, uintptr_t player, uintptr_t main)
     // Request a native sight update on the equipped model while it recoils.
     if (phase == 2 && (crm_settings_word & 1u) &&
         (handler == main + HANDGUN_MOVE ||
-         (handler == main + MACHINE_MOVE && equipped_slot(main) == MATILDA_SLOT)) &&
+         matilda_weapon(main, equipped_slot(main))) &&
         laser.gun == gun && laser.player == player && laser.game == game &&
         laser.handler == handler && laser.room == room && laser.campaign == campaign &&
         epoch - laser.epoch <= 3)
@@ -215,7 +218,8 @@ static int view_basis_ok(const float *m)
 static void record_firing_beam(uintptr_t main, uintptr_t player)
 {
     laser.firing_beam = 0;
-    if (!machine_weapon(main, laser.slot) || *(const uint8_t *)(player + 0x116) != 2)
+    if ((!machine_weapon(main, laser.slot) && !matilda_weapon(main, laser.slot)) ||
+        *(const uint8_t *)(player + 0x116) != 2)
         return;
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     const float *m = (const float *)(game + VIEW_MATRIX);
@@ -234,7 +238,7 @@ void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintpt
     laser.gun = 0;
     unsigned slot = equipped_slot(main);
     uintptr_t handler = *(const uintptr_t *)(main + HANDLER);
-    if (handler != main + HANDGUN_MOVE && handler != main + MACHINE_MOVE)
+    if (handler != main + HANDGUN_MOVE && handler != main + MACHINE_MOVE && !matilda_weapon(main, slot))
         return;
 
     uintptr_t player = *(const uintptr_t *)(main + PLAYER);
@@ -328,12 +332,14 @@ static Point scale(Point p, float factor)
 void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
                         Point *world_direction, uintptr_t main, uintptr_t player, unsigned repeat)
 {
-    // The two native TMP shot paths put the world-space muzzle immediately
-    // before the in-place direction. The next game instructions own aim assist.
+    // Transform both native random offsets first. The next game instructions own aim assist.
     ((void (*)(const float *, const Point *, Point *))(main + 0x279ab0))
         (muzzle_pose, direction, world_direction);
     unsigned slot = equipped_slot(main);
-    if (!machine_weapon(main, slot))
+    // Wep17 keeps its two random offsets and its automatic burst timer.
+    // Its in-place shot vector is at sp+0x30, its world muzzle at sp+0x40.
+    int matilda = repeat == 2;
+    if (matilda ? !matilda_weapon(main, slot) : !machine_weapon(main, slot))
         return;
     Point endpoint = laser.endpoint;
     if (!current_laser(main, player, slot)) {
@@ -355,7 +361,7 @@ void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
                            m[8]*p.x + m[9]*p.y + m[10]*p.z + m[11]};
     }
 
-    const Point *muzzle = (const Point *)((uintptr_t)world_direction - sizeof(Point));
+    const Point *muzzle = matilda ? (const Point *)((uintptr_t)world_direction + 16) : world_direction - 1;
     Point from = { -muzzle_pose[0], -muzzle_pose[4], -muzzle_pose[8] };
     Point to = { endpoint.x - muzzle->x, endpoint.y - muzzle->y,
                  endpoint.z - muzzle->z };

@@ -75,6 +75,32 @@ def main(package, module):
             assert abs(value - expected) < .002, (hex(address), value, expected)
             assert bytes(u.mem_read(camera + 0x51c, 4)) == bytes(4)
     print('PASS weapon draw pending yaw: signed shortest turn, stale owner and physical release')
+    def stock_matilda_pitch(uc, *_):
+        assert uc.reg_read(reg.UC_ARM64_REG_X0) == camera
+        uc.reg_write(reg.UC_ARM64_REG_S0, 0x3e800000)
+        uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
+    hook = u.hook_add(UC_HOOK_CODE, stock_matilda_pitch, begin=MAIN+0x13b90, end=MAIN+0x13b90)
+    for slot, held, expected in ((17,16,1.22), (11,16,-2.5), (17,0,-2.5)):
+        machine.w(G+0x5034, bytes([slot]))
+        machine.ww(P+0x114, 0x600)
+        capture(0x3452d0, 1.22, .36)
+        machine.wq(MAIN+0x124ec50, held)
+        machine.wf(P+0xb4, -2.5)
+        u.reg_write(reg.UC_ARM64_REG_X0, camera)
+        u.reg_write(reg.UC_ARM64_REG_X19, P)
+        site(0x345f3c)
+        assert abs(machine.rf(P+0xb4) - expected) < .002
+        assert u.reg_read(reg.UC_ARM64_REG_S0) == 0x3e800000
+    u.hook_del(hook)
+    for address, reference in ((0x26b998, 9), (0x349518, 9), (0x34f474, 10), (0x3ccca4, 9)):
+        for handler, slot, accepted in ((0x3452d0,17,True),(0x3452d0,11,False),
+                                        (0x3270f0,11,True),(0x332cc0,17,False)):
+            machine.w(G+0x5034, bytes([slot]))
+            u.reg_write(reg.UC_ARM64_REG_X8, MAIN+handler)
+            u.reg_write(getattr(reg, f'UC_ARM64_REG_X{reference}'), MAIN+0x3270f0)
+            site(address)
+            assert bool(u.reg_read(reg.UC_ARM64_REG_NZCV) & (1<<30)) == accepted
+    print('PASS Wep17 draw faces captured camera, preserves stock pitch and rejects wrong handlers and slots')
     for addr, handler in ((0x33368c, 0x332cc0), (0x33441c, 0x333df0)):
         capture(handler, 1.22, .36)
         machine.wf(P + 0xb4, -2.5)
@@ -87,8 +113,7 @@ def main(package, module):
     machine.wq(pose, P)
     machine.wq(pose + 8, machine.gun)
     machine.ww(pose + 0x1c, 42)
-    for slot, pitch, changes in ((11, -.6, True), (11, .4, True), (11, 0, True),
-                                 (17, -.6, True)):
+    for slot, pitch, changes in ((11, -.6, True), (11, .4, True), (11, 0, True)):
         machine.w(G + 0x5034, bytes([slot]))
         machine.ww(P + 0x114, 0x600)
         machine.wf(MAIN + 0x1265a0c, 0)  # the native control has not been seeded yet

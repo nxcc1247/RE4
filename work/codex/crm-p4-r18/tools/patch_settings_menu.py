@@ -32,6 +32,8 @@ EDITS = (
     (0x3147d4, _bl(0x3147d4, 0x316b00), 'crm_ada_bow_reload_held'),
     (0x332dcc, _bl(0x332dcc, 0x316b00), 'crm_rifle_reload_held'),
     (0x333068, _bl(0x333068, 0x316b00), 'crm_rifle_reload_held'),
+    (0x34545c, _bl(0x34545c, 0x316b00), 'crm_buttons_reload_held'),
+    (0x3456a8, _bl(0x3456a8, 0x316b00), 'crm_buttons_reload_held'),
     (0x3271d0, 0x94007541, 'crm_buttons_reload_held'),
     (0x32747c, 0x94007496, 'crm_buttons_reload_held'),
     (0x335264, 0x94003d1c, 'crm_buttons_reload_held'),

@@ -346,6 +346,19 @@ static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigne
     return state && *(const uint8_t *const *)(state + 0x38) == draw_view.gun;
 }
 
+// Wep17 alone reads CameraPitch without consuming the pending draw turn.
+float crm_matilda_draw_pitch(uintptr_t main, uint8_t *p, const void *camera)
+{
+    float pitch = ((float (*)(const void *))(main + 0x13b90))(camera);
+    const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    if (same_draw(main, p, g, 12) && draw_view.handler == main + CRM_MATILDA_MOVE &&
+        g[0x5034] == CRM_MATILDA_SLOT && camera_gameplay(p, g) &&
+        (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) == 0x600 &&
+        (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u)
+        *(float *)(p + PLAYER_YAW) = crm_atan2f(draw_view.dir[0], draw_view.dir[2]);
+    return pitch;
+}
+
 float crm_native_draw_turn(uintptr_t main, uint8_t *p)
 {
     // The retail accessor consumes CameraMgr's pending rotation exactly once.
@@ -518,7 +531,8 @@ int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *g
         !crm_has_weapon_controls(crm_campaign(game)) || !camera_gameplay(player, game))
         return 0;
     uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28) - main;
-    return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0;
+    return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0 ||
+           (handler == CRM_MATILDA_MOVE && game[0x5034] == CRM_MATILDA_SLOT);
 }
 
 void crm_center_gun_stance(uintptr_t main, uint8_t *player)

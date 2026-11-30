@@ -126,7 +126,7 @@ crm_machine_draw_manual:
     b.ne 1f
     add x16, x11, #5, lsl #12
     ldrb w16, [x16, #0x34]
-    cmp w16, #0x11             // Matilda uses this controller for burst fire
+    cmp w16, #0x11             // Slot 17 belongs to Wep17; reject a stale TMP handoff
     b.eq 1f
     ldrb w16, [x9, #0x116]
     cmp w16, #2
@@ -281,6 +281,44 @@ crm_weapon_effect_sequence:
 1:  ldp x16, x30, [sp], #32
     ret
 
+// Accept Wep17 at the four ordinary aiming camera comparisons without
+// replacing the gameplay dispatcher or touching the native burst counter.
+.macro matilda_camera name, reference, resume
+.global \name
+.hidden \name
+\name:
+    cmp x8, \reference
+    b.eq 1f
+    stp x16, x17, [sp, #-16]!
+    adrp x16, __module_start - (0x23b8000 - 0x345000)
+    add x16, x16, #0x2d0
+    cmp x8, x16
+    b.ne 2f
+    adrp x16, __module_start - (0x23b8000 - 0xb1a000)
+    ldr x16, [x16, #0xe08]
+    cbz x16, 3f
+    add x16, x16, #5, lsl #12
+    ldrb w16, [x16, #0x34]
+    cmp w16, #17
+    b 2f
+3:  cmp x16, #1
+2:  ldp x16, x17, [sp], #16
+1:  b __module_start - (0x23b8000 - \resume)
+.endm
+matilda_camera crm_matilda_camera_class, x9, 0x26b99c
+matilda_camera crm_matilda_press_class, x9, 0x34951c
+matilda_camera crm_matilda_lower_class, x10, 0x34f478
+matilda_camera crm_matilda_capture_class, x9, 0x3ccca8
+
+.global crm_matilda_raise
+.hidden crm_matilda_raise
+crm_matilda_raise:
+    mov x2, x0
+    mov x1, x19
+    sub x0, x30, #0xf40
+    sub x0, x0, #0x345, lsl #12
+    b crm_matilda_draw_pitch
+
 .macro handgun_fire name, page, low
 .global \name
 .hidden \name
@@ -293,8 +331,6 @@ crm_weapon_effect_sequence:
 .endm
 
 handgun_fire crm_handgun_fire, 0x31d, 0xfe8
-handgun_fire crm_matilda_fire_repeat, 0x328, 0x368
-handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
 
 .macro tmp_spread name, low, repeat
 .global \name
@@ -311,6 +347,15 @@ handgun_fire crm_matilda_fire_first, 0x328, 0x4ac
 
 tmp_spread crm_tmp_spread_repeat, 0x2c8, 1
 tmp_spread crm_tmp_spread_first, 0x3fc, 0
+
+.global crm_matilda_spread
+.hidden crm_matilda_spread
+crm_matilda_spread:
+    sub x3, x30, #0xf40
+    sub x3, x3, #0x346, lsl #12
+    mov x4, x19
+    mov w5, #2
+    b crm_tmp_spread_ray
 
 .global crm_tmp_fire_pose
 .hidden crm_tmp_fire_pose
@@ -376,11 +421,18 @@ crm_handgun_fire_layer:
     b.eq 2f
     add x14, x14, #0x34            // 31de94, after installing the firing clip
     b 4f
-3:  add x14, x13, #0x328, lsl #12
-    add x14, x14, #0x22c
+3:  add x14, x13, #0xfff, lsl #12
+    add x14, x14, #0x266, lsl #12
+    ldr x15, [x14, #0xa28]
+    add x14, x13, #0x345, lsl #12
+    add x14, x14, #0x2d0
+    cmp x15, x14
+    b.ne 1f
+    add x14, x13, #0x346, lsl #12
+    add x14, x14, #0xe54           // after Matilda's firing clip is installed
     cmp x30, x14
     b.eq 2f
-    add x14, x14, #0x2e0           // 32850c, first burst round
+    add x14, x14, #0x34            // after its native burst clock advances
 4:  cmp x30, x14
     b.eq 2f
 1:  add x14, x13, #0x578, lsl #12

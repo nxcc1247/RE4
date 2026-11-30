@@ -73,7 +73,7 @@ def main(package, module):
             m.w(G + 0x503c, bytes([actor]))
             m.ww(G + 0x78, story)
             for slot, handler in ((3, 0x31cc60), (5, 0x3351a0), (6, 0x3270f0),
-                                  (9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0)):
+                                  (17, 0x3452d0), (9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0)):
                 m.w(G + 0x5034, bytes([slot]))
                 m.wq(MAIN + 0x1265a28, MAIN + handler)
                 for buttons, speed, flags in ((0, 58, 3), (0x10, 30, 3), (0x50, 30, 3), (0x40, 140, 7)):

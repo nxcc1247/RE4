@@ -335,7 +335,7 @@ def main():
         m.ww(settings, flags)
         run(0x1bcd74, route, {})
         run(0x315f0c, free, {})
-        for site in (0x3271d0, 0x32747c, 0x335264, 0x3354e8):
+        for site in (0x3271d0, 0x32747c, 0x335264, 0x3354e8, 0x34545c, 0x3456a8):
             run(site, held, {})
     m.ww(settings, 1)
     m.wq(pad, P)
@@ -394,6 +394,28 @@ def main():
     m.ww(G + 0x78, 0)
     m.ww(G + 0x1a8, 0)
     print('PASS moving rifle reload for all eight armed campaigns/characters, with event and handler guards')
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.wq(m.gun + 0x3f8, P)
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3452d0)
+    for slot, actor, stop, allowed in ((17,0,0,True), (11,0,0,False),
+                                       (17,1,0,False), (17,0,0x80000000,False)):
+        m.w(G+0x5034, bytes([slot]))
+        m.w(G+0x503c, bytes([actor]))
+        m.ww(G+0x1a8, stop)
+        registers = {UC_ARM64_REG_X1:G, UC_ARM64_REG_X8:MAIN+0x3452d0,
+                     UC_ARM64_REG_X9:MAIN+0x3270f0}
+        run(0x655f24, 0x655f2c if allowed else 0x655f5c, registers)
+        for phase, sub in product(range(5), range(6)):
+            m.w(P+0x114, bytes((0,6,phase,sub)))
+            m.wq(MAIN+0x124ec50,16)
+            run(0x336f58, STOP-MAIN, {UC_ARM64_REG_X2:P, UC_ARM64_REG_X3:G,
+                                      UC_ARM64_REG_X30:STOP})
+            assert u.reg_read(UC_ARM64_REG_X11) == int(allowed and sub < (4,5,2,0,4)[phase])
+    m.ww(G+0x1a8,0)
+    m.w(G+0x503c,bytes(1))
+    print('PASS Matilda free reload and the actual Wep17 draw, aim, fire and reload state tables')
+
     m.wq(MAIN + 0x1265a28, MAIN + 0x3144a0)
     for story, slot, actor, stop, layout in product(
             (0, 0x1000, 0x80000000, 0x80001000, 0x40000000), (48, 10), (0, 1, 2, 3, 4, 5),

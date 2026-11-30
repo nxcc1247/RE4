@@ -69,6 +69,8 @@ CAMERA_HANDOFF = (
 )
 
 HOOKS = (
+    (0x346f3c, _bl(0x346f3c, 0x279ab0), 'crm_matilda_spread'),
+    (0x345f3c, _bl(0x345f3c, 0x13b90), 'crm_matilda_raise'),
     (0x315f94, 0x71000d1f, 'crm_choose_walk_action'),
     (0x30d828, 0x36300088, 'crm_start_running'),
     (0x30dd30, 0x52800829, 'crm_run_stride'),
@@ -117,8 +119,6 @@ HOOKS = (
     (0x2b4f64, 0xb902b268, 'crm_flash_gun_update'),
     (0x1f7e10, 0x97fa5598, 'crm_weapon_effect_sequence'),
     (0x31dfe4, 0x940075e3, 'crm_handgun_fire'),
-    (0x328364, 0x94004d03, 'crm_matilda_fire_repeat'),
-    (0x3284a8, 0x94004cb2, 'crm_matilda_fire_first'),
     (0x3282c4, 0x97fd45fb, 'crm_tmp_spread_repeat'),
     (0x3283f8, 0x97fd45ae, 'crm_tmp_spread_first'),
     (0x655fb4, 0x97fbe7e0, 'crm_tmp_fire_pose'),
@@ -189,6 +189,13 @@ def main():
     ease_tail = 0x5d2a24
     ease_hook = MOD_DELTA + symbol(args.elf, 'crm_action_ease_hook')
     edits.append((ease_tail, 0x17f1e8f0, _bl(ease_tail, ease_hook) ^ 0x80000000))
+    for site, old, name in (
+        (0x26b998, 0xeb09011f, 'crm_matilda_camera_class'),
+        (0x349518, 0xeb09011f, 'crm_matilda_press_class'),
+        (0x34f474, 0xeb0a011f, 'crm_matilda_lower_class'),
+        (0x3ccca4, 0xeb09011f, 'crm_matilda_capture_class'),
+    ):
+        edits.append((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
     for site, old, name in ((0x1b2864, 0xf9400043, 'crm_ride_walk'),
                             (0x259828, 0x29402909, 'crm_ride_camera'),
