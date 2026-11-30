@@ -270,6 +270,7 @@ void crm_apply_aim_motion(uintptr_t main, uintptr_t owner, unsigned source)
     if (scoped) {
         if (!owner || owner != *(const uintptr_t *)(main + SCOPE_CAMERA))
             return;
+        crm_recover_scope_wall(main, (uint8_t *)owner);
         player = *(const uintptr_t *)(main + PLAYER);
     } else {
         crm_center_gun_stance(main, (uint8_t *)owner);

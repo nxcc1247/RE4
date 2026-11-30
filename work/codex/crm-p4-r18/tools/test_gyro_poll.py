@@ -1265,6 +1265,133 @@ def test_ordinary_pitch_stores(m, run):
     print('PASS high and low shoulder aim stay put after a missing draw snapshot, including repeat renders')
 
 
+def test_wall_aim(m):
+    """A side wall changes parallax, then clears just as the player releases the stick."""
+    u = m.uc
+    eye, target, camera, native = (P + n for n in (0x7000, 0x7010, 0x7020, 0x7030))
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(MAIN + 0x124ec50, 0x10)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x1a8, 0)
+    m.ww(G + 0x5028, 1200)
+    m.w(G + 0x5090, bytes(16))
+    m.w(P + 0xa4, bytes(12))
+    m.ww(P + 0x544, 0)
+    m.wf(G + 0xa4, 1.)
+    m.w(G + 0xa8, struct.pack('<12f', -1,0,0,-500, 0,1,0,1500, 0,0,-1,-1200))
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+
+    def invoke(symbol, *args):
+        for i, value in enumerate(args):
+            u.reg_write(UC_ARM64_REG_X0 + i, value)
+        u.reg_write(UC_ARM64_REG_X30, STOP)
+        u.emu_start(MAIN + MODDELTA + m.sym[symbol], STOP, count=12000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+
+    def stick(uc, *_):
+        uc.reg_write(UC_ARM64_REG_S0, 0x3f000000 if pressing else 0)
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    scoped = False
+    def wall_ray(uc, *_):
+        # Use a back wall for the shoulder and a front wall for the scope.
+        segment = [struct.unpack('<f', uc.reg_read(UC_ARM64_REG_S0+i).to_bytes(4, 'little'))[0]
+                   for i in range(6)]
+        plane = 400 if scoped else -600
+        hit = contact and (segment[2] < plane <= segment[5] if scoped else segment[2] > plane >= segment[5])
+        if hit:
+            t = (plane - segment[2]) / (segment[5] - segment[2])
+            point = [a + t*(b-a) for a, b in zip(segment[:3], segment[3:])]
+            m.w(uc.reg_read(UC_ARM64_REG_X0), struct.pack('<3f', *point))
+            m.w(uc.reg_read(UC_ARM64_REG_X1), struct.pack('<3f', 0,0,1))
+        uc.reg_write(UC_ARM64_REG_W0, int(hit))
+        uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
+
+    callbacks = []
+    for address, handler in ((MAIN + 0x10940, wall_ray),
+                             (MAIN + MODDELTA + m.sym['crm_aim_stick_axis'], stick)):
+        callbacks.append(u.hook_add(UC_HOOK_CODE, handler, begin=address, end=address))
+    try:
+        for (actor, story), controller in product(GUN_CAMPAIGNS, (0x31cc60, 0x3270f0, 0x3351a0)):
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            m.wq(MAIN + 0x1265a28, MAIN + controller)
+            m.ww(P + 0x114, 0x1010600)
+            m.ww(MAIN + 0xb2c7e0, 17000)
+            invoke('crm_gun_entry_seed', P, G, eye, MAIN)
+            for tick in range(38):
+                contact = 14 <= tick < 23
+                pressing = 12 <= tick < 23
+                turned = min(11, max(0, tick-11))
+                command_yaw, command_pitch = turned*.01, turned*-.005
+                m.wf(m.wstate + 0x2c, command_yaw)
+                m.wf(m.wstate + 0x28, command_pitch * 1.34)
+                m.ww(MAIN + 0xb2c7e0, 17000 + tick)
+                raw_yaw = command_yaw + (.52 if contact else 0.)
+                raw_pitch = command_pitch - (.3 if contact else 0.)
+                # On clearance the native eye can briefly coincide with the pivot.
+                source = (0.,1450.,0.) if tick == 24 else (-510.,1510.,-1140.)
+                to = (source[0]+1000*math.sin(raw_yaw), source[1]+1000*math.tan(raw_pitch),
+                      source[2]+1000*math.cos(raw_yaw))
+                for addr, vec in ((eye,source),(target,to),(camera,source),(native,to)):
+                    m.w(addr, struct.pack('<3f', *vec))
+                invoke('crm_gun_return_view', MAIN, eye, target, camera, native, 0)
+                pos = struct.unpack('<3f', u.mem_read(eye,12))
+                end = struct.unpack('<3f', u.mem_read(target,12))
+                x,y,z = [b-a for a,b in zip(pos,end)]
+                actual = math.atan2(x,z), math.atan2(y,math.hypot(x,z))
+                assert math.dist(actual,(command_yaw,command_pitch)) < .0005, (tick, actual)
+                radius = math.dist(pos, (0,1450,0))
+                if contact:
+                    assert pos[2] >= -600
+                elif tick in (23, 24):
+                    assert 650 < radius < 1200, (tick, pos)
+                    if tick == 24:
+                        assert 0 < radius-last_radius <= 121
+                elif tick >= 35:
+                    assert abs(radius - 1370) < 1, pos
+                last_radius = radius
+
+        scope = P + 0xc000
+        scoped = True
+        m.wq(MAIN + 0x1131ec8, scope)
+        m.wq(m.gun + 0x3f8, P)
+        m.w(G + 0x14c, struct.pack('<3f', 0,1450,-1200))
+        for actor, story in GUN_CAMPAIGNS:
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            for controller in (0x332cc0, 0x333df0):
+                contact = True
+                m.wq(MAIN + 0x1265a28, MAIN + controller)
+                m.ww(MAIN + 0xb2c7e0, 18000)
+                m.wq(MAIN + 0x124ec50, 0)
+                m.w(MAIN + 0x113176c, bytes([10]))
+                invoke('crm_remember_aim_entry', MAIN)
+                m.wq(MAIN + 0x124ec50, 0x10)
+                m.w(eye, struct.pack('<3f', 0,1450,800))
+                invoke('crm_rifle_raise_view', MAIN, eye, target)
+                assert abs(m.rf(eye+8) - 376.) < .1
+                m.w(scope + 0x100, struct.pack('<6f', 0.,1450.,800., 0.,0.,3000.))
+                m.wf(scope + 0x130, 1.2)
+                invoke('crm_rifle_enter', MAIN, scope)
+                m.w(MAIN + 0x113176c, bytes([16]))
+                for tick in range(8):
+                    m.ww(MAIN + 0xb2c7e0, 18001+tick)
+                    if tick == 2:
+                        m.wf(P+0xb4, math.pi)  # Turn away without releasing aim.
+                    for _ in range(2):
+                        invoke('crm_apply_aim_motion', MAIN, scope, 2)
+                        expected = min(800.,376. + max(0,tick-1)*120.)
+                        assert abs(m.rf(scope+0x108)-expected) < .1, (tick,m.rf(scope+0x108))
+                    assert struct.unpack('<3f', u.mem_read(scope+0x10c,12)) == (0.,0.,3000.)
+    finally:
+        for callback in callbacks:
+            u.hook_del(callback)
+    print('PASS wall clearance, stick aim, and scope recovery while held in armed campaigns')
+
+
 def test_ordinary_alignment(m, run):
     u = m.uc
     m.wq(MAIN + 0xb1ae08, G)
@@ -2037,6 +2164,7 @@ def main():
     test_pause_orbit(m)
     test_weapon_gait(m)
     test_ordinary_alignment(m, run)
+    test_wall_aim(m)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 
