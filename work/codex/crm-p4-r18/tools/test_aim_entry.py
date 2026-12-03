@@ -75,6 +75,48 @@ def main(package, module):
             assert abs(value - expected) < .002, (hex(address), value, expected)
             assert bytes(u.mem_read(camera + 0x51c, 4)) == bytes(4)
     print('PASS weapon draw pending yaw: signed shortest turn, stale owner and physical release')
+
+    # Buffer aim during the last frames of a hit. The native pending body
+    # turn can still refer to the attacker, far away from the visible ray.
+    draw_site = next(addr for addr, _, name in HOOKS if name == 'crm_weapon_draw_turn')
+    for actor, campaign in ((0, 0), (2, 0x80000000)):
+        machine.w(G + 0x503c, bytes([actor]))
+        machine.ww(G + 0x78, campaign)
+        for routine, mode, stop, alive, use_view in (
+                (1, 10, 0, True, True), (2, 10, 0, True, True),
+                (3, 10, 0, True, True), (4, 10, 0, True, True),
+                (1, 16, 0, True, False), (1, 10, 0x80000000, True, False),
+                (1, 10, 0, False, False)):
+            machine.ww(MAIN + 0xb2c7e0, 10)
+            capture(0x31cc60, -.2, .1)
+            machine.ww(MAIN + 0xb2c7e0, 40)
+            machine.ww(P + 0x114, 0x010000 | routine)
+            machine.w(MAIN + 0x113176c, bytes([mode]))
+            machine.ww(G + 0x5094, 0x2000)
+            machine.ww(G + 0x1a8, stop)
+            machine.ww(G + 0x5028, 1200 if alive else 0)
+            yaw, pitch = 1.17, -.26
+            direction = (math.sin(yaw)*math.cos(pitch), math.sin(pitch), math.cos(yaw)*math.cos(pitch))
+            for i, component in enumerate(direction):
+                machine.wf(G + 0xa8 + 16*i + 8, -component)
+            machine.tick()
+            machine.ww(MAIN + 0xb2c7e0, 41)
+            machine.ww(G + 0x5094, 0)
+            machine.ww(G + 0x1a8, 0)
+            machine.ww(G + 0x5028, 1200)
+            machine.w(MAIN + 0x113176c, bytes([10]))
+            machine.ww(P + 0x114, 0x600)
+            machine.wf(P + 0xb4, -.4)
+            machine.wf(camera + 0x51c, -.32)
+            u.reg_write(reg.UC_ARM64_REG_X19, P)
+            site(draw_site)
+            value = struct.unpack('<f', struct.pack('<I', u.reg_read(reg.UC_ARM64_REG_S0)))[0]
+            expected = yaw + .4 if use_view else -.32
+            assert abs(value - expected) < .002, ('buffered hit draw', actor, routine, mode, stop, value)
+    machine.w(G + 0x503c, bytes([0]))
+    machine.ww(G + 0x78, 0)
+    print('PASS buffered hit draw for Leon and Ada, including scope, cutscene and death exclusions')
+
     def stock_matilda_pitch(uc, *_):
         assert uc.reg_read(reg.UC_ARM64_REG_X0) == camera
         uc.reg_write(reg.UC_ARM64_REG_S0, 0x3e800000)
@@ -108,6 +150,27 @@ def main(package, module):
         site(addr)
         assert abs(machine.rf(P + 0xb4) - 1.22) < .002
         assert u.reg_read(reg.UC_ARM64_REG_S0) == 0   # no queued second turn
+    # Ada's crossbow can start with the camera behind her back. Exercise its
+    # own initializer and the native animation's queued yaw store.
+    machine.w(G + 0x503c, bytes([2]))
+    machine.ww(G + 0x78, 0x1000)
+    for slot, owner, aligned in ((48, P, True), (48, P + 8, False), (17, P, False)):
+        machine.w(G + 0x5034, bytes([slot]))
+        machine.wq(machine.gun + 0x3f8, owner)
+        machine.ww(P + 0x114, 0x600)
+        capture(0x3144a0, -2.21, .26)
+        machine.wf(P + 0xb4, .47)
+        machine.wf(camera + 0x51c, -.41)
+        u.reg_write(reg.UC_ARM64_REG_X19, P)
+        u.emu_start(MAIN + 0x315250, MAIN + 0x31525c, count=20000)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == MAIN + 0x31525c
+        actual = machine.rf(P + 0xb4), machine.rf(machine.wstate + 0x30)
+        expected = (-2.21, 0.) if aligned else (.47, -.41)
+        assert math.dist(actual, expected) < .002, ('Ada crossbow draw', slot, actual, expected)
+    machine.wq(machine.gun + 0x3f8, P)
+    machine.w(G + 0x503c, bytes(1))
+    machine.ww(G + 0x78, 0)
+    print('PASS owned Ada crossbow faces the displayed view on draw with no queued duplicate turn')
     registers = [getattr(reg, f'UC_ARM64_REG_X{i}') for i in range(8)]
     pose = MAIN + 0xb2cd20
     machine.wq(pose, P)
@@ -321,5 +384,111 @@ def check_stock_motion_banks(machine, folder, capture):
     machine.w(P+0x11a,bytes([26]))
 
 
+def test_buffered_optics(package, module):
+    """Replay the hit-to-draw handoff with different body, native and displayed headings."""
+    m = M(package, module)
+    u = m.uc
+    pose = MAIN + 0xb2cd20
+    camera = P + 0x16000
+    for got, pointer in ((0xb25d78, MAIN+0xb1ae08), (0xb25d88, MAIN+0x113b398),
+                         (0xb25da0, MAIN+0xb1ae10), (0xb25dd0, MAIN+0x11c7d68),
+                         (0xb25da8, MAIN+0x124ec40), (0xb25e00, P+0x3000),
+                         (0xb25e30, camera), (0xb24f00, MAIN+MODDELTA+m.sym['crm_atan2f'])):
+        m.wq(MAIN+got, pointer)
+    m.wq(MAIN+0xb1ae10, P+0x800)
+    m.ww(G+0x28, 3)
+    m.ww(G+0x5020, 0x103)
+    m.ww(G+0x5028, 878)
+    m.w(P+0x11a, bytes([26]))
+    m.w(G+0x5090, struct.pack('<4I', 0x3000110, 512, 0, 0))
+    m.w(MAIN+0x113176c, bytes([10]))
+    m.wf(G+0xa4, 1.)
+    captures = []
+    def count_capture(uc, *_):
+        captures.append(uc.reg_read(reg.UC_ARM64_REG_X0))
+    u.hook_add(UC_HOOK_CODE, count_capture, begin=MAIN+0x3b3c64, end=MAIN+0x3b3c64)
+    def miss(uc, *_):
+        uc.reg_write(reg.UC_ARM64_REG_X0, 0)
+        uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
+    for addr in (0x1d1980, 0x10940):
+        u.hook_add(UC_HOOK_CODE, miss, begin=MAIN+addr, end=MAIN+addr)
+    def call(name, *args):
+        for i, value in enumerate(args):
+            u.reg_write(reg.UC_ARM64_REG_X0+i, value)
+        u.reg_write(reg.UC_ARM64_REG_LR, STOP)
+        u.emu_start(MAIN+MODDELTA+m.sym[name], STOP, count=20000)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP
+    yaw, pitch = math.radians(-106.7035), math.radians(-20.4873)
+    direction = (math.sin(yaw)*math.cos(pitch), math.sin(pitch), math.cos(yaw)*math.cos(pitch))
+    eye, target, native_eye, native_target = (P+0x7000 + i*16 for i in range(4))
+    for frame, (actor, handler, slot, hit, previous, delay, expect) in enumerate((
+            (0, 0x31cc60, 2, True, 16, 1, True), (2, 0x3351a0, 5, True, 16, 1, True),
+            (2, 0x3270f0, 11, True, 16, 1, True), (0, 0x3452d0, 17, True, 16, 1, True),
+            (0, 0x31cc60, 2, False, 16, 1, False), (0, 0x31cc60, 2, True, 0, 1, False),
+            (0, 0x31cc60, 2, True, 16, 5, False), (0, 0x332cc0, 9, True, 16, 1, False),
+            (2, 0x3144a0, 48, True, 16, 1, False))):
+        m.wq(pose, 0)
+        m.w(G+0x503c, bytes([actor]))
+        m.ww(G+0x78, 0x1000 if actor == 2 else 0)
+        m.w(G+0x5034, bytes([slot]))
+        m.wq(MAIN+0x1265a28, MAIN+handler)
+        m.ww(MAIN+0xb2c7e0, 2720+frame*20)
+        m.ww(P+0x114, 0x10001 if hit else 0)
+        m.wq(MAIN+0x124ec50, 16 if hit else 0)
+        m.wq(MAIN+0x124ec48, previous)
+        for i, component in enumerate(direction):
+            m.wf(G+0xa8+16*i+8, -component)
+            m.wf(G+0xa8+16*i+12, (100.,1500.,-1200.)[i])
+        # Enter a real damage orbit in the existing view. The game can
+        # publish one idle frame after the hit and before 0600 accepts the gun.
+        if expect:
+            m.wq(MAIN+0x124ec50, 0)
+            m.ww(P+0x114, 0)
+            m.set_view(yaw, pitch, 2400.)
+            m.w(eye, bytes(u.mem_read(G+0x14c,12)))
+            m.w(target, bytes(u.mem_read(G+0x158,12)))
+            call('crm_hit_return_view', MAIN, eye, target, 0)
+            m.ww(P+0x114, 0x10001)
+            m.wq(MAIN+0x124ec50, 16)
+            call('crm_hit_return_view', MAIN, eye, target, 0)
+        call('crm_remember_aim_entry', MAIN)
+        m.wq(MAIN+0x124ec50, 16)
+        m.ww(MAIN+0xb2c7e0, 2720+frame*20+delay)
+        if expect:
+            m.ww(P+0x114, 0)
+            m.set_view(math.radians(-169.48), math.radians(-8.89), 2400.)
+            m.w(eye, bytes(u.mem_read(G+0x14c,12)))
+            m.w(target, bytes(u.mem_read(G+0x158,12)))
+            call('crm_hit_return_view', MAIN, eye, target, 0)
+            assert u.reg_read(reg.UC_ARM64_REG_W0) == 1, 'idle frame lost the active hit orbit'
+            start, end = (struct.unpack('<3f', u.mem_read(addr,12)) for addr in (eye,target))
+            ray = [b-a for a,b in zip(start,end)]
+            assert math.dist([x/math.sqrt(sum(t*t for t in ray)) for x in ray], direction) < .0001
+            assert not int.from_bytes(u.mem_read(pose,8),'little')
+            m.ww(MAIN+0xb2c7e0, 2721+frame*20+delay)
+        m.ww(P+0x114, 0x600)
+        m.wf(P+0xb4, math.radians(179.91))
+        m.set_view(math.radians(-169.48), math.radians(-8.89), 2400.)
+        for dest, src in ((eye,G+0x14c), (target,G+0x158), (native_eye,G+0x14c), (native_target,G+0x158)):
+            m.w(dest, bytes(u.mem_read(src,12)))
+        captures.clear()
+        # Either the first rendered draw or the weapon initializer can run first.
+        if expect and frame == 1:
+            call('crm_native_draw_turn', MAIN, P)
+        call('crm_gun_return_view', MAIN, eye, target, native_eye, native_target, 0)
+        call('crm_remember_aim_entry', MAIN)
+        assert captures == ([P] if expect else []), (frame, captures)
+        if expect:
+            assert int.from_bytes(u.mem_read(pose,8),'little') == P
+            assert math.dist(struct.unpack('<3f', u.mem_read(pose+0x30,12)), direction) < .0001
+            start, end = (struct.unpack('<3f', u.mem_read(addr,12)) for addr in (eye,target))
+            ray = [b-a for a,b in zip(start,end)]
+            assert math.dist([x/math.sqrt(sum(t*t for t in ray)) for x in ray], direction) < .0001
+            assert abs(m.rf(P+0xb4)-yaw) < .001
+    print('PASS buffered shoulder draw reuses optical capture once, aligns the rendered view and weapon, and excludes scopes, fresh presses and stale hits')
+
+
 if __name__ == '__main__':
-    main(*map(Path, sys.argv[1:]))
+    package, module = map(Path, sys.argv[1:])
+    main(package, module)
+    test_buffered_optics(package, module)

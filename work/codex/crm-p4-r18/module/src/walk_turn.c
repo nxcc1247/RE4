@@ -44,6 +44,18 @@ int crm_field_sprinting(uintptr_t main, const uint8_t *player)
            *(const uint32_t *)(main + 0xb2c7e0) - sprint.frame <= 1;
 }
 
+void crm_field_turn_combo(uintptr_t main, uint8_t *player)
+{
+    ((void (*)(uint8_t *))(main + 0x317790))(player);
+    // Stock plMove emits KEY_180TURN on Back + a new Run press.
+    // This mode already has a separate Back + R request at the field selector.
+    uint8_t *keys = *(uint8_t **)(main + 0xb25da8);
+    if ((*(uint64_t *)(keys + 0x20) & 0x100u) && !(crm_settings_word & 16u) &&
+        !player[0x114] && player[0x115] <= 4 &&
+        *(const uint8_t *)(main + 0x113176c) == 10 && crm_field_sprinting(main, player))
+        *(uint64_t *)(keys + 0x20) &= ~UINT64_C(0x100);
+}
+
 uint64_t crm_run_intent(const uint8_t *player, const int32_t *axes, uintptr_t pad,
                         uint64_t held, const uint8_t **legacy_owner, const uint32_t *joy,
                         unsigned allow_start, uintptr_t main)

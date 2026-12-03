@@ -17,7 +17,9 @@ crm_combat_platform_room:
     b.eq 1f
     cmp w0, #0x334         // second leg
     b.eq 1f
-    cmp w0, #0x508         // Separate Ways uses the same gondola
+    cmp w0, #0x508         // village gondola in Separate Ways
+    b.eq 1f
+    cmp w0, #0x513         // battleship gondolas (cObjGon::SatMove)
 1:  cset w0, eq
     ret
 .size crm_combat_platform_room, .-crm_combat_platform_room

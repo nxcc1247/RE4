@@ -224,6 +224,7 @@ entry \name
     b.ne 3f
     // As with other equipped weapons, reject non-gameplay actions. Wep17's
     // real draw, ready, fire and reload tables contain 4, 5, 2 and 4 states.
+.Lowned_gun_action\@:
     ldrb w9, [\player, #0x115]
     cmp w9, #3
     b.ls .Lmatilda_gun\@
@@ -280,7 +281,18 @@ entry \name
     ldr x9, [x9, #0x3f8]
     cmp x9, \player
     b.ne 3f
-.if !\entering
+.if \intent
+    // The bowgun has three draw states (3144f0). Its remaining playable
+    // tables have the same bounds as Wep17: five ready, two fire, four reload.
+    add x9, \player, #0x115
+    ldrh w9, [x9]
+    cmp w9, #6
+    b.ne .Lowned_gun_action\@
+    ldrb w9, [\player, #0x117]
+    cmp w9, #2
+    b.hi 2f
+    b .Lmatilda_gun\@
+.elseif !\entering
     // Both switch tables in the native bow reload handler (314970) have
     // entries 0..3. Keep draw/aim/fire and the bolt object on their own paths.
     ldrh w9, [\player, #0x114]
@@ -306,6 +318,24 @@ entry \name
     br x9
 .size \name, .-\name
 .endm
+// The common movement gate normally rejects ready substates 2 and 3.
+// Both are entries in the bowgun's native five-entry sight animation table.
+// Handler, slot, owner, gameplay and held-button checks follow in weapon intent.
+entry crm_crossbow_ready_step
+    cmp w9, #1
+    b.ls 1f
+    cmp w9, #3
+    b.hi 2f
+    adrp x8, __module_start - (0x23b8000 - 0x1265000)
+    ldr x8, [x8, #0xa28]
+    add x10, x1, #0x314, lsl #12
+    add x10, x10, #0x4a0
+    cmp x8, x10
+    b.ne 2f
+1:  b __module_start - (0x23b8000 - (0x1cc0000 + 0x3419bc))
+2:  b __module_start - (0x23b8000 - (0x1cc0000 + 0x341aac))
+.size crm_crossbow_ready_step, .-crm_crossbow_ready_step
+
 reload_compare crm_rifle_reload_entry, x1, x19, 0x655f28, 1
 reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8
 reload_compare crm_rifle_reload_intent, x3, x2, 0x3388b8, 0, 1

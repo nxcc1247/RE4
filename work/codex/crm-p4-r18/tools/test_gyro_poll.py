@@ -1316,6 +1316,68 @@ def test_ordinary_pitch_stores(m, run):
     print('PASS high and low shoulder aim stay put after a missing draw snapshot, including repeat renders')
 
 
+def test_rifle_reload_view(m):
+    u = m.uc
+    scope, tr, pin = P + 0xc000, MAIN + 0xb2cc40, MAIN + 0xb2c740
+    pitch = MAIN + 0xb2c800
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(MAIN + 0xb1ae08, G)
+    m.wq(MAIN + 0x1131ec8, scope)
+    m.ww(G + 0x28, 3)
+    m.ww(G + 0x1a8, 0)
+    m.ww(G + 0x5028, 1200)
+    m.w(G + 0x5090, bytes(16))
+    m.ww(P + 0x544, 0)
+    epoch = 2300
+
+    def call(name, *args):
+        for i, value in enumerate(args):
+            u.reg_write(UC_ARM64_REG_X0 + i, value)
+        u.reg_write(UC_ARM64_REG_X30, STOP)
+        u.emu_start(MAIN + MODDELTA + m.sym[name], STOP, count=10000)
+        assert u.reg_read(UC_ARM64_REG_PC) == STOP
+
+    def remember(mode, state, held):
+        nonlocal epoch
+        epoch += 1
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        m.w(MAIN + 0x113176c, bytes([mode]))
+        m.ww(P + 0x114, state)
+        m.wq(MAIN + 0x124ec50, held)
+        call('crm_remember_aim_entry', MAIN)
+
+    for handler, actor, story in ((0x332cc0, 0, 0), (0x333df0, 2, 0x1000)):
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        m.w(G + 0x503c, bytes([actor]))
+        m.ww(G + 0x78, story)
+        for switched in (False, True):
+            m.ww(G + 0x5020, 0x103)
+            m.w(tr, struct.pack('<Q3I4fI', P, 0x103, 4, 65, 0., -1.6, .22, .3, 0))
+            m.w(pin, struct.pack('<IIQ2f', 0, 1, P, -1.4, -1.6))
+            m.w(pitch, struct.pack('<fIQ', .3, 1, P))
+            remember(10, 0x1040600, 0)
+            m.ww(tr + 0x10, 0); m.ww(tr + 0x24, 3)
+            m.ww(pin + 4, 0); m.ww(pitch + 4, 0)
+            remember(10, 0x30600, 0)
+            if switched: m.ww(G + 0x5020, 0x104)
+            m.w(tr, struct.pack('<Q3I4fI', P, 0x104 if switched else 0x103, 4, 65, 0., -.9, 0., 0., 0))
+            m.w(pin, struct.pack('<IIQ2f', 0, 1, P, -.8, -.9))
+            m.w(pitch, struct.pack('<fIQ', 0., 1, P))
+            remember(10, 0x20000, 0)
+            assert abs(m.rf(tr + 0x18) - (-.9 if switched else -1.6)) < .00001
+            assert abs(m.rf(pitch) - (0 if switched else .3)) < .00001
+            m.w(scope + 0x178, bytes(1))
+            m.wf(scope + 0x118, -.42); m.wf(scope + 0x13c, .66); m.wf(P + 0xb4, .54)
+            remember(16, 0x1010600, 0x10)
+            remember(10, 0x1040600, 0x10)
+            if switched: m.ww(tr + 12, 5)
+            m.wf(scope + 0x118, 0.); m.wf(scope + 0x13c, 0.); m.wf(P + 0xb4, 0.)
+            call('crm_recover_scope_wall', MAIN, scope)
+            for addr, expected in ((scope + 0x118, -.42), (scope + 0x13c, .66), (P + 0xb4, .54)):
+                assert abs(m.rf(addr) - (0. if switched else expected)) < .00001
+    print('PASS rifle reload preserves the free orbit, scoped heading, pitch and zoom only within one room and generation')
+
+
 def test_wall_aim(m):
     """A side wall changes parallax, then clears just as the player releases the stick."""
     u = m.uc
@@ -1785,6 +1847,38 @@ def main():
                         optical = -vertical if site == scoped else vertical * (math.pi/2) / 1.34
                         assert abs(optical - gain * (.125 - .006)) < 1.e-5, (site, optical, gain)
 
+    # Feed both native scope lenses the same motion at three zoom levels.
+    # Compare displacement near the reticle in units of screen half-height.
+    m.w(stick, bytes(24))
+    m.ww(settings, 1 | 5 << 8)
+    pad_id, pad_style = 32, 2
+    for lens in (0, 1):
+        m.w(scope + 0x159, bytes([lens]))
+        for zoom in (0., .5, 1.):
+            m.wf(scope + 0xc8, 45.)
+            m.wf(scope + 0x13c, zoom)
+            u.reg_write(UC_ARM64_REG_X19, scope)
+            u.reg_write(UC_ARM64_REG_X20, scope + 0x13c)
+            u.reg_write(UC_ARM64_REG_S0, struct.unpack('<I', struct.pack('<f', zoom))[0])
+            u.emu_start(MAIN + 0x15568, MAIN + 0x155d0, count=100)
+            assert u.reg_read(UC_ARM64_REG_PC) == MAIN + 0x155d0
+            fov = m.rf(scope + 0xc8)
+            assert fov == 45. + zoom * (-42. if lens else -36.)
+            deltas = []
+            for sign in (0, 1, -1):
+                pitch_rate = yaw_rate = sign * .125
+                frame(16); frame(16)
+                deltas.append(native_scope(0, False))
+            tangent = math.tan(math.radians(fov) / 2)
+            speed = (.125 - .006) * (2 * math.pi / 30) / math.tan(math.pi / 8)
+            for i, sign in ((1, 1), (2, -1)):
+                for axis, orientation in ((0, 1), (1, -1)):
+                    delta = (deltas[i][axis] - deltas[0][axis]) / tangent
+                    assert abs(delta - speed * sign * orientation) < 1.e-5, (lens, fov, axis, delta)
+    m.wf(scope + 0xc8, 45.)
+    m.w(stick, struct.pack('<ii4I', *stick_data))
+    print('PASS both rifle lenses retain horizontal and vertical screen speed across zoom')
+
     # Turn the tilted controller in both directions. Measure the same optical
     # angle in the ordinary and scoped routines even with the real stick active.
     gravity = (0., .6, .8)
@@ -2220,6 +2314,7 @@ def main():
     test_weapon_gait(m)
     test_ordinary_alignment(m, run)
     test_wall_aim(m)
+    test_rifle_reload_view(m)
     print('PASS independent gyro SDK, aim/clamp, native forwarding, knife and off')
 
 

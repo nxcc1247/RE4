@@ -41,6 +41,7 @@ EDITS = (
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
     (0x2608e0, _bl(0x2608e0, 0x362b90), 'crm_quick_pad_entry'),
     (0x315f28, _bl(0x315f28, 0x338330), 'crm_quick_field_entry'),
+    (0x311520, _bl(0x311520, 0x317790), 'crm_field_turn_combo_entry'),
     (0x315f90, 0x37000449, 'crm_select_walk_turn'),
     (0x2a203c, _bl(0x2a203c, 0x2b12c0), 'crm_quick_notice_entry'),
     (0x8adbc, _bl(0x8adbc, 0x653ec0), 'crm_quick_io_sleep_entry'),

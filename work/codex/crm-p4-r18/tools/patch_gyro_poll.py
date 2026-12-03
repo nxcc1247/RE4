@@ -234,6 +234,10 @@ def main():
     # The pad producer in subsdk0 seeds both weapons from the rendered view
     # on the press edge. Its common guard already checked primary action 0.
     sub = pd.apply('subsdk0', args.src)
+    ready_site = 0x3419b4
+    assert struct.unpack_from('<II', sub, ready_site) == (0x7100053f, 0x540007a8)
+    ready_target = MOD_DELTA + symbol(args.elf, 'crm_crossbow_ready_step')
+    struct.pack_into('<I', sub, ready_site, _bl(0x1cc0000 + ready_site, ready_target) ^ 0x80000000)
     ride_site = 0x341a84
     assert struct.unpack_from('<III', sub, ride_site) == (0xf9400109, 0x58fff30a, 0xea0a013f)
     ride_target = MOD_DELTA + symbol(args.elf, 'crm_ride_aim')

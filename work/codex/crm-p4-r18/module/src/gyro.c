@@ -19,6 +19,7 @@ enum {
     SCOPE_CAMERA = 0x1131ec8,
     CAMERA_AIM = 0x0a,
     CAMERA_RIFLE_SCOPE = 0x10,
+    SCOPE_FOV = 0xc8,
     SCOPE_TRANSITION = 0x178,
     CURRENT_BUTTONS = 0x124ec50,
     PREVIOUS_BUTTONS = 0x124ec48,
@@ -285,7 +286,17 @@ void crm_apply_aim_motion(uintptr_t main, uintptr_t owner, unsigned source)
     float *body = (float *)(player + 0xb4);
     if (!(__builtin_fabsf(*body) <= 6.283186f))
         return;
+    float yaw_delta = motion.pending.yaw;
     if (scoped) {
+        // CameraScope writes the current vertical FOV before applying aim.
+        // Preserve the unzoomed reticle speed in screen space on both axes.
+        float fov = *(const float *)(owner + SCOPE_FOV);
+        if (fov > 0.f && fov < 45.f) {
+            float half = fov * .00872664626f;
+            float scale = 2.41421356f * crm_sinf(half) / crm_cosf(half); // tan(half) / tan(22.5 degrees)
+            pitch *= scale;
+            yaw_delta *= scale;
+        }
         float *angle = (float *)(owner + 0x118);
         float lo = *(const float *)(owner + 0x124), hi = *(const float *)(owner + 0x130);
         if (!(lo < hi && __builtin_fabsf(*angle) <= 1.7f))
@@ -306,7 +317,7 @@ void crm_apply_aim_motion(uintptr_t main, uintptr_t owner, unsigned source)
         crm_weapon_pitch_delta[source] = step;
         motion.applied = (AimMotion){motion.pending.yaw, step / scale};
     }
-    float yaw = *body + motion.pending.yaw;
+    float yaw = *body + yaw_delta;
     if (yaw > 3.14159265f) yaw -= 6.28318531f;
     if (yaw < -3.14159265f) yaw += 6.28318531f;
     *body = yaw;

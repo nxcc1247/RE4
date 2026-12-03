@@ -30,10 +30,10 @@ def check(package, module):
     # dispatchers (including the 64-bit mask on the second word).
     for room, ride_store in ((0x10f, 0x2d794c), (0x21b, 0x2e6984),
                              (0x30f, 0x2d2960), (0x334, 0x2d2960),
-                             (0x508, 0x2d794c), (0x226, 0x2e0a30)):
+                             (0x508, 0x2d794c), (0x513, 0x2d6de8), (0x226, 0x2e0a30)):
         playable = room != 0x226
-        m.w(G + 0x503c, bytes([2 if room == 0x508 else 0]))
-        m.ww(G + 0x78, 0x1000 if room == 0x508 else 0)
+        m.w(G + 0x503c, bytes([2 if room in (0x508, 0x513) else 0]))
+        m.ww(G + 0x78, 0x1000 if room in (0x508, 0x513) else 0)
         m.ww(G + 0x5020, room | (3 << 16))   # use the room ID, not the entrance
         # The first line is the observed free-control state on Ashley's truck,
         # with just the passenger bit cleared for the native setRide below.
@@ -86,7 +86,7 @@ def check(package, module):
         m.ww(P + 0x114, 0)
         m.ww(G + 0x5090, 0)
         assert call(0x1a26b4) == P, 'ordinary movement resumes on dismount'
-    print('PASS ride flags at all three native producers, field and weapon input, shoulder camera, '
+    print('PASS ride flags at all four playable native producers, field and weapon input, shoulder camera, '
           'event handoff and unmodified platform flags through both bulldozer legs and gondolas')
 
 

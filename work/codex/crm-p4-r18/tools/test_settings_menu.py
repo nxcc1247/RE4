@@ -475,6 +475,28 @@ def main():
         assert abs(travelled - expected) < 0.001, (actor, slot, held, sub, travelled)
         run(dispatch, STOP - MAIN, regs)
         assert abs(m.rf(P + 0xac)) == travelled
+    # The bowgun uses five ready substates, including its two manual sight
+    # transitions. Drive the installed movement consumer with real lateral input.
+    m.w(G + 0x503c, bytes([2]))
+    m.ww(G + 0x78, 0x1000)
+    m.w(G + 0x5034, bytes([48]))
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3144a0)
+    m.wq(MAIN + 0x124ec50, 16)
+    m.wq(m.gun + 0x3f8, P)
+    for phase, sub, active in (
+        *((1, sub, True) for sub in range(5)), (2, 0, True), (2, 1, True),
+        (0, 3, False), (1, 5, False), (2, 2, False), (3, 0, False)):
+        for axis in (-4096, 4096):
+            epoch += 1
+            m.ww(state + 0x60, epoch)
+            m.w(state + 0x70, struct.pack('<2i', axis, 0))
+            m.w(P + 0x114, bytes([0, 6, phase, sub]))
+            m.w(P + 0xa4, bytes(12))
+            run(dispatch, STOP-MAIN, regs)
+            pos = struct.unpack('<3f', u.mem_read(P + 0xa4, 12))
+            expected = -30.0 * axis / 4096 if active else 0.
+            assert abs(pos[0] - expected) < .001, ('crossbow lateral', phase, sub, axis, pos, expected)
+    print('PASS Ada bowgun moves both ways while aiming and firing, rejects lowering and invalid substates')
     for actor, story, slot, owner, phase, sub, allowed in (
         (2, 0x1000, 48, P, 4, 3, True), (2, 0x80000000, 48, P, 4, 2, True),
         (0, 0, 48, P, 4, 1, True), (2, 0, 48, P, 4, 1, False),

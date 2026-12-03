@@ -7,6 +7,8 @@ enum {
     PLAYER = 0x113b398,
     CAMERA_MODE = 0x113176c,
     HELD = 0x124ec50,
+    PREVIOUS_BUTTONS = 0x124ec48,
+    CAPTURE_GUN_AIM = 0x3b3c64,
     INPUT_EPOCH = 0xb2c7e0,
     LEFT_XY = 0xb2c7b0,
     TRANSITION = 0xb2cc40,
@@ -174,6 +176,7 @@ static struct {
     uint32_t room, generation, epoch;
     float eye[3], dir[3];
     float matrix[12];
+    int held_during_hit;
 } draw_view;
 
 struct {
@@ -182,6 +185,7 @@ struct {
 } crm_handgun_draw;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
+static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static const uint8_t *matched_holster_grip(uintptr_t main, const uint8_t *player,
                                      const uint8_t *draw, const uint16_t *events);
 
@@ -293,19 +297,130 @@ int crm_start_knife_raise(const uint32_t *arc, const uint8_t *player, const uint
     return draw[0];
 }
 
+// The rifles leave a free reload through the lowering state for one tick.
+// Chase discards its orbit there and allocates a fresh one on the next tick.
+enum RifleReloadView { RIFLE_VIEW_NONE, RIFLE_VIEW_FREE, RIFLE_VIEW_SCOPED, RIFLE_VIEW_REENTER };
+static struct {
+    const uint8_t *player, *game;
+    uintptr_t handler;
+    uint32_t room, generation, epoch;
+    enum RifleReloadView kind;
+    float pin_yaw, orbit_yaw, orbit_pitch, transition_yaw, relative_yaw;
+    float scope_yaw, scope_pitch, zoom;
+} rifle_reload;
+
+static int same_reload_view(uintptr_t main, const uint8_t *p, const uint8_t *g, uintptr_t handler)
+{
+    return p && g && rifle_reload.player == p && rifle_reload.game == g &&
+           rifle_reload.handler == handler && rifle_reload.room == *(const uint32_t *)(g + ROOM) &&
+           rifle_reload.generation == *(const uint32_t *)(main + TRANSITION + 12) &&
+           *(const uint32_t *)(main + INPUT_EPOCH) - rifle_reload.epoch <= 3;
+}
+
+static void remember_rifle_reload(uintptr_t main, const uint8_t *p, const uint8_t *g)
+{
+    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
+    if (!p || !g || (handler != main + 0x332cc0 && handler != main + 0x333df0)) {
+        rifle_reload.kind = RIFLE_VIEW_NONE;
+        return;
+    }
+    unsigned state = *(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu;
+    unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
+    int held = (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u;
+    if (rifle_reload.kind == RIFLE_VIEW_NONE && state != 0x40600 && mode != 16)
+        return;
+    int same = same_reload_view(main, p, g, handler);
+    if (!same) rifle_reload.kind = RIFLE_VIEW_NONE;
+    if (mode == 16 && held && (state & 0xffff) == 0x600 &&
+        camera_state_allowed(p, g, ENTER_RIFLE_SCOPE)) {
+        const uint8_t *scope = *(const uint8_t *const *)(main + 0x1131ec8);
+        if (!scope || scope[0x178] || rifle_reload.kind == RIFLE_VIEW_REENTER)
+            return;
+        float elevation = *(const float *)(scope + 0x118);
+        float magnification = *(const float *)(scope + 0x13c);
+        float yaw = *(const float *)(p + PLAYER_YAW);
+        if (!(__builtin_fabsf(elevation) <= 1.7f && magnification >= 0.f &&
+              magnification <= 1.f && __builtin_fabsf(yaw) <= 6.283186f)) {
+            rifle_reload.kind = RIFLE_VIEW_NONE;
+            return;
+        }
+        rifle_reload.scope_pitch = elevation;
+        rifle_reload.zoom = magnification;
+        rifle_reload.scope_yaw = yaw;
+        rifle_reload.kind = RIFLE_VIEW_SCOPED;
+    } else if (mode == CHASE && state == 0x40600 && held && same &&
+               (rifle_reload.kind == RIFLE_VIEW_SCOPED || rifle_reload.kind == RIFLE_VIEW_REENTER)) {
+        rifle_reload.kind = RIFLE_VIEW_REENTER;
+    } else if (mode == CHASE && !held && camera_gameplay(p, g)) {
+        if (rifle_reload.kind != RIFLE_VIEW_FREE)
+            rifle_reload.kind = RIFLE_VIEW_NONE;
+        Transition *tr = (Transition *)(main + TRANSITION);
+        uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK);
+        uint8_t *pin = (uint8_t *)lock, *pitch = (uint8_t *)(main + ORBIT_PITCH);
+        if (state != 0x40600 && !(same && rifle_reload.kind == RIFLE_VIEW_FREE &&
+            (state == 0x30600 || (state & 0xfcffu) == 0))) {
+            rifle_reload.kind = RIFLE_VIEW_NONE;
+            return;
+        }
+        uint32_t expected = 0;
+        if (!__atomic_compare_exchange_n(lock, &expected, 1u, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+            return;
+        if (tr->player == (uintptr_t)p && tr->room == *(const uint32_t *)(g + ROOM) &&
+            !tr->action && (tr->flags & (HAVE | FREE_PITCH)) == (HAVE | FREE_PITCH) &&
+            *(const uint8_t **)(pin+8) == p && *(const uint32_t *)(pin+4) &&
+            *(const uint8_t **)(pitch+8) == p && *(const uint32_t *)(pitch+4)) {
+            if (state == 0x40600) {
+                rifle_reload.pin_yaw = *(float *)(pin+0x10);
+                rifle_reload.orbit_yaw = *(float *)(pin+0x14);
+                rifle_reload.orbit_pitch = *(float *)pitch;
+                rifle_reload.transition_yaw = tr->yaw;
+                rifle_reload.relative_yaw = tr->relative_yaw;
+                rifle_reload.kind = RIFLE_VIEW_FREE;
+            } else if ((state & 0xfcffu) == 0) {
+                *(float *)(pin+0x10) = rifle_reload.pin_yaw;
+                *(float *)(pin+0x14) = rifle_reload.orbit_yaw;
+                tr->yaw = rifle_reload.transition_yaw;
+                *(float *)pitch = tr->pitch = rifle_reload.orbit_pitch;
+                tr->relative_yaw = rifle_reload.relative_yaw;
+                rifle_reload.kind = RIFLE_VIEW_NONE;
+            }
+        }
+        __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
+    } else {
+        rifle_reload.kind = RIFLE_VIEW_NONE;
+        return;
+    }
+    rifle_reload.player = p;
+    rifle_reload.game = g;
+    rifle_reload.handler = handler;
+    rifle_reload.room = *(const uint32_t *)(g + ROOM);
+    rifle_reload.generation = *(const uint32_t *)(main + TRANSITION + 12);
+    rifle_reload.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+}
+
 // Run immediately before the display hook restores the native camera for
 // the next tick. G still contains the exact matrix used for the last picture.
 void crm_remember_aim_entry(uintptr_t main)
 {
-    if (*(const uint64_t *)(main + HELD) & 0x10)
-        return;
-    draw_view.player = 0;
-    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
     const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
-    if (!handler || !g ||
-        !camera_gameplay(p, g) || !crm_gun_playable_rig(g) ||
-        *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
+    remember_rifle_reload(main, p, g);
+    unsigned routine = p ? p[PLAYER_STATE] : 0;
+    int reacting = routine == 1 || routine == 2 || routine == 3 ||
+                   (routine == 4 && g && (*(const uint32_t *)(g + 0x5094) & 0xa000u));
+    // Holding aim during a flinch queues the draw. The display can still
+    // turn for many frames before the weapon accepts that queued input.
+    uint64_t buttons = *(const uint64_t *)(main + HELD);
+    if ((buttons & 0x10u) && !reacting) {
+        resume_hit_draw(main, p, g);
+        return;
+    }
+    draw_view.held_during_hit = 0;
+    draw_view.player = 0;
+    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
+    unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
+    if (!handler || !camera_state_allowed(p, g, reacting ? ENEMY_REACTION : NORMAL_CAMERA) ||
+        !crm_gun_playable_rig(g) || (mode != CHASE && !(reacting && mode == ACTION_VIEW)))
         return;
     const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
     const uint8_t *gun = state ? *(const uint8_t *const *)(state + 0x38) : 0;
@@ -330,6 +445,7 @@ void crm_remember_aim_entry(uintptr_t main)
     draw_view.room = *(const uint32_t *)(g + ROOM);
     draw_view.generation = *(const uint32_t *)(main + 0xb2cc4c);
     draw_view.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    draw_view.held_during_hit = reacting && (buttons & 0x810u) == 0x10u;
     draw_view.player = p;
 }
 
@@ -346,11 +462,28 @@ static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigne
     return state && *(const uint8_t *const *)(state + 0x38) == draw_view.gun;
 }
 
+// A held trigger can outlive the hit animation. The ordinary input producer
+// captures the optical target only on a press edge in a walking state.
+static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g)
+{
+    if (!draw_view.held_during_hit || !p || p != draw_view.player ||
+        *(const uint32_t *)(p + PLAYER_STATE) != 0x600)
+        return;
+    draw_view.held_during_hit = 0;
+    if (!same_draw(main, p, g, 4) || !(*(const uint64_t *)(main + PREVIOUS_BUTTONS) & 0x10u) ||
+        !crm_ordinary_gun_aim(main, p, g))
+        return;
+    // Same capture as the regular shoulder press, with its native wall ray,
+    // owner, assist and room checks; crm_gun_entry_seed reads the saved view.
+    ((void (*)(const uint8_t *, const uint8_t *))(main + CAPTURE_GUN_AIM))(p, g);
+}
+
 // Wep17 alone reads CameraPitch without consuming the pending draw turn.
 float crm_matilda_draw_pitch(uintptr_t main, uint8_t *p, const void *camera)
 {
     float pitch = ((float (*)(const void *))(main + 0x13b90))(camera);
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    resume_hit_draw(main, p, g);
     if (same_draw(main, p, g, 12) && draw_view.handler == main + CRM_MATILDA_MOVE &&
         g[0x5034] == CRM_MATILDA_SLOT && camera_gameplay(p, g) &&
         (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) == 0x600 &&
@@ -364,6 +497,7 @@ float crm_native_draw_turn(uintptr_t main, uint8_t *p)
     // The retail accessor consumes CameraMgr's pending rotation exactly once.
     float original = ((float (*)(void))(main + 0x14380))();
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+    resume_hit_draw(main, p, g);
     if (!same_draw(main, p, g, 12) || !camera_gameplay(p, g) ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u ||
         (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) != 0x600)
@@ -372,9 +506,12 @@ float crm_native_draw_turn(uintptr_t main, uint8_t *p)
     if (!(__builtin_fabsf(facing) <= 6.283186f))
         return original;
     float heading = crm_atan2f(draw_view.dir[0], draw_view.dir[2]);
-    if (draw_view.handler == main + 0x332cc0 || draw_view.handler == main + 0x333df0) {
+    int crossbow = draw_view.handler == main + CRM_ADA_BOW_MOVE;
+    if (crossbow && !crm_bow_owner(main, g, p))
+        return original;
+    if (crossbow || draw_view.handler == main + 0x332cc0 || draw_view.handler == main + 0x333df0) {
         *(float *)(p + PLAYER_YAW) = heading;
-        // Both rifles enqueue the return value on the draw animation.
+        // The rifles and crossbow enqueue the return value on the draw animation.
         // The heading is already committed; a second turn would overshoot.
         return 0.f;
     }
@@ -491,6 +628,19 @@ void crm_rifle_enter(uintptr_t main, uint8_t *scope)
 // optical endpoints through the native lens origin, leaving aim and zoom alone.
 void crm_recover_scope_wall(uintptr_t main, uint8_t *scope)
 {
+    if (rifle_reload.kind == RIFLE_VIEW_REENTER && scope) {
+        const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
+        const uint8_t *g = *(const uint8_t *const *)(main + GAME);
+        if (same_reload_view(main, p, g, *(const uintptr_t *)(main + 0x1265a28)) &&
+            (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u &&
+            scope == *(const uint8_t *const *)(main + 0x1131ec8) &&
+            camera_state_allowed(p, g, ENTER_RIFLE_SCOPE)) {
+            *(float *)(scope + 0x118) = rifle_reload.scope_pitch;
+            *(float *)(scope + 0x13c) = rifle_reload.zoom;
+            *(float *)(p + PLAYER_YAW) = rifle_reload.scope_yaw;
+        }
+        rifle_reload.kind = RIFLE_VIEW_NONE;
+    }
     if (scope != rifle_wall.scope || !scope)
         return;
     const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
@@ -522,6 +672,13 @@ void crm_recover_scope_wall(uintptr_t main, uint8_t *scope)
         rifle_wall.scope = 0;
 }
 
+static int ordinary_gun_controller(uintptr_t main, const uint8_t *game)
+{
+    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28) - main;
+    return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0 ||
+           (handler == CRM_MATILDA_MOVE && game[0x5034] == CRM_MATILDA_SLOT);
+}
+
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game)
 {
     if (!player || player != *(const uint8_t *const *)(main + PLAYER) ||
@@ -530,9 +687,7 @@ int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *g
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u ||
         !crm_has_weapon_controls(crm_campaign(game)) || !camera_gameplay(player, game))
         return 0;
-    uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28) - main;
-    return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0 ||
-           (handler == CRM_MATILDA_MOVE && game[0x5034] == CRM_MATILDA_SLOT);
+    return ordinary_gun_controller(main, game);
 }
 
 void crm_center_gun_stance(uintptr_t main, uint8_t *player)
@@ -902,9 +1057,15 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     v.health = health;
     if (!same)
         v.active = 0;
-    int free = (state & 0xfcffu) == 0 && !(*(const uint64_t *)(main+HELD) & 0x810u);
+    uint64_t buttons = *(const uint64_t *)(main+HELD);
+    int free = (state & 0xfcffu) == 0 && !(buttons & 0x810u);
+    // Damage can return to idle for one display copy before the weapon
+    // accepts a buffered draw. Keep the hit orbit through this short handoff.
+    int queued = !state && same && v.active && draw_view.held_during_hit &&
+                 (buttons & 0x810u) == 0x10u && (*(const uint64_t *)(main+PREVIOUS_BUTTONS) & 0x10u) &&
+                 same_draw(main,p,g,2) && camera_gameplay(p,g) && ordinary_gun_controller(main,g);
     float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
-    if (!(same && (hit || (free && v.active)))) {
+    if (!(same && (hit || queued || (free && v.active)))) {
         /* Events, scopes, death and reloads own their native camera. A clean
          * chase or aimed frame can subsequently be interrupted by damage. */
         if (hit || !(free || state == 0x600 || state == KNIFE)) {
@@ -931,7 +1092,7 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
 
     v.active = 1;
     v.epoch = epoch;
-    v.free_frames = hit ? 0 : v.free_frames+gap;
+    v.free_frames = (hit || queued) ? 0 : v.free_frames+gap;
     int stick = manual && manual();
     if (stick && gap) {
         float yaw_step = -.06f * crm_aim_stick_axis(main,0) * dt * gap;
@@ -1898,6 +2059,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
     const uint8_t *player = *(const uint8_t *const *)(main + PLAYER);
     unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
+    resume_hit_draw(main, player, game);
     if ((mode != CHASE && mode != ACTION_VIEW) || !camera_gameplay(player, game)) {
         gun_return.player = 0;
         return 0;
