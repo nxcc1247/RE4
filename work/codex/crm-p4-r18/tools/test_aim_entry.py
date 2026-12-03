@@ -426,9 +426,15 @@ def test_buffered_optics(package, module):
     m.w(MAIN+0x113176c, bytes([10]))
     m.wf(G+0xa4, 1.)
     captures = []
+    recovered_owners = []
     def count_capture(uc, *_):
         captures.append(uc.reg_read(reg.UC_ARM64_REG_X0))
     u.hook_add(UC_HOOK_CODE, count_capture, begin=MAIN+0x3b3c64, end=MAIN+0x3b3c64)
+    def observe_recovery(uc, *_):
+        if uc.reg_read(reg.UC_ARM64_REG_X1):
+            recovered_owners.append((uc.reg_read(reg.UC_ARM64_REG_X1), uc.reg_read(reg.UC_ARM64_REG_X3)))
+    arm = MAIN+MODDELTA+m.sym['crm_arm_hit_sight']
+    u.hook_add(UC_HOOK_CODE, observe_recovery, begin=arm, end=arm)
     wall_z = None
     def miss(uc, *_):
         intersect = False
@@ -537,8 +543,9 @@ def test_buffered_optics(package, module):
     for case, (actor,story,wall,queued_state,native_seed) in enumerate((
             (0,0,False,0x10000,False), (2,0x1000,False,0x10100,False),
             (0,0,True,0x10200,False), (2,0x80000000,True,0x10000,False),
-            (0,0,False,0x10000,True))):
+            (0,0,False,0x10000,True), (2,0x1000,False,0x10100,False))):
         base = 9000+case*100
+        recovered_owners.clear()
         m.ww(G+0x78,story)
         m.w(G+0x503c,bytes([actor]))
         m.w(G+0x5034,bytes([2 if not actor else 1]))
@@ -570,6 +577,13 @@ def test_buffered_optics(package, module):
             m.wf(G+0xa8+16*i+8,(0.,0.,-1.)[i])
             m.wf(G+0xa8+16*i+12,offset[i]+(30. if i==0 else 0.))
         call('crm_remember_aim_entry',MAIN)
+        if case==5:
+            # Wait half a second before aiming. Chase still faces across the
+            # actor and only the displayed, player-relative recovery is valid.
+            for _ in range(30):
+                base+=1
+                offset=impact(base+1,0x10100,50.)
+                call('crm_remember_aim_entry',MAIN)
         # Player first presses aim in the recovery gap while moving. Collision
         # has also displaced the actor since the hit's last displayed camera.
         m.wq(MAIN+0x124ec50,16)
@@ -596,6 +610,7 @@ def test_buffered_optics(package, module):
         assert math.dist((x-180.,y,z),offset)<1., (case,'shoulder origin',offset,(x-180.,y,z))
         aiming=struct.unpack('<3f',u.mem_read(target,12))
         assert abs(aiming[0]-x)<1. and aiming[2]>z,(case,'heading')
+        assert recovered_owners == [(P, m.gun)], (case, 'missing or duplicate recovery owner', recovered_owners)
         wall_z=None
     print('PASS Leon and both Ada campaigns carry a collision-safe, player-relative camera into a fresh recovery draw while moving')
 

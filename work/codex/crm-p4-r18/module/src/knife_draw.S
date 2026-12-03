@@ -142,6 +142,19 @@ crm_gun_capture_view:
     ret
 .size crm_gun_capture_view, .-crm_gun_capture_view
 
+// Separate the pose reference from an attacker temporarily on the sight line
+// at hit recovery. Both calls still begin with the game's real target query.
+.macro hit_sight_query name, first
+.global \name
+.hidden \name
+\name:
+    adrp x6, __module_start - 0x23b8000
+    mov w7, #\first
+    b crm_hit_pose_contact
+.endm
+hit_sight_query crm_hit_capture_contact, 1
+hit_sight_query crm_hit_collect_contact, 0
+
 // The capture and hand-layer setup both retain the current game in x20.
 // Keep their live arguments while replacing the original actor-byte test.
 .macro rig_gate name, predicate

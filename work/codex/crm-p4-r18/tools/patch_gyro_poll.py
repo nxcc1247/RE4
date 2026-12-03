@@ -92,6 +92,8 @@ HOOKS = (
     (0x2b7dac, 0x97ff4df1, 'crm_walk_root_hook'),
     (0x311778, 0x940d114a, 'crm_notify_player_motion'),
     (0x3d95c8, 0x3cc5c3e1, 'crm_gun_capture_view'),
+    (0x3f5728, _bl(0x3f5728, 0x1d1980), 'crm_hit_capture_contact'),
+    (0x499fc4, _bl(0x499fc4, 0x1d1980), 'crm_hit_collect_contact'),
     (0x569554, 0x38686848, 'crm_gun_rig_gate'),  # hand layer for the accepted capture
     (0x4015b4, 0x1400e71c, 'crm_gun_near_contact'),
     (0x1067c, 0x94001c15, 'crm_camera_lookat_start'),
@@ -130,6 +132,7 @@ HOOKS = (
     (0x31dc70, 0x97fe61e4, 'crm_handgun_draw_end_hook'),
     (0x31d6a8, 0x97ffee2a, 'crm_gun_raise_mixer'),
     (0x31d738, 0x97ffee06, 'crm_gun_raise_mixer'),
+    (0x539a54, _bl(0x539a54, 0x51ea14), 'crm_machine_raise_solve'),
     (0x540818, 0x1e202801, 'crm_handgun_warm_weight'),
     (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),

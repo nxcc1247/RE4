@@ -73,6 +73,229 @@ static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
     return gun && *(const uintptr_t *)(gun + 0x3f8) == player ? gun : 0;
 }
 
+// An enemy hitting the player can still be directly across the shoulder view
+// on the first frame of the next draw. That frame normally calibrates the
+// torso for the entire aim hold, even after the enemy has walked away.
+static struct {
+    uintptr_t player, game, gun, handler;
+    uint32_t room, generation, serial, checked;
+    enum CrmCampaign campaign;
+    unsigned active;
+    Point eye_offset, direction, contact;
+} hit_sight;
+
+void crm_arm_hit_sight(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun)
+{
+    hit_sight.player = 0;
+    hit_sight.active = 0;
+    if (!player || !gun || !game)
+        return;
+    uintptr_t handler = *(const uintptr_t *)(main + HANDLER);
+    if (handler != main + HANDGUN_MOVE && !machine_weapon(main, game[WEAPON_SLOT]) &&
+        !matilda_weapon(main, game[WEAPON_SLOT]))
+        return;
+    hit_sight.game = (uintptr_t)game;
+    hit_sight.gun = (uintptr_t)gun;
+    hit_sight.handler = handler;
+    hit_sight.campaign = crm_campaign(game);
+    hit_sight.room = *(const uint32_t *)(game + ROOM);
+    hit_sight.generation = *(const uint32_t *)(main + 0xb2cc4c);
+    hit_sight.serial = *(const uint32_t *)(main + INPUT_EPOCH);
+    hit_sight.player = (uintptr_t)player;
+}
+
+typedef unsigned (*target_query)(const Point *, Point *, unsigned, unsigned, uintptr_t *, unsigned *);
+
+static int same_hit_sight(uintptr_t main, int first)
+{
+    if (!hit_sight.player || (!first && !hit_sight.active) ||
+        *(const uintptr_t *)(main + PLAYER) != hit_sight.player ||
+        *(const uintptr_t *)(main + GAME) != hit_sight.game ||
+        *(const uintptr_t *)(main + HANDLER) != hit_sight.handler ||
+        crm_campaign((const void *)hit_sight.game) != hit_sight.campaign ||
+        *(const uint32_t *)(hit_sight.game + ROOM) != hit_sight.room ||
+        *(const uint32_t *)(main + 0xb2cc4c) != hit_sight.generation)
+        return 0;
+    if (first)
+        return hit_sight.serial == *(const uint32_t *)(main + INPUT_EPOCH);
+    const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
+    return *(const uintptr_t *)pose == hit_sight.player &&
+           *(const uintptr_t *)(pose + 8) == hit_sight.gun &&
+           *(const uint32_t *)(pose + 0x1c) == hit_sight.serial;
+}
+
+static int within_hit_reach(const Point *contact)
+{
+    const Point *pos = (const Point *)(hit_sight.player + 0xa4);
+    float x = contact->x - pos->x, y = contact->y - pos->y - 1450.f, z = contact->z - pos->z;
+    return x*x + y*y + z*z < 2200.f*2200.f;
+}
+
+unsigned crm_hit_pose_contact(const Point *eye, Point *end, unsigned mode, unsigned slot,
+                              uintptr_t *actor, unsigned *attribute, uintptr_t main, int first)
+{
+    target_query query = (target_query)(main + 0x1d1980);
+    if (!same_hit_sight(main, first))
+        return query(eye, end, mode, slot, actor, attribute);
+    Point far = *end;
+    unsigned kind = query(eye, end, mode, slot, actor, attribute);
+    if ((kind != 2 && kind != 3) || !actor || !*actor || !within_hit_reach(end))
+        return kind;
+    if (first) {
+        const Point *pos = (const Point *)(hit_sight.player + 0xa4);
+        Point delta = {far.x-eye->x, far.y-eye->y, far.z-eye->z};
+        float length = __builtin_sqrtf(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
+        if (!(length > 100.f && length < 1.e6f))
+            return kind;
+        hit_sight.eye_offset = (Point){eye->x-pos->x, eye->y-pos->y, eye->z-pos->z};
+        hit_sight.direction = (Point){delta.x/length, delta.y/length, delta.z/length};
+        hit_sight.contact = *end;
+        hit_sight.checked = hit_sight.serial;
+        hit_sight.active = 1;
+    }
+    // Use GetWepTargetPos's own EatMgr query and obstruction mask to
+    // calibrate the hands. Its enemy intersection remains the live shot goal.
+    Point surface;
+    uintptr_t manager = *(const uintptr_t *)(main + 0xb25e80);
+    unsigned wall = ((unsigned (*)(uintptr_t, const Point *, const Point *, Point *, void *,
+                                   unsigned, unsigned))(main + 0x8330))
+                    (manager, eye, &far, &surface, 0, 0, 0x400000);
+    *end = wall ? surface : far;
+    *actor = 0;
+    if (attribute) *attribute = wall;
+    return wall != 0;
+}
+
+static void recover_hit_laser(uintptr_t main, uintptr_t gun, Point *muzzle, Point *end)
+{
+    if (!hit_sight.active || hit_sight.gun != gun)
+        return;
+    if (!same_hit_sight(main, 0) || ready_gun(main, hit_sight.player) != gun) {
+        hit_sight.active = 0;
+        return;
+    }
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    if (hit_sight.checked != epoch) {
+        const Point *pos = (const Point *)(hit_sight.player + 0xa4);
+        Point eye = {pos->x+hit_sight.eye_offset.x, pos->y+hit_sight.eye_offset.y, pos->z+hit_sight.eye_offset.z};
+        const float *m = (const float *)(hit_sight.game + VIEW_MATRIX);
+        Point dir = hit_sight.direction;
+        // Once manual aim moves the reticle, use the displayed optical ray.
+        if (*(const uint32_t *)(main + AIM_POSE + 0x4c)) {
+            dir = (Point){-m[2], -m[6], -m[10]};
+            eye = (Point){m[3], m[7], m[11]};
+        }
+        Point actual = {eye.x+50000.f*dir.x, eye.y+50000.f*dir.y, eye.z+50000.f*dir.z};
+        uintptr_t actor = 0;
+        unsigned kind = ((target_query)(main + 0x1d1980))
+                        (&eye, &actual, 0, equipped_slot(main), &actor, 0);
+        if (!actor || (kind != 2 && kind != 3) || !within_hit_reach(&actual)) {
+            hit_sight.active = 0;
+            return;
+        }
+        hit_sight.checked = epoch;
+        hit_sight.contact = actual;
+    }
+    Point to = {hit_sight.contact.x-muzzle->x, hit_sight.contact.y-muzzle->y, hit_sight.contact.z-muzzle->z};
+    Point from = {end->x-muzzle->x, end->y-muzzle->y, end->z-muzzle->z};
+    float n2 = to.x*to.x + to.y*to.y + to.z*to.z;
+    float r2 = from.x*from.x + from.y*from.y + from.z*from.z;
+    if (!(n2 > 1.f && r2 > 1.f && r2 < 1.e12f && to.x*from.x+to.y*from.y+to.z*from.z > 0.f))
+        return;
+    float scale = __builtin_sqrtf(r2/n2);
+    *end = (Point){muzzle->x+scale*to.x, muzzle->y+scale*to.y, muzzle->z+scale*to.z};
+    // The caller's unmodified 2e87e0 ray from this actual muzzle still
+    // chooses the FIRST obstacle. Fire and burst reuse the same native ray.
+}
+
+// The Wep11 draw clip briefly lifts the unloaded grip through level. Blending
+// a fraction of the changing clip's correction retains that reversal. Pick
+// the visible bore path once, and let the existing chest solver put both hands
+// and the weapon on its intermediate point. The first ready laser takes over.
+static struct {
+    uintptr_t player, gun;
+    uint32_t room, generation, serial;
+    float start_frame;
+    Point initial_axis;
+} machine_raise;
+
+void crm_machine_begin_grip(uintptr_t main, uintptr_t player)
+{
+    const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
+    machine_raise.player = player;
+    machine_raise.gun = ready_gun(main, player);
+    machine_raise.serial = *(const uint32_t *)(pose + 0x1c);
+    machine_raise.room = *(const uint32_t *)(pose + 0x10);
+    machine_raise.generation = *(const uint32_t *)(pose + 0x14);
+    machine_raise.start_frame = -1.f;
+}
+
+int crm_machine_raise_target(uintptr_t main, uintptr_t player, uintptr_t gun,
+                             const uint8_t *pose, const Point *muzzle,
+                             const Point *far, Point *goal)
+{
+    unsigned slot = equipped_slot(main);
+    if ((slot != 11 && slot != 12) || !machine_weapon(main, slot) ||
+        ready_gun(main, player) != gun || !gun || pose != (const uint8_t *)(main + AIM_POSE) ||
+        *(const uintptr_t *)pose != player || *(const uintptr_t *)(pose + 8) != gun ||
+        *(const uint32_t *)(pose + 0x18) != 2 || *(const uint8_t *)(player + 0x116) > 1)
+        return 0;
+
+    uint32_t serial = *(const uint32_t *)(pose + 0x1c);
+    uint32_t room = *(const uint32_t *)(pose + 0x10);
+    uint32_t generation = *(const uint32_t *)(pose + 0x14);
+    float frame = *(const float *)(player + 0x2fc);
+    if (!serial || !(frame >= 0.f && frame < 255.f))
+        return 0;
+    if (machine_raise.player != player || machine_raise.gun != gun || machine_raise.serial != serial ||
+        machine_raise.room != room || machine_raise.generation != generation)
+        return 0;
+    if (machine_raise.start_frame < 0.f) {
+        // A ready clip seen without the preceding draw already has its own aim.
+        if (*(const uint8_t *)(player + 0x116) != 0 || frame >= 6.f)
+            return 0;
+        Point ray = {far->x - muzzle->x, far->y - muzzle->y, far->z - muzzle->z};
+        float length = __builtin_sqrtf(ray.x*ray.x + ray.y*ray.y + ray.z*ray.z);
+        if (!(length > 10.f && length < 1.e6f))
+            return 0;
+        machine_raise.initial_axis = (Point){ray.x/length, ray.y/length, ray.z/length};
+        machine_raise.start_frame = frame;
+    }
+
+    if (*(const uint8_t *)(player + 0x116) == 1 || frame >= 6.f)
+        return 1;
+    float t = (frame - machine_raise.start_frame) / (6.f - machine_raise.start_frame);
+    if (!(t >= 0.f && t < 1.f))
+        return 0;
+    t *= t * (3.f - 2.f*t);
+    Point delta = {goal->x - muzzle->x, goal->y - muzzle->y, goal->z - muzzle->z};
+    float reach = __builtin_sqrtf(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
+    if (!(reach > 30.f && reach < 1.e6f))
+        return 0;
+    // Mixing endpoints at equal distance makes the direction approach the
+    // live target monotonically. At t=1 the original collision point is exact.
+    const Point *start = &machine_raise.initial_axis;
+    float dx = far->x - muzzle->x, dz = far->z - muzzle->z;
+    float current_flat = __builtin_sqrtf(dx*dx + dz*dz);
+    float goal_flat = __builtin_sqrtf(delta.x*delta.x + delta.z*delta.z);
+    if (!(current_flat > 1.f && goal_flat > .001f))
+        return 0;
+    // The native arms may swing across Leon as he raises the gun. Allow
+    // that horizontal arc instead of twisting the torso to hold its initial
+    // azimuth. Elevation alone starts at the actual previously shown grip.
+    float x = (1.f-t)*dx/current_flat + t*delta.x/goal_flat;
+    float z = (1.f-t)*dz/current_flat + t*delta.z/goal_flat;
+    float h = __builtin_sqrtf(x*x + z*z);
+    if (!(h > .001f))
+        return 0;
+    float a = (1.f-t)*reach;
+    float flat = (a*__builtin_sqrtf(start->x*start->x + start->z*start->z) + t*goal_flat)/h;
+    goal->x = muzzle->x + flat*x;
+    goal->y = muzzle->y + a*start->y + t*delta.y;
+    goal->z = muzzle->z + flat*z;
+    return 1;
+}
+
 // Some original firing clips animate the effect socket sideways independently
 // of the barrel. Keep its ready attachment in parent space. The current gun
 // still supplies recoil, skinning and all effect sequence offsets each frame.
@@ -236,6 +459,7 @@ static void record_firing_beam(uintptr_t main, uintptr_t player)
 void crm_handgun_laser_ray(uintptr_t gun, Point *muzzle, Point *endpoint, uintptr_t main)
 {
     ((void (*)(uintptr_t, Point *, Point *))(main + 0x2e8ef0))(gun, muzzle, endpoint);
+    recover_hit_laser(main, gun, muzzle, endpoint);
     laser.gun = 0;
     unsigned slot = equipped_slot(main);
     uintptr_t handler = *(const uintptr_t *)(main + HANDLER);

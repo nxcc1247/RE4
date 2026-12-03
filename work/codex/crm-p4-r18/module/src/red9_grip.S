@@ -197,10 +197,45 @@ crm_ready_blend_first_beam:
     add x16, x16, #0xd08      // r9_solve_native
     br x16
 
+// At the pre-laser warm solve x23 held the reference chest. It has already
+// been copied to x2 and is dead until the caller restores it on return. Use
+// it to tell the subsequent weight stage that the target already interpolates.
+.global crm_machine_raise_solve
+.hidden crm_machine_raise_solve
+crm_machine_raise_solve:
+    mov x23, xzr
+    adrp x16, __module_start - (0x23b8000 - 0x1265000)
+    ldr x16, [x16, #0xa28]
+    adrp x17, __module_start - (0x23b8000 - 0x327000)
+    add x17, x17, #0xf0
+    eor x16, x16, x17
+    cbnz x16, 1f
+    stp x0, x1, [sp, #-48]!
+    stp x2, x3, [sp, #16]
+    stp x5, x30, [sp, #32]
+    mov x4, x0
+    mov x5, x1
+    mov x6, x3
+    adrp x0, __module_start - 0x23b8000
+    mov x1, x19
+    mov x2, x21
+    mov x3, x20
+    bl crm_machine_raise_target
+    mov w23, w0
+    ldp x5, x30, [sp, #32]
+    ldp x2, x3, [sp, #16]
+    ldp x0, x1, [sp], #48
+1:  b __module_start - (0x23b8000 - 0x51ea14)
+
 // The two matched Ada holster assets raise the muzzle late in the draw.
 .global crm_handgun_warm_weight
 .hidden crm_handgun_warm_weight
 crm_handgun_warm_weight:
+    cmp x23, #1
+    b.ne 2f
+    fmov s0, #1.0
+    b 1f
+2:
     adrp x8, crm_handgun_draw
     add x8, x8, :lo12:crm_handgun_draw
     ldp x9, x10, [x8]

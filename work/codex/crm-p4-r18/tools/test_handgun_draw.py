@@ -124,7 +124,9 @@ def main(package, module):
     check_raise_sway(m, hook)
     check_ready_handoff(m)
     check_machine_draw_manual(m)
+    check_machine_raised_bore(m)
     check_ready_motion(m, hook)
+    check_machine_grip_mixer(m, hook)
 
 
 def check_upper_body_world(m):
@@ -259,6 +261,69 @@ def check_raise_sway(m, hook):
     print('PASS early bore solve preserves signed stock weapon sway from first laser to ready in all armed roles')
 
 
+def check_machine_raised_bore(m):
+    """Run the real warm quaternion solver and its separate blend weight."""
+    u=m.uc
+    pose, stack = MAIN + 0xb2cd20, u.reg_read(arm.UC_ARM64_REG_SP)
+    def vec(addr, v):
+        m.w(addr,struct.pack('<4f',*v,0.))
+    def direction(deg):
+        a=math.radians(deg)
+        return (0., math.sin(a), math.cos(a))
+    def trial(frame, bore, goal, slot=11, substate=0, expected=True, serial=1, handler=0x3270f0):
+        origin=(1427.,832.,-581.)
+        def point(deg):
+            return tuple(a+9000*b for a,b in zip(origin,direction(deg)))
+        m.w(G+0x503c,b'\0');m.ww(G+0x78,0);m.ww(G+0x1a8,0);m.w(G+0x28,b'\3')
+        m.w(G+0x5034,bytes([slot]));m.w(MAIN+0x113176c,bytes([10]));m.wq(MAIN+0x124ec50,0x10)
+        m.wq(MAIN+0x1265a28,MAIN+handler);m.ww(P+0x114,0x600 | (substate<<16))
+        m.wf(P+0x2fc,frame);m.wq(pose,P);m.wq(pose+8,m.gun);m.ww(pose+0x18,2);m.ww(pose+0x1c,serial)
+        if frame == 0 and substate == 0 and expected:
+            from test_c6_special import MODDELTA
+            u.reg_write(arm.UC_ARM64_REG_X0,MAIN)
+            u.reg_write(arm.UC_ARM64_REG_X1,P)
+            u.reg_write(arm.UC_ARM64_REG_LR,STOP)
+            u.emu_start(MAIN+MODDELTA+m.sym['crm_machine_begin_grip'],STOP,count=500)
+        vec(stack,origin);vec(stack+16,point(bore));vec(stack+32,point(goal));vec(stack+64,origin)
+        for i,v in ((0,stack),(1,stack+16),(2,stack+64),(3,stack+32),(5,1),(19,P),(20,pose),(21,m.gun),(22,P+0x1000),(23,stack+64)):
+            u.reg_write(getattr(arm,'UC_ARM64_REG_X'+str(i)),v)
+        u.reg_write(arm.UC_ARM64_REG_LR,STOP)
+        u.emu_start(MAIN+0x539a54,MAIN+0x539a58,count=1500)
+        assert u.reg_read(arm.UC_ARM64_REG_PC)==MAIN+0x539a58
+        assert u.reg_read(arm.UC_ARM64_REG_W0)==1 and bool(u.reg_read(arm.UC_ARM64_REG_X23))==expected
+        q=struct.unpack('<4f',u.reg_read(arm.UC_ARM64_REG_Q17).to_bytes(16,'little'))
+        aim=bore+math.degrees(2*math.atan2(-q[0],q[3]))
+        assert abs(q[1])+abs(q[2])<1e-4
+        u.reg_write(arm.UC_ARM64_REG_S0,struct.unpack('<I',struct.pack('<f',.25))[0])
+        u.emu_start(MAIN+0x540818,MAIN+0x54081c,count=100)
+        assert u.reg_read(arm.UC_ARM64_REG_PC)==MAIN+0x54081c
+        weight=struct.unpack('<f',u.reg_read(arm.UC_ARM64_REG_S0).to_bytes(4,'little'))[0]
+        assert weight==(1. if expected else .25)
+        return aim
+
+    # In each draw the native grip first turns in the wrong direction. The
+    # world ray must still progress from its initial direction to the live
+    # target, including subsequent native ready and return to another gun.
+    for slot in (11,12):
+        for sign in (-1,1):
+            target, start = sign*41., sign*11.
+            ticket=slot*100+sign
+            course=[trial(i*.5,sign*b,target,slot,serial=ticket)
+                    for i,b in enumerate((11,10,8,5,2,0,2,5,9,14,19,22,30))]
+            assert abs(course[0]-start)<.002 and abs(course[-1]-target)<.002
+            assert all(sign*(b-a)>=-.002 for a,b in zip(course,course[1:])),course
+            assert abs(trial(0.,13.,target,slot,substate=1,serial=ticket)-target)<.002
+        # Change the target with the stick halfway through this same draw.
+        serial = 12000 + slot
+        trial(0., -20., -40., slot, serial=serial)
+        assert abs(trial(3., 1., -24., slot, serial=serial) + 22.) < .002
+        assert abs(trial(6., 1., -15., slot, serial=serial) + 15.) < .002
+        trial(0.,13.,20.,slot,substate=2,expected=False)
+    trial(0.,13.,20.,slot=2,handler=HANDGUN,expected=False)
+    trial(2.,13.,20.,substate=1,serial=99991,expected=False)
+    print('PASS actual TMP/Chicago warm quaternion and blend, angled stock clips, live targets, ready/fire fallbacks')
+
+
 def check_ready_handoff(m):
     u = m.uc
     capture = MAIN + 0xb2cd20
@@ -345,6 +410,74 @@ def check_machine_draw_manual(m):
     print('PASS early machine-gun input preserves first-beam alignment through the ready blend')
 
 
+def motion_archive(name):
+    for variable in ('CRM_MOTION_ASSETS', 'CRM_ADA_ASSETS'):
+        directory = os.environ.get(variable)
+        if directory:
+            path = Path(directory) / (name + '.udas')
+            if path.is_file():
+                return path
+    return None
+
+
+def check_machine_grip_mixer(m, hook):
+    from test_c6_special import MODDELTA
+    u = m.uc
+    arc = G + 0x40000
+    u.mem_map(arc,0x100000)
+    capture = MAIN + MODDELTA + m.sym['draw_view']
+    m.ww(G + 0x28,3)
+    m.ww(G + 0x5028,1200)
+    m.ww(G + 0x1a8,0)
+    m.ww(G + 0x78,0)
+    m.w(G + 0x503c,b'\0')
+    m.w(P + 0x11a,bytes([119]))
+    m.ww(MAIN + 0xb2cc4c,1)
+    m.ww(MAIN + 0xb2c7e0,52)
+    m.wq(MAIN + 0x1265a28,MAIN + 0x3270f0)
+    m.wq(MAIN + 0x124ec50,0x10)
+    m.wq(G + 0x58,arc)
+    m.ww(G + 0x5020,0x103)
+    m.ww(P + 0x114,0x600)
+    m.w(capture,struct.pack('<4Q3I',G,P,m.gun,MAIN+0x3270f0,0x103,1,52))
+    m.wf(capture+60,-.5)  # captured camera direction Y
+    regs=[getattr(arm,f'UC_ARM64_REG_X{i}') for i in range(8)]
+    for slot,frames in ((11,12),(12,15)):
+        path = motion_archive(f'wep{slot}')
+        if path is None:
+            print(f'SKIP optional retail wep{slot}.udas (set CRM_MOTION_ASSETS)')
+            continue
+        archive=path.read_bytes()
+        archive=archive[struct.unpack_from('<I',archive,0x2c)[0]:]
+        m.w(arc,archive)
+        m.w(G+0x5034,bytes([slot]))
+        draw=arc+struct.unpack_from('<I',archive,0x68)[0]
+        ready=arc+struct.unpack_from('<I',archive,0x6c)[0]
+        for site in (0x327da8,0x327dfc):
+            args=[P+0x400,P,draw,draw,draw,0,3,0]
+            for r,v in zip(regs,args):u.reg_write(r,v)
+            m.w(P + 0x300,struct.pack('<H',70))
+            hook(site)
+            assert [u.reg_read(r) for r in regs[2:8]]==[ready,ready,ready,0,24,0], (slot,hex(site),hex(ready),[hex(u.reg_read(r)) for r in regs[2:8]])
+            assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==frames
+        for elevation in (0., .3):
+            m.wf(capture+60,elevation)
+            for r,v in zip(regs,args):u.reg_write(r,v)
+            m.w(P+0x300,struct.pack('<H',70))
+            hook(0x327da8)
+            assert u.reg_read(regs[2])==draw  # original main draw, including Chicago's original elevation lane
+            assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==70
+        m.wf(capture+60,-.5)
+        # A mismatched archive or stale handoff keeps the original mixer.
+        m.ww(arc + 0x7c,0)
+        for r,v in zip(regs,args):u.reg_write(r,v)
+        m.w(P+0x300,struct.pack('<H',70))
+        hook(0x327da8)
+        assert [u.reg_read(r) for r in regs[2:8]]==args[2:]
+        assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==70
+        print(f'PASS retail wep{slot} ready pose bank and original {frames}-frame timer through both draw entries')
+
+
 def check_ready_motion(m, hook):
     u = m.uc
     arc = P + 0x11000
@@ -400,12 +533,11 @@ def check_ready_motion(m, hook):
         assert u.reg_read(arm.UC_ARM64_REG_S1) == bits(2 * expected)
 
     weight(.25)
-    extracted = os.environ.get('CRM_ADA_ASSETS')
     for name, story in (('wep54', 0x1000), ('wep38', 0x80000000)):
-        if not extracted:
-            print(f'SKIP optional native {name} FCV replay (set CRM_ADA_ASSETS)')
+        path = motion_archive(name)
+        if path is None:
+            print(f'SKIP optional native {name} FCV replay (set CRM_MOTION_ASSETS or CRM_ADA_ASSETS)')
             continue
-        path = Path(extracted) / (name + '.udas')
         data = path.read_bytes()
         file_arc = data[struct.unpack_from('<I', data, 0x2c)[0]:]
         for index, addr, size in ((0x88, draw, 3840), (0x98, ready, 5728)):

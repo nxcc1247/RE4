@@ -178,6 +178,7 @@ entry crm_gun_raise_mixer
     stp x4, x5, [sp, #48]
     stp x6, x7, [sp, #64]
     stp x19, x30, [sp, #80]
+    str x2, [sp, #96]               // native draw before an optional visual substitution
     adrp x0, __module_start
     sub x0, x0, #0xfff, lsl #12
     sub x0, x0, #0xfff, lsl #12
@@ -187,12 +188,17 @@ entry crm_gun_raise_mixer
     mov x19, x0
     ldp x6, x7, [sp, #64]
     cbz x19, 1f
-    mov w6, w19
+    and w6, w19, #0xff
 1:  ldp x4, x5, [sp, #48]
     ldp x2, x3, [sp, #32]
     ldp x0, x1, [sp, #16]
     bl __module_start - (0x23b8000 - 0x318f50)
-    ldp x19, x30, [sp, #80]
+    tbz w19, #8, 2f
+    ldr x9, [sp, #96]
+    ldrh w9, [x9]
+    ldr x10, [sp, #24]
+    strh w9, [x10, #0x300]          // original time of ready/fire/reload events
+2:  ldp x19, x30, [sp, #80]
     add sp, sp, #112
     ret
 .size crm_gun_raise_mixer, .-crm_gun_raise_mixer

@@ -101,6 +101,8 @@ static struct {
     float correction_yaw, correction_pitch, blend_time;
     float native_yaw, native_pitch, shown_yaw, shown_pitch;
     float last_gun_yaw, excess_pitch;
+    float focus_eye[3];
+    int release_focus;
     unsigned state;
     int manual, have_gun_yaw, from_entry;
     uint32_t rear_serial;
@@ -190,6 +192,12 @@ static struct {
     float yaw, pitch, previous_yaw, previous_pitch;
     float entry_offset[3], time, obstruction;
     int sampled, weapon_sample;
+    // Wep11 selects a world point along the pre-draw ray. The shoulder eye
+    // moves off that ray while zooming, so a parallel view would lose it.
+    uint32_t capture_epoch;
+    int focus;
+    const uint8_t *focus_gun;
+    float focus_from_root[3], focus_yaw, focus_pitch, boom_yaw, boom_pitch;
 } gun_entry;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
@@ -243,6 +251,8 @@ static int same_motion_channels(const uint16_t *first, const uint16_t *second, i
     return 1;
 }
 
+void crm_machine_begin_grip(uintptr_t main, uintptr_t player);
+
 /* The retail mixer owns two independent samplers. Keep the actual draw clip
  * and its event clock in the main sampler. The secondary sampler supplies
  * elevation from the equipped character's own ready poses during the raise. */
@@ -277,6 +287,23 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
     const uint16_t *base = model_motion(arc, first, player[0x11a]);
     const uint16_t *hi = model_motion(arc, up, player[0x11a]);
     const uint16_t *lo = model_motion(arc, down, player[0x11a]);
+    // Preserve the existing relative motion of level and upward raises.
+    if (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12) &&
+        draw_view.dir[1] < -.08715574f &&  // captured sightline points more than five degrees down
+        base == draw && draw == tracks[1] && draw == tracks[2] && !tracks[3]) {
+        const uint16_t *ready = model_motion(arc, 0x6c/4, player[0x11a]);
+        if (ready && hi && lo && draw[0] >= 6 && ready[0] >= draw[0] &&
+            ready[0] == hi[0] && ready[0] == lo[0] &&
+            same_motion_channels(ready, hi, 0) && same_motion_channels(hi, lo, 0)) {
+            // The draw's local wrists swing through the level grip. Blend to
+            // this gun's neutral ready grip on its actual skeleton, then let
+            // the chest solver elevate the whole grip only once. The upper
+            // lanes for genuine manual aim resume at the normal ready state.
+            tracks[0] = tracks[1] = tracks[2] = ready;
+            crm_machine_begin_grip(main, (uintptr_t)player);
+            return 0x100 | 24;  // keep the outgoing draw's event length
+        }
+    }
     if (base != draw || !hi || !lo || draw[0] < 2 || hi[0] < draw[0] || hi[0] != lo[0] ||
         !same_motion_channels(base, hi, 0) || !same_motion_channels(hi, lo, 0))
         return 0;
@@ -1054,7 +1081,12 @@ static struct {
     uint32_t room, epoch, generation;
     float yaw, pitch, offset[3], last_pos[3], shown_offset[3], pivot, obstruction;
     unsigned active, free_frames, health, grab;
+    unsigned field_action, rear_serial;
+    float settled;
 } damage_view;
+
+static int settle_release_yaw(uintptr_t main, const uint8_t *player, uint32_t room,
+                              uint32_t generation, uint32_t serial, float yaw);
 
 // Routine 4 is shared by enemy holds and player-initiated actions. A native
 // catch flag or a loss of health identifies an enemy hold. Keep recognizing
@@ -1084,8 +1116,9 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     unsigned reaction = state & 0xff;
     unsigned health = g ? *(const uint16_t *)(g+HEALTH) : 0;
     int hit = enemy_reaction(main, p, g);
-    if (!camera_state_allowed(p,g,hit || (damage_view.active && damage_view.p == p && !reaction)) ||
-        (mode != CHASE && !(hit && mode == ACTION_VIEW))) {
+    if (!camera_state_allowed(p,g,hit || (damage_view.active && !damage_view.field_action &&
+                                          damage_view.p == p && !reaction)) ||
+        (mode != CHASE && mode != ACTION_VIEW)) {
         damage_view.p = 0;
         return 0;
     }
@@ -1112,18 +1145,38 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
         damage_view.active = 0;
     uint64_t buttons = *(const uint64_t *)(main+HELD);
     int free = (state & 0xfcffu) == 0 && !(buttons & 0x810u);
+    // Field doors and partner catches use the player callback (routine 4).
+    // Climbing, vaulting and dropping use Move's own action routines. In
+    // camera 17 these actions author the picture, even for the last one or
+    // two already-walkable frames. Observe it without changing the shot.
+    int field = mode == ACTION_VIEW && !hit && camera_gameplay(p,g) &&
+                (state == 4 || state == 0x104 || state == 0x700 || state == 0x800 ||
+                 state == 0xc00 || state == 0xe00 || state == 0x1000 ||
+                 (same && damage_view.field_action && free));
+    if (!hit && (field || (same && damage_view.field_action))) {
+        const uint8_t *manager = *(const uint8_t *const *)(main+0xb25e30);
+        if (manager && *(const uintptr_t *)(manager+0x278) && !(*(const uint32_t *)(manager+0x50) & 0x40)) {
+            // CameraMain copies this shot over the field camera at FE3C.
+            damage_view.p = 0;
+            return 0;
+        }
+    }
+    if (mode == ACTION_VIEW && !hit && !field) {
+        damage_view.p = 0;
+        return 0;
+    }
     // Damage can return to idle for one display copy before the weapon
     // accepts a buffered draw. Keep the hit orbit through this short handoff.
-    int queued = (state & 0xfcffu) == 0 && same && damage_view.active && damage_view.free_frames <= 2 &&
+    int queued = (state & 0xfcffu) == 0 && same && damage_view.active && !damage_view.field_action &&
                  (buttons & 0x810u) == 0x10u &&
                  same_draw(main,p,g,2) && camera_gameplay(p,g) && ordinary_gun_controller(main,g);
     if (queued)
         draw_view.held_during_hit = 1;
     float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
-    if (!(same && (hit || queued || (free && damage_view.active)))) {
+    if (field || !(same && (hit || queued || (free && damage_view.active)))) {
         /* Events, scopes, death and reloads own their native camera. A clean
          * chase or aimed frame can subsequently be interrupted by damage. */
-        if (hit || !(free || state == 0x600 || state == KNIFE)) {
+        if (!field && (hit || !(free || state == 0x600 || state == KNIFE))) {
             damage_view.p = 0;
             return 0;
         }
@@ -1133,13 +1186,16 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
         damage_view.campaign = campaign;
         damage_view.generation = tr->generation;
         damage_view.epoch = epoch;
-        damage_view.active = damage_view.free_frames = 0;
+        damage_view.active = damage_view.field_action = field;
+        damage_view.free_frames = 0;
+        damage_view.rear_serial = *(const uint32_t *)(main+REAR_TURN+0x8c);
+        damage_view.settled = 0.f;
         damage_view.obstruction = 0.f;
         damage_view.yaw = native_yaw;
         damage_view.pitch = native_pitch;
         for (int i=0; i<3; ++i) {
             damage_view.last_pos[i] = pos[i];
-            damage_view.offset[i] = eye[i]-pos[i];
+            damage_view.shown_offset[i] = damage_view.offset[i] = eye[i]-pos[i];
         }
         float depth = -(damage_view.offset[0]*x + damage_view.offset[2]*z)/h;
         damage_view.pivot = __builtin_fmaxf(400.f,__builtin_fminf(2100.f,damage_view.offset[1]+depth*y/h));
@@ -1149,6 +1205,11 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     damage_view.active = 1;
     damage_view.epoch = epoch;
     damage_view.free_frames = (hit || queued) ? 0 : damage_view.free_frames+gap;
+    if (free && *(const uint32_t *)(main+REAR_TURN+0x8c) != damage_view.rear_serial &&
+        settle_release_yaw(main,p,room,tr->generation,damage_view.rear_serial,damage_view.yaw) == 1) {
+        damage_view.p = 0;
+        return 0;  // The player explicitly requested a new rear view.
+    }
     int stick = manual && manual();
     if (stick && gap) {
         float yaw_step = -.06f * crm_aim_stick_axis(main,0) * dt * gap;
@@ -1162,6 +1223,10 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     /* Chase creates a fresh horizontal pin and pitch filter after the hit.
      * Adjust its two yaw bases by the same angle, preserving their separation.
      * Release ownership only after the displayed native ray agrees. */
+    if (free) {
+        float walk_pitch = __builtin_fmaxf(-1.0159853f,__builtin_fminf(.30469265f,damage_view.pitch));
+        damage_view.pitch += clamp_angle(walk_pitch-damage_view.pitch,.025f*dt*gap);
+    }
     int ready = 0;
     if (free && tr->player == (uintptr_t)p && tr->room == room && tr->action == 0) {
         uint32_t *lock = (uint32_t *)(main+ORBIT_LOCK);
@@ -1180,6 +1245,17 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
             __atomic_store_n(lock,0u,__ATOMIC_RELEASE);
         }
     }
+    // The orbit pins can still contain the former body heading on the first
+    // walking frame. A native eye on that side is unsafe to combine with the
+    // direction on screen. Start easing the boom once its axes agree.
+    int aligned = ready && __builtin_fabsf(wrap_angle(native_yaw-damage_view.yaw)) < .012f &&
+                   __builtin_fabsf(native_pitch-damage_view.pitch) < .012f;
+    if (aligned)
+        damage_view.settled += dt*gap;
+    else if (damage_view.settled > 0.f) {
+        __builtin_memcpy(damage_view.offset,damage_view.shown_offset,sizeof damage_view.offset);
+        damage_view.settled = 0.f;
+    }
     float proposed[3], point[4], normal[4];
     for (int i=0; i<3; ++i) {
         proposed[i] = pos[i]+damage_view.offset[i];
@@ -1187,7 +1263,7 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     }
     /* Once the field solver is back, ease its collision-resolved boom in.
      * Keep the old boom relative to the moving player during the flinch. */
-    float t = __builtin_fminf(1.f,(float)damage_view.free_frames/18.f);
+    float t = __builtin_fminf(1.f,damage_view.settled/9.f);
     t *= t*(3.f-2.f*t);
     for (int i=0; i<3; ++i)
         proposed[i] += t*(eye[i]-proposed[i]);
@@ -1222,9 +1298,10 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
         damage_view.shown_offset[i] = eye[i] - pos[i];
     }
     set_view_ray(eye,target,damage_view.yaw,damage_view.pitch,length);
-    if (ready && t >= 1.f && __builtin_fabsf(wrap_angle(native_yaw-damage_view.yaw)) < .012f &&
-        __builtin_fabsf(native_pitch-damage_view.pitch) < .012f)
+    if (t >= 1.f) {
         damage_view.active = 0;
+        damage_view.field_action = 0;
+    }
     return 1;
 }
 
@@ -1447,7 +1524,7 @@ static void blade_close_frame(cam_ray_fn ray, const uint8_t *p, const float *piv
 }
 
 static void blade_wall_clearance(cam_ray_fn ray, const uint8_t *player, const float *pivot, float *eye,
-                                 float view_yaw, float view_pitch, const float *normal)
+                                 float view_yaw, float view_pitch, const float *normal, int root_framing)
 {
     float delta[3];
     float length2 = 0.f;
@@ -1471,22 +1548,27 @@ static void blade_wall_clearance(cam_ray_fn ray, const uint8_t *player, const fl
     // Bound the wall slide against the visible head, not just the boom
     // length. Otherwise a wall tangent nearly parallel to the screen can
     // move the whole character out of frame even when the scene is clear.
-    uintptr_t part = *(const uintptr_t *)(player + 0x108);
-    if (part && player[0x11a] >= 5) {
+    // A Wep11 has a moving head and shoulders even when standing still.
+    // Keep wall framing in character-root space, as it is in the open.
+    float reference[3] = {pivot[0], pivot[1]+100.f, pivot[2]};
+    const float *head = root_framing ? reference : 0;
+    if (!root_framing && player[0x11a] >= 5) {
+        uintptr_t part = *(const uintptr_t *)(player + 0x108);
         for (unsigned i = 0; i < 4 && part; ++i)
             part = player[9] & 32u ? part + 0x1f0 : *(const uintptr_t *)(part + 0x108);
-        if (part) {
-            const float *head = (const float *)(part + 0x80);
-            float x = head[0]-eye[0], y = head[1]+105.f-eye[1], z = head[2]-eye[2];
-            float sp = crm_sinf(view_pitch), cp = crm_cosf(view_pitch);
-            float flat = x*sy+z*cy, side_flat = side[0]*sy+side[2]*cy;
-            float depth = flat*cp + y*sp, along = side_flat*cp + side[1]*sp;
-            float right = -x*cy+z*sy, across = -side[0]*cy+side[2]*sy;
-            float up = y*cp-flat*sp, lift = side[1]*cp-side_flat*sp;
-            room = visible_slide(room, .62f*depth + right, .62f*along + across);
-            room = visible_slide(room, .62f*depth - right, .62f*along - across);
-            room = visible_slide(room, .31f*depth + up, .31f*along + lift);
-        }
+        if (part)
+            head = (const float *)(part + 0x80);
+    }
+    if (head) {
+        float x = head[0]-eye[0], y = head[1]+105.f-eye[1], z = head[2]-eye[2];
+        float sp = crm_sinf(view_pitch), cp = crm_cosf(view_pitch);
+        float flat = x*sy+z*cy, side_flat = side[0]*sy+side[2]*cy;
+        float depth = flat*cp + y*sp, along = side_flat*cp + side[1]*sp;
+        float right = -x*cy+z*sy, across = -side[0]*cy+side[2]*sy;
+        float up = y*cp-flat*sp, lift = side[1]*cp-side_flat*sp;
+        room = visible_slide(room, .62f*depth + right, .62f*along + across);
+        room = visible_slide(room, .62f*depth - right, .62f*along - across);
+        room = visible_slide(room, .31f*depth + up, .31f*along + lift);
     }
     for (unsigned i = 0; i < 3; ++i) {
         delta[i] += room*side[i];
@@ -1511,7 +1593,7 @@ static void blade_wall_clearance(cam_ray_fn ray, const uint8_t *player, const fl
 // scenery and check the path from the existing eye before moving it.
 static void shoulder_eye_direction(uintptr_t main, float *eye, const uint8_t *player, float distance,
                                    float yaw, float pitch, float view_yaw, float view_pitch,
-                                   float *obstruction, float elapsed)
+                                   float *obstruction, float elapsed, int root_framing)
 {
     const float *pos = (const float *)(player + PLAYER_POS);
     float y = pos[1] + DRAW_FRAMING_HEIGHT;
@@ -1551,7 +1633,7 @@ static void shoulder_eye_direction(uintptr_t main, float *eye, const uint8_t *pl
         dest[2] = pos[2] + clear*dir[2];
         if (distance > 0.f) {
             float pivot[3] = {pos[0], y, pos[2]};
-            blade_wall_clearance(ray, player, pivot, dest, view_yaw, view_pitch, contact ? normal : 0);
+            blade_wall_clearance(ray, player, pivot, dest, view_yaw, view_pitch, contact ? normal : 0, root_framing);
         }
     }
     if (distance > 0.f || !(ray(hit, normal, eye[0], eye[1], eye[2], dest[0], dest[1], dest[2]) & 1u))
@@ -1618,7 +1700,7 @@ static void shoulder_eye(uintptr_t main, float *eye, const uint8_t *p, float yaw
     // pistol distance measured at the upper torso; collision still clips it.
     float distance = entry_distance > 0.f ? entry_distance + t * (1370.f - entry_distance) : 0.f;
     shoulder_eye_direction(main, eye, p, distance,
-                           yaw + crm_atan2f(left, forward), crm_atan2f(vertical, horizontal), yaw, pitch, 0, 0.f);
+                           yaw + crm_atan2f(left, forward), crm_atan2f(vertical, horizontal), yaw, pitch, 0, 0.f, 0);
 }
 
 float crm_knife_stick_y(uintptr_t main);
@@ -1859,7 +1941,7 @@ int crm_knife_sheath_view(uintptr_t main, float *eye, float *target)
         next[1] = pivot[1] + dy*scale;
         next[2] = pivot[2] + dz*scale;
         if (knife_sheath.obstruction > 0.f)
-            blade_wall_clearance(ray, p, pivot, next, knife_sheath.yaw, knife_sheath.pitch, contact ? normal : 0);
+            blade_wall_clearance(ray, p, pivot, next, knife_sheath.yaw, knife_sheath.pitch, contact ? normal : 0, 0);
     }
     float native_gap2 = 0.f;
     blade_close_frame(ray, p, pivot, next, knife_sheath.yaw, knife_sheath.pitch);
@@ -2066,6 +2148,52 @@ static void save_gun_return_pitch(uintptr_t main, const uint8_t *player,
     __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
 }
 
+// Invert the settled shoulder projection around the player. This preserves
+// both the optical hit and the actor's ordinary left/lower framing as the eye
+// moves from free look to its shoulder. All inputs are before model animation.
+static int machine_focus(uintptr_t main, const uint8_t *p)
+{
+    const uint8_t *pose = (const uint8_t *)(main + 0xb2cd20);
+    const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
+    if (!state || !*(const uintptr_t *)(pose + 8) || *(const uint8_t *const *)pose != p ||
+        *(const uint8_t *const *)(pose + 8) != *(const uint8_t *const *)(state + 0x38) ||
+        *(const uint32_t *)(pose + 0x10) != gun_entry.room ||
+        *(const uint32_t *)(pose + 0x14) != gun_entry.generation ||
+        *(const uint32_t *)(pose + 0x1c) != gun_entry.capture_epoch ||
+        *(const uint32_t *)(pose + 0x18) < 1 || *(const uint32_t *)(pose + 0x18) > 3 ||
+        *(const uint32_t *)(pose + 0x2c) - 1u > 2u)
+        return 0;
+    const float *hit = (const float *)(pose + 0x20), *root = (const float *)(pose + 0xa0);
+    float *at = gun_entry.focus_from_root;
+    for (unsigned i = 0; i < 3; ++i)
+        at[i] = hit[i] - root[i];
+    at[1] -= DRAW_FRAMING_HEIGHT;
+    float x = at[0] - gun_entry.entry_offset[0], y = at[1] - gun_entry.entry_offset[1];
+    float z = at[2] - gun_entry.entry_offset[2];
+    float cap_yaw = crm_atan2f(x,z), cap_pitch = crm_atan2f(y,__builtin_sqrtf(x*x+z*z));
+    // A clipped point behind the shoulder or off the pressed ray must never
+    // pull the camera toward the player or an unrelated object.
+    if (!(__builtin_fabsf(wrap_angle(cap_yaw-gun_entry.yaw)) < .015f &&
+          __builtin_fabsf(cap_pitch-gun_entry.pitch) < .015f))
+        return 0;
+    float depth = 1370.f / __builtin_sqrtf(1.f + .48f*.48f + .075f*.075f);
+    float side = depth * .48f, lift = depth * .075f;
+    float h2 = at[0]*at[0] + at[2]*at[2], along2 = h2 - side*side;
+    // Points beside/inside the actor do not admit a good forward shoulder.
+    if (!(along2 > 500.f*500.f && h2 + at[1]*at[1] < 51000.f*51000.f))
+        return 0;
+    float along = __builtin_sqrtf(along2);
+    float yaw = wrap_angle(crm_atan2f(at[0],at[2]) + crm_atan2f(side,along));
+    float pitch = crm_atan2f(at[1],along) - crm_atan2f(lift,__builtin_sqrtf(along2 + at[1]*at[1] - lift*lift));
+    if (!(__builtin_fabsf(wrap_angle(yaw-gun_entry.yaw)) < .6f &&
+          __builtin_fabsf(pitch-gun_entry.pitch) < .45f))
+        return 0;
+    gun_entry.focus_gun = *(const uint8_t *const *)(pose + 8);
+    gun_entry.focus_yaw = yaw;
+    gun_entry.focus_pitch = pitch;
+    return 1;
+}
+
 // Interpolate a single boom in character-relative space. Reading the current
 // animated camera distance during the lift lets the native zoom and the
 // shoulder transition each move the same picture in a different direction.
@@ -2084,15 +2212,19 @@ static void gun_raise_eye(uintptr_t main, float *eye, const uint8_t *p, float ya
         boom[i] = gun_entry.entry_offset[i] + t*(end[i] - gun_entry.entry_offset[i]);
     float flat = __builtin_sqrtf(boom[0]*boom[0] + boom[2]*boom[2]);
     float len = __builtin_sqrtf(flat*flat + boom[1]*boom[1]);
-    if (len > 1.f && len < 10000.f)
+    if (len > 1.f && len < 10000.f) {
+        unsigned slot = gun_entry.game[0x5034];
+        int machine_gun = (slot == 11 || slot == 12) && *(const uintptr_t *)(main+0x1265a28) == main+0x3270f0;
         shoulder_eye_direction(main, eye, p, len, crm_atan2f(-boom[0], -boom[2]),
-                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed);
+                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed, machine_gun);
+    }
 }
 
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
 {
     gun_entry.player = 0;
     crm_handgun_draw.player = 0;
+    crm_arm_hit_sight(main, 0, 0, 0);
     if (!camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
         return;
     int saved = same_draw(main, player, game, 4);
@@ -2109,11 +2241,13 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     // same player, only in the immediate transition out of their reaction.
     int from_hit = saved && damage_view.active && damage_view.p == player && damage_view.g == game &&
                    damage_view.room == draw_view.room && damage_view.generation == draw_view.generation &&
-                   damage_view.campaign == crm_campaign(game) && damage_view.free_frames <= 2 &&
+                   damage_view.campaign == crm_campaign(game) && !damage_view.field_action &&
                    *(const uint32_t *)(main+INPUT_EPOCH)-damage_view.epoch <= 2 &&
                    ordinary_gun_controller(main,game);
     for (unsigned i=0; from_hit && i<3; ++i)
         from_hit = __builtin_fabsf(pos[i]-damage_view.last_pos[i]) < 850.f;
+    if (from_hit)
+        crm_arm_hit_sight(main, player, game, draw_view.gun);
     for (unsigned i = 0; i < 3; ++i) {
         snapshot[i] = from_hit ? pos[i]+damage_view.shown_offset[i] : m[i*4+3];
         gun_entry.entry_offset[i] = snapshot[i] - pos[i];
@@ -2131,6 +2265,10 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     // Use the picture the player actually saw, including on a rapid redraw.
     *(float *)(player + PLAYER_YAW) = gun_entry.yaw;
     set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_entry.pitch, 4096.f);
+    gun_entry.boom_yaw = gun_entry.boom_pitch = 0.f;
+    gun_entry.capture_epoch = gun_entry.epoch;
+    gun_entry.focus = ((game[0x5034] == 11 || game[0x5034] == 12) &&
+                       *(const uintptr_t *)(main+0x1265a28) == main+0x3270f0) ? -1 : 0;
     gun_entry.sampled = 0;
     gun_entry.player = player;
 }
@@ -2189,6 +2327,69 @@ static int scope_return_view(uintptr_t main, const uint8_t *p, const uint8_t *g,
     return 1;
 }
 
+// Place the walking orbit on the ray actually seen as the eye moves away
+// from a finite hit. Carrying only the shoulder angles would select a new
+// object on every neutral lower/redraw.
+static void walk_focus_orbit(uintptr_t main, const uint8_t *p, uint32_t room, uint32_t generation,
+                             float yaw, float pitch)
+{
+    uint32_t *lock = (uint32_t *)(main + ORBIT_LOCK), unlocked = 0;
+    if (!__atomic_compare_exchange_n(lock,&unlocked,1u,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED))
+        return;
+    Transition *tr = (Transition *)(main + TRANSITION);
+    uint8_t *pin = (uint8_t *)lock, *vertical = (uint8_t *)(main + ORBIT_PITCH);
+    if (tr->player == (uintptr_t)p && tr->room == room && tr->generation == generation && !tr->action &&
+        *(const uint8_t **)(pin+8) == p && *(uint32_t *)(pin+4) &&
+        *(const uint8_t **)(vertical+8) == p && *(uint32_t *)(vertical+4)) {
+        float correction = wrap_angle(yaw - *(float *)(pin+0x10));
+        *(float *)(pin+0x14) = wrap_angle(*(float *)(pin+0x14) + correction);
+        *(float *)(pin+0x10) = yaw;
+        *(float *)vertical = tr->pitch = free_pitch_control(pitch);
+        tr->flags |= FREE_PITCH;
+    }
+    __atomic_store_n(lock,0u,__ATOMIC_RELEASE);
+}
+
+static int lower_machine_focus(uintptr_t main, const uint8_t *p, float *eye, float *yaw, float *pitch,
+                               int walking, float elapsed)
+{
+    const float *root = (const float *)(p + PLAYER_POS);
+    float point[3], next[3], gap2 = 0.f;
+    float weight = elapsed / (2.f + elapsed);
+    for (unsigned i = 0; i < 3; ++i) {
+        point[i] = root[i] + gun_entry.focus_from_root[i];
+        float gap = eye[i] - root[i] - gun_return.focus_eye[i];
+        next[i] = root[i] + gun_return.focus_eye[i] + weight*gap;
+        gap2 += gap*gap;
+    }
+    if (elapsed > 0.f && gap2 < 1.f)
+        __builtin_memcpy(next,eye,sizeof next);
+    point[1] += DRAW_FRAMING_HEIGHT;
+    float range, goal_yaw, goal_pitch;
+    if (!knife_angles(next,point,0.f,&goal_yaw,&goal_pitch,&range) || range <= 600.f ||
+        __builtin_fabsf(wrap_angle(goal_yaw-*yaw)) > .6f || __builtin_fabsf(goal_pitch-*pitch) > .5f)
+        return 0;
+    // Test the interpolated eye too: endpoints on opposite sides of a corner
+    // can both be valid individually. Native eye already cleared the room.
+    float hit[4], normal[4];
+    const cam_ray_fn ray = (cam_ray_fn)(main + CAMERA_RAY);
+    if (elapsed > 0.f && gap2 >= 1.f && (ray(hit,normal,root[0],root[1]+DRAW_FRAMING_HEIGHT,root[2],next[0],next[1],next[2]) & 1u)) {
+        if (!knife_angles(eye,point,0.f,&goal_yaw,&goal_pitch,&range) || range <= 600.f)
+            return 0;
+        for (unsigned i = 0; i < 3; ++i)
+            next[i] = eye[i];
+    }
+    for (unsigned i = 0; i < 3; ++i) {
+        eye[i] = next[i];
+        gun_return.focus_eye[i] = next[i]-root[i];
+    }
+    *yaw = goal_yaw;
+    *pitch = goal_pitch;
+    if (walking)
+        walk_focus_orbit(main,p,gun_return.room,gun_return.generation,*yaw,*pitch);
+    return 1;
+}
+
 int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void))
 {
@@ -2220,7 +2421,8 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                epoch - gun_return.epoch <= 2;
     int returning = same && !(buttons & (0x10u | 0x800u)) &&
                     (state == gun_return.state || (state & 0xfcffu) == 0) &&
-                    (epoch - gun_return.aim_epoch <= 48 || gun_return.manual || gun_return.excess_pitch != 0.f);
+                    (epoch - gun_return.aim_epoch <= 48 || gun_return.manual || gun_return.excess_pitch != 0.f ||
+                     (gun_return.release_focus && mode == CHASE));
     if (!aiming && !returning) {
         gun_return.player = 0;
         return 0;
@@ -2266,15 +2468,40 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         float elapsed = gun_entry.sampled ? dt * (epoch - gun_entry.epoch) : 0.f;
         if (elapsed > 0.f) {
             gun_entry.time = __builtin_fminf(10.f, gun_entry.time + elapsed);
+            if (gun_entry.boom_yaw != 0.f || gun_entry.boom_pitch != 0.f) {
+                float keep = 1.f / (1.f + .24f*elapsed);
+                gun_entry.boom_yaw *= keep;
+                gun_entry.boom_pitch *= keep;
+                if (__builtin_fabsf(gun_entry.boom_yaw) + __builtin_fabsf(gun_entry.boom_pitch) < .0001f)
+                    gun_entry.boom_yaw = gun_entry.boom_pitch = 0.f;
+            }
             float turn = 0.f, lift = 0.f;
             crm_gyro_view_step(player, &turn, &lift);
             // The analog solver already incorporates both devices on a moving
             // stick axis. A neutral axis consumes the measured angle directly.
+            int steering = 0;
             if ((!ordinary || weapon_sample) && weapon_sample == gun_entry.weapon_sample) {
-                if (crm_aim_stick_axis(main, 0) != 0.f)
+                float horizontal = crm_aim_stick_axis(main, 0), vertical = crm_knife_stick_y(main);
+                if (horizontal != 0.f)
                     turn = wrap_angle(input_yaw - gun_entry.previous_yaw);
-                if (crm_knife_stick_y(main) != 0.f)
+                if (vertical != 0.f)
                     lift = input_pitch - gun_entry.previous_pitch;
+                steering = horizontal != 0.f || vertical != 0.f;
+            }
+            if (steering || turn != 0.f || lift != 0.f ||
+                (gun_entry.focus == 1 && (!weapon || *(const uint8_t *const *)(weapon + 0x38) != gun_entry.focus_gun))) {
+                // Release the recorded point immediately on deliberate input.
+                // Continue from the image just shown, including a wall clip.
+                if (gun_entry.focus == 1 && same) {
+                    // The boom is easing toward a different orientation than
+                    // the current optical ray. Preserve its position as well
+                    // as the angle on the exact tick the player takes over.
+                    gun_entry.boom_yaw = wrap_angle(gun_entry.focus_yaw - gun_return.shown_yaw);
+                    gun_entry.boom_pitch = gun_entry.focus_pitch - gun_return.shown_pitch;
+                    gun_entry.yaw = gun_return.shown_yaw;
+                    gun_entry.pitch = gun_return.shown_pitch;
+                }
+                gun_entry.focus = 0;
             }
             gun_entry.yaw = wrap_angle(gun_entry.yaw + turn);
             gun_entry.pitch = clamp_angle(gun_entry.pitch + lift, 1.57079633f);
@@ -2286,13 +2513,46 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         gun_entry.sampled = 1;
         yaw = gun_entry.yaw;
         pitch = gun_entry.pitch;
-        gun_raise_eye(main, eye, player, yaw, pitch, elapsed);
+        if (gun_entry.focus < 0) {
+            if (machine_focus(main, player))
+                gun_entry.focus = 1;
+            else if (epoch - gun_entry.capture_epoch > 2)
+                gun_entry.focus = 0;
+        }
+        if (gun_entry.focus == 1) {
+            gun_raise_eye(main, eye, player, gun_entry.focus_yaw, gun_entry.focus_pitch, elapsed);
+            const float *pos = (const float *)(player + PLAYER_POS);
+            float point[3];
+            for (unsigned i = 0; i < 3; ++i)
+                point[i] = pos[i] + gun_entry.focus_from_root[i];
+            point[1] += DRAW_FRAMING_HEIGHT;
+            float fyaw, fpitch, range;
+            if (knife_angles(eye, point, 0.f, &fyaw, &fpitch, &range) && range > 600.f &&
+                __builtin_fabsf(wrap_angle(fyaw-yaw)) < .65f && __builtin_fabsf(fpitch-pitch) < .55f) {
+                yaw = fyaw;
+                pitch = fpitch;
+            } else {
+                gun_entry.focus = 0;
+                if (same) {
+                    yaw = gun_entry.yaw = gun_return.shown_yaw;
+                    pitch = gun_entry.pitch = gun_return.shown_pitch;
+                }
+                gun_raise_eye(main, eye, player, yaw, pitch, 0.f);
+            }
+        } else
+            gun_raise_eye(main, eye, player, yaw + gun_entry.boom_yaw, pitch + gun_entry.boom_pitch, elapsed);
         set_view_ray(eye, target, yaw, pitch, length);
     } else {
         gun_entry.player = 0;
     }
     if (aiming) {
         gun_return.from_entry = anchored;
+        gun_return.release_focus = anchored && gun_entry.focus == 1;
+        if (gun_return.release_focus) {
+            const float *root = (const float *)(player + PLAYER_POS);
+            for (unsigned i = 0; i < 3; ++i)
+                gun_return.focus_eye[i] = eye[i]-root[i];
+        }
         // Chase's vertical input maps to asin(-.85) .. asin(.30). An
         // anchored shoulder can look farther than either end of that orbit.
         float walk_pitch = __builtin_fmaxf(-1.0159853f, __builtin_fminf(.30469265f, pitch));
@@ -2309,7 +2569,8 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         gun_return.state = state;
         gun_return.aim_epoch = epoch;
         gun_return.manual = 0;
-    } else if (!gun_return.manual && manual && manual()) {
+    } else if (!gun_return.manual && ((manual && manual()) ||
+               (gun_return.release_focus && (crm_aim_stick_axis(main,0) != 0.f || crm_knife_stick_y(main) != 0.f)))) {
         // Take the native stick's current delta from the last visible view.
         // Fade only the existing offset, leaving the stick response intact.
         gun_return.correction_yaw = wrap_angle(gun_return.shown_yaw - gun_return.native_yaw);
@@ -2319,15 +2580,46 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     } else if (gun_return.manual && epoch != gun_return.epoch) {
         gun_return.blend_time += dt;
     }
-    if (!aiming && gun_return.have_gun_yaw && !gun_return.manual && mode == CHASE &&
-        settle_release_yaw(main, player, room, gun_return.generation, gun_return.rear_serial,
-                           gun_return.last_gun_yaw))
-        gun_return.have_gun_yaw = 0;
+    if (!aiming && gun_return.have_gun_yaw && !gun_return.manual && mode == CHASE) {
+        int reason = settle_release_yaw(main, player, room, gun_return.generation, gun_return.rear_serial,
+                                        gun_return.last_gun_yaw);
+        if (reason) {
+            gun_return.have_gun_yaw = 0;
+            if (reason == 1)
+                gun_return.release_focus = 0;
+        }
+    }
     int neutral_release = returning && gun_return.from_entry && !gun_return.manual;
     if (neutral_release) {
+        float ordinary_yaw = yaw, ordinary_pitch = pitch;
         yaw = gun_return.shown_yaw;
         pitch = gun_return.shown_pitch;
-        if (gun_return.excess_pitch != 0.f && (state & 0xfcffu) == 0 && mode == CHASE) {
+        int walking = (state & 0xfcffu) == 0 && mode == CHASE;
+        if (mode != CHASE || (walking && left_active(main)))
+            gun_return.release_focus = 0;
+        if (gun_return.release_focus) {
+            gun_return.release_focus = lower_machine_focus(main,player,eye,&yaw,&pitch,walking,
+                                                         dt*(epoch-gun_return.epoch));
+            if (gun_return.release_focus) {
+                gun_return.last_gun_yaw = yaw;
+                gun_return.excess_pitch = 0.f;
+                if (walking && epoch - gun_return.aim_epoch >= 36) {
+                    float limit = __builtin_fmaxf(-1.0159853f,__builtin_fminf(.30469265f,pitch));
+                    if (pitch != limit) {
+                        gun_return.release_focus = 0;
+                        gun_return.excess_pitch = pitch-limit;
+                        gun_return.blend_time = 0.f;
+                    } else if (player[0x116] == 1 &&
+                               __builtin_fabsf(wrap_angle(ordinary_yaw-yaw)) < .0003f &&
+                               __builtin_fabsf(ordinary_pitch-pitch) < .0003f) {
+                        // A steep walking orbit can take well over 48 input
+                        // ticks to settle. A fixed timeout loses the point.
+                        gun_return.release_focus = gun_return.from_entry = 0;
+                    }
+                }
+            }
+        }
+        if (!gun_return.release_focus && gun_return.excess_pitch != 0.f && walking) {
             // The lowering animation may itself last longer than the normal
             // handoff. Start when walking actually takes control and advance
             // once per input tick, including when rendering twice in a tick.
