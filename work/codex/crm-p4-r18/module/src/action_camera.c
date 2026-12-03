@@ -184,6 +184,14 @@ struct {
     uint32_t serial;
 } crm_handgun_draw;
 
+static struct {
+    const uint8_t *player, *game;
+    uint32_t generation, room, epoch;
+    float yaw, pitch, previous_yaw, previous_pitch;
+    float entry_offset[3], time, obstruction;
+    int sampled, weapon_sample;
+} gun_entry;
+
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
 static int enemy_reaction(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
@@ -494,6 +502,12 @@ static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g)
     draw_view.held_during_hit = 0;
     if (!same_draw(main, p, g, 4) || !(*(const uint64_t *)(main + PREVIOUS_BUTTONS) & 0x10u) ||
         !crm_ordinary_gun_aim(main, p, g))
+        return;
+    // A fresh press can already have gone through the native walking input
+    // path in the recovery gap. Its live capture owns this draw.
+    if (gun_entry.player == p && gun_entry.game == g && gun_entry.room == draw_view.room &&
+        gun_entry.generation == draw_view.generation && !gun_entry.sampled &&
+        *(const uint32_t *)(main+INPUT_EPOCH)-gun_entry.epoch <= 2)
         return;
     // Same capture as the regular shoulder press, with its native wall ray,
     // owner, assist and room checks; crm_gun_entry_seed reads the saved view.
@@ -1038,7 +1052,7 @@ static struct {
     const uint8_t *p, *g;
     enum CrmCampaign campaign;
     uint32_t room, epoch, generation;
-    float yaw, pitch, offset[3], last_pos[3], pivot;
+    float yaw, pitch, offset[3], last_pos[3], shown_offset[3], pivot, obstruction;
     unsigned active, free_frames, health, grab;
 } damage_view;
 
@@ -1100,9 +1114,11 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     int free = (state & 0xfcffu) == 0 && !(buttons & 0x810u);
     // Damage can return to idle for one display copy before the weapon
     // accepts a buffered draw. Keep the hit orbit through this short handoff.
-    int queued = !state && same && damage_view.active && draw_view.held_during_hit &&
-                 (buttons & 0x810u) == 0x10u && (*(const uint64_t *)(main+PREVIOUS_BUTTONS) & 0x10u) &&
+    int queued = (state & 0xfcffu) == 0 && same && damage_view.active && damage_view.free_frames <= 2 &&
+                 (buttons & 0x810u) == 0x10u &&
                  same_draw(main,p,g,2) && camera_gameplay(p,g) && ordinary_gun_controller(main,g);
+    if (queued)
+        draw_view.held_during_hit = 1;
     float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
     if (!(same && (hit || queued || (free && damage_view.active)))) {
         /* Events, scopes, death and reloads own their native camera. A clean
@@ -1118,6 +1134,7 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
         damage_view.generation = tr->generation;
         damage_view.epoch = epoch;
         damage_view.active = damage_view.free_frames = 0;
+        damage_view.obstruction = 0.f;
         damage_view.yaw = native_yaw;
         damage_view.pitch = native_pitch;
         for (int i=0; i<3; ++i) {
@@ -1175,9 +1192,34 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     for (int i=0; i<3; ++i)
         proposed[i] += t*(eye[i]-proposed[i]);
     cam_ray_fn ray = (cam_ray_fn)(main+CAMERA_RAY);
-    if (!(ray(point,normal,pos[0],pos[1]+damage_view.pivot,pos[2],proposed[0],proposed[1],proposed[2]) & 1u)) {
-        for (int i=0; i<3; ++i)
-            eye[i] = proposed[i];
+    float pivot[3] = {pos[0], pos[1]+damage_view.pivot, pos[2]};
+    int contact = ray(point,normal,pivot[0],pivot[1],pivot[2],proposed[0],proposed[1],proposed[2]) & 1u;
+    if (contact || damage_view.obstruction > 0.f) {
+        // The native impact camera can point the opposite way. Keep the eye
+        // on this boom and shorten it to the wall, with native safety margin.
+        float d[3] = {proposed[0]-pivot[0], proposed[1]-pivot[1], proposed[2]-pivot[2]};
+        float n = __builtin_sqrtf(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+        if (!(n > 1.f && n < 1.e5f)) {
+            damage_view.active = 0;
+            return 0;
+        }
+        float clear = n;
+        if (contact) {
+            float along = ((point[0]-pivot[0])*d[0]+(point[1]-pivot[1])*d[1]+(point[2]-pivot[2])*d[2])/n;
+            if (!(along >= 0.f && along <= n+1.f)) {
+                damage_view.active = 0;
+                return 0;
+            }
+            clear = __builtin_fmaxf(1.f, along-45.f);
+        }
+        damage_view.obstruction = __builtin_fmaxf(n-clear, damage_view.obstruction-120.f*dt*gap);
+        float scale = __builtin_fmaxf(1.f, n-damage_view.obstruction)/n;
+        for (unsigned i=0; i<3; ++i)
+            proposed[i] = pivot[i]+scale*d[i];
+    }
+    for (unsigned i=0; i<3; ++i) {
+        eye[i] = proposed[i];
+        damage_view.shown_offset[i] = eye[i] - pos[i];
     }
     set_view_ray(eye,target,damage_view.yaw,damage_view.pitch,length);
     if (ready && t >= 1.f && __builtin_fabsf(wrap_angle(native_yaw-damage_view.yaw)) < .012f &&
@@ -2024,14 +2066,6 @@ static void save_gun_return_pitch(uintptr_t main, const uint8_t *player,
     __atomic_store_n(lock, 0u, __ATOMIC_RELEASE);
 }
 
-static struct {
-    const uint8_t *player, *game;
-    uint32_t generation, room, epoch;
-    float yaw, pitch, previous_yaw, previous_pitch;
-    float entry_offset[3], time, obstruction;
-    int sampled, weapon_sample;
-} gun_entry;
-
 // Interpolate a single boom in character-relative space. Reading the current
 // animated camera distance during the lift lets the native zoom and the
 // shoulder transition each move the same picture in a different direction.
@@ -2061,7 +2095,8 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     crm_handgun_draw.player = 0;
     if (!camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
         return;
-    const float *m = same_draw(main, player, game, 4) ? draw_view.matrix : (const float *)(game + 0xa8);
+    int saved = same_draw(main, player, game, 4);
+    const float *m = saved ? draw_view.matrix : (const float *)(game + 0xa8);
     float h2 = m[2]*m[2] + m[10]*m[10], n2 = h2 + m[6]*m[6];
     if (!(h2 > .0001f && n2 > .98f && n2 < 1.02f))
         return;
@@ -2069,8 +2104,18 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
         if (!(__builtin_fabsf(m[i*4+3]) < 1.e7f))
             return;
     const float *pos = (const float *)(player + PLAYER_POS);
+    // A shove can move the player after the last published camera and before
+    // the draw consumes it. Carry the collision-resolved eye relative to the
+    // same player, only in the immediate transition out of their reaction.
+    int from_hit = saved && damage_view.active && damage_view.p == player && damage_view.g == game &&
+                   damage_view.room == draw_view.room && damage_view.generation == draw_view.generation &&
+                   damage_view.campaign == crm_campaign(game) && damage_view.free_frames <= 2 &&
+                   *(const uint32_t *)(main+INPUT_EPOCH)-damage_view.epoch <= 2 &&
+                   ordinary_gun_controller(main,game);
+    for (unsigned i=0; from_hit && i<3; ++i)
+        from_hit = __builtin_fabsf(pos[i]-damage_view.last_pos[i]) < 850.f;
     for (unsigned i = 0; i < 3; ++i) {
-        snapshot[i] = m[i*4+3];
+        snapshot[i] = from_hit ? pos[i]+damage_view.shown_offset[i] : m[i*4+3];
         gun_entry.entry_offset[i] = snapshot[i] - pos[i];
     }
     gun_entry.entry_offset[1] -= DRAW_FRAMING_HEIGHT;

@@ -59,6 +59,7 @@ static struct {
 static struct {
     float offset, gy, gz, first_rate, accumulated, seconds, fine_motion;
     float prev_y, prev_z, tilt_rate, peak_tilt;
+    float net_tilt, tilt_travel, observed_time;
 } pitch_zero;
 
 // One delta for each native pitch consumer, cleared at the next sample.
@@ -133,6 +134,7 @@ static void reset_pitch_window(void)
 {
     pitch_zero.fine_motion = pitch_zero.seconds = 0.f;
     pitch_zero.prev_y = pitch_zero.prev_z = pitch_zero.tilt_rate = 0.f;
+    pitch_zero.net_tilt = pitch_zero.tilt_travel = pitch_zero.observed_time = 0.f;
 }
 
 static float pitch_rate(const MotionSample *sample, float dt)
@@ -159,13 +161,21 @@ static float pitch_rate(const MotionSample *sample, float dt)
     // Sample-to-sample pitch is small here, so sin(delta) suffices. A reset
     // or bump can change gravity discontinuously without rotating the pad.
     float tilt_rate = step / (6.28318531f * dt);
-    if (__builtin_fabsf(tilt_rate) > .035f) {
+    if (__builtin_fabsf(tilt_rate) > (raw == 0.f ? .016f : .035f)) {
         reset_pitch_window();
         step = tilt_rate = 0.f;
     }
     pitch_zero.prev_y = gy;
     pitch_zero.prev_z = gz;
     pitch_zero.tilt_rate += (tilt_rate - pitch_zero.tilt_rate) * (dt / (.06f + dt));
+    // Compare net rotation with the distance travelled over the same rolling
+    // window. Alternating accelerometer noise has travel in both directions;
+    // a steady physical micro-tilt advances in one direction. The window is
+    // independent of the periodic zero-point check.
+    float keep = .24f / (.24f + dt);
+    pitch_zero.net_tilt = keep * pitch_zero.net_tilt + step;
+    pitch_zero.tilt_travel = keep * pitch_zero.tilt_travel + __builtin_fabsf(step);
+    pitch_zero.observed_time = __builtin_fminf(.3f, pitch_zero.observed_time + dt);
     pitch_zero.fine_motion = __builtin_fmaxf(0.f, pitch_zero.fine_motion - dt);
     if (pitch_zero.seconds == 0.f || __builtin_fabsf(raw - pitch_zero.first_rate) > .004f) {
         pitch_zero.gy = gy;
@@ -177,8 +187,12 @@ static float pitch_rate(const MotionSample *sample, float dt)
     pitch_zero.seconds += dt;
     float tilt = pitch_zero.gz*gy - pitch_zero.gy*gz;
     pitch_zero.peak_tilt = __builtin_fmaxf(pitch_zero.peak_tilt, __builtin_fabsf(tilt));
-    if (__builtin_fabsf(tilt) > .003f && tilt*pitch_zero.tilt_rate > 0.f)
+    float net = __builtin_fabsf(pitch_zero.net_tilt);
+    if (pitch_zero.observed_time >= .26f && net > .0017f &&
+        net > .7f * pitch_zero.tilt_travel && pitch_zero.net_tilt * pitch_zero.tilt_rate > 0.f)
         pitch_zero.fine_motion = .8f;
+    else if (pitch_zero.tilt_travel > .002f && net < .55f * pitch_zero.tilt_travel)
+        pitch_zero.fine_motion = 0.f;
     if (pitch_zero.seconds >= .75f) {
         float mean = pitch_zero.accumulated / pitch_zero.seconds;
         if (pitch_zero.peak_tilt < .003f && __builtin_fabsf(mean - pitch_zero.offset) > .0035f) {

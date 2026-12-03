@@ -1893,12 +1893,16 @@ def main():
     m.ww(G + 0x5028, 1200)
     m.ww(P + 0x114, 0x01010600)
     m.ww(pad_settings, 0)
-    def pitch_samples(raw_rate, true_rate, rest, frames):
+    def pitch_samples(raw_rate, true_rate, rest, frames, *, fps=30, start=0., vibration=False):
         nonlocal gravity, pitch_rate, yaw_rate, at_rest
         pitch_rate, yaw_rate, at_rest = raw_rate, 0., rest
+        m.wf(G + 0xa4, 30./fps)
         out = []
         for tick in range(frames):
-            angle = true_rate*(tick+1)*2.*math.pi/30.
+            t = (tick+1)/fps
+            angle = start + true_rate*t*2.*math.pi
+            if vibration:
+                angle += .004*math.sin(2.*math.pi*3.*t) + .002*math.sin(2.*math.pi*7.*t)
             gravity = (0., math.sin(angle), math.cos(angle))
             frame(10)
             for register, value in ((UC_ARM64_REG_X0,MAIN), (UC_ARM64_REG_X1,P),
@@ -1949,6 +1953,22 @@ def main():
             assert abs(sum(micro[-90:]) - sign*2.1) < .03
             tracked = pitch_samples(sign*.012, sign*.012, True, 100)
             assert sign*sum(tracked[-30:]) > 2.1 and not rest_queries
+        # Constant angular velocity is zero while small opposing accelerometer
+        # excursions from a vibrating surface would previously move the view.
+        for fps in (30, 60):
+            m.ww(settings, 0)
+            frame(10)
+            m.ww(settings, 1 | 5 << 8)
+            noise = pitch_samples(0., 0., True, 5*fps, fps=fps, vibration=True)
+            assert not any(noise), (slot, fps, max(map(abs, noise)))
+            micro = pitch_samples(0., .7/360., True, 3*fps, fps=fps)
+            assert abs(sum(micro[-fps:]) - .7) < .02
+            # Do not insert a step back to the starting orientation when the
+            # motion ends. A previous good tilt must not unmask lasting jitter.
+            noise = pitch_samples(0., 0., True, 3*fps, fps=fps,
+                                  start=math.radians(2.1), vibration=True)
+            assert sum(map(abs, noise)) < .12 and not any(noise[fps:]), (slot, fps, sum(map(abs, noise)))
+    m.wf(G + 0xa4, 1.)
     m.ww(settings, 0)
     frame(10)
     print('PASS pistol, TMP and Chicago stationary offsets, exact zero, hardware-filtered slow tilt, false rest flags and re-pair')

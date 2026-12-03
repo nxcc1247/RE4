@@ -73,32 +73,6 @@ static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
     return gun && *(const uintptr_t *)(gun + 0x3f8) == player ? gun : 0;
 }
 
-// PlWepLockRand has just copied the equipped weapon's own four tuning
-// values. Limit idle wandering on Wep11; retain the native time step, RNG,
-// aim centre and exact player input. After recoil any existing displacement
-// is allowed to settle without snapping to the smaller envelope.
-void crm_machine_held_sway(uintptr_t player, uintptr_t main, float *tuning,
-                           const float *pitch, const float *yaw)
-{
-    unsigned slot = equipped_slot(main);
-    if ((slot != 11 && slot != 12) || !ready_gun(main, player) ||
-        *(const uint8_t *)(player + 0x116) != 1)
-        return;
-
-    const uint8_t *state = *(const uint8_t *const *)(player + 0x938);
-    float pitch_offset = __builtin_fabsf(*pitch - *(const float *)(state + 0x28));
-    float yaw_offset = __builtin_fabsf(*yaw - *(const float *)(state + 0x2c));
-    float limit = tuning[0];
-    const float scale = .25f;
-    if (!(limit > 0.f && limit < 1.57f) || !(pitch_offset <= limit && yaw_offset <= limit))
-        return;
-
-    float occupied = pitch_offset > yaw_offset ? pitch_offset : yaw_offset;
-    tuning[0] = occupied > limit * scale ? occupied : limit * scale;
-    tuning[2] *= scale;
-    tuning[3] *= scale;
-}
-
 // Some original firing clips animate the effect socket sideways independently
 // of the barrel. Keep its ready attachment in parent space. The current gun
 // still supplies recoil, skinning and all effect sequence offsets each frame.

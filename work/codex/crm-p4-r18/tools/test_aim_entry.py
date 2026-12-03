@@ -429,8 +429,18 @@ def test_buffered_optics(package, module):
     def count_capture(uc, *_):
         captures.append(uc.reg_read(reg.UC_ARM64_REG_X0))
     u.hook_add(UC_HOOK_CODE, count_capture, begin=MAIN+0x3b3c64, end=MAIN+0x3b3c64)
+    wall_z = None
     def miss(uc, *_):
-        uc.reg_write(reg.UC_ARM64_REG_X0, 0)
+        intersect = False
+        if wall_z is not None and uc.reg_read(reg.UC_ARM64_REG_PC)==MAIN+0x10940:
+            a = [struct.unpack('<f', struct.pack('<I',uc.reg_read(reg.UC_ARM64_REG_S0+i)))[0] for i in range(6)]
+            if a[2] > wall_z > a[5]:
+                t = (wall_z-a[2])/(a[5]-a[2])
+                point = [a[i]+t*(a[i+3]-a[i]) for i in range(3)]
+                m.w(uc.reg_read(reg.UC_ARM64_REG_X0),struct.pack('<4f',*point,0))
+                m.w(uc.reg_read(reg.UC_ARM64_REG_X1),struct.pack('<4f',0,0,1,0))
+                intersect = True
+        uc.reg_write(reg.UC_ARM64_REG_X0, int(intersect))
         uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
     for addr in (0x1d1980, 0x10940):
         u.hook_add(UC_HOOK_CODE, miss, begin=MAIN+addr, end=MAIN+addr)
@@ -523,6 +533,71 @@ def test_buffered_optics(package, module):
             assert math.dist([x/math.sqrt(sum(t*t for t in ray)) for x in ray], direction) < .0001
             assert abs(m.rf(P+0xb4)-yaw) < .001
     print('PASS buffered shoulder draw reuses optical capture once, aligns the rendered view and weapon, and excludes scopes, fresh presses and stale hits')
+
+    for case, (actor,story,wall,queued_state,native_seed) in enumerate((
+            (0,0,False,0x10000,False), (2,0x1000,False,0x10100,False),
+            (0,0,True,0x10200,False), (2,0x80000000,True,0x10000,False),
+            (0,0,False,0x10000,True))):
+        base = 9000+case*100
+        m.ww(G+0x78,story)
+        m.w(G+0x503c,bytes([actor]))
+        m.w(G+0x5034,bytes([2 if not actor else 1]))
+        m.wq(MAIN+0x1265a28,MAIN+0x31cc60)
+        m.wq(MAIN+0x124ec50,0)
+        m.wq(MAIN+0x124ec48,0)
+        m.ww(MAIN+0xb2c7e0,base)
+        m.ww(P+0x114,0x10000)
+        m.w(P+0xa4,struct.pack('<3f',0,0,0))
+        m.w(eye,struct.pack('<3f',310,1450,-1800))
+        m.w(target,struct.pack('<3f',310,1450,1800))
+        call('crm_hit_return_view', MAIN, eye,target,0)
+        wall_z = -1070. if wall else None
+        def impact(when, state, x):
+            m.ww(MAIN+0xb2c7e0,when)
+            m.ww(P+0x114,state)
+            m.w(P+0xa4,struct.pack('<3f',x,0,0))
+            # Retail's enemy camera is aimed sideways from across the actor.
+            m.w(eye,struct.pack('<3f',x-1400,1400,200))
+            m.w(target,struct.pack('<3f',x+1800,1400,200))
+            call('crm_hit_return_view',MAIN,eye,target,0)
+            assert u.reg_read(reg.UC_ARM64_REG_W0)==1,(case,state,'lost recovery frame')
+            shown = struct.unpack('<3f',u.mem_read(eye,12))
+            assert shown[0]>x and shown[2]<-800,(case,state,shown)
+            assert wall_z is None or shown[2]>wall_z
+            return (shown[0]-x,shown[1],shown[2])
+        offset = impact(base+1,0x10001,30.)
+        for i in range(3):
+            m.wf(G+0xa8+16*i+8,(0.,0.,-1.)[i])
+            m.wf(G+0xa8+16*i+12,offset[i]+(30. if i==0 else 0.))
+        call('crm_remember_aim_entry',MAIN)
+        # Player first presses aim in the recovery gap while moving. Collision
+        # has also displaced the actor since the hit's last displayed camera.
+        m.wq(MAIN+0x124ec50,16)
+        if case==3:
+            wall_z=None
+        last_offset=offset
+        offset=impact(base+2,queued_state,96.)
+        if case==3:
+            assert 1.<math.dist(last_offset,offset)<120.1,('wall release',last_offset,offset)
+        if native_seed:
+            call('crm_gun_entry_seed',P,G,P+0x7800,MAIN)
+        m.wq(MAIN+0x124ec48,16)
+        m.ww(MAIN+0xb2c7e0,base+3)
+        m.ww(P+0x114,0x600)
+        m.w(P+0xa4,struct.pack('<3f',180.,0,0))
+        m.w(native_eye,struct.pack('<3f',-1200,1450,200))
+        m.w(native_target,struct.pack('<3f',1800,1450,200))
+        m.w(eye,bytes(u.mem_read(native_eye,12)))
+        m.w(target,bytes(u.mem_read(native_target,12)))
+        captures.clear()
+        call('crm_gun_return_view',MAIN,eye,target,native_eye,native_target,0)
+        assert captures==([] if native_seed else [P]) and u.reg_read(reg.UC_ARM64_REG_W0)==1,(case,'draw',captures)
+        x,y,z=struct.unpack('<3f',u.mem_read(eye,12))
+        assert math.dist((x-180.,y,z),offset)<1., (case,'shoulder origin',offset,(x-180.,y,z))
+        aiming=struct.unpack('<3f',u.mem_read(target,12))
+        assert abs(aiming[0]-x)<1. and aiming[2]>z,(case,'heading')
+        wall_z=None
+    print('PASS Leon and both Ada campaigns carry a collision-safe, player-relative camera into a fresh recovery draw while moving')
 
 
 def test_prl_sight(package, module):

@@ -57,6 +57,8 @@ def main(package, module):
     m = M(package, module)
     u = m.uc
     check_upper_body_world(m)
+    # PlWepLockRand must retain the equipped weapon's unmodified idle tuning.
+    assert bytes(u.mem_read(MAIN + 0x33ecac, 4)) == struct.pack('<I', 0x290226c8)
 
     def hook(site):
         u.emu_start(MAIN + site, MAIN + site + 4, count=120000)
@@ -120,7 +122,6 @@ def main(package, module):
     print('PASS shared handgun draw finishes before the outgoing pose wraps, with native fallback')
     print('PASS all eight playable armed roles share hand-layer and early-view gates, with native fallback')
     check_raise_sway(m, hook)
-    check_machine_idle_sway(m)
     check_ready_handoff(m)
     check_machine_draw_manual(m)
     check_ready_motion(m, hook)
@@ -256,90 +257,6 @@ def check_raise_sway(m, hook):
     m.ww(G + 0x78, 0)
     assert sample(.03, .02, 0x01010600, m.gun) == target
     print('PASS early bore solve preserves signed stock weapon sway from first laser to ready in all armed roles')
-
-
-def check_machine_idle_sway(m):
-    """Replay the installed PlWepLockRand, including retail dt, centre and clamps."""
-    u = m.uc
-    pitch, yaw = MAIN + 0x1265a0c, P + 0x524
-    tuning = MAIN + 0x12661e8
-    ready_return = MAIN + 0x33e5f0
-    m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
-    m.w(G + 0x28, bytes([3]))
-    m.ww(G + 0x1a8, 0)
-    # Deterministic positive random samples exercise both the fractional-tick
-    # cached path and the full-tick RNG path carried by the game itself.
-    original_rng = bytes(u.mem_read(MAIN + 0x4956b0, 8))
-    m.ww(MAIN + 0x4956b0, 0x1e2c1000)  # fmov s0, #0.5
-    m.ww(MAIN + 0x4956b4, 0xd65f03c0)
-    samples = ((11, (.12217305, .03665191, .00349904, .00349904)),
-               (12, (.10000736, .04991641, .00499862, .00499862)))
-
-    def reset(slot, speeds, actor=0, flags=0, state=0x01010600, held=0x10):
-        m.w(G + 0x5034, bytes([slot]))
-        m.w(G + 0x503c, bytes([actor]))
-        m.ww(G + 0x78, flags)
-        m.w(MAIN + 0x113176c, bytes([10]))
-        m.wq(MAIN + 0x1265a28, MAIN + 0x3270f0)
-        m.wq(MAIN + 0x124ec50, held)
-        m.ww(P + 0x114, state)
-        m.w(m.gun + 0x3e0, struct.pack('<4f', *speeds))
-        m.w(tuning + 0x10, struct.pack('<3f', .5, .5, 0.))
-        m.wf(m.wstate + 0x28, .37)
-        m.wf(m.wstate + 0x2c, -.29)
-        m.wf(pitch, .37 / (math.pi / 2))
-        m.wf(yaw, -.29)
-
-    def poll(dt=1., flag=0, caller=ready_return):
-        m.wf(G + 0xa4, dt)
-        for r, v in ((arm.UC_ARM64_REG_X0,P), (arm.UC_ARM64_REG_W1,flag),
-                     (arm.UC_ARM64_REG_X2,pitch), (arm.UC_ARM64_REG_X3,yaw),
-                     (arm.UC_ARM64_REG_LR,caller)):
-            u.reg_write(r, v)
-        u.emu_start(MAIN + 0x33ec50, caller, count=1000)
-        assert u.reg_read(arm.UC_ARM64_REG_PC) == caller
-        return m.rf(pitch) * math.pi / 2, m.rf(yaw)
-
-    for slot, speeds in samples:
-        for actor, flags in ((0, 0), (2, 0x1000)):
-            reset(slot, speeds, actor, flags)
-            saved = bytes(u.mem_read(m.gun + 0x3e0, 16))
-            for dt in (.5, .5, 1.):
-                before_pitch, before_yaw = m.rf(pitch) * math.pi / 2, m.rf(yaw)
-                after_pitch, after_yaw = poll(dt)
-                for delta in (after_pitch - before_pitch, after_yaw - before_yaw):
-                    assert abs(delta - .5 * dt * speeds[2] * .25) < 2e-6, delta
-            for i in range(180):
-                after_pitch, after_yaw = poll()
-            assert abs(after_pitch - .37 - speeds[0]*.25) < 2e-6
-            assert abs(after_yaw + .29 - speeds[0]*.25) < 2e-6
-            assert bytes(u.mem_read(m.gun + 0x3e0, 16)) == saved
-            # Returning from recoil outside the smaller envelope may not snap.
-            m.wf(yaw, -.29 + .065)
-            _, after_yaw = poll()
-            assert abs(after_yaw - (-.29 + .065)) < 2e-6
-        for phase, held, gun_slot, mode, caller in (
-                (0x01010600,0x10,slot,0,STOP), (0x00020600,0x10,slot,0,ready_return),
-                (0x01010600,0x10,slot,2,ready_return), (0x00000600,0x10,slot,0,ready_return),
-                (0x01010600,0,slot,0,ready_return), (0x01010600,0x10,17,0,ready_return)):
-            reset(gun_slot, speeds, state=phase, held=held)
-            poll(flag=mode, caller=caller)
-            assert bytes(u.mem_read(tuning, 16)) == bytes(u.mem_read(m.gun + 0x3e0, 16))
-        reset(slot, speeds)
-        m.wf(yaw, -.85)
-        poll(flag=1)
-        assert abs(m.rf(m.wstate + 0x2c) + .85) < 1e-6
-        assert bytes(u.mem_read(tuning, 16)) == bytes(u.mem_read(m.gun + 0x3e0, 16))
-        for pointer, mismatched in ((MAIN + 0x1265a28, MAIN + HANDGUN),
-                                    (m.gun + 0x3f8, P + 0x1000)):
-            reset(slot, speeds)
-            current = bytes(u.mem_read(pointer, 8))
-            m.wq(pointer, mismatched)
-            poll()
-            assert bytes(u.mem_read(tuning, 16)) == bytes(u.mem_read(m.gun + 0x3e0, 16))
-            m.w(pointer, current)
-    m.w(MAIN + 0x4956b0, original_rng)
-    print('PASS held TMP and Chicago native idle increments and envelope, fractional time, recoil handoff and original action paths')
 
 
 def check_ready_handoff(m):
