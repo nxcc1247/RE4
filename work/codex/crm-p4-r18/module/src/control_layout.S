@@ -267,10 +267,36 @@ entry \name
     cmp wzr, wzr
     b 3f
 .Lcheck_bow\@:
-    sub x9, x9, #0x12, lsl #12
-    sub x9, x9, #0x610
-    sub x9, x9, #0x1e, lsl #12   // PlAdaBowMove = rifle handler - 0x1e820
-    sub x9, x9, #0x820
+.if \intent
+    adrp x9, __module_start - (0x23b8000 - 0x321000)
+    add x9, x9, #0x2e0
+    cmp x8, x9
+    b.ne .Loriginal_bow\@
+    reload_slot \game, 46, 0, 2f
+    ldr x9, [\player, #0x938]
+    cbz x9, 2f
+    ldr x9, [x9, #0x38]
+    cbz x9, 2f
+    ldr x9, [x9, #0x3f8]
+    cmp x9, \player
+    b.ne 2f
+    // Retail Wep46 has three draw, five ready, and two fire substates.
+    // Its lowering and charge/flash effects keep their own dispatch.
+    ldrb w9, [\player, #0x115]
+    cmp w9, #6
+    b.ne .Lowned_gun_action\@
+    ldrb w9, [\player, #0x116]
+    cmp w9, #2
+    b.hi 2f
+    cbnz w9, .Lowned_gun_action\@
+    ldrb w9, [\player, #0x117]
+    cmp w9, #2
+    b.hi 2f
+    b .Lmatilda_gun\@
+.Loriginal_bow\@:
+.endif
+    adrp x9, __module_start - (0x23b8000 - 0x314000)
+    add x9, x9, #0x4a0            // PlAdaBowMove
     cmp x8, x9
     b.ne 3f
     reload_slot \game, 48, 0, 2f
@@ -319,9 +345,9 @@ entry \name
 .size \name, .-\name
 .endm
 // The common movement gate normally rejects ready substates 2 and 3.
-// Both are entries in the bowgun's native five-entry sight animation table.
+// The bowgun and Matilda both use them for held sight adjustments.
 // Handler, slot, owner, gameplay and held-button checks follow in weapon intent.
-entry crm_crossbow_ready_step
+entry crm_sight_ready_step
     cmp w9, #1
     b.ls 1f
     cmp w9, #3
@@ -331,10 +357,49 @@ entry crm_crossbow_ready_step
     add x10, x1, #0x314, lsl #12
     add x10, x10, #0x4a0
     cmp x8, x10
+    b.eq 1f
+    add x10, x1, #0x345, lsl #12
+    add x10, x10, #0x2d0
+    cmp x8, x10
+    b.eq 1f
+    add x10, x1, #0x321, lsl #12
+    add x10, x10, #0x2e0
+    cmp x8, x10
     b.ne 2f
 1:  b __module_start - (0x23b8000 - (0x1cc0000 + 0x3419bc))
 2:  b __module_start - (0x23b8000 - (0x1cc0000 + 0x341aac))
-.size crm_crossbow_ready_step, .-crm_crossbow_ready_step
+.size crm_sight_ready_step, .-crm_sight_ready_step
+
+// camera_r5_classify has already verified held aim and the bound weapon.
+entry crm_matilda_sight_camera
+    cmp w8, w13
+    b.ls 1f
+    cmp w9, #1                    // ready phase, not fire or reload
+    b.ne 2f
+    cmp w8, #3
+    b.hi 2f
+    adrp x14, __module_start - (0x23b8000 - 0x1265000)
+    ldr x14, [x14, #0xa28]
+    adrp x15, __module_start - (0x23b8000 - 0x345000)
+    add x15, x15, #0x2d0
+    cmp x14, x15
+    b.eq 3f
+    adrp x15, __module_start - (0x23b8000 - 0x321000)
+    add x15, x15, #0x2e0
+    cmp x14, x15
+    b.ne 2f
+    add x14, x12, #5, lsl #12
+    ldrb w14, [x14, #0x34]
+    cmp w14, #46
+    b.ne 2f
+    b 1f
+3:  add x14, x12, #5, lsl #12
+    ldrb w14, [x14, #0x34]
+    cmp w14, #17
+    b.ne 2f
+1:  b __module_start - (0x23b8000 - 0x26f424)
+2:  b __module_start - (0x23b8000 - 0x275c14)
+.size crm_matilda_sight_camera, .-crm_matilda_sight_camera
 
 reload_compare crm_rifle_reload_entry, x1, x19, 0x655f28, 1
 reload_compare crm_rifle_reload_free, x1, x0, 0x1aa0a8

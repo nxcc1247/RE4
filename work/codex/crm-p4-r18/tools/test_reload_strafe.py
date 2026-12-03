@@ -72,8 +72,9 @@ def main(package, module):
         for actor, story in GUN_CAMPAIGNS:
             m.w(G + 0x503c, bytes([actor]))
             m.ww(G + 0x78, story)
-            for slot, handler in ((3, 0x31cc60), (5, 0x3351a0), (6, 0x3270f0),
-                                  (17, 0x3452d0), (9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0)):
+            for slot, handler in ((3, 0x31cc60), (5, 0x3351a0), (11, 0x3270f0),
+                                  (12, 0x3270f0), (15, 0x31cc60), (17, 0x3452d0),
+                                  (9, 0x332cc0), (10, 0x332cc0), (48, 0x3144a0)):
                 m.w(G + 0x5034, bytes([slot]))
                 m.wq(MAIN + 0x1265a28, MAIN + handler)
                 for buttons, speed, flags in ((0, 58, 3), (0x10, 30, 3), (0x50, 30, 3), (0x40, 140, 7)):
@@ -205,7 +206,7 @@ def main(package, module):
         u.reg_write(arm.UC_ARM64_REG_X25, bones)
         run(rtld + 0x1e44, rtld + 0x1e48)
         assert u.reg_read(arm.UC_ARM64_REG_X25) == (bones + 0x1f0 if packed else P + 0x5800)
-    print('PASS eight armed profiles, six reload handlers/slots, left/right walk, aim and run, '
+    print('PASS eight armed profiles, six reload handlers across nine weapon slots, left/right walk, aim and run, '
           'body alignment, camera, deduplication, foot targets and packed/linked leg decode')
 
 

@@ -136,7 +136,8 @@ def main(package, module):
     u.hook_del(hook)
     for address, reference in ((0x26b998, 9), (0x349518, 9), (0x34f474, 10), (0x3ccca4, 9)):
         for handler, slot, accepted in ((0x3452d0,17,True),(0x3452d0,11,False),
-                                        (0x3270f0,11,True),(0x332cc0,17,False)):
+                                        (0x3270f0,11,True),(0x332cc0,17,False),
+                                        (0x3212e0,46,True),(0x3212e0,17,False)):
             machine.w(G+0x5034, bytes([slot]))
             u.reg_write(reg.UC_ARM64_REG_X8, MAIN+handler)
             u.reg_write(getattr(reg, f'UC_ARM64_REG_X{reference}'), MAIN+0x3270f0)
@@ -150,6 +151,27 @@ def main(package, module):
         site(addr)
         assert abs(machine.rf(P + 0xb4) - 1.22) < .002
         assert u.reg_read(reg.UC_ARM64_REG_S0) == 0   # no queued second turn
+    machine.w(G + 0x5034, bytes([46]))
+    machine.ww(P + 0x114, 0x600)
+    capture(0x3212e0, -2.21, .26)
+    machine.wf(P + 0xb4, .47)
+    u.reg_write(reg.UC_ARM64_REG_X19, P)
+    site(0x3219d4)
+    assert abs(machine.rf(P + 0xb4) + 2.21) < .001
+    assert u.reg_read(reg.UC_ARM64_REG_S0) == 0
+    # First the native animation and then the effect dispatcher independently
+    # read the full-charge bit to choose the short flash or the charged ray.
+    machine.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
+    for flags, anim_offset, effect in ((2, 0xa8, 0x2d91b8), (6, 0xb4, 0x2d92a8)):
+        machine.w(machine.gun + 0x405, bytes([flags]))
+        machine.ww(arc + anim_offset, anim_offset * 4)
+        u.reg_write(reg.UC_ARM64_REG_X20, machine.gun)
+        u.emu_start(MAIN + 0x321ee4, MAIN + 0x321f18, count=20)
+        assert u.reg_read(reg.UC_ARM64_REG_X2) == arc + anim_offset * 4
+        u.reg_write(reg.UC_ARM64_REG_X19, machine.gun)
+        u.emu_start(MAIN + 0x2d91b0, MAIN + effect, count=2)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == MAIN + effect
+    print('PASS P.R.L. draw heading, short flash and full charge effect dispatch')
     # Ada's crossbow can start with the camera behind her back. Exercise its
     # own initializer and the native animation's queued yaw store.
     machine.w(G + 0x503c, bytes([2]))
@@ -424,12 +446,20 @@ def test_buffered_optics(package, module):
     for frame, (actor, handler, slot, hit, previous, delay, expect) in enumerate((
             (0, 0x31cc60, 2, True, 16, 1, True), (2, 0x3351a0, 5, True, 16, 1, True),
             (2, 0x3270f0, 11, True, 16, 1, True), (0, 0x3452d0, 17, True, 16, 1, True),
+            (0, 0x31cc60, 15, True, 16, 1, True), (0, 0x3270f0, 12, True, 16, 1, True),
+            (2, 0x3270f0, 12, True, 16, 1, True),
             (0, 0x31cc60, 2, False, 16, 1, False), (0, 0x31cc60, 2, True, 0, 1, False),
             (0, 0x31cc60, 2, True, 16, 5, False), (0, 0x332cc0, 9, True, 16, 1, False),
-            (2, 0x3144a0, 48, True, 16, 1, False))):
+            (2, 0x3144a0, 48, True, 16, 1, False),
+            (2, 0x31cc60, 1, 'assignment hold', 16, 1, True),
+            (2, 0x31cc60, 4, 'separate ways hold', 16, 1, True),
+            (0, 0x31cc60, 2, 'player kick', 16, 1, False),
+            (2, 0x3351a0, 5, 'interaction', 16, 1, False))):
         m.wq(pose, 0)
         m.w(G+0x503c, bytes([actor]))
         m.ww(G+0x78, 0x1000 if actor == 2 else 0)
+        if hit == 'assignment hold':
+            m.ww(G+0x78, 0x80000000)
         m.w(G+0x5034, bytes([slot]))
         m.wq(MAIN+0x1265a28, MAIN+handler)
         m.ww(MAIN+0xb2c7e0, 2720+frame*20)
@@ -441,16 +471,23 @@ def test_buffered_optics(package, module):
             m.wf(G+0xa8+16*i+12, (100.,1500.,-1200.)[i])
         # Enter a real damage orbit in the existing view. The game can
         # publish one idle frame after the hit and before 0600 accepts the gun.
-        if expect:
+        if expect or isinstance(hit, str):
             m.wq(MAIN+0x124ec50, 0)
             m.ww(P+0x114, 0)
+            m.ww(G+0x5028, 1000)
             m.set_view(yaw, pitch, 2400.)
             m.w(eye, bytes(u.mem_read(G+0x14c,12)))
             m.w(target, bytes(u.mem_read(G+0x158,12)))
             call('crm_hit_return_view', MAIN, eye, target, 0)
-            m.ww(P+0x114, 0x10001)
-            m.wq(MAIN+0x124ec50, 16)
+            m.ww(P+0x114, 0x10004 if isinstance(hit, str) else 0x10001)
+            # The r405 soldier lowered health without setting either catch bit.
+            # Player-initiated routine-4 actions do not lower health.
+            if hit in ('assignment hold', 'separate ways hold'):
+                m.ww(G+0x5028, 156)
             call('crm_hit_return_view', MAIN, eye, target, 0)
+            m.wq(MAIN+0x124ec50, 16)
+            if isinstance(hit, str):
+                call('crm_hit_return_view', MAIN, eye, target, 0)
         call('crm_remember_aim_entry', MAIN)
         m.wq(MAIN+0x124ec50, 16)
         m.ww(MAIN+0xb2c7e0, 2720+frame*20+delay)
@@ -460,7 +497,7 @@ def test_buffered_optics(package, module):
             m.w(eye, bytes(u.mem_read(G+0x14c,12)))
             m.w(target, bytes(u.mem_read(G+0x158,12)))
             call('crm_hit_return_view', MAIN, eye, target, 0)
-            assert u.reg_read(reg.UC_ARM64_REG_W0) == 1, 'idle frame lost the active hit orbit'
+            assert u.reg_read(reg.UC_ARM64_REG_W0) == 1, ('idle frame lost the active hit orbit', actor, hit)
             start, end = (struct.unpack('<3f', u.mem_read(addr,12)) for addr in (eye,target))
             ray = [b-a for a,b in zip(start,end)]
             assert math.dist([x/math.sqrt(sum(t*t for t in ray)) for x in ray], direction) < .0001
@@ -488,7 +525,70 @@ def test_buffered_optics(package, module):
     print('PASS buffered shoulder draw reuses optical capture once, aligns the rendered view and weapon, and excludes scopes, fresh presses and stale hits')
 
 
+def test_prl_sight(package, module):
+    m = M(package, module)
+    u = m.uc
+    eye, muzzle = (400., 600., -800.), (-230., 70., 0.)
+    m.w(MAIN + 0x113176c, bytes([10]))
+    m.ww(P + 0x114, 0x1020600)
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x5028, 1200)
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3212e0)
+    m.w(G + 0x5034, bytes([46]))
+    stack = u.reg_read(reg.UC_ARM64_REG_SP)
+    frame = stack + 0x1e0
+    matrix = P + 0x1800
+    m.w(matrix, struct.pack('<12f', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0))
+    calls = []
+    def scenery(uc, *_):
+        values = tuple(struct.unpack('<f', struct.pack('<I', uc.reg_read(
+            getattr(reg, 'UC_ARM64_REG_S' + str(i)))))[0] for i in range(6))
+        calls.append(values)
+        if contact is not None:
+            m.w(uc.reg_read(reg.UC_ARM64_REG_X0), struct.pack('<3f', *contact))
+        uc.reg_write(reg.UC_ARM64_REG_X0, int(contact is not None))
+        uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_X30))
+    u.hook_add(UC_HOOK_CODE, scenery, begin=MAIN + 0x10940, end=MAIN + 0x10940)
+    for pitch in (-.7, 0., .8):
+        sine, cosine = math.sin(pitch), math.cos(pitch)
+        direction = (0., sine, cosine)
+        far = tuple(a + 50000.*b for a,b in zip(eye, direction))
+        m.w(G + 0xa8, struct.pack('<12f', -1,0,0,eye[0], 0,cosine,-sine,eye[1],
+                                   0,-sine,-cosine,eye[2]))
+        for depth in (None, 100., 8000.):
+            contact = None if depth is None else tuple(a + depth*b for a,b in zip(eye, direction))
+            target = contact if depth == 8000. else far
+            for short, address in ((False, 0x2d9300),(True, 0x2d9204)):
+                origin, output = (stack + 0x20, frame - 0x60) if short else (frame - 0x60, stack + 0x80)
+                raw = (-3000., 0., 0.) if short else (-50000., 0., 0.)
+                original = tuple(a-b for a,b in zip(raw,muzzle)) if short else raw
+                for owner, slot, expected in ((P, 46, True),(P+8, 46, False),(P, 17, False)):
+                    m.wq(m.gun + 0x3f8, owner)
+                    m.w(G + 0x5034, bytes([slot]))
+                    m.w(origin, struct.pack('<3f', *muzzle))
+                    m.w(output, struct.pack('<3f', *raw))
+                    for r,v in ((reg.UC_ARM64_REG_X0,matrix),(reg.UC_ARM64_REG_X1,output),
+                                (reg.UC_ARM64_REG_X2,output),(reg.UC_ARM64_REG_X19,m.gun),
+                                (reg.UC_ARM64_REG_X29,frame)):
+                        u.reg_write(r, v)
+                    calls.clear()
+                    u.emu_start(MAIN+address, MAIN+address+4, count=10000)
+                    assert u.reg_read(reg.UC_ARM64_REG_PC) == MAIN+address+4
+                    result = struct.unpack('<3f',u.mem_read(output,12))
+                    if expected:
+                        assert len(calls) == 1 and math.dist(calls[0][:3],eye)<.01
+                        assert math.dist(calls[0][3:],far) < .02
+                        result = tuple(a-b for a,b in zip(result,muzzle)) if short else result
+                        desired = tuple((a-b)*math.hypot(*original)/math.dist(muzzle,target)
+                                        for a,b in zip(target,muzzle))
+                        assert math.dist(result,desired) < .02, ('P.R.L. sight',pitch,depth,short,result,desired)
+                    else:
+                        assert result == raw and not calls
+    print('PASS P.R.L. actual short cone and long beam high/level/low, distance, wall behind muzzle and ownership')
+
+
 if __name__ == '__main__':
     package, module = map(Path, sys.argv[1:])
     main(package, module)
     test_buffered_optics(package, module)
+    test_prl_sight(package, module)

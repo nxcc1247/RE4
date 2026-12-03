@@ -197,6 +197,28 @@ entry crm_gun_raise_mixer
     ret
 .size crm_gun_raise_mixer, .-crm_gun_raise_mixer
 
+// At both P.R.L. sites x19 is the live gun and the native part-8 muzzle
+// is already resolved. Keep the stock point/vector transform as fallback.
+.macro prl_sight name, transform, return_pc, short_flash
+entry \name
+    stp x2, x30, [sp, #-16]!
+    bl __module_start - (0x23b8000 - \transform)
+    ldp x2, x30, [sp], #16
+    mov x0, x19
+.if \short_flash
+    add x1, sp, #0x20
+.else
+    sub x1, x29, #0x60
+.endif
+    sub x3, x30, #(\return_pc & 0xfff)
+    sub x3, x3, #(\return_pc >> 12), lsl #12
+    mov w4, #\short_flash
+    b crm_prl_sight
+.size \name, .-\name
+.endm
+prl_sight crm_prl_flash_cone, 0x279a30, 0x2d9208, 1
+prl_sight crm_prl_beam_axis, 0x279ab0, 0x2d9304, 0
+
 // Inside the early bore solve the muzzle and mutable world target are
 // already on the caller's stack. The original next call reads both.
 entry crm_raise_sway_target

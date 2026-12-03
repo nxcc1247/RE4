@@ -208,6 +208,142 @@ def check_reload_sprint(package, elf):
     print('PASS TMP and both rifle reloads retain existing sprint through lowering and release it on interruption')
 
 
+def check_reward_actions(m, run, settings):
+    u = m.uc
+    inventory, item = MAIN + 0x124d918, P + 0x17000
+    pad = MAIN + 0x124ec38
+
+    def relocate(address):
+        value, = struct.unpack('<Q', u.mem_read(MAIN + address, 8))
+        if value < MAIN:
+            m.wq(MAIN + address, MAIN + value)
+            return value
+        return value - MAIN
+
+    def call(start, *args):
+        regs = dict(zip((UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2), args))
+        run(start, STOP - MAIN, regs | {UC_ARM64_REG_X30: STOP})
+        return u.reg_read(UC_ARM64_REG_X0)
+
+    for offset in (0xb25d78, 0xb25d88, 0xb25da0, 0xb25da8, 0xb25dd0,
+                   0xb25e30, 0xb25f60, 0xb275e0, 0xb27e20):
+        relocate(offset)
+    # Switch retail Leon Thompson gun constructor adds 16 to this vtable.
+    vtable = relocate(0xb27c18) + 16
+    assert relocate(vtable + 0xa0) == 0x2e5ac0
+    assert relocate(vtable + 0xa8) == 0x2d5f40
+    m.wq(m.gun, MAIN + vtable)
+    m.wq(MAIN + 0xb1ae08, G)
+    m.wq(MAIN + 0x113b398, P)
+    m.wq(inventory + 0x10, item)
+    m.wq(inventory + 0x20, item)
+    m.ww(inventory + 0x30, 1)
+    m.w(inventory + 0x1b, bytes(1))
+    m.w(G + 0x84f0, bytes([2]))  # Ordinary difficulty.
+    for weapon, campaign, levels, rounds in (
+            (0x34, 0, 0x6006, 20), (0x53, 0x1000, 0x6006, 20),
+            (0x37, 0, 0, 3), (0x03, 0, 0, 15)):
+        m.ww(G + 0x78, campaign)
+        m.w(item, bytes(14))
+        m.w(inventory + 0x18, struct.pack('<H', weapon))
+        call(0x297390, inventory, item, weapon)
+        assert struct.unpack('<HH', u.mem_read(item + 6, 4)) == (levels, rounds * 8)
+        unlimited = levels == 0x6006
+        for shot in range(4):
+            assert call(0x299cd0, inventory) == (1 if unlimited else max(rounds - shot, 0))
+            assert call(0x2996d0, inventory) == int(unlimited or shot < rounds)
+        if unlimited:
+            assert struct.unpack('<H', u.mem_read(item + 8, 2))[0] == rounds * 8
+        if weapon == 0x37:
+            m.w(item + 6, struct.pack('<HH', 0x6000, 0))
+            assert call(0x299cd0, inventory) == 1 and call(0x2996d0, inventory) == 1
+    print('PASS retail Chicago item grants and infinite shots, ordinary and exclusive Handcannon, Matilda ammunition')
+
+    # Run the actual weapon-ready decision, including the layout reload helper
+    # and Chicago virtual reloadable check, then the actual hat motion selector.
+    m.w(G + 0x28, bytes([3]))
+    m.ww(G + 0x1a8, 0)
+    m.w(G + 0x5034, bytes([12]))
+    m.wq(P + 0x938, m.wstate)
+    m.wq(m.wstate + 0x38, m.gun)
+    m.wq(m.gun + 0x3f8, P)
+    m.ww(MAIN + 0x11c7d68, 1)
+    assets = P + 0x14000
+    m.wq(G + 0x58, assets)
+    for actor, costume, group, weapon in ((0, 4, 2, 0x34), (0, 0, 0, 0x34), (2, 1, 0, 0x53)):
+        m.w(G + 0x503c, bytes((actor, costume, 0, group)))
+        m.ww(G + 0x78, 0x1000 if actor == 2 else 0)
+        call(0x297390, inventory, item, weapon)
+        m.w(inventory + 0x18, struct.pack('<H', weapon))
+        for layout in (1, 0x11):
+            m.ww(settings, layout)
+            for pressed in (False, True):
+                m.w(P + 0x114, bytes([0, 6, 1, 4]))
+                m.wq(pad + 0x18, 0x10)
+                edge = (1 << 18) if layout == 0x11 else (1 << 32)
+                m.wq(pad + 0x20, edge if pressed else 0)
+                run(0x32744c, 0x3274c0, {UC_ARM64_REG_X19: P})
+                eligible = pressed and actor == 0
+                assert u.mem_read(P + 0x116, 1)[0] == (4 if eligible else 1), (actor, layout, pressed)
+            if actor == 0:
+                m.w(m.gun + 0x406, bytes(1))
+                for index in range(4):
+                    is_gangster = group == 2
+                    finish = 0x3279d4 if is_gangster else 0x3279e4
+                    run(0x3278d8, finish, {UC_ARM64_REG_X8: G, UC_ARM64_REG_X19: P})
+                    assert u.mem_read(m.gun + 0x406, 1)[0] == ((index + 1) % 4 if is_gangster else 0)
+                    if is_gangster:
+                        assert u.reg_read(UC_ARM64_REG_X1) == (0x10a if index == 3 else 0x10b)
+    print('PASS Leon Chicago gangster hat advances three short and a fourth long motion on both layouts; Ada skips reload')
+
+    # Re-enter the fire handler at the original trigger decision, with live
+    # aim/fire held bits, a native model vtable and the constructed inventory.
+    for weapon, actor, slot, got in ((0x34, 0, 12, 0xb27c18),
+                                     (0x53, 2, 12, 0xb282b8), (0x03, 0, 17, 0xb27c40)):
+        m.w(G + 0x503c, bytes([actor, 0, 0, 0]))
+        m.w(G + 0x5034, bytes([slot]))
+        m.ww(G + 0x78, 0x1000 if actor == 2 else 0)
+        m.w(inventory + 0x18, struct.pack('<H', weapon))
+        call(0x297390, inventory, item, weapon)
+        vtable = relocate(got) + 16
+        relocate(vtable + 0xa8)
+        m.wq(m.gun, MAIN + vtable)
+        m.wq(P + 0x228, assets)
+        m.wf(P + 0x254, 1.0)
+        m.wf(P + 0x25c, 0.0)
+        m.w(P + 0x283, bytes(1))
+        for held in (False, True):
+            m.wq(pad + 0x18, 0x10 | (0x80 if held else 0))
+            for count in (1, 2, 3):
+                m.w(P + 0x114, bytes((0, 6, 2, 1)))
+                m.ww(P + 0x514, count)
+                if slot == 17:
+                    run(0x347064, 0x3470c0, {UC_ARM64_REG_X19: P})
+                    again = held and count < 3
+                    assert u.mem_read(P + 0x117, 1)[0] == (0 if again else 1), (weapon, held, count)
+                else:
+                    end = 0x328650 if held else 0x3286a8
+                    run(0x3285ec, end, {UC_ARM64_REG_X19: P})
+                    assert u.mem_read(P + 0x116, 1)[0] == (2 if held else 1), (weapon, held, count)
+                    assert u.mem_read(P + 0x117, 1)[0] == 0
+    print('PASS native Chicago automatic trigger and release for both models, Matilda three-shot cutoff')
+
+    # Infinite launcher is variant two of the scoped launcher. The same retail
+    # item functions consume the merchant and story single-use models once.
+    m.ww(G + 0x78, 0)
+    for weapon, variant, infinite in ((53, 0, False), (23, 1, False), (109, 2, True)):
+        assert call(0x2939b0, weapon) == 13 and call(0x296e10, weapon) == variant
+        m.w(item, bytes(14))
+        m.w(inventory + 0x18, struct.pack('<H', weapon))
+        call(0x297390, inventory, item, weapon)
+        for shot in range(4):
+            assert call(0x299cd0, inventory) == int(infinite)
+            assert call(0x2996d0, inventory) == int(infinite or shot == 0)
+        assert u.mem_read(item + 4, 1)[0] == int(infinite)
+    assert call(0x2939b0, 65) == 46 and call(0x296e10, 65) == 0
+    print('PASS retail P.R.L. and launcher variants, four infinite rockets and both single-use models')
+
+
 def main():
     elf = Path(sys.argv[2])
     m = M(Path(sys.argv[1]), elf)
@@ -475,6 +611,32 @@ def main():
         assert abs(travelled - expected) < 0.001, (actor, slot, held, sub, travelled)
         run(dispatch, STOP - MAIN, regs)
         assert abs(m.rf(P + 0xac)) == travelled
+    # Native P.R.L. charge and flash use normal movement. It has no reload.
+    m.w(G + 0x503c, bytes([0]))
+    m.ww(G + 0x78, 0)
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3212e0)
+    m.wq(MAIN + 0x124ec50, 16)
+    m.w(m.gun + 0x405, bytes([6]))
+    m.wf(m.gun + 0x434, 24.0)
+    for slot, owner, phase, sub, active in (
+            *((46, P, 0, sub, False) for sub in range(3)),
+            *((46, P, 1, sub, True) for sub in range(5)),
+            (46, P, 2, 0, True), (46, P, 2, 1, True), (46, P, 2, 2, False),
+            (46, P, 0, 3, False), (46, P, 1, 5, False), (46, P, 3, 0, False),
+            (46, P, 4, 0, False), (14, P, 1, 1, False), (46, P+8, 1, 1, False)):
+        m.w(G + 0x5034, bytes([slot]))
+        m.wq(m.gun + 0x3f8, owner)
+        m.w(P + 0x114, bytes([0, 6, phase, sub]))
+        for axis in (-4096, 4096):
+            epoch += 1
+            m.ww(state + 0x60, epoch)
+            m.w(state + 0x70, struct.pack('<2i', axis, 0))
+            m.w(P + 0xa4, bytes(12))
+            run(dispatch, STOP - MAIN, regs)
+            expected = -30.0 * axis / 4096 if active else 0.
+            assert abs(m.rf(P + 0xa4) - expected) < .001, ('P.R.L. movement', slot, owner, phase, sub)
+            assert m.rf(m.gun + 0x434) == 24.0 and u.mem_read(m.gun + 0x405, 1)[0] == 6
+    print('PASS P.R.L. lateral aim, charge and release movement with stock-only draw and lowering')
     # The bowgun uses five ready substates, including its two manual sight
     # transitions. Drive the installed movement consumer with real lateral input.
     m.w(G + 0x503c, bytes([2]))
@@ -496,6 +658,46 @@ def main():
             pos = struct.unpack('<3f', u.mem_read(P + 0xa4, 12))
             expected = -30.0 * axis / 4096 if active else 0.
             assert abs(pos[0] - expected) < .001, ('crossbow lateral', phase, sub, axis, pos, expected)
+    # Use each retail loader and its actual item table, including the two
+    # Thompson model classes. Executing the loader sets the live weapon move.
+    slots = {}
+    for row in range(43):
+        item, _, slot = struct.unpack('<HBB', u.mem_read(MAIN + 0xa07cc6 + 22 * row, 4))
+        slots[item] = slot
+    for got in (0xb27f90, 0xb27d90, 0xb27a70, 0xb27fc8, 0xb27fe8, 0xb28080, 0xb28090,
+                0xb28098, 0xb282c0, 0xb282c8, 0xb280d0, 0xb280d8, 0xb280f8, 0xb28100, 0xb28108):
+        pointer, = struct.unpack('<Q', u.mem_read(MAIN + got, 8))
+        if pointer < MAIN:
+            m.wq(MAIN + got, MAIN + pointer)
+    for item, loader, controller, slot, actor, costume, story in (
+            (0x34, 0x342c40, 0x3270f0, 12, 0, 0, 0), (0x34, 0x342c40, 0x3270f0, 12, 0, 4, 0),
+            (0x53, 0x3516a0, 0x3270f0, 12, 2, 1, 0x1000), (0x53, 0x3516a0, 0x3270f0, 12, 2, 3, 0x80000000),
+            (0x37, 0x344aa0, 0x31cc60, 15, 0, 0, 0), (0x03, 0x345a90, 0x3452d0, 17, 0, 0, 0)):
+        assert slots[item] == slot
+        m.w(G + 0x5034, bytes([slot]))
+        m.w(G + 0x503c, bytes([actor, costume, 0, 2 if costume == 4 else 0]))
+        m.ww(G + 0x78, story)
+        run(loader, STOP - MAIN, {UC_ARM64_REG_X30: STOP})
+        installed, = struct.unpack('<Q', u.mem_read(MAIN + 0x1265a28, 8))
+        assert installed == MAIN + controller
+        phases = [(1, 0), (1, 1), (1, 4), (2, 0), (2, 1), (4, 0), (4, 1)]
+        if slot == 17:
+            phases.extend(((1, 2), (1, 3)))
+        for phase, sub in phases:
+            m.w(P + 0x114, bytes((0, 6, phase, sub)))
+            for axis in (-4096, 4096):
+                epoch += 1
+                m.ww(state + 0x60, epoch)
+                m.w(state + 0x70, struct.pack('<ii', axis, 0))
+                m.w(P + 0xa4, bytes(12))
+                run(dispatch, STOP - MAIN, regs)
+                expected = -30.0 * axis / 4096.0
+                assert abs(m.rf(P + 0xa4) - expected) < .001, ('reward movement', item, phase, sub, axis)
+            if phase == 1:
+                run(0x5a1b28, STOP - MAIN, {UC_ARM64_REG_X30: STOP})
+                assert u.reg_read(UC_ARM64_REG_X0) == P, ('reward shoulder', item, sub)
+    print('PASS reward gun retail registrations, held shoulder, movement, fire and reload')
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3144a0)
     print('PASS Ada bowgun moves both ways while aiming and firing, rejects lowering and invalid substates')
     for actor, story, slot, owner, phase, sub, allowed in (
         (2, 0x1000, 48, P, 4, 3, True), (2, 0x80000000, 48, P, 4, 2, True),
@@ -554,6 +756,7 @@ def main():
         run(0x20020, 0x20024, {UC_ARM64_REG_X19: action, UC_ARM64_REG_X2: 0x11})
         assert shown == ([] if modern else [0x11])
     print('PASS Ashley localized prompt follows the modern or official binding')
+    check_reward_actions(m, run, settings)
 
 
 if __name__ == '__main__':

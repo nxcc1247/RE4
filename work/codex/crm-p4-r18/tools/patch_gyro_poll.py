@@ -106,6 +106,8 @@ HOOKS = (
     *((site, _bl(site, 0x14380), 'crm_weapon_draw_turn') for site in (
         0x313b60, 0x315250, 0x31bf00, 0x31d4c8, 0x31d5b8, 0x3219d4,
         0x327aec, 0x33368c, 0x33441c, 0x335b48, 0x335c80)),
+    (0x2d9204, _bl(0x2d9204, 0x279a30), 'crm_prl_flash_cone'),
+    (0x2d9300, _bl(0x2d9300, 0x279ab0), 'crm_prl_beam_axis'),
     (0x1513c, 0xb9011a7f, 'crm_rifle_scope_entry'),
     (0x335d44, _bl(0x335d44, 0x318f50), 'crm_gun_raise_mixer'),
     (0x335dd4, _bl(0x335dd4, 0x318f50), 'crm_gun_raise_mixer'),
@@ -196,6 +198,12 @@ def main():
         (0x3ccca4, 0xeb09011f, 'crm_matilda_capture_class'),
     ):
         edits.append((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)) ^ 0x80000000))
+    # PlMachineMove enters ready/4 after its real draw (327f28) before
+    # returning to ready/0. Give it the same accepted 0,1,4 bounds as shotguns.
+    edits.append((0x33f908, 0x35000470, 0xd503201f))
+    camera_limit = 0x26e0c4
+    target = MOD_DELTA + symbol(args.elf, 'crm_matilda_sight_camera')
+    edits.append((camera_limit, 0x6b0d011f, _bl(camera_limit,target) ^ 0x80000000))
     edits.extend(RED9_HAND_LAYER)
     for site, old, name in ((0x1b2864, 0xf9400043, 'crm_ride_walk'),
                             (0x259828, 0x29402909, 'crm_ride_camera'),
@@ -234,9 +242,13 @@ def main():
     # The pad producer in subsdk0 seeds both weapons from the rendered view
     # on the press edge. Its common guard already checked primary action 0.
     sub = pd.apply('subsdk0', args.src)
+    # The same Wep11 ready/4 check in the movement consumer precedes the
+    # classifier above. Other routines/handlers still pass their own gates.
+    assert struct.unpack_from('<I', sub, 0x3419ac)[0] == 0x54000800
+    struct.pack_into('<I', sub, 0x3419ac, 0xd503201f)
     ready_site = 0x3419b4
     assert struct.unpack_from('<II', sub, ready_site) == (0x7100053f, 0x540007a8)
-    ready_target = MOD_DELTA + symbol(args.elf, 'crm_crossbow_ready_step')
+    ready_target = MOD_DELTA + symbol(args.elf, 'crm_sight_ready_step')
     struct.pack_into('<I', sub, ready_site, _bl(0x1cc0000 + ready_site, ready_target) ^ 0x80000000)
     ride_site = 0x341a84
     assert struct.unpack_from('<III', sub, ride_site) == (0xf9400109, 0x58fff30a, 0xea0a013f)

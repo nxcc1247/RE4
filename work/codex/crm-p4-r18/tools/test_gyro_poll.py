@@ -1940,6 +1940,22 @@ def main():
             m.ww(P + 0x114, pose)
             frame(10)
             check_manual(0)
+    for actor,story,slot,handler,substates in (
+            (0,0,12,0x3270f0,(4,0,1)), (2,0x1000,12,0x3270f0,(4,0,1)),
+            (0,0,15,0x31cc60,(1,4,0,1)), (0,0,17,0x3452d0,(1,2,3,4,0,1)),
+            (0,0,46,0x3212e0,(1,2,3,4,0,1))):
+        m.w(G+0x503c,bytes([actor])); m.ww(G+0x78,story)
+        m.w(G+0x5034,bytes([slot])); m.wq(MAIN+0x1265a28,MAIN+handler)
+        m.ww(P+0x114,0x600)
+        frame(10)
+        for sub in substates:
+            m.w(P+0x114,bytes([0,6,1,sub]))
+            frame(10); frame(10)
+            assert delta_at(moving)!=0, ('reward gyro',actor,slot,sub)
+        for sub in (0,1):
+            m.w(P+0x114,bytes([0,6,2,sub]))
+            frame(10)
+            assert delta_at(moving)!=0, ('reward firing gyro',slot,sub)
     for actor,story,slot,h in ((2,0x1000,48,0x3144a0),(2,0x80000000,48,0x3144a0),(4,0x40000000,28,0x313790)):
         m.w(G+0x503c,bytes([actor]));m.ww(G+0x78,story)
         m.w(G+0x5034,bytes([slot]));m.wq(MAIN+0x1265a28,MAIN+h)
@@ -2072,7 +2088,7 @@ def main():
     m.w(MAIN + 0x113176c, bytes([0x0a]))
     ray = native_ray
     firing_slot = 0
-    for slot in (1, 2, 3, 4, 5, 6):
+    for slot in (1, 2, 3, 4, 5, 6, 15):
         for pitch in (-20000, 20000):
             capture_laser(slot, pitch)
             assert fire(0x31dfe4, slot) == ray

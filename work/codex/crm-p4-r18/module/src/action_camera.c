@@ -185,6 +185,7 @@ struct {
 } crm_handgun_draw;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
+static int enemy_reaction(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static const uint8_t *matched_holster_grip(uintptr_t main, const uint8_t *player,
                                      const uint8_t *draw, const uint16_t *events);
@@ -405,9 +406,7 @@ void crm_remember_aim_entry(uintptr_t main)
     const uint8_t *p = *(const uint8_t *const *)(main + PLAYER);
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
     remember_rifle_reload(main, p, g);
-    unsigned routine = p ? p[PLAYER_STATE] : 0;
-    int reacting = routine == 1 || routine == 2 || routine == 3 ||
-                   (routine == 4 && g && (*(const uint32_t *)(g + 0x5094) & 0xa000u));
+    int reacting = enemy_reaction(main, p, g);
     // Holding aim during a flinch queues the draw. The display can still
     // turn for many frames before the weapon accepts that queued input.
     uint64_t buttons = *(const uint64_t *)(main + HELD);
@@ -509,7 +508,8 @@ float crm_native_draw_turn(uintptr_t main, uint8_t *p)
     int crossbow = draw_view.handler == main + CRM_ADA_BOW_MOVE;
     if (crossbow && !crm_bow_owner(main, g, p))
         return original;
-    if (crossbow || draw_view.handler == main + 0x332cc0 || draw_view.handler == main + 0x333df0) {
+    int prl = draw_view.handler == main + CRM_PRL_MOVE && g[0x5034] == CRM_PRL_SLOT;
+    if (crossbow || prl || draw_view.handler == main + 0x332cc0 || draw_view.handler == main + 0x333df0) {
         *(float *)(p + PLAYER_YAW) = heading;
         // The rifles and crossbow enqueue the return value on the draw animation.
         // The heading is already committed; a second turn would overshoot.
@@ -676,7 +676,8 @@ static int ordinary_gun_controller(uintptr_t main, const uint8_t *game)
 {
     uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28) - main;
     return handler == 0x31cc60 || handler == 0x3270f0 || handler == 0x3351a0 ||
-           (handler == CRM_MATILDA_MOVE && game[0x5034] == CRM_MATILDA_SLOT);
+           (handler == CRM_MATILDA_MOVE && game[0x5034] == CRM_MATILDA_SLOT) ||
+           (handler == CRM_PRL_MOVE && game[0x5034] == CRM_PRL_SLOT);
 }
 
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game)
@@ -1010,30 +1011,45 @@ void crm_action_camera_follow(Transition *transition, uintptr_t main)
 float crm_knife_stick_y(uintptr_t main);
 float crm_aim_stick_axis(uintptr_t main, unsigned vertical);
 
+static struct {
+    const uint8_t *p, *g;
+    enum CrmCampaign campaign;
+    uint32_t room, epoch, generation;
+    float yaw, pitch, offset[3], last_pos[3], pivot;
+    unsigned active, free_frames, health, grab;
+} damage_view;
+
+// Routine 4 is shared by enemy holds and player-initiated actions. A native
+// catch flag or a loss of health identifies an enemy hold. Keep recognizing
+// its remaining animation frames after the one-tick evidence has cleared.
+static int enemy_reaction(uintptr_t main, const uint8_t *p, const uint8_t *g)
+{
+    unsigned routine = p ? p[PLAYER_STATE] : 0;
+    if (routine != 4 || !g)
+        return routine >= 1 && routine <= 3;
+    if (*(const uint32_t *)(g+0x5094) & 0xa000u)
+        return 1;
+    return damage_view.p == p && damage_view.g == g &&
+           damage_view.room == *(const uint32_t *)(g+ROOM) &&
+           damage_view.campaign == crm_campaign(g) &&
+           damage_view.generation == *(const uint32_t *)(main+TRANSITION+12) &&
+           *(const uint32_t *)(main+INPUT_EPOCH) - damage_view.epoch <= 2 &&
+           (damage_view.grab || *(const uint16_t *)(g+HEALTH) < damage_view.health);
+}
+
 /* Keep the last displayed field camera across damage. A reaction can stay in
  * Chase the whole time while the native table rotates both the eye and ray. */
 static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, float *eye,
                         float *target, int (*manual)(void))
 {
-    static struct {
-        const uint8_t *p, *g;
-        enum CrmCampaign campaign;
-        uint32_t room, epoch, generation;
-        float yaw, pitch, offset[3], last_pos[3], pivot;
-        unsigned active, free_frames, health, grab;
-    } v;
     unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
     unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
     unsigned reaction = state & 0xff;
     unsigned health = g ? *(const uint16_t *)(g+HEALTH) : 0;
-    /* The Assignment Ada island soldier enters the shared routine 4 before
-     * releasing into routine 1. Kicks also use 4 but do not set catch flags. */
-    int caught = g && (*(const uint32_t *)(g+0x5094) & 0xa000u);
-    int hit = reaction == 1 || reaction == 2 || reaction == 3 ||
-              (reaction == 4 && v.p == p && (caught || v.grab || health < v.health));
-    if (!camera_state_allowed(p,g,hit || (v.active && v.p == p && !reaction)) ||
+    int hit = enemy_reaction(main, p, g);
+    if (!camera_state_allowed(p,g,hit || (damage_view.active && damage_view.p == p && !reaction)) ||
         (mode != CHASE && !(hit && mode == ACTION_VIEW))) {
-        v.p = 0;
+        damage_view.p = 0;
         return 0;
     }
     const float *pos = (const float *)(p + PLAYER_POS);
@@ -1041,67 +1057,67 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     float h = __builtin_sqrtf(x*x + z*z), length = __builtin_sqrtf(h*h + y*y);
     float dt = *(const float *)(g+0xa4);
     if (!(h > 1.f && length < 1.e6f && dt > 0.f && dt <= 3.f)) {
-        v.p = 0;
+        damage_view.p = 0;
         return 0;
     }
     uint32_t room = *(const uint32_t *)(g+ROOM);
     uint32_t epoch = *(const uint32_t *)(main+INPUT_EPOCH);
     Transition *tr = (Transition *)(main+TRANSITION);
     enum CrmCampaign campaign = crm_campaign(g);
-    uint32_t gap = epoch-v.epoch;
-    int same = v.p == p && v.g == g && v.campaign == campaign && room == v.room &&
-               tr->generation == v.generation && gap <= 2;
+    uint32_t gap = epoch-damage_view.epoch;
+    int same = damage_view.p == p && damage_view.g == g && damage_view.campaign == campaign && room == damage_view.room &&
+               tr->generation == damage_view.generation && gap <= 2;
     for (int i=0; same && i<3; ++i)
-        same = __builtin_fabsf(pos[i]-v.last_pos[i]) < 850.f;
-    v.grab = reaction == 4 && same && hit;
-    v.health = health;
+        same = __builtin_fabsf(pos[i]-damage_view.last_pos[i]) < 850.f;
+    damage_view.grab = reaction == 4 && same && hit;
+    damage_view.health = health;
     if (!same)
-        v.active = 0;
+        damage_view.active = 0;
     uint64_t buttons = *(const uint64_t *)(main+HELD);
     int free = (state & 0xfcffu) == 0 && !(buttons & 0x810u);
     // Damage can return to idle for one display copy before the weapon
     // accepts a buffered draw. Keep the hit orbit through this short handoff.
-    int queued = !state && same && v.active && draw_view.held_during_hit &&
+    int queued = !state && same && damage_view.active && draw_view.held_during_hit &&
                  (buttons & 0x810u) == 0x10u && (*(const uint64_t *)(main+PREVIOUS_BUTTONS) & 0x10u) &&
                  same_draw(main,p,g,2) && camera_gameplay(p,g) && ordinary_gun_controller(main,g);
     float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
-    if (!(same && (hit || queued || (free && v.active)))) {
+    if (!(same && (hit || queued || (free && damage_view.active)))) {
         /* Events, scopes, death and reloads own their native camera. A clean
          * chase or aimed frame can subsequently be interrupted by damage. */
         if (hit || !(free || state == 0x600 || state == KNIFE)) {
-            v.p = 0;
+            damage_view.p = 0;
             return 0;
         }
-        v.p = p;
-        v.g = g;
-        v.room = room;
-        v.campaign = campaign;
-        v.generation = tr->generation;
-        v.epoch = epoch;
-        v.active = v.free_frames = 0;
-        v.yaw = native_yaw;
-        v.pitch = native_pitch;
+        damage_view.p = p;
+        damage_view.g = g;
+        damage_view.room = room;
+        damage_view.campaign = campaign;
+        damage_view.generation = tr->generation;
+        damage_view.epoch = epoch;
+        damage_view.active = damage_view.free_frames = 0;
+        damage_view.yaw = native_yaw;
+        damage_view.pitch = native_pitch;
         for (int i=0; i<3; ++i) {
-            v.last_pos[i] = pos[i];
-            v.offset[i] = eye[i]-pos[i];
+            damage_view.last_pos[i] = pos[i];
+            damage_view.offset[i] = eye[i]-pos[i];
         }
-        float depth = -(v.offset[0]*x + v.offset[2]*z)/h;
-        v.pivot = __builtin_fmaxf(400.f,__builtin_fminf(2100.f,v.offset[1]+depth*y/h));
+        float depth = -(damage_view.offset[0]*x + damage_view.offset[2]*z)/h;
+        damage_view.pivot = __builtin_fmaxf(400.f,__builtin_fminf(2100.f,damage_view.offset[1]+depth*y/h));
         return 0;
     }
 
-    v.active = 1;
-    v.epoch = epoch;
-    v.free_frames = (hit || queued) ? 0 : v.free_frames+gap;
+    damage_view.active = 1;
+    damage_view.epoch = epoch;
+    damage_view.free_frames = (hit || queued) ? 0 : damage_view.free_frames+gap;
     int stick = manual && manual();
     if (stick && gap) {
         float yaw_step = -.06f * crm_aim_stick_axis(main,0) * dt * gap;
-        v.yaw = wrap_angle(v.yaw+yaw_step);
-        v.pitch = clamp_angle(v.pitch + .025f*crm_knife_stick_y(main)*dt*gap, 1.3f);
+        damage_view.yaw = wrap_angle(damage_view.yaw+yaw_step);
+        damage_view.pitch = clamp_angle(damage_view.pitch + .025f*crm_knife_stick_y(main)*dt*gap, 1.3f);
         float s = crm_sinf(yaw_step), c = crm_cosf(yaw_step);
-        float ox = v.offset[0], oz = v.offset[2];
-        v.offset[0] = c*ox + s*oz;
-        v.offset[2] = c*oz - s*ox;
+        float ox = damage_view.offset[0], oz = damage_view.offset[2];
+        damage_view.offset[0] = c*ox + s*oz;
+        damage_view.offset[2] = c*oz - s*ox;
     }
     /* Chase creates a fresh horizontal pin and pitch filter after the hit.
      * Adjust its two yaw bases by the same angle, preserving their separation.
@@ -1114,10 +1130,10 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
             uint8_t *pin = (uint8_t *)lock, *pitch = (uint8_t *)(main+ORBIT_PITCH);
             if (*(const uint8_t **)(pin+8) == p && *(uint32_t *)(pin+4) &&
                 *(const uint8_t **)(pitch+8) == p && *(uint32_t *)(pitch+4)) {
-                float correction = wrap_angle(v.yaw-*(float *)(pin+0x10));
+                float correction = wrap_angle(damage_view.yaw-*(float *)(pin+0x10));
                 *(float *)(pin+0x14) = wrap_angle(*(float *)(pin+0x14)+correction);
-                *(float *)(pin+0x10) = v.yaw;
-                *(float *)pitch = tr->pitch = free_pitch_control(v.pitch);
+                *(float *)(pin+0x10) = damage_view.yaw;
+                *(float *)pitch = tr->pitch = free_pitch_control(damage_view.pitch);
                 tr->flags |= FREE_PITCH;
                 ready = 1;
             }
@@ -1126,24 +1142,24 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
     }
     float proposed[3], point[4], normal[4];
     for (int i=0; i<3; ++i) {
-        proposed[i] = pos[i]+v.offset[i];
-        v.last_pos[i] = pos[i];
+        proposed[i] = pos[i]+damage_view.offset[i];
+        damage_view.last_pos[i] = pos[i];
     }
     /* Once the field solver is back, ease its collision-resolved boom in.
      * Keep the old boom relative to the moving player during the flinch. */
-    float t = __builtin_fminf(1.f,(float)v.free_frames/18.f);
+    float t = __builtin_fminf(1.f,(float)damage_view.free_frames/18.f);
     t *= t*(3.f-2.f*t);
     for (int i=0; i<3; ++i)
         proposed[i] += t*(eye[i]-proposed[i]);
     cam_ray_fn ray = (cam_ray_fn)(main+CAMERA_RAY);
-    if (!(ray(point,normal,pos[0],pos[1]+v.pivot,pos[2],proposed[0],proposed[1],proposed[2]) & 1u)) {
+    if (!(ray(point,normal,pos[0],pos[1]+damage_view.pivot,pos[2],proposed[0],proposed[1],proposed[2]) & 1u)) {
         for (int i=0; i<3; ++i)
             eye[i] = proposed[i];
     }
-    set_view_ray(eye,target,v.yaw,v.pitch,length);
-    if (ready && t >= 1.f && __builtin_fabsf(wrap_angle(native_yaw-v.yaw)) < .012f &&
-        __builtin_fabsf(native_pitch-v.pitch) < .012f)
-        v.active = 0;
+    set_view_ray(eye,target,damage_view.yaw,damage_view.pitch,length);
+    if (ready && t >= 1.f && __builtin_fabsf(wrap_angle(native_yaw-damage_view.yaw)) < .012f &&
+        __builtin_fabsf(native_pitch-damage_view.pitch) < .012f)
+        damage_view.active = 0;
     return 1;
 }
 

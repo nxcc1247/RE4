@@ -89,6 +89,7 @@ static inline uint32_t crm_field_status0(const uint8_t *game)
     return flags;
 }
 
+enum { CRM_PRL_MOVE = 0x3212e0, CRM_PRL_SLOT = 46 };
 enum { CRM_MATILDA_MOVE = 0x3452d0, CRM_MATILDA_SLOT = 17 };
 
 enum { CRM_KRAUSER_BOW_MOVE = 0x313790, CRM_ADA_BOW_MOVE = 0x3144a0 };

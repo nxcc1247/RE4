@@ -101,7 +101,7 @@ def check_quick_equip(m, module):
     screen = MAIN + 0x1270f70
     joy, case, board, piece, grid, pieces, shape = (P + i for i in range(0x2000, 0x2700, 0x100))
     items = P + 0x3000
-    ids = [35, 39, 1, 14, 47, 48, 71, 83, 16, 4, 6, 66, 37]
+    ids = [35, 39, 1, 14, 47, 48, 71, 83, 16, 4, 6, 66, 37, 65, 109]
     bindings = {}
     writes, sounds, calls = [], [], []
     hooks = []
@@ -331,6 +331,12 @@ def check_quick_equip(m, module):
 
         # The equipped ID can include an attachment variant such as Red9 + stock.
         campaign(0, 0)
+        # Bind the two special Leon rewards from the actual case and alternate
+        # them using the same physical direction and the native equip action.
+        assert bind(ids.index(65), 8, 0x8000)
+        assert bind(ids.index(109), 8, 0x4000)
+        assert {tap(8), tap(8)} == {65, 109}
+        assert bind(0, 8, 0x8000) and bind(1, 8, 0x4000)
         red_index = ids.index(37)
         stock = items + ids.index(66) * 14
         half(stock + 6, 1)

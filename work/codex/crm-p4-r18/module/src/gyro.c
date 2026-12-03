@@ -147,7 +147,16 @@ static int aim_mode(uintptr_t main, uintptr_t player)
         uint8_t substate = *(const uint8_t *)(player + 0x117);
         // Handguns return from recoil through ready substates 4 and 0.
         // Carry the held session across them; a fresh draw still waits for aim.
+        uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
+        unsigned slot = ((const uint8_t *)game)[0x5034];
+        // Wep11 runs its native aim update during ready/4. Wep17 has two
+        // additional sight states, as does the P.R.L. while its emitter charges.
+        int native_sight = (substate == 4 && handler == main + 0x3270f0 && (slot == 11 || slot == 12)) ||
+                           ((substate == 2 || substate == 3) &&
+                            ((handler == main + CRM_MATILDA_MOVE && slot == CRM_MATILDA_SLOT) ||
+                             (handler == main + CRM_PRL_MOVE && slot == CRM_PRL_SLOT)));
         if (mode == 2 || substate == 1 ||
+            (native_sight && crm_ordinary_gun_aim(main, (const uint8_t *)player, game)) ||
             (established && (substate == 0 || substate == 4) &&
              crm_ordinary_gun_aim(main, (const uint8_t *)player, game)) ||
             (substate >= 2 && substate <= 4 && crm_bow_owner(main, game, (const uint8_t *)player)))

@@ -293,13 +293,19 @@ crm_weapon_effect_sequence:
     adrp x16, __module_start - (0x23b8000 - 0x345000)
     add x16, x16, #0x2d0
     cmp x8, x16
+    mov w17, #17
+    b.eq 4f
+    adrp x16, __module_start - (0x23b8000 - 0x321000)
+    add x16, x16, #0x2e0
+    cmp x8, x16
     b.ne 2f
-    adrp x16, __module_start - (0x23b8000 - 0xb1a000)
+    mov w17, #46
+4:  adrp x16, __module_start - (0x23b8000 - 0xb1a000)
     ldr x16, [x16, #0xe08]
     cbz x16, 3f
     add x16, x16, #5, lsl #12
     ldrb w16, [x16, #0x34]
-    cmp w16, #17
+    cmp w16, w17
     b 2f
 3:  cmp x16, #1
 2:  ldp x16, x17, [sp], #16

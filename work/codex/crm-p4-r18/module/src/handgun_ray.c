@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "campaign.h"
+#include "camera.h"
 
 extern uint32_t crm_settings_word;
 
@@ -327,6 +328,43 @@ static Point cross(Point a, Point b)
 static Point scale(Point p, float factor)
 {
     return (Point){ p.x * factor, p.y * factor, p.z * factor };
+}
+
+// The P.R.L. fires its first beam from part 8. Its normal controller uses
+// the barrel axis for that beam and for the initial short-flash search cone.
+// Converge those two native inputs on the displayed sight point before the
+// game performs its own target search, charge selection and chained beams.
+void crm_prl_sight(uintptr_t gun, const Point *muzzle, Point *shot, uintptr_t main, int short_flash)
+{
+    uintptr_t player = *(const uintptr_t *)(main + PLAYER);
+    if (!gun || equipped_slot(main) != CRM_PRL_SLOT ||
+        *(const uintptr_t *)(main + HANDLER) != main + CRM_PRL_MOVE ||
+        ready_gun(main, player) != gun)
+        return;
+    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    const float *m = (const float *)(game + VIEW_MATRIX);
+    if (!view_basis_ok(m))
+        return;
+    Point dir = {-m[2], -m[6], -m[10]};
+    Point eye = {m[3], m[7], m[11]};
+    Point end = {eye.x + 50000.f*dir.x, eye.y + 50000.f*dir.y, eye.z + 50000.f*dir.z};
+    float hit[4], normal[4];
+    if (((cam_ray_fn)(main + 0x10940))(hit, normal, eye.x, eye.y, eye.z, end.x, end.y, end.z) & 1u) {
+        Point ahead = {hit[0] - muzzle->x, hit[1] - muzzle->y, hit[2] - muzzle->z};
+        if (dot(ahead, dir) > 30.f)
+            end = (Point){hit[0], hit[1], hit[2]};
+    }
+    Point to = {end.x - muzzle->x, end.y - muzzle->y, end.z - muzzle->z};
+    Point from = *shot;
+    if (short_flash)
+        from = (Point){from.x - muzzle->x, from.y - muzzle->y, from.z - muzzle->z};
+    float len2 = dot(from, from), distance2 = dot(to, to);
+    if (!(len2 > 1.f && len2 < 1.e10f && distance2 > 1.f && distance2 < 1.e10f))
+        return;
+    Point aim = scale(to, __builtin_sqrtf(len2 / distance2));
+    if (short_flash)
+        aim = (Point){aim.x + muzzle->x, aim.y + muzzle->y, aim.z + muzzle->z};
+    *shot = aim;
 }
 
 void crm_tmp_spread_ray(const float *muzzle_pose, const Point *direction,
