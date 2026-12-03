@@ -100,7 +100,7 @@ static struct {
     enum CrmCampaign campaign;
     float correction_yaw, correction_pitch, blend_time;
     float native_yaw, native_pitch, shown_yaw, shown_pitch;
-    float last_gun_yaw;
+    float last_gun_yaw, excess_pitch;
     unsigned state;
     int manual, have_gun_yaw, from_entry;
     uint32_t rear_serial;
@@ -300,7 +300,7 @@ int crm_start_knife_raise(const uint32_t *arc, const uint8_t *player, const uint
 
 // The rifles leave a free reload through the lowering state for one tick.
 // Chase discards its orbit there and allocates a fresh one on the next tick.
-enum RifleReloadView { RIFLE_VIEW_NONE, RIFLE_VIEW_FREE, RIFLE_VIEW_SCOPED, RIFLE_VIEW_REENTER };
+enum RifleReloadView { RIFLE_VIEW_NONE, RIFLE_VIEW_FREE, RIFLE_VIEW_SCOPED, RIFLE_VIEW_REENTER, RIFLE_VIEW_LOWER };
 static struct {
     const uint8_t *player, *game;
     uintptr_t handler;
@@ -308,6 +308,9 @@ static struct {
     enum RifleReloadView kind;
     float pin_yaw, orbit_yaw, orbit_pitch, transition_yaw, relative_yaw;
     float scope_yaw, scope_pitch, zoom;
+    float shown_yaw, shown_pitch;
+    uint32_t shown_epoch, rear_serial;
+    int shown;
 } rifle_reload;
 
 static int same_reload_view(uintptr_t main, const uint8_t *p, const uint8_t *g, uintptr_t handler)
@@ -332,7 +335,8 @@ static void remember_rifle_reload(uintptr_t main, const uint8_t *p, const uint8_
         return;
     int same = same_reload_view(main, p, g, handler);
     if (!same) rifle_reload.kind = RIFLE_VIEW_NONE;
-    if (mode == 16 && held && (state & 0xffff) == 0x600 &&
+    unsigned stance = state & 0xffffu;
+    if (mode == 16 && (held || (same && rifle_reload.kind == RIFLE_VIEW_SCOPED)) && stance == 0x600 &&
         camera_state_allowed(p, g, ENTER_RIFLE_SCOPE)) {
         const uint8_t *scope = *(const uint8_t *const *)(main + 0x1131ec8);
         if (!scope || scope[0x178] || rifle_reload.kind == RIFLE_VIEW_REENTER)
@@ -349,10 +353,29 @@ static void remember_rifle_reload(uintptr_t main, const uint8_t *p, const uint8_
         rifle_reload.zoom = magnification;
         rifle_reload.scope_yaw = yaw;
         rifle_reload.kind = RIFLE_VIEW_SCOPED;
+        // The scope adds breathing to its model angles. Keep the optical ray
+        // actually shown on the last scoped frame for a subsequent holster.
+        const float *matrix = (const float *)(g+0xa8);
+        float h2 = matrix[2]*matrix[2] + matrix[10]*matrix[10];
+        float norm2 = h2 + matrix[6]*matrix[6];
+        rifle_reload.shown = h2 > .0001f && norm2 > .98f && norm2 < 1.02f;
+        if (rifle_reload.shown) {
+            rifle_reload.shown_yaw = crm_atan2f(-matrix[2], -matrix[10]);
+            rifle_reload.shown_pitch = crm_atan2f(-matrix[6], __builtin_sqrtf(h2));
+            rifle_reload.shown_epoch = *(const uint32_t *)(main+INPUT_EPOCH);
+            rifle_reload.rear_serial = *(const uint32_t *)(main+REAR_TURN+0x8c);
+        }
     } else if (mode == CHASE && state == 0x40600 && held && same &&
                (rifle_reload.kind == RIFLE_VIEW_SCOPED || rifle_reload.kind == RIFLE_VIEW_REENTER)) {
         rifle_reload.kind = RIFLE_VIEW_REENTER;
     } else if (mode == CHASE && !held && camera_gameplay(p, g)) {
+        if (same && rifle_reload.shown &&
+            (rifle_reload.kind == RIFLE_VIEW_SCOPED || rifle_reload.kind == RIFLE_VIEW_LOWER) &&
+            (state == 0x30600 || !(stance & 0xfcffu))) {
+            rifle_reload.kind = RIFLE_VIEW_LOWER;
+            rifle_reload.epoch = *(const uint32_t *)(main+INPUT_EPOCH);
+            return;
+        }
         if (rifle_reload.kind != RIFLE_VIEW_FREE)
             rifle_reload.kind = RIFLE_VIEW_NONE;
         Transition *tr = (Transition *)(main + TRANSITION);
@@ -2069,6 +2092,58 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
 
 void crm_gyro_view_step(const uint8_t *owner, float *yaw, float *pitch);
 
+static int scope_return_view(uintptr_t main, const uint8_t *p, const uint8_t *g,
+                             float *eye, float *target, int (*manual)(void))
+{
+    if ((rifle_reload.kind != RIFLE_VIEW_SCOPED && rifle_reload.kind != RIFLE_VIEW_LOWER) ||
+        !rifle_reload.shown || (*(const uint64_t *)(main+HELD) & 0x810u) ||
+        !same_reload_view(main, p, g, *(const uintptr_t *)(main+0x1265a28)))
+        return 0;
+    unsigned state = *(const uint32_t *)(p+PLAYER_STATE) & 0xffffffu;
+    int free = (state & 0xfcffu) == 0;
+    if (state != 0x30600 && !free)
+        return 0;
+    uint32_t epoch = *(const uint32_t *)(main+INPUT_EPOCH);
+    float dt = *(const float *)(g+0xa4);
+    uint32_t gap = epoch - rifle_reload.shown_epoch;
+    float yaw, pitch, length;
+    if (gap > 3 || !(dt > 0.f && dt <= 3.f) || !knife_angles(eye, target, 0.f, &yaw, &pitch, &length))
+        return 0;
+    rifle_reload.shown_epoch = epoch;
+    if (settle_release_yaw(main, p, rifle_reload.room, rifle_reload.generation,
+                           rifle_reload.rear_serial, rifle_reload.shown_yaw) == 1) {
+        rifle_reload.kind = RIFLE_VIEW_NONE;
+        return 0;
+    }
+    if (gap && manual && manual()) {
+        rifle_reload.shown_yaw = wrap_angle(rifle_reload.shown_yaw
+                                             + knife_turn_step(crm_aim_stick_axis(main,0), gap*dt, 0.f));
+        rifle_reload.shown_pitch = clamp_angle(rifle_reload.shown_pitch + .02f*gap*dt*crm_knife_stick_y(main), 1.56f);
+    }
+    if (free) {
+        uint32_t *lock = (uint32_t *)(main+ORBIT_LOCK), unlocked = 0;
+        if (__atomic_compare_exchange_n(lock,&unlocked,1u,0,__ATOMIC_ACQUIRE,__ATOMIC_RELAXED)) {
+            uint8_t *pin = (uint8_t *)lock, *vertical = (uint8_t *)(main+ORBIT_PITCH);
+            Transition *tr = (Transition *)(main+TRANSITION);
+            if (tr->player == (uintptr_t)p && tr->room == rifle_reload.room && !tr->action &&
+                *(const uint8_t **)(pin+8) == p && *(uint32_t *)(pin+4) &&
+                *(const uint8_t **)(vertical+8) == p && *(uint32_t *)(vertical+4)) {
+                float correction = wrap_angle(rifle_reload.shown_yaw - *(float *)(pin+0x10));
+                *(float *)(pin+0x14) = wrap_angle(*(float *)(pin+0x14) + correction);
+                *(float *)(pin+0x10) = rifle_reload.shown_yaw;
+                *(float *)vertical = tr->pitch = free_pitch_control(rifle_reload.shown_pitch);
+                tr->flags |= FREE_PITCH;
+                if (__builtin_fabsf(wrap_angle(yaw-rifle_reload.shown_yaw)) < .012f &&
+                    __builtin_fabsf(pitch-rifle_reload.shown_pitch) < .012f)
+                    rifle_reload.kind = RIFLE_VIEW_NONE;
+            }
+            __atomic_store_n(lock,0u,__ATOMIC_RELEASE);
+        }
+    }
+    set_view_ray(eye, target, rifle_reload.shown_yaw, rifle_reload.shown_pitch, length);
+    return 1;
+}
+
 int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                         const float *native_eye, const float *native_target, int (*manual)(void))
 {
@@ -2079,6 +2154,10 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     if ((mode != CHASE && mode != ACTION_VIEW) || !camera_gameplay(player, game)) {
         gun_return.player = 0;
         return 0;
+    }
+    if (mode == CHASE && scope_return_view(main, player, game, eye, target, manual)) {
+        gun_return.player = 0;
+        return 1;
     }
 
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
@@ -2096,7 +2175,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                epoch - gun_return.epoch <= 2;
     int returning = same && !(buttons & (0x10u | 0x800u)) &&
                     (state == gun_return.state || (state & 0xfcffu) == 0) &&
-                    (epoch - gun_return.aim_epoch <= 48 || gun_return.manual);
+                    (epoch - gun_return.aim_epoch <= 48 || gun_return.manual || gun_return.excess_pitch != 0.f);
     if (!aiming && !returning) {
         gun_return.player = 0;
         return 0;
@@ -2169,6 +2248,11 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     }
     if (aiming) {
         gun_return.from_entry = anchored;
+        // Chase's vertical input maps to asin(-.85) .. asin(.30). An
+        // anchored shoulder can look farther than either end of that orbit.
+        float walk_pitch = __builtin_fmaxf(-1.0159853f, __builtin_fminf(.30469265f, pitch));
+        gun_return.excess_pitch = anchored ? pitch - walk_pitch : 0.f;
+        gun_return.blend_time = 0.f;
         gun_return.have_gun_yaw = campaign != CRM_CAMPAIGN_OTHER && state == 0x600 &&
             ((player[0x116] == 1 && (player[0x117] == 1 || crm_bow_owner(main, game, player))) ||
              player[0x116] == 2);
@@ -2198,6 +2282,18 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     if (neutral_release) {
         yaw = gun_return.shown_yaw;
         pitch = gun_return.shown_pitch;
+        if (gun_return.excess_pitch != 0.f && (state & 0xfcffu) == 0 && mode == CHASE) {
+            // The lowering animation may itself last longer than the normal
+            // handoff. Start when walking actually takes control and advance
+            // once per input tick, including when rendering twice in a tick.
+            float excess = gun_return.excess_pitch;
+            gun_return.blend_time += dt * (epoch - gun_return.epoch);
+            float t = __builtin_fminf(1.f, gun_return.blend_time / (8.f + 48.f*__builtin_fabsf(excess)));
+            float end = excess > 0.f ? .30469265f : -1.0159853f;
+            pitch = end + excess * (1.f - t*t*(3.f - 2.f*t));
+            if (t == 1.f)
+                gun_return.excess_pitch = 0.f;
+        }
         set_view_ray(eye, target, yaw, pitch, length);
     }
     if (gun_return.manual) {

@@ -1671,6 +1671,8 @@ def main():
     m.wq(MAIN + 0xb25dc0, stick)
 
     gravity = (0., 0., 0.)
+    at_rest = False
+    rest_queries = []
     def stub(uc, address, *_):
         nonlocal camera_calls
         x0 = uc.reg_read(UC_ARM64_REG_X0)
@@ -1698,6 +1700,11 @@ def main():
             m.ww(x0, 23)
             m.ww(x1, 1)
             result = 0
+        elif address == sdk + 0x4db230:
+            assert int.from_bytes(u.mem_read(x1, 4), 'little') == 23
+            m.w(x0, bytes([at_rest]))
+            rest_queries.append(sequence)
+            result = 0
         elif address == sdk + 0x4db220:
             m.wq(x0 + 8, sequence)
             m.w(x0 + 0x10, struct.pack('<3f', *gravity))
@@ -1713,7 +1720,7 @@ def main():
 
     for address in (MAIN + 0x25f680, MAIN + 0x2b5a68, MAIN + 0x14f30, MAIN + 0x17f40,
                     *(sdk + x for x in
-                   (0x4dabc0, 0x4db110, 0x4db120, 0x4db130, 0x4db220))):
+                   (0x4dabc0, 0x4db110, 0x4db120, 0x4db130, 0x4db220, 0x4db230))):
         u.hook_add(UC_HOOK_CODE, stub, begin=address, end=address)
 
     def run(site, registers=()):
@@ -1878,6 +1885,73 @@ def main():
     m.wf(scope + 0xc8, 45.)
     m.w(stick, struct.pack('<ii4I', *stick_data))
     print('PASS both rifle lenses retain horizontal and vertical screen speed across zoom')
+
+    # Use the installed poll and native pitch consumer. Gravity changes with
+    # an actual tilt, whereas an offset on a controller at rest adds only rate.
+    m.w(G + 0x503c, bytes([0]))
+    m.ww(G + 0x78, 0)
+    m.ww(G + 0x5028, 1200)
+    m.ww(P + 0x114, 0x01010600)
+    m.ww(pad_settings, 0)
+    def pitch_samples(raw_rate, true_rate, rest, frames):
+        nonlocal gravity, pitch_rate, yaw_rate, at_rest
+        pitch_rate, yaw_rate, at_rest = raw_rate, 0., rest
+        out = []
+        for tick in range(frames):
+            angle = true_rate*(tick+1)*2.*math.pi/30.
+            gravity = (0., math.sin(angle), math.cos(angle))
+            frame(10)
+            for register, value in ((UC_ARM64_REG_X0,MAIN), (UC_ARM64_REG_X1,P),
+                                    (UC_ARM64_REG_X2,1), (UC_ARM64_REG_X30,STOP)):
+                u.reg_write(register, value)
+            u.emu_start(MAIN + MODDELTA + m.sym['crm_apply_aim_motion'], STOP, count=8000)
+            delta = m.rf(MAIN + MODDELTA + m.sym['crm_weapon_pitch_delta'] + 4)
+            out.append(math.degrees(delta/(1.34*.6366197724)))
+        return out
+    for slot, handler in ((2, 0x31cc60), (11, 0x3270f0), (12, 0x3270f0)):
+        m.w(G + 0x5034, bytes([slot]))
+        m.wq(MAIN + 0x1265a28, MAIN + handler)
+        for sign in (-1,1):
+            m.ww(settings, 0)
+            frame(10)
+            m.ww(settings, 1 | 5 << 8)
+            rest_queries.clear()
+            assert not any(pitch_samples(0., 0., True, 45)) and not rest_queries
+            # Eden flags even a pure stationary sensor offset as moving. Its
+            # gravity stays fixed; no physical pitch of this size took place.
+            live = pitch_samples(sign*.012, 0., False, 90)
+            assert not any(live) and rest_queries
+            biased = pitch_samples(sign*.012, 0., True, 120)
+            assert not any(biased)
+            for speed in (-.06, .06):
+                fast = pitch_samples(speed, speed, False, 30)
+                assert abs(sum(fast) - math.copysign((abs(speed) - .006)*360., speed)) < .01
+            assert not any(pitch_samples(0., 0., True, 10))
+            rest_queries.clear()
+            for direction in (-1, 1):
+                rest_queries.clear()
+                slight = direction*.7/360.
+                tracked = pitch_samples(sign*.012 + slight, slight, False, 100)
+                assert direction*sum(tracked[-30:]) > .4 and not rest_queries, (slot, sign, direction)
+                # The raw HID rate can be exactly zero during a physical tilt.
+                micro = pitch_samples(0., slight, True, 100)
+                assert direction*sum(micro[-30:]) > .4, (slot, sign, direction)
+                assert abs(sum(pitch_samples(0., 0., True, 30))) < .001
+            m.ww(settings, 0)
+            frame(10)
+            m.ww(settings, 1 | 5 << 8)
+            small = sign*.7/360.
+            assert not any(pitch_samples(small, 0., True, 60)) and not rest_queries
+            micro = pitch_samples(0., small, True, 150)
+            # Cross multiple .75 s zero-point windows without dropping a
+            # frame of a sustained true tilt whose raw HID rate is absent.
+            assert all(sign*x > .01 for x in micro[-90:]) and not rest_queries
+            assert abs(sum(micro[-90:]) - sign*2.1) < .03
+            tracked = pitch_samples(sign*.012, sign*.012, True, 100)
+            assert sign*sum(tracked[-30:]) > 2.1 and not rest_queries
+    m.ww(settings, 0)
+    frame(10)
+    print('PASS pistol, TMP and Chicago stationary offsets, exact zero, hardware-filtered slow tilt, false rest flags and re-pair')
 
     # Turn the tilted controller in both directions. Measure the same optical
     # angle in the ordinary and scoped routines even with the real stick active.

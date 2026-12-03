@@ -14,6 +14,7 @@ enum {
     SDK_SENSOR_START = 0x4db120,
     SDK_SENSOR_STOP = 0x4db130,
     SDK_SENSOR_STATE = 0x4db220,
+    SDK_SENSOR_AT_REST = 0x4db230,
     PLAYER = 0x113b398,
     CAMERA_MODE = 0x113176c,
     SCOPE_CAMERA = 0x1131ec8,
@@ -53,6 +54,13 @@ static struct {
     AimMotion pending, applied;
 } motion;
 
+// Track pitch separately from yaw: gravity supplies an independent reference
+// for tilting a controller, but gives no reference for a turn around vertical.
+static struct {
+    float offset, gy, gz, first_rate, accumulated, seconds, fine_motion;
+    float prev_y, prev_z, tilt_rate, peak_tilt;
+} pitch_zero;
+
 // One delta for each native pitch consumer, cleared at the next sample.
 __attribute__((visibility("hidden"))) float crm_weapon_pitch_delta[2];
 
@@ -76,6 +84,7 @@ static void stop_sensor(void)
         ((SensorFn)(motion.sdk + SDK_SENSOR_STOP))(&motion.handle);
     motion.started = 0;
     motion.seeded = 0;
+    __builtin_memset(&pitch_zero, 0, sizeof(pitch_zero));
 }
 
 static uint32_t controller_style(uint32_t id)
@@ -118,6 +127,84 @@ static float usable_rate(float rate)
     if (!(magnitude > .006f && magnitude <= 8.f))
         return 0.f;
     return __builtin_copysignf(magnitude - .006f, rate);
+}
+
+static void reset_pitch_window(void)
+{
+    pitch_zero.fine_motion = pitch_zero.seconds = 0.f;
+    pitch_zero.prev_y = pitch_zero.prev_z = pitch_zero.tilt_rate = 0.f;
+}
+
+static float pitch_rate(const MotionSample *sample, float dt)
+{
+    const float raw = sample->rate[0];
+    float gy = sample->acceleration[1], gz = sample->acceleration[2];
+    float yz2 = gy*gy + gz*gz, g2 = yz2 + sample->acceleration[0]*sample->acceleration[0];
+    // A sensor may drop its idle bias as soon as a larger turn starts.
+    // Fade the correction out before returning to the normal response.
+    float weight = __builtin_fminf(1.f, __builtin_fmaxf(0.f, (.025f - __builtin_fabsf(raw)) / .007f));
+    float corrected = raw == 0.f ? 0.f : raw - pitch_zero.offset * weight;
+    // Gravity cannot resolve pitch around a near-vertical controller axis,
+    // during strong linear acceleration, or in a fast combined-axis swing.
+    if (!(g2 > .90f && g2 < 1.10f && yz2 > .64f && dt > .0001f &&
+          __builtin_fabsf(sample->rate[1]) < .02f && __builtin_fabsf(sample->rate[2]) < .02f &&
+          __builtin_fabsf(raw) < .025f)) {
+        reset_pitch_window();
+        return usable_rate(corrected);
+    }
+    float inv = 1.f / __builtin_sqrtf(yz2);
+    gy *= inv;
+    gz *= inv;
+    float step = pitch_zero.prev_z*gy - pitch_zero.prev_y*gz;
+    // Sample-to-sample pitch is small here, so sin(delta) suffices. A reset
+    // or bump can change gravity discontinuously without rotating the pad.
+    float tilt_rate = step / (6.28318531f * dt);
+    if (__builtin_fabsf(tilt_rate) > .035f) {
+        reset_pitch_window();
+        step = tilt_rate = 0.f;
+    }
+    pitch_zero.prev_y = gy;
+    pitch_zero.prev_z = gz;
+    pitch_zero.tilt_rate += (tilt_rate - pitch_zero.tilt_rate) * (dt / (.06f + dt));
+    pitch_zero.fine_motion = __builtin_fmaxf(0.f, pitch_zero.fine_motion - dt);
+    if (pitch_zero.seconds == 0.f || __builtin_fabsf(raw - pitch_zero.first_rate) > .004f) {
+        pitch_zero.gy = gy;
+        pitch_zero.gz = gz;
+        pitch_zero.first_rate = raw;
+        pitch_zero.accumulated = pitch_zero.seconds = pitch_zero.peak_tilt = 0.f;
+    }
+    pitch_zero.accumulated += raw * dt;
+    pitch_zero.seconds += dt;
+    float tilt = pitch_zero.gz*gy - pitch_zero.gy*gz;
+    pitch_zero.peak_tilt = __builtin_fmaxf(pitch_zero.peak_tilt, __builtin_fabsf(tilt));
+    if (__builtin_fabsf(tilt) > .003f && tilt*pitch_zero.tilt_rate > 0.f)
+        pitch_zero.fine_motion = .8f;
+    if (pitch_zero.seconds >= .75f) {
+        float mean = pitch_zero.accumulated / pitch_zero.seconds;
+        if (pitch_zero.peak_tilt < .003f && __builtin_fabsf(mean - pitch_zero.offset) > .0035f) {
+            uint8_t at_rest = 0;
+            typedef uint32_t (*RestFn)(uint8_t *, const uint32_t *);
+            uint32_t result = ((RestFn)(motion.sdk + SDK_SENSOR_AT_REST))(&at_rest, &motion.handle);
+            // Some sources derive their rest flag from this same biased
+            // gyro. A claimed turn over 1.5 degrees with less than .17 degrees
+            // of gravity travel independently establishes a stationary pitch.
+            float missing = __builtin_fabsf(pitch_zero.accumulated - pitch_zero.offset*pitch_zero.seconds);
+            if ((!result && at_rest) || missing > (1.5f/360.f))
+                pitch_zero.offset = mean;
+        }
+        pitch_zero.seconds = 0.f;
+    }
+    if (pitch_zero.fine_motion == 0.f && __builtin_fabsf(corrected) < .018f)
+        return 0.f;
+    if (raw == 0.f || __builtin_fabsf(corrected) < .006f ||
+        (__builtin_fabsf(pitch_zero.tilt_rate) < .006f && __builtin_fabsf(corrected) < .018f)) {
+        // Eden and some controllers quantize the slow angular velocity to
+        // zero while still reporting the changing direction of gravity.
+        if (step == 0.f || pitch_zero.fine_motion == 0.f)
+            return 0.f;
+        return pitch_zero.tilt_rate;
+    }
+    return usable_rate(corrected);
 }
 
 static int aim_mode(uintptr_t main, uintptr_t player)
@@ -224,8 +311,11 @@ void crm_gyro_sample(uintptr_t main)
     int seeded = motion.seeded;
     motion.sequence = sample.sequence;
     motion.seeded = 1;
-    if (!mode || !seeded || sample.sequence <= previous)
+    if (!mode || !seeded || sample.sequence <= previous) {
+        if (!mode || !seeded || sample.sequence < previous)
+            reset_pitch_window();
         return;
+    }
 
     float elapsed = game ? *(const float *)(game + 0xa4) : 0.0f;
     if (!(elapsed > 0.0f && elapsed <= 3.0f))
@@ -234,12 +324,16 @@ void crm_gyro_sample(uintptr_t main)
     // controller cannot release a backlog of motion into a new frame.
     float seconds = elapsed / 30.f;
     uint64_t gap = sample.sequence - previous;
-    if (gap > 32 || sample.interval_ns > 100000000)
+    if (gap > 32 || sample.interval_ns > 100000000) {
+        reset_pitch_window();
         return;
+    }
     if (sample.interval_ns) {
         float measured = (float)sample.interval_ns * (float)gap * 1.e-9f;
-        if (measured > .1f)
+        if (measured > .1f) {
+            reset_pitch_window();
             return;
+        }
         seconds = measured;
     }
     float gain = 6.28318531f * seconds *
@@ -253,7 +347,7 @@ void crm_gyro_sample(uintptr_t main)
     if (norm > .49f && norm < 1.69f && __builtin_fabsf(nominal) > .20f)
         yaw_rate = (gy*sample.rate[1] + gz*sample.rate[2]) *
                    __builtin_copysignf(1.f / __builtin_sqrtf(norm), nominal);
-    motion.pending = (AimMotion){usable_rate(yaw_rate)*gain, usable_rate(sample.rate[0])*gain};
+    motion.pending = (AimMotion){usable_rate(yaw_rate)*gain, pitch_rate(&sample, seconds)*gain};
 }
 
 void crm_gyro_report(float result[3])

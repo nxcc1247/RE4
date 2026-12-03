@@ -226,6 +226,7 @@ def main():
                             (0x5f12e8, 0x38696909, 'crm_restore_role'),
                             (0x24254, 0x14135c04, 'crm_ready_blend_first_beam'),
                             (0x519d14, 0xb9004d0c, 'crm_machine_draw_manual'),
+                            (0x33ecac, 0x290226c8, 'crm_machine_sway_copy'),
                             (0x51dbb4, 0x3500310d, 'crm_ready_blend_handoff'),
                             (0x51d1c4, 0x710c01bf, 'crm_turn_gun_wait'),
                             (0x6162b4, 0x710c011f, 'crm_turn_knife_entry')):

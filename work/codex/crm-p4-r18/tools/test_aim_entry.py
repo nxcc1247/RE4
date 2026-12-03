@@ -587,8 +587,157 @@ def test_prl_sight(package, module):
     print('PASS P.R.L. actual short cone and long beam high/level/low, distance, wall behind muzzle and ownership')
 
 
+def test_scope_holster(package, module):
+    m = M(package, module)
+    u = m.uc
+    scope, eye, target = P+0x15000, P+0x7400, P+0x7420
+    tr, pin, vertical = MAIN+0xb2cc40, MAIN+0xb2c740, MAIN+0xb2c800
+    m.ww(G+0x28, 3)
+    m.ww(G+0x5020, 0x103)
+    m.ww(G+0x5028, 1200)
+    m.wf(G+0xa4, 1.)
+    m.wq(MAIN+0x1131ec8, scope)
+    m.wf(scope+0x13c, .25)
+    m.wq(MAIN+0x124ec48, 0)
+    manual_pad = P+0x7000
+    m.w(manual_pad, struct.pack('<II', 0x52800020, 0xd65f03c0))  # manual() returns true
+    stick_at = MAIN+MODDELTA+m.sym['crm_aim_stick_axis']
+    def stick_axis(uc, _address, _size, _data):
+        value = -.25 if uc.reg_read(reg.UC_ARM64_REG_W1) else .5
+        uc.reg_write(reg.UC_ARM64_REG_S0, struct.unpack('<I',struct.pack('<f',value))[0])
+        uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
+    u.hook_add(UC_HOOK_CODE, stick_axis, begin=stick_at, end=stick_at)
+    def call(name, *args):
+        for i, value in enumerate(args):
+            u.reg_write(reg.UC_ARM64_REG_X0+i, value)
+        u.reg_write(reg.UC_ARM64_REG_LR, STOP)
+        u.emu_start(MAIN+MODDELTA+m.sym[name], STOP, count=10000)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP
+        return u.reg_read(reg.UC_ARM64_REG_W0)
+    def sight(yaw,pitch):
+        return (math.sin(yaw)*math.cos(pitch), math.sin(pitch), math.cos(yaw)*math.cos(pitch))
+    def render(native_ray=None, manual=0):
+        start = (100.,500.,-350.)
+        end = tuple(a+1000*b for a,b in zip(start, native_ray or sight(.14,-.35)))
+        m.w(eye, struct.pack('<3f', *start))
+        m.w(target, struct.pack('<3f', *end))
+        applied = call('crm_gun_return_view', MAIN, eye, target, eye, target, manual)
+        assert tuple(struct.unpack('<3f',u.mem_read(eye,12))) == start
+        end = struct.unpack('<3f',u.mem_read(target,12))
+        return applied, [(b-a)/1000 for a,b in zip(start,end)]
+    for n, (handler, slot, pitch) in enumerate(((0x333df0,13,.18), (0x332cc0,9,-.55), (0x333df0,10,.24))):
+        for interruption in ('none','stick','damage','cutscene','room','equip','reaim','recenter'):
+            yaw = -1.57
+            ray = sight(yaw,pitch)
+            base = 10000+1000*n
+            m.wq(MAIN+0x1265a28, MAIN+handler)
+            m.w(G+0x5034, bytes([slot]))
+            m.ww(G+0x5020, 0x103)
+            m.ww(G+0x1a8, 0)
+            m.ww(G+0x5090, 0x3088150)
+            m.ww(tr+12, base)
+            m.ww(pin+4,0)
+            m.ww(vertical+4,0)
+            m.w(MAIN+0x113176c,b'\x10')
+            m.ww(P+0x114, 0x1010600)
+            m.wq(MAIN+0x124ec50, 16)
+            m.ww(MAIN+0xb2ce6c,0)
+            for i, v in enumerate(ray):
+                m.wf(G+0xa8+16*i+8,-v)
+            for tick in (base,base+1):
+                m.ww(MAIN+0xb2c7e0,tick)
+                call('crm_remember_aim_entry',MAIN)
+            m.wq(MAIN+0x124ec50, 16 if interruption=='reaim' else 0)
+            m.w(MAIN+0x113176c,b'\x0a')
+            m.ww(G+0x5090, 0x3080110)
+            if interruption == 'room': m.ww(G+0x5020, 0x104)
+            if interruption == 'equip': m.wq(MAIN+0x1265a28, MAIN+0x31cc60)
+            if interruption == 'cutscene': m.ww(G+0x1a8, 0x80000000)
+            if interruption == 'recenter':
+                rear = MAIN+0xb2cde0
+                m.wq(rear+0x58,P)
+                m.ww(rear+0x60,0x103)
+                m.ww(rear+0x64,base)
+                m.ww(rear+0x68,1)
+                m.ww(rear+0x8c,1)
+            for frame in range(1,74 if interruption=='none' else 2):
+                free = frame >= 70
+                m.ww(MAIN+0xb2c7e0,base+1+frame)
+                m.ww(P+0x114, 0x10001 if interruption=='damage' else 0x10000 if free else 0x1030600)
+                if free:
+                    m.wq(tr,P)
+                    m.ww(tr+8,0x103)
+                    m.ww(tr+0x24,0)
+                    for off in (pin,vertical):
+                        m.wq(off+8,P)
+                        m.ww(off+4,1)
+                call('crm_remember_aim_entry',MAIN)
+                active, shown = render(manual=manual_pad if interruption=='stick' else 0)
+                if interruption=='stick':
+                    expected = sight(yaw-.025, pitch-.005)
+                    assert active and math.dist(shown,expected)<.001, (slot,shown,expected)
+                    # A second render in the same input tick must not turn twice.
+                    active, again = render(manual=manual_pad)
+                    assert active and math.dist(shown,again)<.001
+                elif interruption!='none':
+                    assert not active, (handler,interruption)
+                else:
+                    assert active and math.dist(shown,ray)<.001, (slot,frame,shown,ray)
+                    if free:
+                        assert abs(m.rf(pin+0x10)-yaw)<.001
+                        assert abs(m.rf(vertical)-(math.sin(pitch)+.35)/(.65 if math.sin(pitch)+.35>=0 else .5))<.001
+            if interruption == 'none':
+                # Once the native orbit matches the last picture, release its
+                # two axes so the next camera movement responds normally.
+                m.ww(MAIN+0xb2c7e0,base+75)
+                call('crm_remember_aim_entry',MAIN)
+                render(ray)
+                m.ww(MAIN+0xb2c7e0,base+76)
+                call('crm_remember_aim_entry',MAIN)
+                assert not render()[0]
+    print('PASS scoped launcher and rifles retain the last sight through a 70-tick holster, seed both free axes, and drop stale owners')
+    # Drive the shoulder capture and its published render through the exact
+    # 48-tick boundary that snapped the Chicago's last aim to the walking limit.
+    for ix, (slot, handler, initial, dt) in enumerate((
+            (12,0x3270f0,math.radians(23.0282),.5), (2,0x31cc60,-1.32,.5),
+            (15,0x31cc60,1.38,1.), (11,0x3270f0,.15,.5))):
+        epoch = 19000+300*ix
+        yaw = .24
+        goal = min(math.asin(.3),max(math.asin(-.85),initial))
+        m.wf(G+0xa4,dt)
+        m.wq(MAIN+0x1265a28,MAIN+handler)
+        m.w(G+0x5034,bytes([slot]))
+        m.ww(G+0x1a8,0)
+        m.ww(G+0x5090,0x3080110)
+        m.wq(MAIN+0x124ec50,16)
+        m.ww(MAIN+0xb2c7e0,epoch)
+        m.ww(P+0x114,0x1010600)
+        for i, v in enumerate(sight(yaw,initial)):
+            m.wf(G+0xa8+16*i+8,-v)
+            m.wf(G+0xa8+16*i+12, m.rf(P+0xa4+4*i)+(1450. if i==1 else 0.))
+        call('crm_gun_entry_seed',P,G,P+0x7300,MAIN)
+        active, shown = render(sight(yaw,initial))
+        assert active and math.dist(shown,sight(yaw,initial))<.001, (slot,active,shown)
+        m.wq(MAIN+0x124ec50,0)
+        previous = initial
+        for step in range(1,165):
+            m.ww(MAIN+0xb2c7e0,epoch+step)
+            m.ww(P+0x114,0x1030600 if step<20 else 0x10000)
+            active, shown = render(sight(yaw,goal))
+            value = math.asin(shown[1])
+            assert abs(value-previous)<.032*dt+.0001, (slot,step,previous,value)
+            assert abs(value-goal)<=abs(previous-goal)+.0001
+            assert math.dist(shown,render(sight(yaw,goal))[1])<.0001
+            if step<20:
+                assert abs(value-initial)<.0001
+            previous = value
+        assert not active and abs(previous-goal)<.0001
+    print('PASS Chicago and shoulder weapons join both free-look limits without a snap, even beyond 48 ticks')
+
+
 if __name__ == '__main__':
     package, module = map(Path, sys.argv[1:])
     main(package, module)
     test_buffered_optics(package, module)
     test_prl_sight(package, module)
+    test_scope_holster(package, module)

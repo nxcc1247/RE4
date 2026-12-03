@@ -143,6 +143,35 @@ crm_machine_draw_manual:
 1:  str w12, [x8, #0x4c]
 2:  b __module_start - (0x23b8000 - 0x519d18)
 
+// Only the ready controller's PlWepLockRand call uses the reduced idle
+// increments. Fire and all other users retain the weapon's original copy.
+.global crm_machine_sway_copy
+.hidden crm_machine_sway_copy
+crm_machine_sway_copy:
+    stp w8, w9, [x22, #0x10]
+    adrp x16, __module_start - (0x23b8000 - 0x33e000)
+    add x16, x16, #0x5f0
+    eor x16, x16, x30
+    cbnz x16, 1f
+    cbnz w1, 1f                  // native acquisition and impulse paths
+    adrp x16, __module_start - (0x23b8000 - 0x1265000)
+    ldr x16, [x16, #0xa28]
+    adrp x17, __module_start - (0x23b8000 - 0x327000)
+    add x17, x17, #0xf0
+    eor x16, x16, x17
+    cbnz x16, 1f
+    stp x0, x1, [sp, #-32]!
+    stp x9, x30, [sp, #16]
+    adrp x1, __module_start - 0x23b8000
+    add x2, x22, #8
+    mov x3, x19
+    mov x4, x20
+    bl crm_machine_held_sway
+    ldr w8, [x22, #0x10]         // PlWepLockRand keeps this value across fractional ticks
+    ldp x9, x30, [sp, #16]
+    ldp x0, x1, [sp], #32
+1:  b __module_start - (0x23b8000 - 0x33ecb0)
+
 // A strong stick or gyro input can request relative aiming on the very
 // first laser frame. Sample the changing bore until the native ready blend
 // finishes; locking the preceding pose makes the torso lurch one frame later.
