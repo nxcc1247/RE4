@@ -210,6 +210,7 @@ static struct {
     uint32_t room, generation, serial;
     float start_frame, ready_frame;
     Point initial_axis;
+    float machine_lift, cross_body;
 } grip_raise;
 
 static int same_raise(uintptr_t player, uintptr_t gun, const uint8_t *pose)
@@ -234,7 +235,12 @@ int crm_has_calibrated_grip(const uint8_t *game, uintptr_t player, uintptr_t mai
     return grip_raise.player != player || !same_raise(player, ready_gun(main, player), pose);
 }
 
-void crm_begin_raise_grip(uintptr_t main, uintptr_t player)
+static float unit_weight(float x)
+{
+    return __builtin_fminf(1.f, __builtin_fmaxf(0.f, x));
+}
+
+void crm_begin_raise_grip(uintptr_t main, uintptr_t player, float sight_y)
 {
     const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
     grip_raise.player = player;
@@ -245,7 +251,62 @@ void crm_begin_raise_grip(uintptr_t main, uintptr_t player)
     uintptr_t handler = *(const uintptr_t *)(main + HANDLER) - main;
     // First laser in the handgun and machine-gun controllers (native FCV units).
     grip_raise.ready_frame = handler == HANDGUN_MOVE ? 4.f : 6.f;
+    // A deep downward raise starts at the visible low grip. Near level and
+    // above, let the equipped gun's own shoulder motion lift both wrists.
+    grip_raise.machine_lift = handler == MACHINE_MOVE ? unit_weight(1.f + 2.f*sight_y) : -1.f;
+    grip_raise.cross_body = 0.f;
     grip_raise.start_frame = -1.f;
+}
+
+// The TMP is carried across the body while the Chicago starts facing ahead.
+// Measure that difference from the actual first pose. Following a changing
+// azimuth while correcting elevation can make the wrists kick the other way.
+static int machine_raise_target(const Point *muzzle, const Point *far, const Point *delta,
+                                float reach, float t, int first, Point *goal)
+{
+    const Point *start = &grip_raise.initial_axis;
+    float rx = far->x - muzzle->x, ry = far->y - muzzle->y, rz = far->z - muzzle->z;
+    float current_flat = __builtin_sqrtf(rx*rx + rz*rz);
+    float start_flat = __builtin_sqrtf(start->x*start->x + start->z*start->z);
+    float target_flat = __builtin_sqrtf(delta->x*delta->x + delta->z*delta->z);
+    if (!(current_flat > 1.f && start_flat > .001f && target_flat > .001f)) return 0;
+    float nx = rx/current_flat, nz = rz/current_flat;
+    float sx = start->x/start_flat, sz = start->z/start_flat;
+    float tx = delta->x/target_flat, tz = delta->z/target_flat;
+    if (first)
+        grip_raise.cross_body = unit_weight(4.f*(1.f - sx*tx - sz*tz));
+    float cross = grip_raise.cross_body, lift = grip_raise.machine_lift;
+    float anchor = (1.f-lift)*(1.f-cross) + lift*cross;
+    nx += anchor*(sx-nx);
+    nz += anchor*(sz-nz);
+    float norm = __builtin_sqrtf(nx*nx + nz*nz);
+    if (!(norm > .001f)) return 0;
+
+    // Delay the heading correction while a sideways grip comes forward.
+    // Both curves finish at the first native beam, independent of frame rate.
+    float eased = t*t*(3.f - 2.f*t);
+    float delayed = t*t/(1.f-t+t*t);
+    float azimuth = eased + lift*(delayed-eased);
+    float elevation = eased + lift*(delayed-eased + cross*(t-delayed));
+    float x = (1.f-azimuth)*nx/norm + azimuth*tx;
+    float z = (1.f-azimuth)*nz/norm + azimuth*tz;
+    float horizontal = __builtin_sqrtf(x*x + z*z);
+    float raw_y = ry/__builtin_sqrtf(current_flat*current_flat + ry*ry);
+    float target_y = delta->y/reach;
+    // A native wrist can pass through level even when raising away from it.
+    // Borrow only the part of that motion that approaches this sightline.
+    raw_y = __builtin_fminf(__builtin_fmaxf(start->y, target_y),
+                            __builtin_fmaxf(__builtin_fminf(start->y, target_y), raw_y));
+    float y = start->y + lift*lift*(1.f-.5f*cross)*(raw_y-start->y);
+    float flat = (1.f-elevation)*__builtin_sqrtf(__builtin_fmaxf(0.f, 1.f-y*y)) +
+                 elevation*target_flat/reach;
+    y += elevation*(target_y-y);
+    float length = __builtin_sqrtf(flat*flat + y*y);
+    if (!(horizontal > .001f && length > .001f)) return 0;
+    float scale = reach/length;
+    *goal = (Point){muzzle->x + scale*flat*x/horizontal, muzzle->y + scale*y,
+                    muzzle->z + scale*flat*z/horizontal};
+    return 1;
 }
 
 int crm_raise_grip_target(uintptr_t main, uintptr_t player, uintptr_t gun,
@@ -259,7 +320,8 @@ int crm_raise_grip_target(uintptr_t main, uintptr_t player, uintptr_t gun,
     float frame = *(const float *)(player + 0x2fc);
     if (!(frame >= 0.f && frame < 255.f))
         return 0;
-    if (grip_raise.start_frame < 0.f) {
+    int first = grip_raise.start_frame < 0.f;
+    if (first) {
         // A ready clip seen without the preceding draw already has its own aim.
         if (*(const uint8_t *)(player + 0x116) != 0 || frame >= grip_raise.ready_frame)
             return 0;
@@ -276,11 +338,13 @@ int crm_raise_grip_target(uintptr_t main, uintptr_t player, uintptr_t gun,
     float t = (frame - grip_raise.start_frame) / (grip_raise.ready_frame - grip_raise.start_frame);
     if (!(t >= 0.f && t < 1.f))
         return 0;
-    t *= t * (3.f - 2.f*t);
     Point delta = {goal->x - muzzle->x, goal->y - muzzle->y, goal->z - muzzle->z};
     float reach = __builtin_sqrtf(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
     if (!(reach > 30.f && reach < 1.e6f))
         return 0;
+    if (grip_raise.machine_lift >= 0.f)
+        return machine_raise_target(muzzle, far, &delta, reach, t, first, goal);
+    t *= t * (3.f - 2.f*t);
     // Mixing endpoints at equal distance makes the direction approach the
     // live target monotonically. At t=1 the original collision point is exact.
     const Point *start = &grip_raise.initial_axis;

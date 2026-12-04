@@ -283,6 +283,8 @@ def check_raised_bore(m):
             from test_c6_special import MODDELTA
             u.reg_write(arm.UC_ARM64_REG_X0,MAIN)
             u.reg_write(arm.UC_ARM64_REG_X1,P)
+            sight_y = direction(goal)[1]
+            u.reg_write(arm.UC_ARM64_REG_S0, struct.unpack('<I', struct.pack('<f', sight_y))[0])
             u.reg_write(arm.UC_ARM64_REG_LR,STOP)
             u.emu_start(MAIN+MODDELTA+m.sym['crm_begin_raise_grip'],STOP,count=500)
         vec(stack,origin);vec(stack+16,point(bore));vec(stack+32,point(goal));vec(stack+64,origin)
@@ -493,20 +495,15 @@ def check_machine_grip_mixer(m, hook):
         m.w(G+0x5034,bytes([slot]))
         draw=arc+struct.unpack_from('<I',archive,0x68)[0]
         ready=arc+struct.unpack_from('<I',archive,0x6c)[0]
-        for site in (0x327da8,0x327dfc):
-            args=[P+0x400,P,draw,draw,draw,0,3,0]
-            for r,v in zip(regs,args):u.reg_write(r,v)
-            m.w(P + 0x300,struct.pack('<H',70))
-            hook(site)
-            assert [u.reg_read(r) for r in regs[2:8]]==[ready,ready,ready,0,24,0], (slot,hex(site),hex(ready),[hex(u.reg_read(r)) for r in regs[2:8]])
-            assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==frames
-        for elevation in (0., .3):
+        args=[P+0x400,P,draw,draw,draw,0,3,0]
+        for elevation in (-.5, -.09, -.08, 0., .08, .09, .3):
             m.wf(capture+60,elevation)
-            for r,v in zip(regs,args):u.reg_write(r,v)
-            m.w(P+0x300,struct.pack('<H',70))
-            hook(0x327da8)
-            assert u.reg_read(regs[2])==draw  # original main draw, including Chicago's original elevation lane
-            assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==70
+            for site in (0x327da8,0x327dfc):
+                for r,v in zip(regs,args):u.reg_write(r,v)
+                m.w(P + 0x300,struct.pack('<H',70))
+                hook(site)
+                assert [u.reg_read(r) for r in regs[2:8]]==[ready,ready,ready,0,24,0], (slot,hex(site),elevation)
+                assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==frames
         m.wf(capture+60,-.5)
         # A mismatched archive or stale handoff keeps the original mixer.
         m.ww(arc + 0x7c,0)

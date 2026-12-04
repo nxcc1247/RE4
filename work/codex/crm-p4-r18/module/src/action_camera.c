@@ -254,7 +254,7 @@ static int same_motion_channels(const uint16_t *first, const uint16_t *second, i
     return 1;
 }
 
-void crm_begin_raise_grip(uintptr_t main, uintptr_t player);
+void crm_begin_raise_grip(uintptr_t main, uintptr_t player, float sight_y);
 
 /* The retail mixer owns two independent samplers. Keep the actual draw clip
  * and its event clock in the main sampler. The secondary sampler supplies
@@ -290,9 +290,9 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
     const uint16_t *base = model_motion(arc, first, player[0x11a]);
     const uint16_t *hi = model_motion(arc, up, player[0x11a]);
     const uint16_t *lo = model_motion(arc, down, player[0x11a]);
-    // Preserve the existing relative motion of level and upward raises.
+    // Use one continuous grip path through level; selecting a different
+    // clip on either side of a small camera angle changes both hands at once.
     if (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12) &&
-        draw_view.dir[1] < -.08715574f &&  // captured sightline points more than five degrees down
         base == draw && draw == tracks[1] && draw == tracks[2] && !tracks[3]) {
         const uint16_t *ready = model_motion(arc, 0x6c/4, player[0x11a]);
         if (ready && hi && lo && draw[0] >= 6 && ready[0] >= draw[0] &&
@@ -303,12 +303,12 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
             // the chest solver elevate the whole grip only once. The upper
             // lanes for genuine manual aim resume at the normal ready state.
             tracks[0] = tracks[1] = tracks[2] = ready;
-            crm_begin_raise_grip(main, (uintptr_t)player);
+            crm_begin_raise_grip(main, (uintptr_t)player, draw_view.dir[1]);
             return 0x100 | 24;  // keep the outgoing draw's event length
         }
     }
     if (base == draw && handler == 0x31cc60)
-        crm_begin_raise_grip(main, (uintptr_t)player);
+        crm_begin_raise_grip(main, (uintptr_t)player, draw_view.dir[1]);
     if (base != draw || !hi || !lo || draw[0] < 2 || hi[0] < draw[0] || hi[0] != lo[0] ||
         !same_motion_channels(base, hi, 0) || !same_motion_channels(hi, lo, 0))
         return 0;
