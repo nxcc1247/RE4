@@ -72,7 +72,9 @@ crm_ready_grip_source:
     // Other rigs use the caller's native gun matrix and chest joint instead.
     stp x0, x1, [sp, #-32]!
     stp x8, x30, [sp, #16]
+    mov x1, x0
     mov x0, x8
+    adrp x2, __module_start - 0x23b8000
     bl crm_has_calibrated_grip
     mov w9, w0
     ldp x8, x30, [sp, #16]
@@ -200,16 +202,10 @@ crm_ready_blend_first_beam:
 // At the pre-laser warm solve x23 held the reference chest. It has already
 // been copied to x2 and is dead until the caller restores it on return. Use
 // it to tell the subsequent weight stage that the target already interpolates.
-.global crm_machine_raise_solve
-.hidden crm_machine_raise_solve
-crm_machine_raise_solve:
+.global crm_raise_grip_solve
+.hidden crm_raise_grip_solve
+crm_raise_grip_solve:
     mov x23, xzr
-    adrp x16, __module_start - (0x23b8000 - 0x1265000)
-    ldr x16, [x16, #0xa28]
-    adrp x17, __module_start - (0x23b8000 - 0x327000)
-    add x17, x17, #0xf0
-    eor x16, x16, x17
-    cbnz x16, 1f
     stp x0, x1, [sp, #-48]!
     stp x2, x3, [sp, #16]
     stp x5, x30, [sp, #32]
@@ -220,12 +216,12 @@ crm_machine_raise_solve:
     mov x1, x19
     mov x2, x21
     mov x3, x20
-    bl crm_machine_raise_target
+    bl crm_raise_grip_target
     mov w23, w0
     ldp x5, x30, [sp, #32]
     ldp x2, x3, [sp, #16]
     ldp x0, x1, [sp], #48
-1:  b __module_start - (0x23b8000 - 0x51ea14)
+    b __module_start - (0x23b8000 - 0x51ea14)
 
 // The two matched Ada holster assets raise the muzzle late in the draw.
 .global crm_handgun_warm_weight

@@ -155,6 +155,27 @@ entry crm_weapon_draw_turn
     b crm_native_draw_turn
 .size crm_weapon_draw_turn, .-crm_weapon_draw_turn
 
+entry crm_special_shoulder_draw
+    mov x1, x19
+    adrp x2, __module_start - 0x23b8000
+    b crm_special_shoulder_pitch
+.size crm_special_shoulder_draw, .-crm_special_shoulder_draw
+
+// Wep14 clears the two normalized aim samples after applying its draw FCV.
+// A scoped attachment or unowned draw still uses the retail clear. Preserve
+// NZCV from the cmp at 343b6c for its original b.ne at 343b78.
+entry crm_mine_clear_pitch
+    adrp x16, crm_mine_pitch_owner
+    add x16, x16, :lo12:crm_mine_pitch_owner
+    ldr x17, [x16]
+    eor x17, x17, x19
+    cbnz x17, 1f
+    str xzr, [x16]
+    ret
+1:  str xzr, [x21]
+    ret
+.size crm_mine_clear_pitch, .-crm_mine_clear_pitch
+
 // Scope construction clears the pitch after building the native local sight
 // vector. The regular scope update is the sole owner of both axes afterwards.
 entry crm_rifle_scope_entry

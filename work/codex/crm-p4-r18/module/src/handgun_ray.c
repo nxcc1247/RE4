@@ -51,13 +51,6 @@ static int machine_weapon(uintptr_t main, unsigned slot)
     return slot != CRM_MATILDA_SLOT && *(const uintptr_t *)(main + HANDLER) == main + MACHINE_MOVE;
 }
 
-int crm_has_calibrated_grip(const uint8_t *game)
-{
-    enum CrmCampaign campaign = crm_campaign(game);
-    return (campaign == CRM_CAMPAIGN_LEON || campaign == CRM_MERC_LEON) &&
-           crm_player_controls_available(game);
-}
-
 static uintptr_t ready_gun(uintptr_t main, uintptr_t player)
 {
     const void *game = *(const void *const *)(main + GAME);
@@ -208,63 +201,79 @@ static void recover_hit_laser(uintptr_t main, uintptr_t gun, Point *muzzle, Poin
     // chooses the FIRST obstacle. Fire and burst reuse the same native ray.
 }
 
-// The Wep11 draw clip briefly lifts the unloaded grip through level. Blending
+// Some draw clips move the grip through level before reaching a pitched target. Blending
 // a fraction of the changing clip's correction retains that reversal. Pick
 // the visible bore path once, and let the existing chest solver put both hands
 // and the weapon on its intermediate point. The first ready laser takes over.
 static struct {
     uintptr_t player, gun;
     uint32_t room, generation, serial;
-    float start_frame;
+    float start_frame, ready_frame;
     Point initial_axis;
-} machine_raise;
+} grip_raise;
 
-void crm_machine_begin_grip(uintptr_t main, uintptr_t player)
+static int same_raise(uintptr_t player, uintptr_t gun, const uint8_t *pose)
 {
-    const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
-    machine_raise.player = player;
-    machine_raise.gun = ready_gun(main, player);
-    machine_raise.serial = *(const uint32_t *)(pose + 0x1c);
-    machine_raise.room = *(const uint32_t *)(pose + 0x10);
-    machine_raise.generation = *(const uint32_t *)(pose + 0x14);
-    machine_raise.start_frame = -1.f;
+    return gun && grip_raise.player == player && grip_raise.gun == gun &&
+           *(const uintptr_t *)pose == player && *(const uintptr_t *)(pose + 8) == gun &&
+           grip_raise.serial == *(const uint32_t *)(pose + 0x1c) &&
+           grip_raise.room == *(const uint32_t *)(pose + 0x10) &&
+           grip_raise.generation == *(const uint32_t *)(pose + 0x14);
 }
 
-int crm_machine_raise_target(uintptr_t main, uintptr_t player, uintptr_t gun,
+int crm_has_calibrated_grip(const uint8_t *game, uintptr_t player, uintptr_t main)
+{
+    enum CrmCampaign campaign = crm_campaign(game);
+    if ((campaign != CRM_CAMPAIGN_LEON && campaign != CRM_MERC_LEON) ||
+        !crm_player_controls_available(game))
+        return 0;
+    // This table was measured with the handgun already raised. During the
+    // draw the retail fallback instead obtains the current gun marker and
+    // chest from the animated model, so both inputs belong to this frame.
+    const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
+    return grip_raise.player != player || !same_raise(player, ready_gun(main, player), pose);
+}
+
+void crm_begin_raise_grip(uintptr_t main, uintptr_t player)
+{
+    const uint8_t *pose = (const uint8_t *)(main + AIM_POSE);
+    grip_raise.player = player;
+    grip_raise.gun = ready_gun(main, player);
+    grip_raise.serial = *(const uint32_t *)(pose + 0x1c);
+    grip_raise.room = *(const uint32_t *)(pose + 0x10);
+    grip_raise.generation = *(const uint32_t *)(pose + 0x14);
+    uintptr_t handler = *(const uintptr_t *)(main + HANDLER) - main;
+    // First laser in the three original player controllers (native FCV units).
+    grip_raise.ready_frame = handler == HANDGUN_MOVE ? 4.f : handler == MACHINE_MOVE ? 6.f : 10.f;
+    grip_raise.start_frame = -1.f;
+}
+
+int crm_raise_grip_target(uintptr_t main, uintptr_t player, uintptr_t gun,
                              const uint8_t *pose, const Point *muzzle,
                              const Point *far, Point *goal)
 {
-    unsigned slot = equipped_slot(main);
-    if ((slot != 11 && slot != 12) || !machine_weapon(main, slot) ||
-        ready_gun(main, player) != gun || !gun || pose != (const uint8_t *)(main + AIM_POSE) ||
-        *(const uintptr_t *)pose != player || *(const uintptr_t *)(pose + 8) != gun ||
+    if (pose != (const uint8_t *)(main + AIM_POSE) || !same_raise(player, gun, pose) ||
+        ready_gun(main, player) != gun || !grip_raise.serial ||
         *(const uint32_t *)(pose + 0x18) != 2 || *(const uint8_t *)(player + 0x116) > 1)
         return 0;
-
-    uint32_t serial = *(const uint32_t *)(pose + 0x1c);
-    uint32_t room = *(const uint32_t *)(pose + 0x10);
-    uint32_t generation = *(const uint32_t *)(pose + 0x14);
     float frame = *(const float *)(player + 0x2fc);
-    if (!serial || !(frame >= 0.f && frame < 255.f))
+    if (!(frame >= 0.f && frame < 255.f))
         return 0;
-    if (machine_raise.player != player || machine_raise.gun != gun || machine_raise.serial != serial ||
-        machine_raise.room != room || machine_raise.generation != generation)
-        return 0;
-    if (machine_raise.start_frame < 0.f) {
+    if (grip_raise.start_frame < 0.f) {
         // A ready clip seen without the preceding draw already has its own aim.
-        if (*(const uint8_t *)(player + 0x116) != 0 || frame >= 6.f)
+        if (*(const uint8_t *)(player + 0x116) != 0 || frame >= grip_raise.ready_frame)
             return 0;
         Point ray = {far->x - muzzle->x, far->y - muzzle->y, far->z - muzzle->z};
         float length = __builtin_sqrtf(ray.x*ray.x + ray.y*ray.y + ray.z*ray.z);
         if (!(length > 10.f && length < 1.e6f))
             return 0;
-        machine_raise.initial_axis = (Point){ray.x/length, ray.y/length, ray.z/length};
-        machine_raise.start_frame = frame;
+        grip_raise.initial_axis = (Point){ray.x/length, ray.y/length, ray.z/length};
+        grip_raise.start_frame = frame;
     }
 
-    if (*(const uint8_t *)(player + 0x116) == 1 || frame >= 6.f)
+    if (*(const uint8_t *)(player + 0x116) == 1 || frame >= grip_raise.ready_frame)
         return 1;
-    float t = (frame - machine_raise.start_frame) / (6.f - machine_raise.start_frame);
+    float t = (frame - grip_raise.start_frame) / (grip_raise.ready_frame - grip_raise.start_frame);
     if (!(t >= 0.f && t < 1.f))
         return 0;
     t *= t * (3.f - 2.f*t);
@@ -274,7 +283,7 @@ int crm_machine_raise_target(uintptr_t main, uintptr_t player, uintptr_t gun,
         return 0;
     // Mixing endpoints at equal distance makes the direction approach the
     // live target monotonically. At t=1 the original collision point is exact.
-    const Point *start = &machine_raise.initial_axis;
+    const Point *start = &grip_raise.initial_axis;
     float dx = far->x - muzzle->x, dz = far->z - muzzle->z;
     float current_flat = __builtin_sqrtf(dx*dx + dz*dz);
     float goal_flat = __builtin_sqrtf(delta.x*delta.x + delta.z*delta.z);

@@ -228,6 +228,8 @@ def main():
                                        str(module / 'subsdk1.elf')])
         run('hit-pose-tests', [sys.executable, 'tools/test_hit_pose.py', str(gyro_package),
                                str(module / 'subsdk1.elf')])
+        run('special-shoulder-tests', [sys.executable, 'tools/test_special_shoulder.py', str(gyro_package),
+                                      str(module / 'subsdk1.elf')])
         run('handgun-draw-tests', [sys.executable, 'tools/test_handgun_draw.py', str(gyro_package),
                                    str(module / 'subsdk1.elf')])
         run('opening-corpse-tests', [sys.executable, 'tools/test_opening_corpse.py', str(gyro_package),

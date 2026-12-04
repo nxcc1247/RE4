@@ -729,6 +729,21 @@ uintptr_t crm_c7_resume(uintptr_t offset)
 uintptr_t crm_c7_clear(uintptr_t ptr, uintptr_t site)
 {
     uintptr_t gc;
+#if CRM_V11_GYRO
+    if (g_main_ok && site == 1 && ptr == g_main_base+AIM_VERT) {
+        uintptr_t p = *(const uintptr_t *)(g_main_base+0x113b398);
+        float pitch;
+        if (crm_take_throw_pitch(g_main_base, p, &pitch)) {
+            // C8 may also have captured a different point during the same
+            // frame. The player-facing draw is owned by the shoulder camera.
+            uintptr_t ws = *(const uintptr_t *)(p+WEAPON_STATE);
+            *(float *)(ws+WEAPON_CONTROL) = pitch * 1.57079633f;
+            *(float *)ptr = *(float *)(ptr+4) = pitch;
+            g_c7_pending = 0;
+            return 1;
+        }
+    }
+#endif
     if (!g_c7_pending || !g_main_ok)
         return 0;
     if ((g_c7_site != 1 && g_c7_site != 2) || site != (uintptr_t)g_c7_site

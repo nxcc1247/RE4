@@ -1,4 +1,4 @@
-"""Exercise the installed Wep11 camera, both weapon slots and both story rigs."""
+"""Exercise the installed shoulder camera, weapon-specific convergence and close-wall knife framing."""
 import math
 import struct
 import sys
@@ -58,18 +58,23 @@ def main(package, module):
     for name, callback in (('crm_aim_stick_axis', stick_input), ('crm_gyro_view_step', gyro_input)):
         address = MAIN + MODDELTA + m.sym[name]
         u.hook_add(UC_HOOK_CODE, callback, begin=address, end=address)
-    wall_z = None
+    wall_z = wall_x = None
     collision_calls = []
 
     def collide(uc, *_):
         collision_calls.append(wall_z)
         start = [sreg(i) for i in range(3)]
         end = [sreg(i) for i in range(3, 6)]
-        hit = wall_z is not None and end[2] < wall_z <= start[2]
+        contacts = [( (plane-start[axis])/(end[axis]-start[axis]), axis)
+                    for axis,plane in ((0,wall_x),(2,wall_z))
+                    if plane is not None and end[axis] < plane <= start[axis]]
+        hit = bool(contacts)
         if hit:
-            t = (wall_z - start[2]) / (end[2] - start[2])
-            vec(u.reg_read(reg.UC_ARM64_REG_X0), [a + t * (b - a) for a, b in zip(start, end)])
-            vec(u.reg_read(reg.UC_ARM64_REG_X1), (0., 0., 1.))
+            t, axis = min(contacts)
+            normal = [0.,0.,0.]
+            normal[axis] = 1.
+            vec(uc.reg_read(reg.UC_ARM64_REG_X0), [a + t*(b-a) for a,b in zip(start,end)])
+            vec(uc.reg_read(reg.UC_ARM64_REG_X1), normal)
         uc.reg_write(reg.UC_ARM64_REG_X0, int(hit))
         u.reg_write(reg.UC_ARM64_REG_PC, u.reg_read(reg.UC_ARM64_REG_LR))
 
@@ -88,8 +93,14 @@ def main(package, module):
         length = math.sqrt(sum(x * x for x in ray))
         return origin, [x / length for x in ray]
 
-    for slot, actor, flags in ((11, 0, 0), (12, 0, 0), (11, 2, 0x1000), (12, 2, 0x80000000)):
+    # Held ordinary camera owners from the retail registrations: seven
+    # handgun/magnum slots, two shotguns, both SMGs, Matilda and P.R.L.
+    handlers = {**dict.fromkeys((1,2,3,4,5,6,15),0x31cc60), 7:0x3351a0, 8:0x3351a0,
+                11:0x3270f0, 12:0x3270f0, 17:0x3452d0, 46:0x3212e0}
+    roles = ((0,0), (2,0x1000), (2,0x80000000), *((actor,0x40000000) for actor in (0,2,3,4,5)))
+    for slot, actor, flags in ((slot,actor,flags) for slot in handlers for actor,flags in roles):
         wall_z = -280.
+        m.wq(MAIN + 0x1265a28, MAIN + handlers[slot])
         yaw, pitch = (.06, -.65)
         direction = sight(yaw, pitch)
         m.w(G + 0x5034, bytes([slot]))
@@ -112,8 +123,16 @@ def main(package, module):
             if step >= 20:
                 eyes.append(origin)
         assert max(math.dist(eyes[0], a) for a in eyes) < .1, (slot, actor, eyes[:2])
-        wall_z = None
-        for step in range(50, 75):
+        # Sidestep into and back away from a corner. The eye clears both
+        # planes in all ordinary rigs, including HUNK and Wesker variants.
+        wall_x = -190.
+        for step, x in enumerate((-45.,-75.,-50.,0.,45.,75.,50.,0.)):
+            vec(body,(x,0.,0.))
+            origin, ray = render(150+step)
+            assert origin[0] >= wall_x-.1 and origin[2] >= wall_z-.1, (slot,actor,x,origin)
+            assert math.dist(ray,direction) < .001
+        wall_x = wall_z = None
+        for step in range(58, 75):
             origin, ray = render(100 + step)
         vec(body, (83., 0., -75.))
         moved, ray = render(175)
@@ -145,6 +164,7 @@ def main(package, module):
             assert math.dist(ray, sight(yaw, pitch)) < .001
         gyro[:] = [0., 0.]
 
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3270f0)
     # Real village jetty captures. The same shoulder zoom has a different
     # parallax at the hillside, a nearby target, and a fresh draw after a hit.
     cases = (
@@ -195,9 +215,66 @@ def main(package, module):
             _, ray = render(epoch + 18)
             assert math.dist(ray, sight(last_yaw + .03, last_pitch)) < .001
             stick[0] = 0.
-    # Early steering keeps the current shoulder trajectory. In this near
-    # case the endpoint of the shoulder arc is over 20 degrees from its
-    # current angle, even though the selected landmark stays centered.
+    # The exact press from Leon looking at the typewriter. The stock
+    # shoulder moves sideways by 304 world units. With that movement, a
+    # parallel view misses the selected key and rotating the camera instead
+    # leaves it looking across Leon and the barrel by up to 22 degrees.
+    for slot in (1, 6, 7, 11, 12):
+        m.wq(MAIN + 0x1265a28, MAIN + handlers[slot])
+        m.w(G + 0x503c, bytes([0]))
+        m.ww(G + 0x78, 0)
+        m.w(G + 0x5034, bytes([slot]))
+        epoch = 4500 + 20*slot
+        yaw, pitch = -.59606296, -.61698371
+        ray = sight(yaw, pitch)
+        offset = (755.27344, 1255.78906, -1626.84717)
+        hit = (-720.445, 841.086, 548.534)
+        m.ww(MAIN+0xb2c7e0,epoch)
+        m.ww(pose+0x1c,epoch)
+        m.ww(pose+0x2c,1)
+        vec(pose+0x20,hit)
+        m.wf(m.wstate+0x28,pitch*1.34)
+        for i,component in enumerate(ray):
+            m.wf(G+0xa8+16*i+8,-component)
+            m.wf(G+0xa8+16*i+12,offset[i]+(1450. if i==1 else 0.))
+        call('crm_gun_entry_seed', P, G, P+0x7100, MAIN)
+        for step in range(17):
+            origin, optical = render(epoch+step)
+            target_ray = [b-a for a,b in zip(origin,hit)]
+            length = math.hypot(*target_ray)
+            assert math.dist(optical,[x/length for x in target_ray]) < .001, (slot,step)
+            assert math.dist(optical,ray) < .001
+            assert abs(math.atan2(optical[0],optical[2])-m.rf(P+0xb4)) < .001
+        assert math.dist(origin,(0.,1450.,0.)) < 1371.
+        # The first genuine right-stick sample takes over without a catch-up
+        # turn. Releasing it holds that heading with the weapon still raised.
+        stick[0] = .7
+        m.wf(P+0xb4, yaw+.03)
+        for tick in range(3):
+            origin, optical = render(epoch+17+tick)
+            assert math.dist(optical,sight(yaw+.03,pitch)) < .001
+            stick[0] = 0.
+        # A distant hit must not move the pistol/shotgun's settled shoulder
+        # when the player looks up, level, or down. Compare the identical
+        # sequence with and without a real pose contact.
+        if slot not in (11,12):
+            for distant_pitch in (-.85, .0, .65):
+                direction = sight(yaw,distant_pitch)
+                for i,component in enumerate(direction):
+                    m.wf(G+0xa8+16*i+8,-component)
+                paths = []
+                for contact in (False, True):
+                    base_epoch = epoch + 20 + 20*contact
+                    m.ww(MAIN+0xb2c7e0,base_epoch)
+                    m.ww(pose+0x1c,base_epoch)
+                    m.ww(pose+0x2c,int(contact))
+                    vec(pose+0x20,[offset[i]+(1450. if i==1 else 0.)+14000.*direction[i] for i in range(3)])
+                    call('crm_gun_entry_seed', P, G, P+0x7100, MAIN)
+                    paths.append([render(base_epoch+t) for t in range(15)])
+                for a,b in zip(*paths):
+                    assert math.dist(a[0],b[0]) < .01 and math.dist(a[1],b[1]) < .0001
+    m.wq(MAIN + 0x1265a28, MAIN + 0x3270f0)
+    # Early steering takes over the current shoulder trajectory without a jump.
     paths = []
     yaw, pitch, offset, hit, kind = cases[1]
     for steer in (False, True):
@@ -293,7 +370,97 @@ def main(package, module):
             assert call('crm_gun_return_view',MAIN,eye,target,eye,target,0)
             m.ww(MAIN+0xb2c7e0,epoch+96)
             assert not call('crm_gun_return_view',MAIN,eye,target,eye,target,0)
-    print('PASS machine-gun wall clearance, body framing, shared collision target, movement and manual handoff')
+    # Both retail bone list layouts. Use the actual camera hooks through
+    # press/idle/attack instead of calling the clearance helper directly.
+    wall_z = -280.
+    wall_x = -190.
+    for compact, actor, flags in ((32,0,0),(0,2,0x1000),(32,2,0x80000000),(0,4,0x40000000)):
+        m.w(G+0x503c,bytes([actor]))
+        m.ww(G+0x78,flags)
+        m.w(P+9,bytes([compact]))
+        m.wq(P+0x108,skeleton)
+        part = skeleton
+        for index in range(4):
+            next_part = part + (0x1f0 if compact else 0x290)
+            m.wq(part+0x108,next_part)
+            part = next_part
+        m.wq(MAIN + 0x124ec50,0x800)
+        epoch = 12000 + 200 * actor + 20*compact
+        m.ww(MAIN+0xb2c7e0,epoch)
+        m.ww(P+0x114,0xb00)
+        vec(body,(0.,0.,0.))
+        base_head = (50.,1610.,35.)
+        vec(part+0x80,base_head)
+        pitch, yaw = -.65, .06
+        for axis,component in enumerate(sight(yaw,pitch)):
+            m.wf(G+0xa8+16*axis+8,-component)
+            m.wf(G+0xa8+16*axis+12,(0.,1550.,-375.)[axis])
+        u.reg_write(reg.UC_ARM64_REG_S0,0)
+        call('crm_knife_body_seed', MAIN, P)
+        knife_stage = []
+        for step in range(55):
+            phase = 0 if step < 10 else 1 if step < 30 or step >= 43 else 2
+            m.ww(P+0x114,0xb00 + (phase<<16))
+            m.ww(MAIN+0xb2c7e0,epoch+step)
+            shake = 28. if step % 2 and step < 25 else 0.
+            root_x = 22. if 34 <= step < 38 else 0.
+            vec(body,(root_x,0.,0.))
+            vec(part+0x80,(root_x+base_head[0]+shake, base_head[1]+shake, base_head[2]-shake))
+            vec(eye,(0.,1450.,-750.))
+            vec(target,(0.,450.,850.))
+            assert call('crm_knife_draw_view', MAIN, eye, target)
+            origin = read(eye)
+            shown = [a-b for a,b in zip(read(target),origin)]
+            ray_length = math.sqrt(sum(x*x for x in shown))
+            assert math.dist([x/ray_length for x in shown],sight(yaw,pitch)) < .001
+            assert origin[0] >= wall_x-.1 and origin[2] >= wall_z-.1
+            knife_stage.append(origin)
+        assert math.dist(knife_stage[20],knife_stage[21]) < .1
+        assert math.dist(knife_stage[29],knife_stage[30]) < 12., compact
+        assert math.dist(knife_stage[42],knife_stage[43]) < 12., compact
+        assert math.dist(knife_stage[29],knife_stage[42]) > 20., compact
+        assert math.dist(knife_stage[29],knife_stage[-1]) < .1
+        # When released from ready at the corner, the first return frame is
+        # still the picture seen before the button was released.
+        m.wq(MAIN + 0x124ec50, 0)
+        m.ww(P+0x114,0x1030b00)
+        sheath = []
+        for step in range(8):
+            m.ww(MAIN+0xb2c7e0, epoch+55+step)
+            vec(eye,(0.,1450.,-750.))
+            vec(target,(0.,450.,850.))
+            assert call('crm_knife_sheath_view', MAIN, eye, target)
+            origin=read(eye)
+            sheath.append(origin)
+            assert origin[0] >= wall_x-.1 and origin[2] >= wall_z-.1
+        assert math.dist(sheath[0],knife_stage[-1]) < .1
+        assert math.dist(sheath[0],sheath[1]) < 2.
+        assert math.dist(sheath[0],sheath[-1]) > 20.
+    # A settled scope uses its own sight, including the native breathing
+    # angle and zoom. The shoulder patch must leave the entire render copy
+    # alone on the bolt action, semiauto and all rocket-launcher variants.
+    wall_z = wall_x = None
+    camera = P + 0x16000
+    m.w(MAIN+0x113176c, bytes([16]))
+    m.wq(MAIN+0x124ec50, 0x10)
+    m.ww(P+0x114, 0x1010600)
+    for slot, handler, variants in ((9,0x332cc0,(0,1)),(10,0x332cc0,(0,1)),(13,0x333df0,(0,1,2))):
+        for variant in variants:
+            m.w(G+0x5034,bytes([slot,variant]))
+            m.wq(MAIN+0x1265a28,MAIN+handler)
+            for tick in range(24):
+                yaw = -.7+.008*math.sin(.12*tick)
+                pitch = -.36+.003*math.cos(.19*tick)
+                origin = (260., 1580., -200.)
+                axis = sight(yaw,pitch)
+                vec(camera+0xa4,origin)
+                vec(camera+0xb0,[a+3000.*b for a,b in zip(origin,axis)])
+                m.wf(camera+0xbc,.002*math.sin(.14*tick))
+                m.wf(camera+0xc0,20.+.5*math.cos(.13*tick))
+                data = bytes(u.mem_read(camera,0xf8))
+                call('crm_display_hook',camera,camera,0xf8,MAIN+0xfe24)
+                assert bytes(u.mem_read(camera,0xf8)) == data, (slot,variant,tick)
+    print('PASS shoulder slots, close tabletop parallax and steering, close-wall knife transitions, and native scope breathing')
 
 if __name__ == '__main__':
     main(*map(Path, sys.argv[1:]))

@@ -107,7 +107,10 @@ HOOKS = (
     (0x155f4, 0xf946e16b, 'crm_motion_scope'),
     *((site, _bl(site, 0x14380), 'crm_weapon_draw_turn') for site in (
         0x313b60, 0x315250, 0x31bf00, 0x31d4c8, 0x31d5b8, 0x3219d4,
-        0x327aec, 0x33368c, 0x33441c, 0x335b48, 0x335c80)),
+        0x327aec, 0x33368c, 0x33441c, 0x335b48, 0x335c80, 0x343a24)),
+    *((site, _bl(site, 0x13b90), 'crm_special_shoulder_draw') for site in
+      (0x313b10, 0x315200, 0x31bf10, 0x3439c0)),
+    (0x343b70, 0xf90002bf, 'crm_mine_clear_pitch'),
     (0x2d9204, _bl(0x2d9204, 0x279a30), 'crm_prl_flash_cone'),
     (0x2d9300, _bl(0x2d9300, 0x279ab0), 'crm_prl_beam_axis'),
     (0x1513c, 0xb9011a7f, 'crm_rifle_scope_entry'),
@@ -132,7 +135,7 @@ HOOKS = (
     (0x31dc70, 0x97fe61e4, 'crm_handgun_draw_end_hook'),
     (0x31d6a8, 0x97ffee2a, 'crm_gun_raise_mixer'),
     (0x31d738, 0x97ffee06, 'crm_gun_raise_mixer'),
-    (0x539a54, _bl(0x539a54, 0x51ea14), 'crm_machine_raise_solve'),
+    (0x539a54, _bl(0x539a54, 0x51ea14), 'crm_raise_grip_solve'),
     (0x540818, 0x1e202801, 'crm_handgun_warm_weight'),
     (0x320360, 0x320007e6, 'crm_knife_ready_blend'),
     (0x216738, 0x940f16f3, 'crm_action_observe_hook'),

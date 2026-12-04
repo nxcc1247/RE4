@@ -124,7 +124,7 @@ def main(package, module):
     check_raise_sway(m, hook)
     check_ready_handoff(m)
     check_machine_draw_manual(m)
-    check_machine_raised_bore(m)
+    check_raised_bore(m)
     check_ready_motion(m, hook)
     check_machine_grip_mixer(m, hook)
 
@@ -261,7 +261,7 @@ def check_raise_sway(m, hook):
     print('PASS early bore solve preserves signed stock weapon sway from first laser to ready in all armed roles')
 
 
-def check_machine_raised_bore(m):
+def check_raised_bore(m):
     """Run the real warm quaternion solver and its separate blend weight."""
     u=m.uc
     pose, stack = MAIN + 0xb2cd20, u.reg_read(arm.UC_ARM64_REG_SP)
@@ -270,20 +270,21 @@ def check_machine_raised_bore(m):
     def direction(deg):
         a=math.radians(deg)
         return (0., math.sin(a), math.cos(a))
-    def trial(frame, bore, goal, slot=11, substate=0, expected=True, serial=1, handler=0x3270f0):
+    def trial(frame, bore, goal, slot=11, substate=0, expected=True, serial=1, handler=0x3270f0,
+              pose_phase=2):
         origin=(1427.,832.,-581.)
         def point(deg):
             return tuple(a+9000*b for a,b in zip(origin,direction(deg)))
         m.w(G+0x503c,b'\0');m.ww(G+0x78,0);m.ww(G+0x1a8,0);m.w(G+0x28,b'\3')
         m.w(G+0x5034,bytes([slot]));m.w(MAIN+0x113176c,bytes([10]));m.wq(MAIN+0x124ec50,0x10)
         m.wq(MAIN+0x1265a28,MAIN+handler);m.ww(P+0x114,0x600 | (substate<<16))
-        m.wf(P+0x2fc,frame);m.wq(pose,P);m.wq(pose+8,m.gun);m.ww(pose+0x18,2);m.ww(pose+0x1c,serial)
+        m.wf(P+0x2fc,frame);m.wq(pose,P);m.wq(pose+8,m.gun);m.ww(pose+0x18,pose_phase);m.ww(pose+0x1c,serial)
         if frame == 0 and substate == 0 and expected:
             from test_c6_special import MODDELTA
             u.reg_write(arm.UC_ARM64_REG_X0,MAIN)
             u.reg_write(arm.UC_ARM64_REG_X1,P)
             u.reg_write(arm.UC_ARM64_REG_LR,STOP)
-            u.emu_start(MAIN+MODDELTA+m.sym['crm_machine_begin_grip'],STOP,count=500)
+            u.emu_start(MAIN+MODDELTA+m.sym['crm_begin_raise_grip'],STOP,count=500)
         vec(stack,origin);vec(stack+16,point(bore));vec(stack+32,point(goal));vec(stack+64,origin)
         for i,v in ((0,stack),(1,stack+16),(2,stack+64),(3,stack+32),(5,1),(19,P),(20,pose),(21,m.gun),(22,P+0x1000),(23,stack+64)):
             u.reg_write(getattr(arm,'UC_ARM64_REG_X'+str(i)),v)
@@ -319,9 +320,45 @@ def check_machine_raised_bore(m):
         assert abs(trial(3., 1., -24., slot, serial=serial) + 22.) < .002
         assert abs(trial(6., 1., -15., slot, serial=serial) + 15.) < .002
         trial(0.,13.,20.,slot,substate=2,expected=False)
+    # The stock controllers expose the first laser at 4/6/10 FCV units.
+    # Use the full shotgun timeline and reach the handgun endpoint *before*
+    # the controller enters ready; a shared six-frame timer jumps on that edge.
+    for handler,slots,duration in ((HANDGUN,(1,2,3,4,5,6,15),4.),(0x3351a0,(7,8,33),10.)):
+        for slot in slots:
+            ticket = 13000 + slot
+            target = -38.
+            course = [trial(i*.5, 5.-i, target, slot, serial=ticket, handler=handler)
+                      for i in range(int(2*duration)+1)]
+            assert abs(course[0]-5.) < .003 and abs(course[-1]-target) < .003
+            assert all(b <= a+.002 for a,b in zip(course,course[1:])), (slot,course)
+            assert abs(course[int(duration)]+16.5) < .003
+            assert abs(trial(duration, 8., target, slot, substate=1, serial=ticket, handler=handler)-target)<.003
+            trial(2., 8., target, slot, substate=2, serial=ticket, handler=handler, expected=False)
+            # The same grip ticket survives the first laser and steady hold.
+            # Neither phase may apply the draw correction to the breathing pose.
+            for phase in (3, 4):
+                trial(duration+1., 8., target, slot, substate=1, serial=ticket,
+                      handler=handler, pose_phase=phase, expected=False)
+
+    # Only the active handgun may take the native (live) marker in place
+    # of Leon's measured ready grip, including while its file and room persist.
+    trial(0.,15.,25.,slot=3,serial=14551,handler=HANDGUN)
+    def calibration(serial, must_use_static):
+        m.ww(pose+0x1c,serial)
+        u.reg_write(arm.UC_ARM64_REG_X0,P)
+        u.reg_write(arm.UC_ARM64_REG_X1,stack)
+        u.reg_write(arm.UC_ARM64_REG_X8,G)
+        u.reg_write(arm.UC_ARM64_REG_LR,STOP)
+        finish = MAIN + 0x55ca54 if must_use_static else STOP
+        u.emu_start(MAIN+0x55a244,finish,count=1000)
+        assert u.reg_read(arm.UC_ARM64_REG_PC)==finish
+        if not must_use_static:
+            assert u.reg_read(arm.UC_ARM64_REG_W0)==0
+    calibration(14551,False)
+    calibration(14552,True)
     trial(0.,13.,20.,slot=2,handler=HANDGUN,expected=False)
     trial(2.,13.,20.,substate=1,serial=99991,expected=False)
-    print('PASS actual TMP/Chicago warm quaternion and blend, angled stock clips, live targets, ready/fire fallbacks')
+    print('PASS handguns, magnums, shotguns and Wep11 live muzzle, controller timing, first-ready and fire fallbacks')
 
 
 def check_ready_handoff(m):
@@ -476,6 +513,61 @@ def check_machine_grip_mixer(m, hook):
         assert [u.reg_read(r) for r in regs[2:8]]==args[2:]
         assert struct.unpack('<H',u.mem_read(P+0x300,2))[0]==70
         print(f'PASS retail wep{slot} ready pose bank and original {frames}-frame timer through both draw entries')
+
+    # Start at the two installed caller sites with each ordinary retail FCV.
+    # Preserve its authored draw, event pointer, and action timer, and carry
+    # the capture serial into the world-space solver even on mixed layouts.
+    pose, scratch = MAIN + 0xb2cd20, P + 0x16000
+    target_solver = MAIN + MODDELTA + m.sym['crm_raise_grip_target']
+    m.wq(pose,P)
+    m.wq(pose+8,m.gun)
+    m.ww(pose+0x10,0x103)
+    m.ww(pose+0x14,1)
+    m.ww(pose+0x18,1)
+    m.w(MAIN+0x113176c,bytes([10]))
+    m.wq(m.gun+0x3f8,P)
+    for handler, slots, base, sites, duration in (
+        (HANDGUN, (1,2,3,4,5,6,15), 0x88, (0x31d6a8,0x31d738), 4.),
+        (0x3351a0, (7,8,33,48), 0x60, (0x335d44,0x335dd4), 10.),
+    ):
+        m.wq(MAIN + 0x1265a28,MAIN+handler)
+        m.wq(capture+24,MAIN+handler)
+        for slot in slots:
+            path = motion_archive(f'wep{slot:02d}')
+            if not path:
+                print(f'SKIP optional ordinary bank wep{slot:02d}.udas (set CRM_MOTION_ASSETS)')
+                continue
+            archive = path.read_bytes()
+            archive = archive[struct.unpack_from('<I', archive, 0x2c)[0]:]
+            m.w(arc, archive)
+            m.w(G + 0x5034, bytes([slot]))
+            draw = arc + struct.unpack_from('<I', archive, base)[0]
+            for i,site in enumerate(sites):
+                serial = 20000 + 2*slot+i
+                m.ww(pose+0x1c, serial)
+                args=[P+0x400,P,draw,draw,draw,P+0x600,3,0]
+                for r,v in zip(regs,args):
+                    u.reg_write(r,v)
+                m.w(P+0x300, struct.pack('<H',71))
+                hook(site)
+                assert u.reg_read(regs[2])==draw and u.reg_read(regs[5])==args[5]
+                assert int.from_bytes(u.mem_read(P+0x300,2),'little')==71
+                m.ww(pose+0x18,2)
+                m.w(scratch,struct.pack('<4f',0.,0.,0.,0.))
+                m.w(scratch+16,struct.pack('<4f',0.,0.,3000.,0.))
+                for frame,expected in ((0.,0.),(duration/2.,-15.),(duration,-30.)):
+                    m.wf(P+0x2fc,frame)
+                    m.w(scratch+32,struct.pack('<4f',0.,-1500.,2598.0762,0.))
+                    for r,v in zip(regs,(MAIN,P,m.gun,pose,scratch,scratch+16,scratch+32)):
+                        u.reg_write(r,v)
+                    u.reg_write(arm.UC_ARM64_REG_LR,STOP)
+                    u.emu_start(target_solver,STOP,count=2000)
+                    assert u.reg_read(regs[0])==1, (slot,hex(site),frame)
+                    _,y,z=struct.unpack('<3f',u.mem_read(scratch+32,12))
+                    assert abs(math.degrees(math.atan2(y,z))-expected)<.002
+                m.ww(pose+0x18,1)
+            print(f'PASS retail wep{slot:02d} draw and event tracks, owner, and {duration:g}-frame bore handoff')
+
 
 
 def check_ready_motion(m, hook):
