@@ -63,32 +63,33 @@ def check_shortcut_hooks(m, module):
     print('PASS three native Npad styles, 24 physical binding chords, both installed BLs and native ABI')
 
 
-def check_backward_run(m, module):
+def check_standard_back_turn(m):
     u = m.uc
-    orbit, keys, axes = P + 0x4200, P + 0x4300, P + 0x4400
+    orbit, keys = P + 0x4200, P + 0x4300
     m.wq(MAIN + 0xb25da0, orbit)
     m.wq(orbit, orbit + 0x100)
     m.wq(MAIN + 0xb25da8, keys)
-    m.wq(MAIN + 0x113b398, P)
-    m.w(G + 0x28, bytes([3]))
-    m.ww(G + 0x1a8, 0)
-    m.w(axes, struct.pack('<ii', 0, -4096))
-    m.ww(module + m.sym['crm_settings_word'], 0)
-    for state, chase, want_turn in ((0, 10, False), (0x200, 10, False), (0, 17, True), (0x600, 10, True)):
-        m.ww(P + 0x114, state)
-        m.w(MAIN + 0x113176c, bytes([chase]))
-        m.wq(keys + 0x18, 0x42)
-        m.wq(keys + 0x20, 0x40)
-        for n, v in enumerate((P, axes, keys, 0x42, orbit + 0x28, 0, 0, MAIN)):
-            u.reg_write(R.UC_ARM64_REG_X0 + n, v)
-        u.reg_write(R.UC_ARM64_REG_X30, STOP)
-        u.emu_start(module + m.sym['crm_run_intent'], STOP, count=3000)
+    # Follow the game's real input history, including its short grace period
+    # after a new B press. A B held before the backward stick may simply run.
+    def poll(held, pressed):
+        m.wq(keys + 0x18, held)
+        m.wq(keys + 0x20, pressed)
         u.reg_write(R.UC_ARM64_REG_X0, P)
-        u.emu_start(MAIN + 0x311520, MAIN + 0x311524, count=3000)
+        u.emu_start(MAIN + 0x311520, MAIN + 0x311524, count=200)
         assert u.reg_read(R.UC_ARM64_REG_PC) == MAIN + 0x311524
         edge, = struct.unpack('<Q', u.mem_read(keys + 0x20, 8))
-        assert edge == (0x140 if want_turn else 0x40), (state, chase, hex(edge))
-    print('PASS native Back + Run starts field running while other actions keep their original turn')
+        return bool(edge & 0x100)
+
+    back, run = 0x02, 0x40
+    for history, expected in (
+        ([(back, back), (back | run, run)], [False, True]),
+        ([(back | run, back | run)], [True]),
+        ([(run, run), (back | run, back)], [False, True]),
+        ([(run, run), (run, 0), (run, 0), (back | run, back)], [False] * 4),
+    ):
+        m.w(P + 0x656, b'\x00')
+        assert [poll(*sample) for sample in history] == expected
+    print('PASS standard Back then B, simultaneous press and both sides of the B-first grace period')
 
 
 def check_quick_equip(m, module):
@@ -715,5 +716,5 @@ if __name__ == '__main__':
     machine = M(sys.argv[1], sys.argv[2])
     check_shortcut_hooks(machine, MAIN + MODDELTA)
     check_quick_equip(machine, MAIN + MODDELTA)
-    check_backward_run(machine, MAIN + MODDELTA)
+    check_standard_back_turn(machine)
     check_icon_geometry(machine, MAIN + MODDELTA)

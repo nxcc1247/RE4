@@ -27,17 +27,6 @@
 quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
 quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330
 
-.global crm_field_turn_combo_entry
-.hidden crm_field_turn_combo_entry
-.type crm_field_turn_combo_entry,%function
-crm_field_turn_combo_entry:
-    mov x1, x0
-    movz w9, #0x1524
-    movk w9, #0x31, lsl #16
-    sub x0, x30, x9
-    b crm_field_turn_combo
-.size crm_field_turn_combo_entry, .-crm_field_turn_combo_entry
-
 // Run in the game's message render pass, after the original draw.
 .global crm_quick_notice_entry
 .hidden crm_quick_notice_entry
