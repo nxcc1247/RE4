@@ -243,8 +243,8 @@ void crm_begin_raise_grip(uintptr_t main, uintptr_t player)
     grip_raise.room = *(const uint32_t *)(pose + 0x10);
     grip_raise.generation = *(const uint32_t *)(pose + 0x14);
     uintptr_t handler = *(const uintptr_t *)(main + HANDLER) - main;
-    // First laser in the three original player controllers (native FCV units).
-    grip_raise.ready_frame = handler == HANDGUN_MOVE ? 4.f : handler == MACHINE_MOVE ? 6.f : 10.f;
+    // First laser in the handgun and machine-gun controllers (native FCV units).
+    grip_raise.ready_frame = handler == HANDGUN_MOVE ? 4.f : 6.f;
     grip_raise.start_frame = -1.f;
 }
 

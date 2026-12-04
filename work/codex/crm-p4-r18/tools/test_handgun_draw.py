@@ -320,25 +320,28 @@ def check_raised_bore(m):
         assert abs(trial(3., 1., -24., slot, serial=serial) + 22.) < .002
         assert abs(trial(6., 1., -15., slot, serial=serial) + 15.) < .002
         trial(0.,13.,20.,slot,substate=2,expected=False)
-    # The stock controllers expose the first laser at 4/6/10 FCV units.
-    # Use the full shotgun timeline and reach the handgun endpoint *before*
-    # the controller enters ready; a shared six-frame timer jumps on that edge.
-    for handler,slots,duration in ((HANDGUN,(1,2,3,4,5,6,15),4.),(0x3351a0,(7,8,33),10.)):
-        for slot in slots:
-            ticket = 13000 + slot
-            target = -38.
-            course = [trial(i*.5, 5.-i, target, slot, serial=ticket, handler=handler)
-                      for i in range(int(2*duration)+1)]
-            assert abs(course[0]-5.) < .003 and abs(course[-1]-target) < .003
-            assert all(b <= a+.002 for a,b in zip(course,course[1:])), (slot,course)
-            assert abs(course[int(duration)]+16.5) < .003
-            assert abs(trial(duration, 8., target, slot, substate=1, serial=ticket, handler=handler)-target)<.003
-            trial(2., 8., target, slot, substate=2, serial=ticket, handler=handler, expected=False)
-            # The same grip ticket survives the first laser and steady hold.
-            # Neither phase may apply the draw correction to the breathing pose.
-            for phase in (3, 4):
-                trial(duration+1., 8., target, slot, substate=1, serial=ticket,
-                      handler=handler, pose_phase=phase, expected=False)
+    # The handgun exposes its first laser at four native FCV units.
+    duration = 4.
+    for slot in (1,2,3,4,5,6,15):
+        ticket = 13000 + slot
+        target = -38.
+        course = [trial(i*.5, 5.-i, target, slot, serial=ticket, handler=HANDGUN)
+                  for i in range(int(2*duration)+1)]
+        assert abs(course[0]-5.) < .003 and abs(course[-1]-target) < .003
+        assert all(b <= a+.002 for a,b in zip(course,course[1:])), (slot,course)
+        assert abs(course[int(duration)]+16.5) < .003
+        assert abs(trial(duration, 8., target, slot, substate=1, serial=ticket, handler=HANDGUN)-target)<.003
+        trial(2., 8., target, slot, substate=2, serial=ticket, handler=HANDGUN, expected=False)
+        for phase in (3, 4):
+            trial(duration+1., 8., target, slot, substate=1, serial=ticket,
+                  handler=HANDGUN, pose_phase=phase, expected=False)
+
+    # Without a registered handgun/SMG draw, each shotgun animation keeps
+    # its native chest blend and grip through the first laser and ready.
+    for slot in (7,8,33,48):
+        for frame, substate in ((0.,0),(5.,0),(10.,0),(11.,1)):
+            trial(frame, 8., -38., slot, substate=substate, serial=13000+slot,
+                  handler=0x3351a0, expected=False)
 
     # Only the active handgun may take the native (live) marker in place
     # of Leon's measured ready grip, including while its file and room persist.
@@ -358,7 +361,7 @@ def check_raised_bore(m):
     calibration(14552,True)
     trial(0.,13.,20.,slot=2,handler=HANDGUN,expected=False)
     trial(2.,13.,20.,substate=1,serial=99991,expected=False)
-    print('PASS handguns, magnums, shotguns and Wep11 live muzzle, controller timing, first-ready and fire fallbacks')
+    print('PASS handgun and Wep11 bore handoff, native shotgun blend, first-ready and fire fallbacks')
 
 
 def check_ready_handoff(m):
@@ -562,11 +565,13 @@ def check_machine_grip_mixer(m, hook):
                         u.reg_write(r,v)
                     u.reg_write(arm.UC_ARM64_REG_LR,STOP)
                     u.emu_start(target_solver,STOP,count=2000)
-                    assert u.reg_read(regs[0])==1, (slot,hex(site),frame)
+                    overrides_grip = handler == HANDGUN
+                    assert u.reg_read(regs[0])==int(overrides_grip), (slot,hex(site),frame)
                     _,y,z=struct.unpack('<3f',u.mem_read(scratch+32,12))
-                    assert abs(math.degrees(math.atan2(y,z))-expected)<.002
+                    assert abs(math.degrees(math.atan2(y,z))-(expected if overrides_grip else -30.))<.002
                 m.ww(pose+0x18,1)
-            print(f'PASS retail wep{slot:02d} draw and event tracks, owner, and {duration:g}-frame bore handoff')
+            grip = f'{duration:g}-frame bore handoff' if handler == HANDGUN else 'native shotgun grip'
+            print(f'PASS retail wep{slot:02d} draw and event tracks, owner, and {grip}')
 
 
 

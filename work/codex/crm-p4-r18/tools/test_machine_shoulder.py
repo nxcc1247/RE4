@@ -122,7 +122,13 @@ def main(package, module):
             assert math.dist(ray, direction) < .001 and origin[2] >= wall_z, (slot, actor, step, origin)
             if step >= 20:
                 eyes.append(origin)
-        assert max(math.dist(eyes[0], a) for a in eyes) < .1, (slot, actor, eyes[:2])
+        if handlers[slot] == 0x3351a0:
+            # Same fixture on c75c0b9: the previous shotgun wall bound followed
+            # the visible head on each pose while leaving the optical ray alone.
+            previous_eyes = ((-190.552,1693.925,-250.835), (-182.462,1681.456,-250.835))
+            assert all(math.dist(eye,previous_eyes[i%2]) < .1 for i,eye in enumerate(eyes)), (slot,actor,eyes[:2])
+        else:
+            assert max(math.dist(eyes[0], a) for a in eyes) < .1, (slot, actor, eyes[:2])
         # Sidestep into and back away from a corner. The eye clears both
         # planes in all ordinary rigs, including HUNK and Wesker variants.
         wall_x = -190.
@@ -219,7 +225,7 @@ def main(package, module):
     # shoulder moves sideways by 304 world units. With that movement, a
     # parallel view misses the selected key and rotating the camera instead
     # leaves it looking across Leon and the barrel by up to 22 degrees.
-    for slot in (1, 6, 7, 11, 12):
+    for slot in (1, 6, 7, 8, 11, 12):
         m.wq(MAIN + 0x1265a28, MAIN + handlers[slot])
         m.w(G + 0x503c, bytes([0]))
         m.ww(G + 0x78, 0)
@@ -242,10 +248,14 @@ def main(package, module):
             origin, optical = render(epoch+step)
             target_ray = [b-a for a,b in zip(origin,hit)]
             length = math.hypot(*target_ray)
-            assert math.dist(optical,[x/length for x in target_ray]) < .001, (slot,step)
+            if handlers[slot] != 0x3351a0:
+                assert math.dist(optical,[x/length for x in target_ray]) < .001, (slot,step)
             assert math.dist(optical,ray) < .001
             assert abs(math.atan2(optical[0],optical[2])-m.rf(P+0xb4)) < .001
         assert math.dist(origin,(0.,1450.,0.)) < 1371.
+        if handlers[slot] == 0x3351a0:
+            # Fixed shoulder from the previous build even beside the shop table.
+            assert math.dist(origin,(44.730,2238.346,-1119.558)) < .1, (slot,origin)
         # The first genuine right-stick sample takes over without a catch-up
         # turn. Releasing it holds that heading with the weapon still raised.
         stick[0] = .7

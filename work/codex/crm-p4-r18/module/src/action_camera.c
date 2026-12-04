@@ -307,7 +307,7 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
             return 0x100 | 24;  // keep the outgoing draw's event length
         }
     }
-    if (base == draw && handler != 0x3270f0)
+    if (base == draw && handler == 0x31cc60)
         crm_begin_raise_grip(main, (uintptr_t)player);
     if (base != draw || !hi || !lo || draw[0] < 2 || hi[0] < draw[0] || hi[0] != lo[0] ||
         !same_motion_channels(base, hi, 0) || !same_motion_channels(hi, lo, 0))
@@ -1560,16 +1560,22 @@ static float visible_slide(float max_move, float margin, float towards_edge)
     return max_move;
 }
 
+enum { SHOTGUN_WALL_HEAD = -1 };
+
 // Ready animations move the head while the player stands still. Use the
 // same character-relative reference as the open shoulder camera. Knife
 // attack and holster still need the animated head for close-wall clearance.
 static const float *framing_head(const uint8_t *player, float *reference, float root_framing)
 {
-    if (root_framing >= 1.f || player[0x11a] < 5)
+    if (root_framing >= 1.f)
         return reference;
-    uintptr_t joint = *(const uintptr_t *)(player + 0x108);
+    uintptr_t joint = player[0x11a] >= 5 ? *(const uintptr_t *)(player + 0x108) : 0;
     for (unsigned i = 0; i < 4 && joint; ++i)
         joint = player[9] & 32u ? joint + 0x1f0 : *(const uintptr_t *)(joint + 0x108);
+    // The shotgun's previous wall clearance used the actual head when
+    // available and skipped the head bound for models without that joint.
+    if (root_framing == SHOTGUN_WALL_HEAD)
+        return joint ? (const float *)(joint + 0x80) : 0;
     if (!joint)
         return reference;
     const float *head = (const float *)(joint + 0x80);
@@ -2301,7 +2307,7 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
         return -1;
     gun_entry.shoulder_left = left;
     gun_entry.shoulder_lift = up;
-    // Pistols and shotguns only need the close shoulder offset. Their view
+    // Pistols only need the close shoulder offset. Their view
     // keeps the pressed heading, including when collision shortens the boom.
     if (!machine)
         return 0;
@@ -2330,8 +2336,10 @@ static void gun_raise_eye(uintptr_t main, float *eye, const uint8_t *p, float ya
     float flat = __builtin_sqrtf(boom[0]*boom[0] + boom[2]*boom[2]);
     float len = __builtin_sqrtf(flat*flat + boom[1]*boom[1]);
     if (len > 1.f && len < 10000.f) {
+        int shotgun = *(const uintptr_t *)(main + 0x1265a28) == main + 0x3351a0;
         shoulder_eye_direction(main, eye, p, len, crm_atan2f(-boom[0], -boom[2]),
-                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed, 1);
+                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed,
+                               shotgun ? SHOTGUN_WALL_HEAD : 1.f);
     }
 }
 
@@ -2385,7 +2393,7 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     gun_entry.shoulder_left = .48f;
     gun_entry.shoulder_lift = .075f;
     uintptr_t handler = *(const uintptr_t *)(main+0x1265a28) - main;
-    gun_entry.focus = (handler == 0x31cc60 || handler == 0x3351a0 ||
+    gun_entry.focus = (handler == 0x31cc60 ||
                        (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12))) ? -1 : 0;
     gun_entry.sampled = 0;
     gun_entry.player = player;
