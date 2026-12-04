@@ -25,6 +25,24 @@ static struct {
     uint32_t room, generation, frame;
 } sprint;
 
+static struct {
+    const uint32_t *joy;
+    unsigned press;
+} run_button;
+
+void crm_sample_field_run(const uint32_t *joy, unsigned press)
+{
+    run_button.joy = joy;
+    run_button.press = press;
+}
+
+static unsigned run_button_press(const uint32_t *joy)
+{
+    if (!joy)
+        return 0;
+    return joy == run_button.joy ? run_button.press : (joy[5] & ~joy[4] & 0x8000);
+}
+
 /* The older orbit service uses a run bit in a local register while calculating
  * turn rate. Keep that register local and publish the mapped physical buttons
  * before the engine computes edges or schedules events. */
@@ -58,7 +76,7 @@ uint64_t crm_run_intent(const uint8_t *player, const int32_t *axes, uintptr_t pa
     int run = 0;
     if (moving) {
         if (modern)
-            run = (allow_start && joy && ((joy[5] & ~joy[4]) & 0x8000)) ||
+            run = (allow_start && run_button_press(joy)) ||
                   crm_field_sprinting(main, player);
         else
             run = (held & 0x40) != 0;

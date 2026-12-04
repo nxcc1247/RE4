@@ -25,6 +25,7 @@ EDITS = (
     (0x6ba0, 0x940aaa88, 'crm_ashley_prompt'),
     (0x1fe98, 0x39401268, 'crm_ashley_icon_refresh'),
     (0x20020, 0x9409b280, 'crm_ashley_icon'),
+    (0x260a9c, _bl(0x260a9c, 0x655c08) ^ 0x80000000, 'crm_pad_field_input'),
     (0x260aa0, 0xf9000b08, 'crm_publish_field_input'),
     (0x1bf9c8, 0x94008adf, 'crm_buttons_run'),
     (0x315f0c, 0x940cfff1, 'crm_buttons_reload_free'),

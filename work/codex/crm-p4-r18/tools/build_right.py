@@ -234,8 +234,9 @@ def main():
                                    str(module / 'subsdk1.elf')])
         run('opening-corpse-tests', [sys.executable, 'tools/test_opening_corpse.py', str(gyro_package),
                                      str(module / 'subsdk1.elf')])
-        run('vehicle-controls-tests', [sys.executable, 'tools/test_vehicle_controls.py', str(gyro_package),
-                                       str(module / 'subsdk1.elf')])
+        if not settings_menu:
+            run('vehicle-controls-tests', [sys.executable, 'tools/test_vehicle_controls.py', str(gyro_package),
+                                           str(module / 'subsdk1.elf')])
         run('aim-entry-tests', [sys.executable, 'tools/test_aim_entry.py', str(gyro_package),
                                 str(module / 'subsdk1.elf')])
         run('walk-turn-tests', [sys.executable, 'tools/test_walk_turn.py', str(gyro_package),
@@ -252,6 +253,8 @@ def main():
                                         str(menu_package), str(module / 'subsdk1.elf')])
             run('settings-menu-check', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
                                         str(menu_package), str(module / 'subsdk1.elf'), '--check'])
+            run('vehicle-controls-tests', [sys.executable, 'tools/test_vehicle_controls.py', str(menu_package),
+                                           str(module / 'subsdk1.elf')])
             run('settings-menu-tests', [sys.executable, 'tools/test_settings_menu.py', str(menu_package),
                                         str(module / 'subsdk1.elf')])
             for test in ('quick_equip', 'shortcut_asset_io', 'case_sort', 'case_assignment', 'case_font',

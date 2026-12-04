@@ -118,6 +118,21 @@ entry crm_buttons_run
     b .Lrun_latch
 .size crm_buttons_run, .-crm_buttons_run
 
+// PadRead is also called while a synchronous resource load waits. That call
+// still needs the native buttons, but it is not another field movement tick.
+entry crm_pad_field_input
+    ldr x16, [sp, #0x2b8]      // caller saved by PadRead's prologue at 25fb28
+    adrp x17, __module_start - (0x23b8000 - 0x8b000)
+    add x17, x17, #0x8c
+    eor x16, x16, x17
+    cbnz x16, .Lpad_field
+    ldr x9, [x24, #0x10]
+    str x8, [x24, #0x10]
+    b __module_start - (0x23b8000 - 0x260aa4)
+.Lpad_field:
+    b __module_start - (0x23b8000 - 0x655c08)
+.size crm_pad_field_input, .-crm_pad_field_input
+
 // End of the pad task. Event handlers see real directions and mapped
 // buttons even if the orbit implementation used a forward stride internally.
 entry crm_publish_field_input

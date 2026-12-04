@@ -11,7 +11,7 @@ enum {
     PAD = 15, R_SHOULDER = 0x20, L3 = 0x8000, R3 = 0x4000
 };
 
-static unsigned previous_pad, was_filtered;
+static unsigned previous_pad, previous_field_buttons, was_filtered;
 static uintptr_t pending_player, cycle_player;
 static enum CrmCampaign pending_campaign, cycle_campaign;
 static uint32_t pending_frame;
@@ -141,17 +141,40 @@ static int back_and_r(uintptr_t main, uintptr_t player, enum CrmCampaign campaig
 
 void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
 {
-    unsigned held = joy[0x14 / 4] & PAD;
+    unsigned buttons = joy[0x14 / 4];
+    unsigned held = buttons & PAD;
     unsigned previous = previous_pad;
-    unsigned pressed = held & ~previous;
     previous_pad = held;
+    uintptr_t player = ptr_at(main + PLAYER_PTR);
+    int field_poll = pad_caller == main + 0x2a1e6c;
+    enum CrmCampaign campaign = field_campaign(main, player);
+    if ((!field_poll || !crm_has_weapon_controls(campaign)) && was_filtered) {
+        /* Restore the native edges on the first poll after filtering the JOY buffer. */
+        joy[0x10 / 4] = (joy[0x10 / 4] & ~PAD) | previous;
+        joy[0x18 / 4] = (joy[0x18 / 4] & ~PAD) | (held & ~previous);
+        joy[0x1c / 4] = (joy[0x1c / 4] & ~PAD) | (previous & ~held);
+        joy[0x20 / 4] &= ~(held & previous);
+        joy[0x24 / 4] &= ~(held & previous);
+        was_filtered = 0;
+    }
+    if (!field_poll) {
+        /* The I/O wait loop (8b08c) polls the same pad before or after the
+         * normal poll, including while the field remains playable. It owns
+         * its raw buttons, but it cannot consume a field edge or request. */
+        if (!campaign) {
+            previous_field_buttons = buttons;
+            crm_sample_field_run(0, 0);
+            r_down = joy[0x14 / 4] & R_SHOULDER;
+            r_consumed = 0;
+            crm_field_turn_owner = pending_direction = pending_turn = 0;
+        }
+        return;
+    }
+    unsigned pressed = held & ~previous_field_buttons;
+    crm_sample_field_run(campaign ? joy : 0, buttons & ~previous_field_buttons & L3);
+    previous_field_buttons = buttons;
     crm_field_turn_owner = 0;
     pending_direction = 0;
-    uintptr_t player = ptr_at(main + PLAYER_PTR);
-    /* PadRead also runs in the disc/I/O wait loop at 8b088. Its navigation
-       belongs to that display even if G still describes a playable room. */
-    enum CrmCampaign campaign = pad_caller == main + 0x2a1e6c
-        ? field_campaign(main, player) : CRM_CAMPAIGN_OTHER;
     pending_turn = back_and_r(main, player, campaign, joy);
     if (pending_turn || (crm_has_weapon_controls(campaign) && one_bit(held) && pressed == held &&
                          *(const uint8_t *)(player + 0x115) <= 5)) {
@@ -163,15 +186,6 @@ void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
         pending_frame = *(const uint32_t *)(game + 0x5380) + 1u;
     }
     if (!crm_has_weapon_controls(campaign)) {
-        /* The discarded previous field sample must not become a fresh menu press. */
-        if (was_filtered) {
-            joy[0x10 / 4] = (joy[0x10 / 4] & ~PAD) | previous;
-            joy[0x18 / 4] = (joy[0x18 / 4] & ~PAD) | pressed;
-            joy[0x1c / 4] = (joy[0x1c / 4] & ~PAD) | (previous & ~held);
-            joy[0x20 / 4] &= ~(held & previous);
-            joy[0x24 / 4] &= ~(held & previous);
-        }
-        was_filtered = 0;
         /* Returning to another campaign/player or leaving the case restarts on slot one. */
         if (!player || *(const uint32_t *)(main + SUBSCREEN + 0x2c))
             last_direction = 0;

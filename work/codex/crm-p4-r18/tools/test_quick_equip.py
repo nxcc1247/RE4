@@ -445,6 +445,68 @@ def check_quick_equip(m, module):
         m.ww(joy + 4, 0)
         m.w(G + 0x5090, bytes(12))
         print('PASS repeat merchant visits: native navigation in shop, equip and back+R on return')
+        # Run a complete field poll and the actual equip/turn selector before,
+        # during and after the native boarding sequence. The ship's moving
+        # floor can clear and reacquire its passenger contact between updates.
+        for room, actor, vehicle_flags in ((0x10f, 0, 0), (0x21b, 0, 0),
+                                           (0x30f, 0, 0x800000), (0x334, 0, 0x800000),
+                                           (0x508, 2, 0), (0x513, 2, 0)):
+            campaign(actor, 0x1000 if actor else 0)
+            m.ww(G + 0x5020, room | (3 << 16))
+            assert bind(4, 4, 0x8000) and bind(8, 2, 0x8000)
+            for phase, contact in (('on foot', 0), ('boarding', 0x20), ('onboard', 0x20),
+                                   ('docking', 0), ('landed', 0)):
+                locked = phase == 'boarding'
+                status = 0x03080110 | contact | (0x1000 if locked else 0)
+                m.w(G + 0x5090, struct.pack('<IIII', status, 0x12000200 if locked else 0x204,
+                                             vehicle_flags, 0x04000000))
+                m.ww(G + 0x1a8, 0x80400100 if locked else 0)
+                byte(MAIN + 0x113176c, 17 if locked else 10)
+                if locked:
+                    old = read(manager + 0x10, 8)
+                    sample(0)
+                    sample(4)
+                    call('crm_quick_field', MAIN, P)
+                    assert read(joy + 0x14, 4) & 0xf == 4 and read(manager + 0x10, 8) == old
+                else:
+                    assert tap(2) == 16 and tap(4) == 47, (hex(room), phase)
+                    assert read(joy + 0x14, 4) == 0x50000
+                m.ww(joy + 4, -100 & 0xffffffff)
+                sample(0)
+                sample(0x20)
+                call('crm_quick_field', MAIN, P)
+                assert selects_turn() == (not locked), (hex(room), phase, 'Back + R')
+        campaign(0, 0)
+        sample(0)
+        # The synchronous streaming loop also polls Npad while the field is
+        # playable. Controller edges and queued actions belong to the field tick.
+        for direction, expected, callers in ((2, 16, (0x2a1e6c, 0x8b08c)), (4, 47, (0x8b08c, 0x2a1e6c))):
+            sample(0)
+            for caller in callers:
+                sample(direction, caller=caller)
+                assert read(joy + 0x14, 4) & 0xf == (direction if caller == 0x8b08c else 0)
+            call('crm_quick_field', MAIN, P)
+            assert read(read(manager + 0x10, 8), 2) == expected, ('interleaved field equip', callers)
+        for io_first in (False, True):
+            sample(0)
+            for caller in ((0x8b08c, 0x2a1e6c) if io_first else (0x2a1e6c, 0x8b08c)):
+                sample(0x20, caller=caller)
+            call('crm_quick_field', MAIN, P)
+            assert selects_turn() and not selects_turn(), ('interleaved Back + R', io_first)
+        assert tap(2) == 16 and tap(4) == 47
+        sample(0)
+        sample(2 | 0x20)
+        m.ww(G + 0x1a8, 0x80400100)  # An actual scene lock cancels both requests.
+        sample(2 | 0x20, caller=0x8b08c)
+        m.ww(G + 0x1a8, 0)
+        sample(2 | 0x20)             # Held through the lock, no new field press.
+        call('crm_quick_field', MAIN, P)
+        assert read(read(manager + 0x10, 8), 2) == 47 and not selects_turn()
+        sample(0)
+        m.ww(joy + 4, 0)
+        m.w(G + 0x5090, bytes(16))
+        assert tap(2) == 16
+        print('PASS shortcut equip and Back+R across six rides and interleaved native I/O input polls')
         m.ww(P + 0x114, 0x600)
         assert tap(8) == 16 and read(joy + 0x14, 4) == 0x50000
         m.ww(P + 0x114, 0)
