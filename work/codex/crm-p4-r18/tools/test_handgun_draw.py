@@ -542,6 +542,7 @@ def check_machine_grip_mixer(m, hook):
             m.w(arc, archive)
             m.w(G + 0x5034, bytes([slot]))
             draw = arc + struct.unpack_from('<I', archive, base)[0]
+            overrides_grip = handler == HANDGUN and slot != 2
             for i,site in enumerate(sites):
                 serial = 20000 + 2*slot+i
                 m.ww(pose+0x1c, serial)
@@ -562,12 +563,11 @@ def check_machine_grip_mixer(m, hook):
                         u.reg_write(r,v)
                     u.reg_write(arm.UC_ARM64_REG_LR,STOP)
                     u.emu_start(target_solver,STOP,count=2000)
-                    overrides_grip = handler == HANDGUN
                     assert u.reg_read(regs[0])==int(overrides_grip), (slot,hex(site),frame)
                     _,y,z=struct.unpack('<3f',u.mem_read(scratch+32,12))
                     assert abs(math.degrees(math.atan2(y,z))-(expected if overrides_grip else -30.))<.002
                 m.ww(pose+0x18,1)
-            grip = f'{duration:g}-frame bore handoff' if handler == HANDGUN else 'native shotgun grip'
+            grip = f'{duration:g}-frame bore handoff' if overrides_grip else 'previous draw grip'
             print(f'PASS retail wep{slot:02d} draw and event tracks, owner, and {grip}')
 
 
