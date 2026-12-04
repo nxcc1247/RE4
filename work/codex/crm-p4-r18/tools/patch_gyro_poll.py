@@ -150,30 +150,6 @@ HOOKS = (
 )
 
 
-def patch_opening_corpse_rule(image):
-    # The stock death handler excludes every villager in r100 from fading.
-    # Only ESL entries 3/4/5 are the ambush party. EmSetFromList2 stores the
-    # actual list index at actor+0x458. The house victim and all other entries
-    # keep the room exemption. Per-actor flags are tested after this block.
-    site = 0xa6548
-    stock, _ = cb.assemble(['''cmp w9, #1
-b.ne 0xa6560
-ldrb w10, [x8]
-cmp w10, #0
-cset w10, eq
-b 0xa6564
-mov w10, wzr'''], site, {})
-    code, _ = cb.assemble(['''ldrh w10, [x8]
-cmp w10, #0x100
-ldrb w10, [x19, #0x458]
-sub w10, w10, #3
-ccmp w10, #2, #0, eq
-cset w10, hi
-nop'''], site, {})
-    assert len(code) == len(stock) and image[site:site+len(stock)] == stock
-    image[site:site+len(code)] = code
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('src', type=Path)
@@ -186,7 +162,6 @@ def main():
 
     vanilla = pd.flat('main')
     expected = pd.apply('main', args.src)
-    patch_opening_corpse_rule(expected)
     edits = [*LEGACY, *CAMERA_HANDOFF]
     edits.extend((site, old, _bl(site, MOD_DELTA + symbol(args.elf, name)))
                  for site, old, name in HOOKS)

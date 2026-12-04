@@ -83,6 +83,9 @@ def test_encounter_music(m):
 def main(package, module):
     m = M(package, module)
     u = m.uc
+    # No patch should replace the original game's room exemption.
+    start, end = 0xa6548, 0xa6564
+    assert u.mem_read(MAIN + start, end - start) == pd.flat('main')[start:end]
     # The two outcomes continue in the original routine. The fade branch
     # stores 0x303 at actor+0x114; the hold branch advances only its substate.
     fade, hold = MAIN + 0xa65c4, MAIN + 0xa6624
@@ -104,14 +107,14 @@ def main(package, module):
                 u.reg_write(arm.UC_ARM64_REG_W9, room>>8)
                 u.reg_write(arm.UC_ARM64_REG_X19, P)
                 u.emu_start(MAIN+0xa6548, 0, count=50)
-                room_keeps_actor = room == 0x100 and slot not in (3, 4, 5)
+                room_keeps_actor = room == 0x100
                 actor_keeps_body = flags & (1 << 28) or (variant == 1 and flags & 0x100)
                 special_type = actor_type in (2, 6, 10, 13, 26) or placement == 0x39
                 keep = room_keeps_actor or actor_keeps_body or special_type
                 expected = hold if keep and not 0x400 <= room <= 0x404 else fade
                 actual = u.reg_read(arm.UC_ARM64_REG_PC)
                 assert actual == expected, (hex(room), slot, hex(actual), hex(expected))
-    print('PASS outdoor r100 ambush cleanup, indoor victim, other placements, actor flags and other rooms')
+    print('PASS retail r100 death rule and retained ambush bodies, indoor victim, actor flags and other rooms')
     test_encounter_music(m)
 
 
