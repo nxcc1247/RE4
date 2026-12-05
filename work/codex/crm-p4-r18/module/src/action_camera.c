@@ -23,7 +23,8 @@ enum {
     PLAYER_POS = 0xa4,
     PLAYER_YAW = 0xb4,
     PLAYER_STATE = 0x114,
-    STARTER_HANDGUN_SLOT = 2,
+    PUNISHER_SLOT = 1,
+    BLACKTAIL_SLOT = 4,
     CHASE = 10,
     ACTION_VIEW = 17,
     KNIFE = 0x0b00,
@@ -308,8 +309,10 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
             return 0x100 | 24;  // keep the outgoing draw's event length
         }
     }
-    // Wep02 uses its own draw and the previous warm-up of the ready grip.
-    if (base == draw && handler == 0x31cc60 && game[0x5034] != STARTER_HANDGUN_SLOT)
+    // Punisher, starter, Red9 and Blacktail already lift the hands in their
+    // draw clips. Anchoring them to the lowered muzzle adds a second lift.
+    unsigned slot = game[0x5034];
+    if (base == draw && handler == 0x31cc60 && (slot < PUNISHER_SLOT || slot > BLACKTAIL_SLOT))
         crm_begin_raise_grip(main, (uintptr_t)player, draw_view.dir[1]);
     if (base != draw || !hi || !lo || draw[0] < 2 || hi[0] < draw[0] || hi[0] != lo[0] ||
         !same_motion_channels(base, hi, 0) || !same_motion_channels(hi, lo, 0))

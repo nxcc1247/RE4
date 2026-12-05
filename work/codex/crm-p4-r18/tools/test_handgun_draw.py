@@ -542,7 +542,7 @@ def check_machine_grip_mixer(m, hook):
             m.w(arc, archive)
             m.w(G + 0x5034, bytes([slot]))
             draw = arc + struct.unpack_from('<I', archive, base)[0]
-            overrides_grip = handler == HANDGUN and slot != 2
+            overrides_grip = handler == HANDGUN and slot not in (1, 2, 3, 4)
             for i,site in enumerate(sites):
                 serial = 20000 + 2*slot+i
                 m.ww(pose+0x1c, serial)
