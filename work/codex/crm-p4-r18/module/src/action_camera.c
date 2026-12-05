@@ -201,7 +201,7 @@ static struct {
     int focus;
     const uint8_t *focus_gun;
     float focus_from_root[3], focus_yaw, focus_pitch, boom_yaw, boom_pitch;
-    float shoulder_left, shoulder_lift;
+    float shoulder_left, shoulder_lift, focus_weight;
 } gun_entry;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
@@ -2283,6 +2283,7 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
     int machine = *(const uintptr_t *)(main+0x1265a28) == main+0x3270f0;
     if (!machine && range2 >= (3.f*1370.f)*(3.f*1370.f))
         return 0;  // The usual shoulder and independent free-look ray already fit.
+    float focus_weight = machine ? 1.f : 0.f;
     float left = .48f, up = .075f;
     if (range2 < (3.f*1370.f)*(3.f*1370.f)) {
         // A close tabletop exposes the lateral movement of the stock zoom:
@@ -2296,6 +2297,16 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
         if (depth2 > 500.f*500.f) {
             float depth = __builtin_sqrtf(depth2);
             float near = __builtin_fminf(1.f, 3.f - __builtin_sqrtf(range2)/1370.f);
+            if (!machine) {
+                // Only narrow the pistol shoulder when the zoom can advance
+                // along the old ray. A wall-shortened eye can already be in
+                // front of the aim pose, with almost no lateral offset.
+                float pressed_depth = -(flat*crm_cosf(cap_pitch) + gun_entry.entry_offset[1]*crm_sinf(cap_pitch));
+                float travel = pressed_depth - depth;
+                float zoom = __builtin_fmaxf(0.f, __builtin_fminf(1.f, travel / (left*depth)));
+                focus_weight = near * (1.f - zoom);
+                near *= zoom;
+            }
             left += near * (__builtin_fmaxf(0.f, __builtin_fminf(.54f, side/depth)) - left);
             up += near * (clamp_angle(lift/depth, .18f) - up);
         }
@@ -2314,13 +2325,14 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
         return -1;
     gun_entry.shoulder_left = left;
     gun_entry.shoulder_lift = up;
-    // Pistols only need the close shoulder offset. Their view
-    // keeps the pressed heading, including when collision shortens the boom.
-    if (!machine)
+    // A full forward pistol zoom retains the pressed heading. With less
+    // travel, use the collision-resolved eye to keep the same point in sight.
+    if (focus_weight <= 0.f)
         return 0;
+    gun_entry.focus_weight = focus_weight;
     gun_entry.focus_gun = *(const uint8_t *const *)(pose + 8);
-    gun_entry.focus_yaw = yaw;
-    gun_entry.focus_pitch = pitch;
+    gun_entry.focus_yaw = machine ? yaw : gun_entry.yaw;
+    gun_entry.focus_pitch = machine ? pitch : gun_entry.pitch;
     return 1;
 }
 
@@ -2481,8 +2493,19 @@ static void walk_focus_orbit(uintptr_t main, const uint8_t *p, uint32_t room, ui
     __atomic_store_n(lock,0u,__ATOMIC_RELEASE);
 }
 
-static int lower_machine_focus(uintptr_t main, const uint8_t *p, float *eye, float *yaw, float *pitch,
-                               int walking, float elapsed)
+// Fade the parallax correction at the boundary of a close, compressed pistol
+// draw. Use the same optical direction on the way back to the walking orbit.
+static void gun_focus_view(float *yaw, float *pitch)
+{
+    float weight = gun_entry.focus_weight;
+    if (weight < 1.f) {
+        *yaw = wrap_angle(gun_entry.yaw + weight * wrap_angle(*yaw - gun_entry.yaw));
+        *pitch = gun_entry.pitch + weight * (*pitch - gun_entry.pitch);
+    }
+}
+
+static int lower_gun_focus(uintptr_t main, const uint8_t *p, float *eye, float *yaw, float *pitch,
+                           int walking, float elapsed)
 {
     const float *root = (const float *)(p + PLAYER_POS);
     float point[3], next[3], gap2 = 0.f;
@@ -2516,6 +2539,7 @@ static int lower_machine_focus(uintptr_t main, const uint8_t *p, float *eye, flo
     }
     *yaw = goal_yaw;
     *pitch = goal_pitch;
+    gun_focus_view(yaw, pitch);
     if (walking)
         walk_focus_orbit(main,p,gun_return.room,gun_return.generation,*yaw,*pitch);
     return 1;
@@ -2661,6 +2685,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                 __builtin_fabsf(wrap_angle(fyaw-yaw)) < .65f && __builtin_fabsf(fpitch-pitch) < .55f) {
                 yaw = fyaw;
                 pitch = fpitch;
+                gun_focus_view(&yaw, &pitch);
             } else {
                 gun_entry.focus = 0;
                 if (same) {
@@ -2728,8 +2753,8 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         if (mode != CHASE || (walking && left_active(main)))
             gun_return.release_focus = 0;
         if (gun_return.release_focus) {
-            gun_return.release_focus = lower_machine_focus(main,player,eye,&yaw,&pitch,walking,
-                                                         dt*(epoch-gun_return.epoch));
+            gun_return.release_focus = lower_gun_focus(main,player,eye,&yaw,&pitch,walking,
+                                                      dt*(epoch-gun_return.epoch));
             if (gun_return.release_focus) {
                 gun_return.last_gun_yaw = yaw;
                 gun_return.excess_pitch = 0.f;

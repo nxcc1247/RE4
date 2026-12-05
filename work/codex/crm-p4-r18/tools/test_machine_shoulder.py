@@ -215,6 +215,75 @@ def main(package, module):
             _, ray = render(epoch + 18)
             assert math.dist(ray, sight(last_yaw + .03, last_pitch)) < .001
             stick[0] = 0.
+    # A pistol press from a clipped walking camera can start directly behind
+    # the torso. Check its projection in the final picture, not just the boom.
+    vec(body, (0., 0., 0.))
+    vec(pose + 0xa0, (0., 0., 0.))
+    m.ww(pose + 0x2c, 1)
+    for slot, back, side, pressed_x, pressed_z, pitch in (
+            (1, -800., None, 0., -740., 0.), (2, -980., None, -75., -880., -.35),
+            (3, -600., -180., -40., -520., 0.), (4, None, -160., -18., -480., 0.)):
+        for role, (actor, flags) in enumerate(roles):
+            wall_z, wall_x = back, side
+            epoch = 14000 + 500*slot + 50*role
+            pressed = (pressed_x, 1450., pressed_z)
+            axis = sight(0., pitch)
+            hit = [a + 2400.*b for a, b in zip(pressed, axis)]
+            m.wq(MAIN + 0x1265a28, MAIN + handlers[slot])
+            m.w(G + 0x5034, bytes([slot]))
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, flags)
+            m.wf(m.wstate + 0x28, pitch*1.34)
+            m.ww(MAIN + 0xb2c7e0, epoch)
+            m.ww(pose + 0x1c, epoch)
+            vec(pose + 0x20, hit)
+            for i, component in enumerate(axis):
+                m.wf(G + 0xa8 + 16*i + 8, -component)
+                m.wf(G + 0xa8 + 16*i + 12, pressed[i])
+            call('crm_gun_entry_seed', P, G, P + 0x7100, MAIN)
+            for step in range(36):
+                if step == 18:
+                    wall_z = wall_x = None
+                origin, ray = render(epoch + step)
+                towards_hit = [a - b for a, b in zip(hit, origin)]
+                distance = math.hypot(*towards_hit)
+                assert math.dist(ray, [v/distance for v in towards_hit]) < .001
+                assert wall_z is None or origin[2] >= wall_z
+                assert wall_x is None or origin[0] >= wall_x
+                if step >= 10:
+                    torso = [-origin[0], 1450. - origin[1], -origin[2]]
+                    depth = sum(v*f for v, f in zip(torso, ray))
+                    right = (torso[2]*ray[0] - torso[0]*ray[2])/math.hypot(ray[0], ray[2])
+                    assert depth > 0 and -.72 < right/depth < -.18, (slot, actor, step, right/depth)
+            prior_yaw = math.atan2(ray[0], ray[2])
+            stick[0] = .7
+            m.wf(P + 0xb4, .03)
+            _, turned = render(epoch + 36)
+            assert abs(math.atan2(turned[0], turned[2]) - prior_yaw - .03) < .001
+            stick[0] = 0.
+    print('PASS clipped pistol draws keep the torso left, retain the near hit and hand off to the stick')
+
+    # Nearly identical captures on either side of the near-target cutoff
+    # must not introduce an optical turn on one draw and none on the next.
+    wall_z = -800.
+    previous = None
+    for index, hit_z in enumerate((4108., 4110., 4112.)):
+        epoch = 17000 + 20*index
+        m.ww(MAIN + 0xb2c7e0, epoch)
+        m.ww(pose + 0x1c, epoch)
+        vec(pose + 0x20, (0., 1450., hit_z))
+        m.wf(m.wstate + 0x28, 0.)
+        for i, component in enumerate(sight(0., 0.)):
+            m.wf(G + 0xa8 + 16*i + 8, -component)
+            m.wf(G + 0xa8 + 16*i + 12, (0., 1450., -740.)[i])
+        call('crm_gun_entry_seed', P, G, P + 0x7100, MAIN)
+        for step in range(15):
+            _, ray = render(epoch + step)
+        if previous is not None:
+            assert math.dist(ray, previous) < .001
+        previous = ray
+    wall_z = None
+
     # The exact press from Leon looking at the typewriter. The stock
     # shoulder moves sideways by 304 world units. With that movement, a
     # parallel view misses the selected key and rotating the camera instead
