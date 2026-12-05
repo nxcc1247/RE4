@@ -543,6 +543,18 @@ def check_machine_grip_mixer(m, hook):
             m.w(G + 0x5034, bytes([slot]))
             draw = arc + struct.unpack_from('<I', archive, base)[0]
             overrides_grip = handler == HANDGUN and slot not in (1, 2, 3, 4)
+            if handler == 0x3351a0:
+                hi, lo = (arc + struct.unpack_from('<I',archive,k)[0] for k in (0x80,0x88))
+                for site in sites:
+                    for angles in ((draw,draw),(hi,lo)):
+                        args = [P+0x400,P,draw,*angles,0,3,0]
+                        for r,v in zip(regs,args):
+                            u.reg_write(r,v)
+                        m.w(P+0x300, struct.pack('<H',71))
+                        hook(site)
+                        expected = [draw,hi,lo,0,8,0] if slot == 8 else [draw,*angles,0,36,0]
+                        assert [u.reg_read(r) for r in regs[2:]] == expected, (slot,hex(site))
+                        assert struct.unpack('<H',u.mem_read(P+0x300,2))[0] == 71
             for i,site in enumerate(sites):
                 serial = 20000 + 2*slot+i
                 m.ww(pose+0x1c, serial)

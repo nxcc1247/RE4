@@ -292,6 +292,14 @@ unsigned crm_start_gun_raise(uintptr_t main, const uint8_t *player, const uint16
     const uint16_t *base = model_motion(arc, first, player[0x11a]);
     const uint16_t *hi = model_motion(arc, up, player[0x11a]);
     const uint16_t *lo = model_motion(arc, down, player[0x11a]);
+    // The pump draw carries the wrists down before lifting the barrel. A
+    // three-unit cut from idle exposes both movements in the first few ticks.
+    // Crossfade the original tracks, including the alternate pitched entry.
+    // The Striker's matching draw/ready channels use the normal overlay below.
+    if (handler == 0x3351a0 && base == draw && hi && lo && !tracks[3] &&
+        ((tracks[1] == draw && tracks[2] == draw) || (tracks[1] == hi && tracks[2] == lo)) &&
+        !same_motion_channels(base, hi, 0) && same_motion_channels(hi, lo, 0))
+        return 36;
     // Use one continuous grip path through level; selecting a different
     // clip on either side of a small camera angle changes both hands at once.
     if (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12) &&
@@ -1565,22 +1573,16 @@ static float visible_slide(float max_move, float margin, float towards_edge)
     return max_move;
 }
 
-enum { SHOTGUN_WALL_HEAD = -1 };
-
 // Ready animations move the head while the player stands still. Use the
 // same character-relative reference as the open shoulder camera. Knife
 // attack and holster still need the animated head for close-wall clearance.
 static const float *framing_head(const uint8_t *player, float *reference, float root_framing)
 {
-    if (root_framing >= 1.f)
+    if (root_framing >= 1.f || player[0x11a] < 5)
         return reference;
-    uintptr_t joint = player[0x11a] >= 5 ? *(const uintptr_t *)(player + 0x108) : 0;
+    uintptr_t joint = *(const uintptr_t *)(player + 0x108);
     for (unsigned i = 0; i < 4 && joint; ++i)
         joint = player[9] & 32u ? joint + 0x1f0 : *(const uintptr_t *)(joint + 0x108);
-    // The shotgun's previous wall clearance used the actual head when
-    // available and skipped the head bound for models without that joint.
-    if (root_framing == SHOTGUN_WALL_HEAD)
-        return joint ? (const float *)(joint + 0x80) : 0;
     if (!joint)
         return reference;
     const float *head = (const float *)(joint + 0x80);
@@ -2341,10 +2343,8 @@ static void gun_raise_eye(uintptr_t main, float *eye, const uint8_t *p, float ya
     float flat = __builtin_sqrtf(boom[0]*boom[0] + boom[2]*boom[2]);
     float len = __builtin_sqrtf(flat*flat + boom[1]*boom[1]);
     if (len > 1.f && len < 10000.f) {
-        int shotgun = *(const uintptr_t *)(main + 0x1265a28) == main + 0x3351a0;
         shoulder_eye_direction(main, eye, p, len, crm_atan2f(-boom[0], -boom[2]),
-                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed,
-                               shotgun ? SHOTGUN_WALL_HEAD : 1.f);
+                               crm_atan2f(-boom[1], flat), yaw, pitch, &gun_entry.obstruction, elapsed, 1.f);
     }
 }
 

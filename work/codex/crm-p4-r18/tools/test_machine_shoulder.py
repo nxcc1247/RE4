@@ -122,13 +122,7 @@ def main(package, module):
             assert math.dist(ray, direction) < .001 and origin[2] >= wall_z, (slot, actor, step, origin)
             if step >= 20:
                 eyes.append(origin)
-        if handlers[slot] == 0x3351a0:
-            # Same fixture on c75c0b9: the previous shotgun wall bound followed
-            # the visible head on each pose while leaving the optical ray alone.
-            previous_eyes = ((-190.552,1693.925,-250.835), (-182.462,1681.456,-250.835))
-            assert all(math.dist(eye,previous_eyes[i%2]) < .1 for i,eye in enumerate(eyes)), (slot,actor,eyes[:2])
-        else:
-            assert max(math.dist(eyes[0], a) for a in eyes) < .1, (slot, actor, eyes[:2])
+        assert max(math.dist(eyes[0], a) for a in eyes) < .1, (slot, actor, eyes[:2])
         # Sidestep into and back away from a corner. The eye clears both
         # planes in all ordinary rigs, including HUNK and Wesker variants.
         wall_x = -190.

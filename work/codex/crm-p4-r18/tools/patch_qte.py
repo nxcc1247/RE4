@@ -81,6 +81,7 @@ def main():
     orig_source = pd.apply('main', src)
     expected = bytearray(orig_source)
     edits = list(decision_edits())
+    edits.append((0x3ecf4c, 0xf90002df, 'crm_statue_run_reset'))
     edits.append((0x6a08, 0x3607f780, 'crm_reaction_dispatch'))
     edits.extend((site, word, name) for site, word, name, _ in SCENE_REACTIONS)
     for site, old, name in edits:

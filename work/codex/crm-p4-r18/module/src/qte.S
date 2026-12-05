@@ -111,6 +111,21 @@ entry \name
 
 #include "qte_events.inc"
 
+// R226 ButtonCount adds trunc(elapsed) to the chase score. Automatic steps run
+// every update, so carry the unused fraction into the next update. The retail
+// manual reset clears both timers. w8 and s1 are dead at this store.
+entry statue_run_reset
+    str xzr, [x22]
+    adrp x8, crm_settings_word
+    ldr w8, [x8, :lo12:crm_settings_word]
+    tbz w8, #1, .Lstatue_reset_done
+    frintz s1, s0
+    fsub s1, s0, s1
+    str s1, [x22]
+.Lstatue_reset_done:
+    ret
+.size crm_statue_run_reset, .-crm_statue_run_reset
+
 // Retail checkButton has run (including bookkeeping). Resolve only the current
 // registered event. The original dispatcher owns callback arguments and scheduling.
 entry reaction_dispatch

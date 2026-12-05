@@ -468,6 +468,62 @@ def main(actor, flags):
     print('PASS native manual success and failure in both controller layouts')
 
 
+def check_statue_run(package, module):
+    m = M(package, module)
+    u = m.uc
+    sp = u.reg_read(UC_ARM64_REG_SP)
+    event, pad, motion = P + 0x4000, P + 0x2000, P + 0x6000
+    settings = MAIN + MODDELTA + m.sym['crm_settings_word']
+    m.wq(MAIN + 0x126a8e0, event)
+    m.wq(MAIN + 0xb25da8, pad)
+    m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
+    m.wq(MAIN + 0xb25d88, MAIN + 0x113b398)
+    m.wq(G + 0x50, motion)
+    m.ww(P + 0x300, 30)
+    m.ww(motion, 30)
+    for tier in range(5):
+        m.wq(sp + 0x10 + tier * 8, motion)
+
+    # Run each retail caller through the pad read, timer, score and speed tier.
+    # Only motion playback on a tier change is stubbed.
+    m.ww(MAIN + 0x2b7080, 0xd65f03c0)
+    for start, end in ((0x3edc58, 0x3edc9c), (0x3eecd0, 0x3eed14)):
+        for deltas in ((0.25,), (0.5,), (1.,), (2.,), (0.25, 1.5, 0.5, 0.75)):
+            m.w(event + 0x1b8, bytes(20))
+            m.w(G + 0x500c, bytes([10]))  # shortest retail timeout
+            m.ww(settings, 2)
+            elapsed = 0.
+            for frame in range(240):
+                dt = deltas[frame % len(deltas)]
+                m.wf(G + 0xa4, dt)
+                # A genuine press during assistance must not throw away time.
+                manual = len(deltas) > 1 and frame % 9 == 0
+                m.wq(pad + 0x20, 0x80000 if manual else 0)
+                u.reg_write(UC_ARM64_REG_X8, G)
+                u.emu_start(MAIN + start, MAIN + end, count=160)
+                assert u.reg_read(UC_ARM64_REG_PC) == MAIN + end
+                assert u.reg_read(UC_ARM64_REG_SP) == sp
+                score, _, tier, timer, previous = struct.unpack('<IIIff', u.mem_read(event + 0x1b8, 20))
+                assert tier == min(int(elapsed), 49) // 10
+                elapsed += dt
+                expected = (min(int(elapsed), 49), elapsed % 1, 0.)
+                assert (score, timer, previous) == expected, (hex(start), dt, frame, score, timer)
+
+        # Other assists alone leave a fractional manual press and reset retail.
+        for flags in (0, 4, 8, 12):
+            m.ww(settings, flags)
+            m.w(event + 0x1b8, bytes(20))
+            m.wf(G + 0xa4, 0.75)
+            for press, expected in ((False, (0, .75, 0.)), (True, (1, 0., 0.)), (False, (1, .75, 0.))):
+                m.wq(pad + 0x20, 0x80000 if press else 0)
+                u.reg_write(UC_ARM64_REG_X8, G)
+                u.emu_start(MAIN + start, MAIN + end, count=160)
+                assert u.reg_read(UC_ARM64_REG_PC) == MAIN + end
+                score, _, _, timer, prior = struct.unpack('<IIIff', u.mem_read(event + 0x1b8, 20))
+                assert (score, timer, prior) == expected
+    print('PASS both statue chases reach retail top speed across fractional and whole ticks, manual resets preserved')
+
+
 def check_grab_readers(package):
     # The remaining direct reader is El Gigante's animation blend weight.
     # It scales the count to 0..255 and never decides whether the player escapes.
@@ -489,6 +545,7 @@ def check_grab_readers(package):
 
 
 if __name__ == '__main__':
+    check_statue_run(Path(sys.argv[1]), Path(sys.argv[2]))
     check_grab_readers(Path(sys.argv[1]))
     for role in ROLES:
         main(*role)
