@@ -158,16 +158,16 @@ static enum file_result read_settings(uintptr_t base, uint32_t *word)
 }
 
 #define BUTTON_PATH "crmopt:/buttons.bin"
-#define DEFAULT_BUTTONS {0,1,2,3,4,5,6,7,8,9,10,11,12,13}
+#define DEFAULT_BUTTONS {0,1,2,3,4,5,6,7,8,9,10}
 static const uint8_t default_buttons[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
 uint8_t crm_button_bindings[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
 unsigned crm_buttons_changed;
 const uint16_t crm_button_masks[CRM_BUTTON_COUNT] = {
-    0x200,0x100,0x800,0x400, 0x40,0x20,0x80,0x10, 0x8000,0x4000, 8,2,4,1
+    0x200,0x100,0x800,0x400, 0x40,0x20,0x80,0x10, 0x8000,0x4000,0x1000
 };
 
 struct button_record {
-    uint8_t magic[4], keys[CRM_BUTTON_COUNT];
+    uint8_t magic[4], keys[14]; /* v1 used the last four entries for the D-pad */
 };
 
 static void cache_buttons(const uint8_t *keys)
@@ -184,13 +184,24 @@ static enum file_result read_buttons(uintptr_t base, struct button_record *r)
 {
     enum file_result result = read_mounted(base, BUTTON_PATH, r, sizeof(*r));
     if (result != FILE_OK) return result;
-    if (r->magic[0] != 'C' || r->magic[1] != 'R' || r->magic[2] != 'B' || r->magic[3] != 1)
+    if (r->magic[0] != 'C' || r->magic[1] != 'R' || r->magic[2] != 'B' ||
+        (r->magic[3] != 1 && r->magic[3] != 2))
         return FILE_INVALID;
     unsigned seen = 0;
-    for (unsigned i = 0; i < CRM_BUTTON_COUNT; ++i) {
+    unsigned count = r->magic[3] == 1 ? 14 : CRM_BUTTON_COUNT;
+    for (unsigned i = 0; i < count; ++i) {
         unsigned key = r->keys[i];
-        if (key >= CRM_BUTTON_COUNT || (seen & (1u << key))) return FILE_INVALID;
+        if (key >= count || (seen & (1u << key))) return FILE_INVALID;
         seen |= 1u << key;
+    }
+    if (r->magic[3] == 1) {
+        /* Remove the four locked directions from the old permutation cycles.
+         * All direct bindings between the ten original editable keys survive. */
+        for (unsigned i = 0; i < 10; ++i)
+            while (r->keys[i] >= 10) r->keys[i] = r->keys[r->keys[i]];
+        r->keys[CRM_INVENTORY] = CRM_INVENTORY;
+        r->keys[11] = r->keys[12] = r->keys[13] = 0;
+        r->magic[3] = 2;
     }
     return FILE_OK;
 }
@@ -425,7 +436,8 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
 int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
 {
     crm_uid uid;
-    if (action > CRM_BUTTON_COUNT || physical >= CRM_BUTTON_COUNT || !base || !crm_get_uid(base, &uid)) return 0;
+    if (action == CRM_SPARE || action > CRM_BUTTON_COUNT || physical >= CRM_BUTTON_COUNT ||
+        !base || !crm_get_uid(base, &uid)) return 0;
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) {
         if (SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid) != 0 ||
             SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) return 0;
@@ -435,7 +447,7 @@ int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
     int ok = 0;
     if (result != FILE_ERROR) {
         if (action == CRM_BUTTON_COUNT || result != FILE_OK)
-            r = (struct button_record){.magic={'C','R','B',1}, .keys=DEFAULT_BUTTONS};
+            r = (struct button_record){.magic={'C','R','B',2}, .keys=DEFAULT_BUTTONS};
         if (action < CRM_BUTTON_COUNT) {
             unsigned old = r.keys[action];
             for (unsigned i = 0; i < CRM_BUTTON_COUNT; ++i)

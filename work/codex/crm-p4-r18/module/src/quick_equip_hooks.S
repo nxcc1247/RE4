@@ -28,6 +28,36 @@ quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
 quick_call crm_custom_pad_entry, crm_custom_pad, 0x260150, 0x362b90
 quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330
 
+// The retail maps alias A/Y/ZR to FIRE and A/Y to OK. Split those
+// commands in gameplay before the native edge, repeat and weapon logic.
+// x19 is the normalized JOY. x24 is the current native logical pad.
+.macro action_bit physical, logical
+    ubfx x17, x16, #\physical, #1
+    bfi x9, x17, #\logical, #1
+.endm
+.global crm_action_keys
+.hidden crm_action_keys
+.type crm_action_keys,%function
+crm_action_keys:
+    ldr x9, [x24, #0x18]
+    stp x16, x17, [sp, #-16]!
+    adrp x16, crm_action_field
+    ldr w16, [x16, :lo12:crm_action_field]
+    cbz w16, 1f
+    ldr w16, [x19, #0x14]
+    action_bit 4, 7      // ZR -> attack
+    action_bit 7, 4      // ZL -> aim on all three native control types
+    action_bit 6, 11     // L -> ready knife
+    action_bit 14, 9     // R3 -> partner command
+    action_bit 5, 5      // R -> recenter
+    action_bit 9, 10     // A -> check
+    action_bit 9, 19     // A -> context action
+    action_bit 9, 31     // A -> gameplay confirm
+    str x9, [x24, #0x18]
+1:  ldp x16, x17, [sp], #16
+    ret
+.size crm_action_keys, .-crm_action_keys
+
 // Run in the game's message render pass, after the original draw.
 .global crm_quick_notice_entry
 .hidden crm_quick_notice_entry

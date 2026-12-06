@@ -44,6 +44,7 @@ EDITS = (
     (0x25fb78, _bl(0x25fb78, 0x655cd4), 'crm_settings_tick'),
     (0x2608e0, _bl(0x2608e0, 0x362b90), 'crm_quick_pad_entry'),
     (0x26014c, _bl(0x26014c, 0x362b90), 'crm_custom_pad_entry'),
+    (0x26096c, 0xf9400f09, 'crm_action_keys'),
     (0x315f28, _bl(0x315f28, 0x338330), 'crm_quick_field_entry'),
     (0x315f90, 0x37000449, 'crm_select_walk_turn'),
     (0x2a203c, _bl(0x2a203c, 0x2b12c0), 'crm_quick_notice_entry'),
@@ -107,6 +108,8 @@ def main():
     # direction as held buttons and replace both physical left-stick axes.
     # Only its facing, magnitude and owner belong to the movement solver now.
     for site, old, new in (VISIBLE_ROWS,
+            (0x3301a4, 0x51000508, 0xd503201f),  # all three control types use modern R/R3
+            (0x3301a8, 0x7100051f, 0x7100091f),  # cmp w8, #2
             (0x1c0638, 0xf9000f1c, 0xd503201f),  # calculated sprint
             (0x1deb54, 0xf9000f08, 0xd503201f),  # forward clip
             (0x1dfda4, 0xf9000f1c, 0xd503201f),  # centered stick

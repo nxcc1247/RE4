@@ -441,12 +441,23 @@ def main():
     draw = {UC_ARM64_REG_X0: menu, UC_ARM64_REG_X1: label, UC_ARM64_REG_X2: value,
             UC_ARM64_REG_X3: 1, UC_ARM64_REG_X4: 1, UC_ARM64_REG_X26: dictslot, UC_ARM64_REG_S0: 0}
     assert word(settings) == 0x11
+    # Tables populated by the retail menu glyph lookup at main+25ece0.
+    glyphs = {lang: set(map(chr, struct.unpack(f'<{size}I', u.mem_read(MAIN+table, size*4))))
+              for lang, table, size in ((6,0xafaa78,0x387), (7,0xafb894,0x389))}
+    def check_glyphs(lang, line):
+        if lang in glyphs:
+            assert set(line) <= glyphs[lang], (lang, line, set(line) - glyphs[lang])
+    def tooltip(row):
+        m.ww(menu+0x1e8,row)
+        run(0x2f0480,0x2f0484,{UC_ARM64_REG_X0: dictionary, UC_ARM64_REG_X1: label,
+                                UC_ARM64_REG_X20: menu})
+        return string(u.reg_read(UC_ARM64_REG_X0))
     for lang, parent, child in (
         (7, ('自定义按键', '', '体感瞄准', '自动 QTE'), ('自动关卡 QTE', '自动解围 QTE', '自动头目 QTE', '返回')),
-        (8, ('自訂按鍵', '', '體感瞄準', '自動 QTE'), ('自動關卡 QTE', '自動解圍 QTE', '自動頭目 QTE', '返回')),
+        (6, ('自定按鍵', '', '體感瞄準', '自動 QTE'), ('自動關卡 QTE', '自動解圍 QTE', '自動頭目 QTE', '返回')),
         (2, ('Customize Buttons', '', 'Gyro Aim', 'Auto QTE'), ('Auto Scene QTE', 'Auto Grab Escape', 'Auto Boss QTE', 'Back')),
     ):
-        for active in range(8):
+        for active in range(4):
             rows.clear()
             m.ww(page, active)
             m.ww(menu + 0x1f4, 0)
@@ -455,19 +466,23 @@ def main():
             run(0x2efe88, 0x2efe8c, draw)
             run(0x2f0024, 0x2f0028, draw)
             if active == 2:
-                sensitivity = {7: '体感灵敏度', 8: '體感靈敏度', 2: 'Gyro Sensitivity'}[lang]
+                sensitivity = {7: '体感灵敏度', 6: '體感靈敏度', 2: 'Gyro Sensitivity'}[lang]
                 assert rows == [(parent[2], 'Enabled'), (sensitivity, '5'), (child[3], '')]
             elif active == 1:
                 assert rows == [(name, 'Disabled') for name in child[:3]] + [(child[3], '')]
             elif active == 3:
-                assert len(rows) == 6 and rows[-1] == (child[3], '') and all(not v for _, v in rows)
-            elif active >= 4:
-                names = (('A','B','X','Y'), ('L','R','ZL','ZR'), ('L3','R3'),
-                         ('D-Up','D-Right','D-Down','D-Left'))[active-4]
-                assert rows == [(name,name) for name in names] + [(child[3], '')]
+                keys = ('ZL','ZR','B','L','A','R3','L3','R','+','X','','')
+                assert [v for _,v in rows] == list(keys) and rows[-1][0] == child[3]
+                if lang == 7:
+                    assert [name for name,_ in rows] == ['瞄准','射击/攻击','换弹','准备小刀',
+                        '调查/近身攻击','同伴指令','奔跑','镜头回正/快速转身','打开物品菜单','打开地图',
+                        '恢复初始按键','返回']
             else:
                 assert rows == [('Native', ''), ('Native', 'Disabled'), ('Native', 'Disabled'),
                                 (parent[0], parent[1]), (parent[2], ''), (parent[3], '')]
+            for i, (name, binding) in enumerate(rows):
+                check_glyphs(lang, name+binding)
+                if active or i >= 3: check_glyphs(lang, tooltip(i))
     select = {UC_ARM64_REG_X26: pad, UC_ARM64_REG_X20: menu}
     for active, index, edges in product(range(3), range(6), range(8)):
         if index >= (6, 4, 3)[active]:
@@ -501,22 +516,23 @@ def main():
         assert word(page) == (0 if cancel else active)
         if active and cancel:
             assert word(MAIN + 0x1265380) == 6 - active
-    for group, count in enumerate((4,4,2,4)):
-        for use_cancel in (False, True):
-            m.ww(page, 3)
-            m.ww(menu + 0x1e8, group)
-            m.ww(pad + 0x20, 1 << 31)
+    for cancel in (False, True):
+        m.ww(page, 0)
+        m.ww(menu+0x1e8, 3)
+        m.ww(pad+0x20, 1<<31)
+        run(0x2f13a0, 0x2eb7e4, select)
+        assert word(page) == 3 and word(menu+0x1e8) == 0
+        m.ww(menu+0x1f4, 12)
+        m.ww(menu+0x1ec, 6)
+        m.ww(menu+0xd4, 0xffffffff)  # retail disabled-row color
+        for i in range(1,12):
+            run(0x2f0934,0x2f10c8,select)
+            assert word(menu+0x1e8) == i and word(menu+0x1f0) == max(i-5,0)
+        if cancel:
+            run(0x2f11e0, 0x2eb7e4, select | {UC_ARM64_REG_X0: 1})
+        else:
             run(0x2f13a0, 0x2eb7e4, select)
-            assert word(page) == 4+group and word(menu + 0x1e8) == 0
-            m.ww(menu + 0x1e8, count)
-            if use_cancel:
-                run(0x2f11e0, 0x2eb7e4, select | {UC_ARM64_REG_X0: 1})
-            else:
-                run(0x2f13a0, 0x2eb7e4, select)
-            assert word(page) == 3 and word(menu + 0x1e8) == group
-            m.ww(menu + 0x1e8, 5)
-            run(0x2f13a0, 0x2eb7e4, select)
-            assert word(page) == 0 and word(menu + 0x1e8) == 3
+        assert word(page) == 0 and word(menu+0x1e8) == 3 and word(menu+0x1f0) == 0
     for level, edge, expected in ((1, 27, 1), (10, 26, 10), (10, 31, 1)):
         m.ww(page, 2)
         m.ww(menu + 0x1e8, 1)

@@ -16,7 +16,7 @@ void crm_ashley_label(uintptr_t control, uintptr_t main, unsigned action)
     if (!settings)
         return;
     unsigned layout = *(const uint8_t *)(settings + 0xb);
-    if (layout != 1 && layout != 2)
+    if (layout > 2)
         return;
 
     // Native ActionButton uses MessageControl slot 1 and its current text pointer.
@@ -24,7 +24,8 @@ void crm_ashley_label(uintptr_t control, uintptr_t main, unsigned action)
     const uint16_t *source = *text;
     if (!source || source[0] != 0)
         return;
-    const char *key = crm_button_name(crm_button_bindings[CRM_BUTTON_R3]);
+    const char *key = crm_button_name(crm_button_bindings[CRM_PARTNER]);
+    if (*key == '+') key = "PLUS";
     unsigned prefix = 0;
     while (key[prefix]) ++prefix;
     unsigned end = 1;
@@ -38,7 +39,7 @@ void crm_ashley_label(uintptr_t control, uintptr_t main, unsigned action)
     for (unsigned i = 0; i < prefix; ++i) {
         char c = key[i];
         if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
-        ashley_text[i + 1] = c == '-' ? 0x80 : c <= '9' ? 0x83 + c-'0' : 0xa7 + c-'A';
+        ashley_text[i + 1] = c >= 'A' ? 0xa7 + c-'A' : 0x83 + c-'0';
     }
     ashley_text[prefix+1] = 0x80;
     for (unsigned i = 1; i <= end + 1; ++i)

@@ -105,14 +105,22 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player, int all
     return campaign;
 }
 
+__attribute__((visibility("hidden"))) unsigned crm_action_field;
+
 /* PadRead has assembled both digital and trigger inputs here. Remap once,
  * before the native code derives aim, button edges, repeats and shortcuts. */
 void crm_custom_pad(uintptr_t main, uint32_t *joy)
 {
     static unsigned last_physical, last_mask, blocked;
     unsigned physical = joy[0x14 / 4];
-    unsigned mask = crm_buttons_changed;
-    if (mask && !field_campaign(main, ptr_at(main + PLAYER_PTR), 1)) mask = 0;
+    crm_action_field = field_campaign(main, ptr_at(main + PLAYER_PTR), 1) != 0;
+    if (!crm_action_field && crm_capture_button(main, physical)) {
+        joy[0x14 / 4] = 0;
+        joy[0] = joy[1] = joy[2] = 0;
+        last_physical = last_mask = blocked = 0;
+        return;
+    }
+    unsigned mask = crm_action_field ? crm_buttons_changed : 0;
     blocked |= last_physical & (last_mask ^ mask);
     blocked &= physical;
     last_physical = physical;

@@ -138,13 +138,6 @@ entry crm_menu_select_entry
 .Lmenu_child_back:
     tbz     w9, #31, .Lmenu_idle
 .Lmenu_back:
-    cmp     w16, #4
-    b.lo    1f
-    sub     w9, w16, #4
-    mov     w10, #3
-    str     w10, [x17, :lo12:crm_controls_page]
-    b       .Lmenu_move_cursor
-1:
     mov     w9, #6
     sub     w9, w9, w16
     str     wzr, [x17, :lo12:crm_controls_page]

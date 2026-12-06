@@ -555,9 +555,9 @@ def check_quick_equip(m, module):
                     assert bool(read(joy + 0x14,4) & 0x20) != expected
 
         # The normalized JOY sample is changed before native edge production.
-        # Use a nontrivial permutation spanning triggers, clicks and shortcut buttons.
-        masks = (0x200,0x100,0x800,0x400,0x40,0x20,0x80,0x10,0x8000,0x4000,8,2,4,1)
-        mapping = bytes(range(1,14)) + bytes([0])
+        # Rotate all assignable buttons, including triggers, stick clicks and Plus.
+        masks = (0x200,0x100,0x800,0x400,0x40,0x20,0x80,0x10,0x8000,0x4000,0x1000)
+        mapping = bytes(range(1,11)) + bytes([0])
         m.w(module + m.sym['crm_button_bindings'], mapping)
         m.ww(module + m.sym['crm_buttons_changed'], sum(masks))
         m.ww(P + 0x114, 0)
@@ -569,7 +569,7 @@ def check_quick_equip(m, module):
             campaign(actor, flags)
             remap(0)
             for i, mask in enumerate(masks):
-                assert remap(masks[mapping[i]] | 0x1000) == mask | 0x1000
+                assert remap(masks[mapping[i]] | 0x200f) == mask | 0x200f
                 assert bool(read(joy+10,1)) == bool(mask & 0x80)
                 assert bool(read(joy+11,1)) == bool(mask & 0x10)
             assert remap(masks[0] | masks[1]) == (masks[-1] | masks[0])
@@ -591,31 +591,59 @@ def check_quick_equip(m, module):
         m.ww(G + 0x5098, 0)
         assert remap(masks[mapping[6]]) == masks[6]  # aim held through the kick exit
         remap(0)
-        # Feed the physical replacement for D-right through the installed field
-        # shortcut path. Then press the reassigned face button in the gun mapper.
+        # D-right still equips the registered weapon after all buttons are reassigned.
         campaign(0, 0)
         m.ww(joy + 4, 0)
         assert bind(4, 2, 0x8000)
         sample(0)
-        sample(remap(masks[mapping[11]]), analog=0)
+        sample(remap(2), analog=0)
         call('crm_quick_field', MAIN, P)
         assert read(read(manager + 0x10, 8), 2) == ids[4]
         remap(0)
-        m.wq(node + 0x20, 0x40000)  # game's logical reload bit
-        m.wq(node + 0x28, masks[1])
-        for physical, expected in ((masks[mapping[1]], 0x40000), (masks[1], 0)):
-            sample(remap(physical), analog=0)
-            m.wq(logical + 0x18, 0)
-            u.reg_write(reg(0), keymap)
-            u.reg_write(reg(19), joy)
-            u.reg_write(reg(24), logical)
-            u.emu_start(MAIN + 0x2608f8, MAIN + 0x26096c, count=1800)
-            assert read(logical + 0x18, 8) == expected
+        # Recreate the overlapping rows of each retail key map. Run the game's
+        # actual tree lookup, the installed action hook and the interaction handler.
+        m.wq(MAIN + 0xb25d78, MAIN + 0xb1ae08)
+        m.wq(MAIN + 0xb25e88, P + 0x5e00)
+        interact = (1 << 10) | (1 << 19) | (1 << 31)
+        commands = {0:interact, 1:1<<18, 3:0, 4:1<<11, 5:1<<5,
+                    6:1<<4, 7:1<<7, 9:1<<9}
+        for layout in range(3):
+            retail = {4:0x80 if layout else 0x20, 5:0x40 if layout else 0x80,
+                      7:0x610 if layout else 0x600, 9:0x20 if layout else 0x10,
+                      10:0x400, 11:0x40, 18:0x100, 19:0x600, 31:0x600}
+            # Sorted right children make a valid map for the retail lower_bound.
+            first = P + 0x7200
+            m.wq(keymap + 8, first)
+            for i, (bit, raw) in enumerate(retail.items()):
+                entry = first + 0x40*i
+                m.wq(entry, 0)
+                m.wq(entry+8, entry+0x40 if i+1 < len(retail) else 0)
+                m.wq(entry+0x20, 1<<bit)
+                m.wq(entry+0x28, raw)
+            for actor, flags in ROLES:
+                campaign(actor, flags)
+                for actions in [(), *((i,) for i in commands), (6,7), (6,1), (6,0), (4,7)]:
+                    remap(0)
+                    physical = sum(masks[mapping[i]] for i in actions)
+                    expected = sum(commands[i] for i in actions)
+                    sample(remap(physical), analog=0)
+                    m.wq(logical + 0x18, 0)
+                    u.reg_write(reg(0), keymap)
+                    u.reg_write(reg(19), joy)
+                    u.reg_write(reg(24), logical)
+                    u.emu_start(MAIN + 0x2608f8, MAIN + 0x260970, count=8000)
+                    assert u.reg_read(reg(9)) == read(logical+0x18,8) == expected, (layout,actor,actions)
+                    m.wq(logical+0x20, expected)  # first frame after release
+                    m.ww(G+0x5090, 0)
+                    u.reg_write(reg(30), STOP)
+                    u.emu_start(MAIN+0x317710, STOP, count=100)
+                    assert read(G+0x5090,4) == (0x60004000 if 0 in actions else 0)
+                    m.ww(G+0x5090, 0)
         remap(0)
-        m.w(module + m.sym['crm_button_bindings'], bytes(range(14)))
+        m.w(module + m.sym['crm_button_bindings'], bytes(range(11)))
         m.ww(module + m.sym['crm_buttons_changed'], 0)
-        print('PASS 14 gameplay button mappings, simultaneous buttons, analog triggers and menus '
-              'across all nine playable roles')
+        print('PASS action bindings in all nine roles and three retail control types: separate fire, '
+              'interaction and reload, simultaneous aim, fixed movement/weapon slots and menu controls')
     finally:
         for hook in hooks:
             u.hook_del(hook)

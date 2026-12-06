@@ -183,38 +183,55 @@ def check_quick_slots(m, module):
         assert call('get', 1, 0) == empty and not call('set', 0, 0, 1)
         # Exercise the button editor and the same account switch/load path as a reboot.
         uid = 150
-        mapping = lambda: bytes(m.uc.mem_read(module + m.sym['crm_button_bindings'], 14))
-        defaults = bytes(range(14))
+        mapping = lambda: bytes(m.uc.mem_read(module + m.sym['crm_button_bindings'], 11))
+        defaults = bytes(range(11))
         bpath = b'crmopt:/buttons.bin'
         key = uid, bpath
         call('crm_settings_load', 0, 0)
         assert mapping() == defaults
-        for i in range(14):
-            assert call('crm_change_button', i, (i+1)%14)
+        for i in (0,1,2,4,5,6,7,8,9,10):
+            assert call('crm_change_button', i, (i+1)%11)
             before = mapping()
-            assert sorted(before) == list(defaults) and files[key] == b'CRB\x01' + before
+            assert sorted(before) == list(defaults) and files[key] == b'CRB\x02' + before + bytes(3)
             uid = 151
             call('crm_settings_load', 0, 0)
             assert mapping() == defaults
             uid = 150
             call('crm_settings_load', 0, 0)
             assert mapping() == before
-        assert call('crm_change_button', 14, 0) and mapping() == defaults
-        # Preview through several buttons, then confirm one swap, with no intermediate saves.
-        m.ww(module + m.sym['crm_controls_page'], 4)
-        for _ in range(3):
-            assert call('crm_custom_select', 0, 1 << 27) and mapping() == defaults
-        assert call('crm_custom_select', 0, 1 << 31)
-        assert mapping() == bytes([11, *range(1,11), 0, 12, 13])
-        assert call('crm_change_button', 14, 0)
-        assert call('crm_change_button', 0, 13) and mapping()[0] == 13 and mapping()[13] == 0
+        assert call('crm_change_button', 11, 0) and mapping() == defaults
+        # Opening Confirm and a locked D-pad key must never bind. Swap Attack and B.
+        m.ww(module + m.sym['crm_controls_page'], 3)
+        assert call('crm_custom_select', 1, 1 << 31)
+        for raw in (0x200,0,8,2,4,1,0x600,0):
+            assert call('crm_capture_button',raw,0) and mapping() == defaults
+        assert call('crm_capture_button',0x100,0)
+        assert mapping() == bytes([0,7,2,3,4,5,6,1,8,9,10])
+        assert call('crm_capture_button',0x100,0) and call('crm_capture_button',0,0)
+        assert not call('crm_capture_button',0x100,0)
+        assert call('crm_custom_select', 2, 1 << 31)
+        for raw in (0,0x2000,0): assert call('crm_capture_button',raw,0)
+        assert mapping()[1] == 7
+        assert not call('crm_custom_select',12,1<<31)
+        assert not call('crm_change_button',3,1) and not call('crm_change_button',0,12)
+        # Old A -> D-Up -> B -> A, plus an independent X/Y swap.
+        legacy = bytearray(range(14))
+        legacy[0],legacy[10],legacy[1],legacy[2],legacy[3] = 10,1,0,3,2
+        files[key] = b'CRB\x01' + legacy
+        uid = 151
+        call('crm_settings_load',0,0)
+        uid = 150
+        call('crm_settings_load',0,0)
+        assert mapping() == bytes([1,0,3,2,4,5,6,7,8,9,10])
+        assert files[key] == b'CRB\x01' + legacy
+        assert call('crm_change_button', 0, 9) and mapping()[0] == 9
         saved = mapping()
         fail_commit = True
-        assert not call('crm_change_button', 0, 1) and mapping() == saved and files[key][4:] == saved
+        assert not call('crm_change_button', 0, 1) and mapping() == saved and files[key][4:15] == saved
         fail_commit = False
         bad = b'CRB\x01' + bytes(14)
         files[key] = bad
-        assert call('crm_change_button', 14, 0) and mapping() == defaults
+        assert call('crm_change_button', 11, 0) and mapping() == defaults
         assert files[uid,b'crmopt:/buttons.bad00'] == bad
         print('PASS custom button swap, wrap, restore, account isolation, corrupt record and failed commit')
     finally:
