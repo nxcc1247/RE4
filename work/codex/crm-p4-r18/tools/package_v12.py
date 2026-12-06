@@ -1,14 +1,14 @@
 """Package a verified 1.2 test build for Atmosphère and Eden. Usage: build_dir output.zip"""
+import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
 import zipfile
 
 from patchdiff import MODULES
 
 
-def package(build, destination):
+def package(build, destination, *, final_test=False):
     payload = build / 'package'
     manifest = json.loads((payload / 'manifest.json').read_text(encoding='utf-8'))
     if not all(manifest.get(k) for k in ('gyro', 'direct_pickup', 'fire_a', 'settings_menu', 'qte_support')) or manifest['telemetry']:
@@ -24,8 +24,14 @@ def package(build, destination):
         switch = ('atmosphere/contents/010099A00BC1E000/exefs/' if name == 'subsdk1' else
                   'atmosphere/exefs_patches/RE4-Modern-Controls/')
         files[switch + name] = files['eden/RE4-Modern-Controls/exefs/' + name] = data
-    notes = Path(__file__).resolve().parents[1] / 'RELEASE-v1.2-test.md'
-    files['安装和更新说明.md'] = notes.read_bytes()
+    root = Path(__file__).resolve().parents[1]
+    if final_test:
+        if not manifest.get('stack_999'):
+            raise ValueError('Final test release requires the integrated Stack 999 build')
+        for name in ('安装说明.txt', '更新内容.txt'):
+            files[name] = (root / 'switch-share' / 'v1.2-final-test' / name).read_bytes()
+    else:
+        files['安装和更新说明.md'] = (root / 'RELEASE-v1.2-test.md').read_bytes()
     with zipfile.ZipFile(destination, 'x', zipfile.ZIP_DEFLATED) as archive:
         for name, data in files.items():
             archive.writestr(name, data)
@@ -39,4 +45,9 @@ def package(build, destination):
 
 
 if __name__ == '__main__':
-    package(*(Path(arg).resolve() for arg in sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('build', type=Path)
+    parser.add_argument('destination', type=Path)
+    parser.add_argument('--final-test', action='store_true')
+    args = parser.parse_args()
+    package(args.build, args.destination, final_test=args.final_test)
