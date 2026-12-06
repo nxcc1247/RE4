@@ -220,15 +220,18 @@ def main(package, module):
     vec(body, (0., 0., 0.))
     vec(pose + 0xa0, (0., 0., 0.))
     m.ww(pose + 0x2c, 1)
-    for slot, back, side, pressed_x, pressed_z, pitch in (
-            (1, -800., None, 0., -740., 0.), (2, -980., None, -75., -880., -.35),
-            (3, -600., -180., -40., -520., 0.), (4, None, -160., -18., -480., 0.)):
+    for case, (slot, back, side, pressed_x, pressed_z, pitch, distance_to_hit, keep_hit) in enumerate((
+            (1, -800., None, 0., -740., 0., 2400., True), (2, -980., None, -75., -880., -.35, 2400., True),
+            (3, -600., -180., -40., -520., 0., 2400., True), (4, None, -160., -18., -480., 0., 2400., True),
+            # A longer walking boom can zoom forward even with the torso directly on its ray.
+            (4, None, None, 0., -2000., 0., 3200., True), (1, -1900., None, 0., -1830., 0., 3200., True),
+            (2, None, None, 0., -2000., -.35, 3200., False))):
         for role, (actor, flags) in enumerate(roles):
             wall_z, wall_x = back, side
-            epoch = 14000 + 500*slot + 50*role
+            epoch = 14000 + 500*case + 50*role
             pressed = (pressed_x, 1450., pressed_z)
             axis = sight(0., pitch)
-            hit = [a + 2400.*b for a, b in zip(pressed, axis)]
+            hit = [a + distance_to_hit*b for a, b in zip(pressed, axis)]
             m.wq(MAIN + 0x1265a28, MAIN + handlers[slot])
             m.w(G + 0x5034, bytes([slot]))
             m.w(G + 0x503c, bytes([actor]))
@@ -247,7 +250,8 @@ def main(package, module):
                 origin, ray = render(epoch + step)
                 towards_hit = [a - b for a, b in zip(hit, origin)]
                 distance = math.hypot(*towards_hit)
-                assert math.dist(ray, [v/distance for v in towards_hit]) < .001
+                expected = [v/distance for v in towards_hit] if keep_hit else axis
+                assert math.dist(ray, expected) < .001
                 assert wall_z is None or origin[2] >= wall_z
                 assert wall_x is None or origin[0] >= wall_x
                 if step >= 10:
@@ -261,7 +265,7 @@ def main(package, module):
             _, turned = render(epoch + 36)
             assert abs(math.atan2(turned[0], turned[2]) - prior_yaw - .03) < .001
             stick[0] = 0.
-    print('PASS clipped pistol draws keep the torso left, retain the near hit and hand off to the stick')
+    print('PASS centered and wall-clipped pistol draws leave the torso left and hand off to the stick')
 
     # Nearly identical captures on either side of the near-target cutoff
     # must not introduce an optical turn on one draw and none on the next.

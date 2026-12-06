@@ -153,7 +153,7 @@ int crm_camera_role_blocked(const uint8_t *game)
     return crm_campaign(game) == CRM_CAMPAIGN_OTHER;
 }
 
-enum CameraAction { NORMAL_CAMERA, ENEMY_REACTION, ENTER_RIFLE_SCOPE };
+enum CameraAction { NORMAL_CAMERA, ENEMY_REACTION, ENTER_RIFLE_SCOPE, PLAYER_KICK };
 
 static int camera_state_allowed(const uint8_t *player, const uint8_t *game, enum CameraAction action)
 {
@@ -165,7 +165,7 @@ static int camera_state_allowed(const uint8_t *player, const uint8_t *game, enum
     // 145e8 sets these two camera ownership bits immediately before constructing the scope.
     uint32_t blocked0 = action == ENTER_RIFLE_SCOPE ? (0x14149060u & ~0x8040u) : 0x14149060u;
     uint32_t blocked1 = action == ENEMY_REACTION ? 0x10640002u : 0x1064a002u;
-    uint32_t blocked2 = action == ENEMY_REACTION ? 0x00008000u : 0x40008000u;
+    uint32_t blocked2 = action == ENEMY_REACTION || action == PLAYER_KICK ? 0x00008000u : 0x40008000u;
     return !(crm_field_status0(game) & blocked0) && !(flags[1] & blocked1) &&
            !(flags[2] & blocked2) && !(flags[3] & 0x800u) &&
            !(*(const uint32_t *)(game + 0x1a8) & 0x90000000u);
@@ -182,7 +182,8 @@ static struct {
     uint32_t room, generation, epoch;
     float eye[3], dir[3];
     float matrix[12];
-    int held_during_hit;
+    int queued_draw, kick;
+    uint32_t kick_epoch;
 } draw_view;
 
 struct {
@@ -207,7 +208,7 @@ static struct {
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main);
 static int enemy_reaction(uintptr_t main, const uint8_t *p, const uint8_t *g);
-static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
+static void resume_queued_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static const uint8_t *matched_holster_grip(uintptr_t main, const uint8_t *player,
                                      const uint8_t *draw, const uint16_t *events);
 
@@ -475,6 +476,18 @@ static void remember_rifle_reload(uintptr_t main, const uint8_t *p, const uint8_
     rifle_reload.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
 }
 
+// Registered callbacks for ordinary head/knee kicks, Krauser's variants and
+// the two enemy-specific kicks. Other interactions share the routine number.
+static int player_kick_callback(uintptr_t main)
+{
+    switch (*(const uintptr_t *)(main + 0xb067a8) - main) {
+    case 0xa4950: case 0xa4500: case 0xa5720: case 0x115680: case 0x1241c0:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 // Run immediately before the display hook restores the native camera for
 // the next tick. G still contains the exact matrix used for the last picture.
 void crm_remember_aim_entry(uintptr_t main)
@@ -483,22 +496,41 @@ void crm_remember_aim_entry(uintptr_t main)
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
     remember_rifle_reload(main, p, g);
     int reacting = enemy_reaction(main, p, g);
-    // Holding aim during a flinch queues the draw. The display can still
-    // turn for many frames before the weapon accepts that queued input.
     uint64_t buttons = *(const uint64_t *)(main + HELD);
-    if ((buttons & 0x10u) && !reacting) {
-        resume_hit_draw(main, p, g);
-        return;
-    }
-    draw_view.held_during_hit = 0;
-    draw_view.player = 0;
     uintptr_t handler = *(const uintptr_t *)(main + 0x1265a28);
     unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
-    if (!handler || !camera_state_allowed(p, g, reacting ? ENEMY_REACTION : NORMAL_CAMERA) ||
-        !crm_gun_playable_rig(g) || (mode != CHASE && !(reacting && mode == ACTION_VIEW)))
+    unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    int kick = !reacting && mode == ACTION_VIEW && (state & 0xffu) == 4 &&
+               handler == main + 0x31cc60 && player_kick_callback(main);
+    // The kick callback releases the player before mode 17 releases the camera.
+    // Keep observing its last picture through those walking frames. Once Chase
+    // resumes, the first gun press must still refer to that displayed picture.
+    int tail = draw_view.kick && !reacting && (mode == ACTION_VIEW || (mode == CHASE && (buttons & 0x10u))) &&
+               ((state & 0xfcffu) == 0 || state == 0x600) && !(buttons & 0x800u) &&
+               epoch - draw_view.kick_epoch <= 4 && same_draw(main, p, g, 4) &&
+               camera_state_allowed(p, g, PLAYER_KICK);
+    if (tail && (mode == CHASE || state == 0x600)) {
+        draw_view.queued_draw = (buttons & 0x10u) != 0;
+        resume_queued_draw(main, p, g);
         return;
-    const uint8_t *state = *(const uint8_t *const *)(p + 0x938);
-    const uint8_t *gun = state ? *(const uint8_t *const *)(state + 0x38) : 0;
+    }
+    if (!kick && !tail && draw_view.kick) {
+        draw_view.kick = draw_view.queued_draw = 0;
+        draw_view.player = 0;
+    }
+    if ((buttons & 0x10u) && !reacting && !kick && !tail) {
+        resume_queued_draw(main, p, g);
+        return;
+    }
+    draw_view.queued_draw = 0;
+    draw_view.player = 0;
+    enum CameraAction action = reacting ? ENEMY_REACTION : (kick || tail ? PLAYER_KICK : NORMAL_CAMERA);
+    if (!handler || !camera_state_allowed(p, g, action) || !crm_gun_playable_rig(g) ||
+        (mode != CHASE && !(action != NORMAL_CAMERA && mode == ACTION_VIEW)))
+        return;
+    const uint8_t *weapon = *(const uint8_t *const *)(p + 0x938);
+    const uint8_t *gun = weapon ? *(const uint8_t *const *)(weapon + 0x38) : 0;
     if (!gun || *(const uint8_t *const *)(gun + 0x3f8) != p)
         return;
     const float *view = (const float *)(g + 0xa8);
@@ -519,8 +551,11 @@ void crm_remember_aim_entry(uintptr_t main)
     draw_view.handler = handler;
     draw_view.room = *(const uint32_t *)(g + ROOM);
     draw_view.generation = *(const uint32_t *)(main + 0xb2cc4c);
-    draw_view.epoch = *(const uint32_t *)(main + INPUT_EPOCH);
-    draw_view.held_during_hit = reacting && (buttons & 0x810u) == 0x10u;
+    draw_view.epoch = epoch;
+    draw_view.kick = kick || tail;
+    if (kick)
+        draw_view.kick_epoch = epoch;
+    draw_view.queued_draw = (reacting || draw_view.kick) && (buttons & 0x810u) == 0x10u;
     draw_view.player = p;
 }
 
@@ -537,21 +572,30 @@ static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigne
     return state && *(const uint8_t *const *)(state + 0x38) == draw_view.gun;
 }
 
-// A held trigger can outlive the hit animation. The ordinary input producer
-// captures the optical target only on a press edge in a walking state.
-static void resume_hit_draw(uintptr_t main, const uint8_t *p, const uint8_t *g)
+// A held trigger can outlive an action. The ordinary input producer only
+// captures the optical target on a press edge with a walking camera.
+static void resume_queued_draw(uintptr_t main, const uint8_t *p, const uint8_t *g)
 {
-    if (!draw_view.held_during_hit || !p || p != draw_view.player ||
-        *(const uint32_t *)(p + PLAYER_STATE) != 0x600)
+    if (!draw_view.queued_draw || !p || p != draw_view.player)
         return;
-    draw_view.held_during_hit = 0;
-    if (!same_draw(main, p, g, 4) || !(*(const uint64_t *)(main + PREVIOUS_BUTTONS) & 0x10u) ||
+    int kick = draw_view.kick;
+    if (kick) {
+        if (*(const uint8_t *)(main + CAMERA_MODE) != CHASE ||
+            *(const uint16_t *)(p + PLAYER_STATE) != 0x600 || !camera_gameplay(p, g))
+            return;
+        draw_view.kick = 0;
+    } else if (*(const uint32_t *)(p + PLAYER_STATE) != 0x600)
+        return;
+    draw_view.queued_draw = 0;
+    if (!same_draw(main, p, g, 4) ||
+        (kick ? *(const uint32_t *)(main + INPUT_EPOCH) - draw_view.kick_epoch > 4 :
+                !(*(const uint64_t *)(main + PREVIOUS_BUTTONS) & 0x10u)) ||
         !crm_ordinary_gun_aim(main, p, g))
         return;
     // A fresh press can already have gone through the native walking input
     // path in the recovery gap. Its live capture owns this draw.
     if (gun_entry.player == p && gun_entry.game == g && gun_entry.room == draw_view.room &&
-        gun_entry.generation == draw_view.generation && !gun_entry.sampled &&
+        gun_entry.generation == draw_view.generation && (kick || !gun_entry.sampled) &&
         *(const uint32_t *)(main+INPUT_EPOCH)-gun_entry.epoch <= 2)
         return;
     // Same capture as the regular shoulder press, with its native wall ray,
@@ -564,7 +608,7 @@ float crm_matilda_draw_pitch(uintptr_t main, uint8_t *p, const void *camera)
 {
     float pitch = ((float (*)(const void *))(main + 0x13b90))(camera);
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
-    resume_hit_draw(main, p, g);
+    resume_queued_draw(main, p, g);
     if (same_draw(main, p, g, 12) && draw_view.handler == main + CRM_MATILDA_MOVE &&
         g[0x5034] == CRM_MATILDA_SLOT && camera_gameplay(p, g) &&
         (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) == 0x600 &&
@@ -637,7 +681,7 @@ float crm_native_draw_turn(uintptr_t main, uint8_t *p)
     // The retail accessor consumes CameraMgr's pending rotation exactly once.
     float original = ((float (*)(void))(main + 0x14380))();
     const uint8_t *g = *(const uint8_t *const *)(main + GAME);
-    resume_hit_draw(main, p, g);
+    resume_queued_draw(main, p, g);
     if (!same_draw(main, p, g, 12) || !camera_gameplay(p, g) ||
         (*(const uint64_t *)(main + HELD) & 0x810u) != 0x10u ||
         (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) != 0x600)
@@ -1251,7 +1295,7 @@ static int damage_orbit(uintptr_t main, const uint8_t *p, const uint8_t *g, floa
                  (buttons & 0x810u) == 0x10u &&
                  same_draw(main,p,g,2) && camera_gameplay(p,g) && ordinary_gun_controller(main,g);
     if (queued)
-        draw_view.held_during_hit = 1;
+        draw_view.queued_draw = 1;
     float native_yaw = crm_atan2f(x,z), native_pitch = crm_atan2f(y,h);
     if (field || !(same && (hit || queued || (free && damage_view.active)))) {
         /* Events, scopes, death and reloads own their native camera. A clean
@@ -2304,6 +2348,10 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
                 float pressed_depth = -(flat*crm_cosf(cap_pitch) + gun_entry.entry_offset[1]*crm_sinf(cap_pitch));
                 float travel = pressed_depth - depth;
                 float zoom = __builtin_fmaxf(0.f, __builtin_fminf(1.f, travel / (left*depth)));
+                // A long walking boom can still point straight through the torso.
+                // Only advance on its ray when it already provides shoulder clearance.
+                float clearance = __builtin_fmaxf(0.f, __builtin_fminf(1.f, side / (.20f*depth)));
+                zoom *= clearance;
                 focus_weight = near * (1.f - zoom);
                 near *= zoom;
             }
@@ -2551,7 +2599,7 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
     const uint8_t *game = *(const uint8_t *const *)(main + GAME);
     const uint8_t *player = *(const uint8_t *const *)(main + PLAYER);
     unsigned mode = *(const uint8_t *)(main + CAMERA_MODE);
-    resume_hit_draw(main, player, game);
+    resume_queued_draw(main, player, game);
     if ((mode != CHASE && mode != ACTION_VIEW) || !camera_gameplay(player, game)) {
         gun_return.player = 0;
         return 0;

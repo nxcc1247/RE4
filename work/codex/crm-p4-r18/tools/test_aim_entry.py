@@ -614,6 +614,69 @@ def test_buffered_optics(package, module):
         wall_z=None
     print('PASS Leon and both Ada campaigns carry a collision-safe, player-relative camera into a fresh recovery draw while moving')
 
+    # The recorded farm kick ends in 03010004, then 00000000 and 00010000
+    # while camera 17 is still displayed. Chase rotates away over the next frames.
+    # Feed the real capture and both draw consumers in their normal order.
+    origin = (280., 1600., -1500.)
+
+    def show(view_yaw, view_pitch):
+        axis = (math.sin(view_yaw)*math.cos(view_pitch), math.sin(view_pitch), math.cos(view_yaw)*math.cos(view_pitch))
+        end = [a+3000.*v for a,v in zip(origin,axis)]
+        m.w(G+0x14c, struct.pack('<6f', *origin, *end))
+        for i, v in enumerate(axis):
+            m.wf(G+0xa8+16*i+8, -v)
+            m.wf(G+0xa8+16*i+12, origin[i])
+        m.w(eye, struct.pack('<3f', *origin))
+        m.w(target, struct.pack('<3f', *end))
+        return axis
+
+    timings = (
+            (0,3,0xa4950,False,True), (1,3,0xa4950,False,True), (2,3,0xa4950,False,True),
+            (1,1,0xa4950,False,True), (2,2,0xa4950,False,True),
+            (2,3,0xa4500,False,True), (2,3,0xa5720,False,True),
+            (2,3,0x115680,False,True), (2,3,0x1241c0,False,True),
+            (1,3,0,False,False), (1,3,0xa4950,True,False), (1,8,0xa4950,False,False))
+    cases = [(*timing,0,0,4,0x31cc60) for timing in timings]
+    # Both Ada chapters and the three Mercenaries starting with a pistol.
+    for actor, story in ((2,0x1000),(2,0x80000000),(0,0x40000000),(2,0x40000000),(5,0x40000000)):
+        cases.append((1,3,0xa4950,False,True,actor,story,2,0x31cc60))
+    # The same callback/flag cannot create a handgun view for Ashley, HUNK's TMP or Krauser's bow.
+    for actor, story, slot, handler in ((1,0,0,0),(3,0x40000000,11,0x3270f0),(4,0x40000000,28,0x313790)):
+        cases.append((1,3,0xa4950,False,False,actor,story,slot,handler))
+    for case, (press, gun_at, callback, changed_room, expect, actor, story, slot, handler) in enumerate(cases):
+        base = 20000 + 50*case
+        m.w(G+0x5034, bytes([slot]))
+        m.w(G+0x503c, bytes([actor]))
+        m.ww(G+0x78, story)
+        m.wq(MAIN+0x1265a28, MAIN+handler if handler else 0)
+        m.wq(MAIN+0xb067a8, MAIN+callback)
+        captures.clear()
+        for step in range(max(gun_at,3)+4):
+            chase = step >= 3
+            state = 0x600 if step == gun_at else 0x1010600 if step > gun_at else (0x3010004,0,0x10000)[min(step,2)]
+            m.ww(MAIN+0xb2c7e0, base+step)
+            m.ww(MAIN+0x113176c, 10 if chase else 17)
+            m.ww(G+0x5020, 0x104 if changed_room and chase else 0x103)
+            m.ww(G+0x5098, 0x40000000 if step < 2 else 0)
+            m.ww(P+0x114, state)
+            m.wq(MAIN+0x124ec50, 16 if step >= press else 0)
+            m.wq(MAIN+0x124ec48, 16 if step > press else 0)
+            axis = show(-1.88, -.0365) if not chase else show(-1.3, -.34)
+            if not chase:
+                last_kick_ray = axis
+            call('crm_remember_aim_entry', MAIN)
+            if step == gun_at:
+                call('crm_native_draw_turn', MAIN, P)
+            call('crm_gun_return_view', MAIN, eye, target, eye, target, 0)
+            assert captures == ([P] if expect and chase and step >= gun_at else []), (case,step,captures)
+            if expect and chase and step >= gun_at:
+                start,end = [struct.unpack('<3f',u.mem_read(addr,12)) for addr in (eye,target)]
+                ray = [b-a for a,b in zip(start,end)]
+                assert math.dist([v/math.hypot(*ray) for v in ray], last_kick_ray) < .001, (case,step,ray)
+                if step == max(3,gun_at):
+                    assert math.dist(start,origin) < 1., (case,'first eye',start)
+    print('PASS buffered pistol draw keeps the last kick eye and heading once, including late Chase and invalid owners')
+
 
 def test_prl_sight(package, module):
     m = M(package, module)
