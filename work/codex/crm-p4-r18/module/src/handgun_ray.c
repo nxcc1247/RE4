@@ -193,13 +193,17 @@ unsigned crm_hit_pose_contact(const Point *eye, Point *end, unsigned mode, unsig
                               uintptr_t *actor, unsigned *attribute, uintptr_t main, int first)
 {
     target_query query = (target_query)(main + 0x1d1980);
+    Point far = *end;
     if (!same_hit_sight(main, first)) {
         unsigned kind = query(eye, end, mode, slot, actor, attribute);
         if (first && kind == 1 && (!actor || !*actor))
             redraw_wall_contact(main, eye, end, mode, slot);
+        if (first && kind <= 3) {
+            const Point *goal = kind ? end : &far;
+            crm_draw_grip_contact(main, slot, kind, goal->x, goal->z);
+        }
         return kind;
     }
-    Point far = *end;
     unsigned kind = query(eye, end, mode, slot, actor, attribute);
     if ((kind != 2 && kind != 3) || !actor || !*actor || !within_hit_reach(end))
         return kind;

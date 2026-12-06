@@ -71,6 +71,7 @@ int crm_camera_renderable(const uint8_t *camera);
 int crm_ordinary_gun_aim(uintptr_t main, const uint8_t *player, const uint8_t *game);
 void crm_arm_hit_sight(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun);
 const float *crm_handgun_redraw_wall(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun);
+void crm_draw_grip_contact(uintptr_t main, unsigned slot, unsigned kind, float hit_x, float hit_z);
 int crm_take_throw_pitch(uintptr_t main, uintptr_t player, float *normalized);
 void crm_center_gun_stance(uintptr_t main, uint8_t *player);
 void crm_remember_aim_entry(uintptr_t main);

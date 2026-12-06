@@ -184,6 +184,7 @@ static struct {
     float matrix[12];
     int queued_draw, kick;
     uint32_t kick_epoch;
+    int player_pitch;
 } draw_view;
 
 struct {
@@ -209,9 +210,15 @@ static struct {
     int resume_wall;
     float held_left, held_up;
     int settled_shoulder, resume_shoulder;
+    const uint8_t *grip_gun;
+    uint32_t grip_slot, grip_serial;
+    float grip_side, grip_heading;
+    int resume_grip, adjusted_grip;
 } gun_entry;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
+static int ordinary_gun_controller(uintptr_t main, const uint8_t *game);
+static int neutral_gun_redraw(uintptr_t main, const uint8_t *player, const uint8_t *game);
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main);
 static int enemy_reaction(uintptr_t main, const uint8_t *p, const uint8_t *g);
 static void resume_queued_draw(uintptr_t main, const uint8_t *p, const uint8_t *g);
@@ -494,6 +501,27 @@ static int player_kick_callback(uintptr_t main)
     }
 }
 
+// The kick animates its own elevation. Keep its exit eye and heading, but
+// aim at the elevation the player last saw in Chase before the kick.
+static void set_kick_draw_pitch(float vertical)
+{
+    float x = draw_view.dir[0], z = draw_view.dir[2];
+    float h = __builtin_sqrtf(x*x + z*z);
+    if (!(h > .01f && __builtin_fabsf(vertical) < 1.f))
+        return;
+    x /= h;
+    z /= h;
+    float flat = __builtin_sqrtf(1.f - vertical*vertical);
+    float *m = draw_view.matrix;
+    m[0] = -z;           m[4] = 0.f;  m[8] = x;
+    m[1] = -x*vertical;  m[5] = flat; m[9] = -z*vertical;
+    draw_view.dir[0] = x*flat;
+    draw_view.dir[1] = vertical;
+    draw_view.dir[2] = z*flat;
+    for (unsigned i = 0; i < 3; ++i)
+        m[4*i+2] = -draw_view.dir[i];
+}
+
 // Run immediately before the display hook restores the native camera for
 // the next tick. G still contains the exact matrix used for the last picture.
 void crm_remember_aim_entry(uintptr_t main)
@@ -508,7 +536,7 @@ void crm_remember_aim_entry(uintptr_t main)
     unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     int kick = !reacting && mode == ACTION_VIEW && (state & 0xffu) == 4 &&
-               handler == main + 0x31cc60 && player_kick_callback(main);
+               g && ordinary_gun_controller(main, g) && player_kick_callback(main);
     // The kick callback releases the player before mode 17 releases the camera.
     // Keep observing its last picture through those walking frames. Once Chase
     // resumes, the first gun press must still refer to that displayed picture.
@@ -529,6 +557,8 @@ void crm_remember_aim_entry(uintptr_t main)
         resume_queued_draw(main, p, g);
         return;
     }
+    int keep_pitch = (kick || tail) && draw_view.player_pitch && same_draw(main, p, g, 2);
+    float previous_vertical = draw_view.dir[1];
     draw_view.queued_draw = 0;
     draw_view.player = 0;
     enum CameraAction action = reacting ? ENEMY_REACTION : (kick || tail ? PLAYER_KICK : NORMAL_CAMERA);
@@ -552,6 +582,9 @@ void crm_remember_aim_entry(uintptr_t main)
     if (!(length2 > .99f && length2 < 1.01f))
         return;
     __builtin_memcpy(draw_view.matrix, view, sizeof draw_view.matrix);
+    if (keep_pitch)
+        set_kick_draw_pitch(previous_vertical);
+    draw_view.player_pitch = keep_pitch || (mode == CHASE && action == NORMAL_CAMERA && (state & 0xfcffu) == 0);
     draw_view.game = g;
     draw_view.gun = gun;
     draw_view.handler = handler;
@@ -609,6 +642,19 @@ static void resume_queued_draw(uintptr_t main, const uint8_t *p, const uint8_t *
     ((void (*)(const uint8_t *, const uint8_t *))(main + CAPTURE_GUN_AIM))(p, g);
 }
 
+// The camera can converge on a close point from the shoulder. The native
+// initializer must consume the facing chosen for the hands, not that optical angle again.
+static float draw_body_heading(uintptr_t main, const uint8_t *p)
+{
+    if (gun_entry.adjusted_grip && gun_entry.player == p && gun_entry.game == draw_view.game &&
+        gun_entry.room == draw_view.room && gun_entry.generation == draw_view.generation &&
+        gun_entry.grip_gun == draw_view.gun && gun_entry.grip_slot == draw_view.game[0x5034] &&
+        gun_entry.grip_serial == gun_entry.capture_epoch &&
+        *(const uint32_t *)(main+INPUT_EPOCH) - gun_entry.capture_epoch <= 12)
+        return gun_entry.grip_heading;
+    return crm_atan2f(draw_view.dir[0], draw_view.dir[2]);
+}
+
 // Wep17 alone reads CameraPitch without consuming the pending draw turn.
 float crm_matilda_draw_pitch(uintptr_t main, uint8_t *p, const void *camera)
 {
@@ -619,7 +665,7 @@ float crm_matilda_draw_pitch(uintptr_t main, uint8_t *p, const void *camera)
         g[0x5034] == CRM_MATILDA_SLOT && camera_gameplay(p, g) &&
         (*(const uint32_t *)(p + PLAYER_STATE) & 0xffffffu) == 0x600 &&
         (*(const uint64_t *)(main + HELD) & 0x810u) == 0x10u)
-        *(float *)(p + PLAYER_YAW) = crm_atan2f(draw_view.dir[0], draw_view.dir[2]);
+        *(float *)(p + PLAYER_YAW) = draw_body_heading(main, p);
     return pitch;
 }
 
@@ -695,7 +741,7 @@ float crm_native_draw_turn(uintptr_t main, uint8_t *p)
     float facing = *(const float *)(p + PLAYER_YAW);
     if (!(__builtin_fabsf(facing) <= 6.283186f))
         return original;
-    float heading = crm_atan2f(draw_view.dir[0], draw_view.dir[2]);
+    float heading = draw_body_heading(main, p);
     if (draw_view.handler == main+0x342f90 && !special_shoulder(main, p, g))
         return original;  // Wep14's scope attachment belongs to its native zoom.
     int crossbow = draw_view.handler == main + CRM_ADA_BOW_MOVE;
@@ -2433,6 +2479,7 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
 {
     gun_entry.player = 0;
     gun_entry.resume_wall = 0;
+    gun_entry.adjusted_grip = gun_entry.resume_grip = 0;
     crm_handgun_draw.player = 0;
     crm_arm_hit_sight(main, 0, 0, 0);
     if (!camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
@@ -2477,6 +2524,8 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_entry.pitch, 4096.f);
     gun_entry.boom_yaw = gun_entry.boom_pitch = 0.f;
     gun_entry.resume_wall = !from_hit && gun_entry.wall_serial && gun_entry.wall_serial == gun_entry.capture_epoch;
+    int previous_grip = gun_entry.grip_serial && gun_entry.grip_serial == gun_entry.capture_epoch;
+    gun_entry.grip_serial = 0;
     gun_entry.wall_serial = 0;
     gun_entry.capture_epoch = gun_entry.epoch;
     gun_entry.shoulder_left = .48f;
@@ -2486,6 +2535,9 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
                        (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12))) ? -1 : 0;
     gun_entry.sampled = 0;
     gun_entry.player = player;
+    gun_entry.resume_grip = previous_grip && saved && !from_hit && !draw_view.kick &&
+                            gun_entry.grip_gun == draw_view.gun && gun_entry.grip_slot == game[0x5034] &&
+                            neutral_gun_redraw(main, player, game);
     gun_entry.resume_shoulder = saved && gun_entry.settled_shoulder &&
                                 crm_handgun_redraw_wall(main, player, game, draw_view.gun);
     gun_entry.settled_shoulder = 0;
@@ -2495,12 +2547,10 @@ void crm_gyro_view_step(const uint8_t *owner, float *yaw, float *pitch);
 
 // The capture runs before the native gun pose replaces its previous target.
 // Only a live, unsteered return from the same shoulder can reuse that target.
-const float *crm_handgun_redraw_wall(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun)
+static int neutral_gun_redraw(uintptr_t main, const uint8_t *player, const uint8_t *game)
 {
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
-    int neutral = gun_entry.resume_wall && gun && gun_entry.wall_gun == gun && player && game &&
-           gun_entry.wall_slot == game[0x5034] &&
-           gun_entry.player == player && gun_entry.game == game &&
+    int neutral = player && game && gun_entry.player == player && gun_entry.game == game &&
            gun_entry.capture_epoch == epoch && gun_return.player == player && gun_return.game == game &&
            gun_return.from_entry && !gun_return.manual && gun_return.state == 0x600 &&
            gun_return.campaign == crm_campaign(game) && gun_return.room == gun_entry.room &&
@@ -2511,7 +2561,56 @@ const float *crm_handgun_redraw_wall(uintptr_t main, const uint8_t *player, cons
         return 0;
     float turn = 0.f, lift = 0.f;
     crm_gyro_view_step(player, &turn, &lift);
-    return turn == 0.f && lift == 0.f ? gun_entry.wall_point : 0;
+    return turn == 0.f && lift == 0.f;
+}
+
+const float *crm_handgun_redraw_wall(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun)
+{
+    return gun_entry.resume_wall && gun && gun_entry.wall_gun == gun && game &&
+           gun_entry.wall_slot == game[0x5034] && neutral_gun_redraw(main, player, game) ? gun_entry.wall_point : 0;
+}
+
+// Keep the previous grip's lateral distance from the player's centreline.
+// The target is the newly queried world contact. Solving the body heading
+// here leaves the pressed optical ray, both hands and the muzzle cast intact.
+void crm_draw_grip_contact(uintptr_t main, unsigned slot, unsigned kind, float hit_x, float hit_z)
+{
+    const uint8_t *game = *(const uint8_t *const *)(main+GAME);
+    uint8_t *p = *(uint8_t *const *)(main+PLAYER);
+    if (!p || !game || p != gun_entry.player || game != gun_entry.game ||
+        gun_entry.capture_epoch != *(const uint32_t *)(main+INPUT_EPOCH) ||
+        slot != game[0x5034] || !ordinary_gun_controller(main, game))
+        return;
+    const uint8_t *weapon = *(const uint8_t *const *)(p+0x938);
+    const uint8_t *gun = weapon ? *(const uint8_t *const *)(weapon+0x38) : 0;
+    if (!gun || *(const uint8_t *const *)(gun+0x3f8) != p)
+        return;
+    const float *root = (const float *)(p+PLAYER_POS);
+    float x = hit_x-root[0], z = hit_z-root[2], flat2 = x*x + z*z;
+    float view = gun_entry.yaw, sy = crm_sinf(view), cy = crm_cosf(view);
+    if (!(flat2 > 16.f*16.f && flat2 < 55000.f*55000.f && x*sy + z*cy > 16.f))
+        return;
+    float side = x*cy - z*sy;
+    if (!kind && gun_entry.resume_grip) {
+        // No finite target needs convergence, even when a gap in a fence
+        // briefly exposes open space between two close contacts.
+        side = gun_entry.grip_side;
+    } else if (kind && gun_entry.resume_grip && gun_entry.grip_gun == gun) {
+        float old_side = gun_entry.grip_side;
+        float forward2 = flat2 - old_side*old_side;
+        if (forward2 > 16.f*16.f) {
+            float heading = wrap_angle(crm_atan2f(x,z) - crm_atan2f(old_side,__builtin_sqrtf(forward2)));
+            if (__builtin_fabsf(wrap_angle(heading-view)) < .8f) {
+                *(float *)(p+PLAYER_YAW) = gun_entry.grip_heading = heading;
+                gun_entry.adjusted_grip = 1;
+                side = old_side;
+            }
+        }
+    }
+    gun_entry.grip_side = side;
+    gun_entry.grip_gun = gun;
+    gun_entry.grip_slot = slot;
+    gun_entry.grip_serial = gun_entry.capture_epoch;
 }
 
 static int scope_return_view(uintptr_t main, const uint8_t *p, const uint8_t *g,
@@ -2719,13 +2818,6 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
         float elapsed = gun_entry.sampled ? dt * (epoch - gun_entry.epoch) : 0.f;
         if (elapsed > 0.f) {
             gun_entry.time = __builtin_fminf(10.f, gun_entry.time + elapsed);
-            if (gun_entry.boom_yaw != 0.f || gun_entry.boom_pitch != 0.f) {
-                float keep = 1.f / (1.f + .24f*elapsed);
-                gun_entry.boom_yaw *= keep;
-                gun_entry.boom_pitch *= keep;
-                if (__builtin_fabsf(gun_entry.boom_yaw) + __builtin_fabsf(gun_entry.boom_pitch) < .0001f)
-                    gun_entry.boom_yaw = gun_entry.boom_pitch = 0.f;
-            }
             float turn = 0.f, lift = 0.f;
             crm_gyro_view_step(player, &turn, &lift);
             // The analog solver already incorporates both devices on a moving
@@ -2744,9 +2836,9 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
                 // Release the recorded point immediately on deliberate input.
                 // Continue from the image just shown, including a wall clip.
                 if (gun_entry.focus == 1 && same) {
-                    // The boom is easing toward a different orientation than
-                    // the current optical ray. Preserve its position as well
-                    // as the angle on the exact tick the player takes over.
+                    // Keep the shoulder's offset from the optical ray for this
+                    // draw. Returning to the same heading then also returns
+                    // the eye to the same place, including after a stick tap.
                     gun_entry.boom_yaw = wrap_angle(gun_entry.focus_yaw - gun_return.shown_yaw);
                     gun_entry.boom_pitch = gun_entry.focus_pitch - gun_return.shown_pitch;
                     gun_entry.yaw = gun_return.shown_yaw;

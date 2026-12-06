@@ -264,6 +264,16 @@ def main(package, module):
             m.wf(P + 0xb4, .03)
             _, turned = render(epoch + 36)
             assert abs(math.atan2(turned[0], turned[2]) - prior_yaw - .03) < .001
+            if back is None and side is None:
+                # Return to the settled near-target ray with the gun held.
+                # The foreground actor and the background need the same eye too.
+                m.wf(P + 0xb4, 0.)
+                render(epoch + 37)
+                stick[0] = 0.
+                for tick in range(38, 49):
+                    returned_eye, returned_ray = render(epoch + tick)
+                    assert math.dist(returned_ray, ray) < .001
+                    assert math.dist(returned_eye, origin) < .1, (slot, actor, tick)
             stick[0] = 0.
     print('PASS centered and wall-clipped pistol draws leave the torso left and hand off to the stick')
 
@@ -468,7 +478,9 @@ def main(package, module):
         d = [b-a for a,b in zip(start, read(dest))]
         nx, nz = first_wall[2]-second_wall[2], second_wall[0]-first_wall[0]
         t = (nx*(first_wall[0]-start[0]) + nz*(first_wall[2]-start[2]))/(nx*d[0]+nz*d[2])
-        if scenario == 'slope':
+        if scenario == 'recorded grip':
+            t = math.dist(start, recorded_hit)/math.hypot(*d)
+        elif scenario == 'slope':
             # Terrain at the last observed Ada laser mark, rising toward the tree.
             nx, ny, nz = -.5, 1., -.2
             t = sum(a*(b-c) for a,b,c in zip((nx,ny,nz),slope_mark,start))/(nx*d[0]+ny*d[1]+nz*d[2])
@@ -480,6 +492,10 @@ def main(package, module):
             return
         point = [a+t*b for a,b in zip(start,d)]
         kind = 1
+        if scenario == 'recorded grip' and gap and i == 2:
+            uc.reg_write(reg.UC_ARM64_REG_X0,0)
+            uc.reg_write(reg.UC_ARM64_REG_PC,uc.reg_read(reg.UC_ARM64_REG_LR))
+            return
         if scenario == 'enemy' and hits:
             kind = 2
             m.wq(uc.reg_read(reg.UC_ARM64_REG_X4), P+0x13000)
@@ -538,6 +554,8 @@ def main(package, module):
         result = press(epoch + (70 if scenario == 'settled' else 20), (1234.,1791.,516.),selected)
         expected = first_wall if scenario == 'rapid' else selected
         assert math.dist(result, expected) < .1, (scenario, result, expected, hits)
+        if scenario in ('settled','new room','right stick','gyro'):
+            assert abs(m.rf(P+0xb4)-math.atan2(selected[0]-1234., selected[2]-516.)) < .001
         stick[0] = 0.
         gyro[0] = 0.
         if scenario == 'rapid':
@@ -584,8 +602,75 @@ def main(package, module):
             for step in range(30,38):
                 render(epoch+step, lower_eye)
         assert max(positions) < .38 and max(positions)-min(positions) < .02, (actor,positions)
+    # Five consecutive presses recorded in Ada's forest. The visible heading
+    # moved 16 degrees even though the last four hits lay almost on top of
+    # each other. Replay the captures and each weapon's native pending turn.
+    scenario = 'recorded grip'
+    presses = (
+        ((-1565.44,1960.31,-570.69), (1040.03,1117.27,616.18), 10,2),
+        ((-1306.94,1885.95,-75.12), (1022.59,1126.93,709.10), 9,3),
+        ((-1285.92,1900.07,165.83), (1021.65,1127.62,712.50), 9,5),
+        ((-1265.46,1917.44,302.45), (1020.88,1127.99,712.92), 16,4),
+        ((-1229.17,1933.26,384.26), (1020.77,1128.68,714.57), 21,1),
+    )
+    for slot,handler,gap in ((4,0x31cc60,False),(7,0x3351a0,False),(7,0x3351a0,True),
+                             (8,0x3351a0,False),(11,0x3270f0,False),(17,0x3452d0,False)):
+        m.w(G+0x503c,bytes([2]))
+        m.ww(G+0x78,0x1000)
+        m.w(G+0x5034,bytes([slot]))
+        m.wq(MAIN+0x1265a28,MAIN+handler)
+        epoch = 30000+slot*500
+        for i,(origin,recorded_hit,hold,release) in enumerate(presses):
+            m.ww(P+0x114,0x20000 if i else 0x10000)
+            m.wq(MAIN+0x124ec50,0)
+            goal = press(epoch,origin,recorded_hit)
+            heading = m.rf(P+0xb4)
+            missed = gap and i == 2
+            if missed:
+                assert abs(heading-math.atan2(recorded_hit[0]-origin[0],recorded_hit[2]-origin[2])) < .001
+            else:
+                assert math.dist(goal,recorded_hit) < .2
+            lateral = goal[0]*math.cos(heading)-goal[2]*math.sin(heading)
+            if slot == 4:
+                # Ada's actual chest and physical beam at the end of the
+                # first raise. Hold that same grip fixed and run the native
+                # chest solver against each new mark in body coordinates.
+                muzzle = (-123.708,1342.304,224.823)
+                direction = (-.0025,-.2221,.975)
+                scratch = P+0x18000
+                vec(scratch,muzzle)
+                vec(scratch+16,[a+50000.*b for a,b in zip(muzzle,direction)])
+                vec(scratch+32,(2.632,1144.334,-.946))
+                vec(scratch+48,(lateral,goal[1],goal[0]*math.sin(heading)+goal[2]*math.cos(heading)))
+                for arg in range(4):
+                    u.reg_write(reg.UC_ARM64_REG_X0+arg,scratch+16*arg)
+                u.reg_write(reg.UC_ARM64_REG_W5,0)
+                u.reg_write(reg.UC_ARM64_REG_LR,STOP)
+                u.emu_start(MAIN+0x51ea14,STOP,count=1000)
+                assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP and u.reg_read(reg.UC_ARM64_REG_W0) == 1
+                q = struct.unpack('<4f',u.reg_read(reg.UC_ARM64_REG_Q17).to_bytes(16,'little'))
+                twist = math.degrees(2*math.acos(min(1.,abs(q[3]))))
+                assert twist < 2., (i,'additional chest rotation',twist)
+            if not i:
+                first_side = lateral
+            assert missed or abs(lateral-first_side) < .25, (slot,i,lateral,first_side)
+            m.ww(P+0x114,0x600)
+            if slot == 17:
+                call('crm_matilda_draw_pitch', MAIN, P, P+0x3000)
+                assert abs(m.rf(P+0xb4)-heading) < .001
+            else:
+                call('crm_native_draw_turn', MAIN, P)
+                assert abs(sreg(0)) < .001, ('second native turn',slot,i,sreg(0))
+            for step in range(hold):
+                if step == 3: m.ww(P+0x114,0x1010600)
+                render(epoch+step)
+            m.ww(P+0x114,0x20000)
+            m.wq(MAIN+0x124ec50,0)
+            for step in range(hold,hold+release):
+                render(epoch+step,origin)
+            epoch += hold+release
     u.hook_del(query_hook)
-    print('PASS repeated right-wall pistol draws across playable gun rigs; stick, gyro, actor, cover, table, room and settled controls')
+    print('PASS repeated wall draws, Ada shotgun and Blacktail grip, other shoulder guns, manual input and cover')
     # Both retail bone list layouts. Use the actual camera hooks through
     # press/idle/attack instead of calling the clearance helper directly.
     wall_z = -280.

@@ -630,8 +630,14 @@ def test_buffered_optics(package, module):
         m.w(target, struct.pack('<3f', *end))
         return axis
 
+    pad = MAIN+0xb2cc00
+    m.wq(pad,P+0x1000)
+    m.wq(pad+0x10,P+0x1010)
+    for off in (0x28,0xc0,0xc4,0xe8):
+        m.ww(pad+off,1)
     timings = (
             (0,3,0xa4950,False,True), (1,3,0xa4950,False,True), (2,3,0xa4950,False,True),
+            (3,4,0xa4950,False,True),  # native press after Chase is already accepting input
             (1,1,0xa4950,False,True), (2,2,0xa4950,False,True),
             (2,3,0xa4500,False,True), (2,3,0xa5720,False,True),
             (2,3,0x115680,False,True), (2,3,0x1241c0,False,True),
@@ -640,8 +646,12 @@ def test_buffered_optics(package, module):
     # Both Ada chapters and the three Mercenaries starting with a pistol.
     for actor, story in ((2,0x1000),(2,0x80000000),(0,0x40000000),(2,0x40000000),(5,0x40000000)):
         cases.append((1,3,0xa4950,False,True,actor,story,2,0x31cc60))
-    # The same callback/flag cannot create a handgun view for Ashley, HUNK's TMP or Krauser's bow.
-    for actor, story, slot, handler in ((1,0,0,0),(3,0x40000000,11,0x3270f0),(4,0x40000000,28,0x313790)):
+    # The village kick registration selects the actor, independently of the equipped gun.
+    for actor, story, slot, handler in ((2,0x1000,5,0x3351a0),(2,0x80000000,11,0x3270f0),
+            (0,0,5,0x3351a0),(3,0x40000000,11,0x3270f0),(0,0,17,0x3452d0),(0,0,46,0x3212e0)):
+        cases.append((1,3,0xa4950,False,True,actor,story,slot,handler))
+    # Ashley, the rifle scopes and Krauser's bow do not use the shoulder capture.
+    for actor, story, slot, handler in ((1,0,0,0),(2,0x1000,9,0x332cc0),(4,0x40000000,28,0x313790)):
         cases.append((1,3,0xa4950,False,False,actor,story,slot,handler))
     for case, (press, gun_at, callback, changed_room, expect, actor, story, slot, handler) in enumerate(cases):
         base = 20000 + 50*case
@@ -651,6 +661,17 @@ def test_buffered_optics(package, module):
         m.wq(MAIN+0x1265a28, MAIN+handler if handler else 0)
         m.wq(MAIN+0xb067a8, MAIN+callback)
         captures.clear()
+        # In the Ada recording, a neutral stick left Chase at -24.07 or
+        # +9.45 degrees. The kick camera finished at -3.92 in both cases.
+        before_pitch = math.radians(-24.07 if case % 2 else 9.45)
+        m.ww(MAIN+0x113176c,10)
+        m.ww(G+0x5020,0x103)
+        m.ww(G+0x5098,0)
+        m.ww(P+0x114,0x04030300)
+        m.wq(MAIN+0x124ec50,0)
+        m.ww(MAIN+0xb2c7e0,base-1)
+        show(-1.01,before_pitch)
+        call('crm_remember_aim_entry',MAIN)
         for step in range(max(gun_at,3)+4):
             chase = step >= 3
             state = 0x600 if step == gun_at else 0x1010600 if step > gun_at else (0x3010004,0,0x10000)[min(step,2)]
@@ -661,21 +682,37 @@ def test_buffered_optics(package, module):
             m.ww(P+0x114, state)
             m.wq(MAIN+0x124ec50, 16 if step >= press else 0)
             m.wq(MAIN+0x124ec48, 16 if step > press else 0)
-            axis = show(-1.88, -.0365) if not chase else show(-1.3, -.34)
-            if not chase:
-                last_kick_ray = axis
+            # The controller supplies the actual gun elevation once the player
+            # moves the vertical stick. Carry its delta from the restored pitch.
+            tilt = 0.
+            if step >= max(3,gun_at)+2:
+                tilt = .025 if case % 2 else -.025
+            m.w(pad+0xd8,struct.pack('<2i',0,round(tilt*900000)))
+            m.wf(m.wstate+0x28,1.34*tilt)
+            view_angles = (-1.3, -.34) if chase else (-1.88, math.radians(-3.92))
+            show(*view_angles)
             call('crm_remember_aim_entry', MAIN)
+            if press == 3 and step == press:
+                u.reg_write(reg.UC_ARM64_REG_X0,P)
+                u.reg_write(reg.UC_ARM64_REG_X1,G)
+                u.reg_write(reg.UC_ARM64_REG_LR,STOP)
+                u.emu_start(MAIN+0x3b3c64,STOP,count=20000)
+                assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP
             if step == gun_at:
                 call('crm_native_draw_turn', MAIN, P)
             call('crm_gun_return_view', MAIN, eye, target, eye, target, 0)
-            assert captures == ([P] if expect and chase and step >= gun_at else []), (case,step,captures)
+            first = press if press == 3 else max(3,gun_at)
+            assert captures == ([P] if expect and step >= first else []), (case,step,captures)
             if expect and chase and step >= gun_at:
                 start,end = [struct.unpack('<3f',u.mem_read(addr,12)) for addr in (eye,target)]
                 ray = [b-a for a,b in zip(start,end)]
-                assert math.dist([v/math.hypot(*ray) for v in ray], last_kick_ray) < .001, (case,step,ray)
+                gun_axis = (math.sin(-1.88)*math.cos(before_pitch),math.sin(before_pitch),math.cos(-1.88)*math.cos(before_pitch))
+                assert abs(math.atan2(ray[1],math.hypot(ray[0],ray[2])) - (before_pitch+tilt)) < .001, (case,step,ray)
+                assert abs(math.atan2(ray[0],ray[2])+1.88) < .001, (case,step,ray)
+                assert math.dist(struct.unpack('<3f',u.mem_read(pose+0x30,12)),gun_axis) < .001, (case,step,'gun sight')
                 if step == max(3,gun_at):
                     assert math.dist(start,origin) < 1., (case,'first eye',start)
-    print('PASS buffered pistol draw keeps the last kick eye and heading once, including late Chase and invalid owners')
+    print('PASS buffered shoulder draw keeps player pitch and the last kick eye/heading across both Ada chapters, other rigs and invalid owners')
 
 
 def test_prl_sight(package, module):
