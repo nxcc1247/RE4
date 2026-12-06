@@ -173,21 +173,29 @@ def check_case_controls(m, module):
 
     try:
         assert frame(0, 8) == ['bind', 'cursor']
-        assert frame(0, 0x8000) == ['bind', 'cursor']
-        assert frame(0x8000, 0) == ['bind', 'sort']
-        assert frame(0, 0) == ['bind', 'cursor']
+        for button in (0x8000, 0x80, 0x10):  # L3, ZL and ZR are independent.
+            assert frame(0, button) == ['bind', 'cursor']
+            assert frame(button, button) == ['bind', 'cursor']
+            assert frame(button, 0) == ['bind', 'sort']
+            assert frame(0, 0) == ['bind', 'cursor']
+        for first, second in ((0x80, 0x10), (0x10, 0x80), (0x8000, 0x80)):
+            assert frame(0, first) == ['bind', 'cursor']
+            assert frame(first, first | second) == ['bind', 'cursor']
+            assert frame(first | second, second) == ['bind', 'cursor']
+            assert frame(second, 0) == ['bind', 'cursor']
         assert frame(0, 0x8000) == ['bind', 'cursor']
         assert frame(0x8000, 0x8008) == ['bind']
         assert frame(0x8008, 0x8000) == ['bind', 'cursor']
         assert frame(0x8000, 0) == ['bind', 'cursor']
         for addr, flag in ((menu + 0x2c, 4), (puzzle + 0x20, 1), (puzzle + 0x28, 1)):
             m.ww(addr, flag)
-            assert frame(0, 0x8000) == ['cursor'] and frame(0x8000, 0) == ['cursor']
+            for button in (0x8000, 0x80, 0x10):
+                assert frame(0, button) == ['cursor'] and frame(button, 0) == ['cursor']
             m.ww(addr, 0)
     finally:
         for hook in hooks:
             u.hook_del(hook)
-    print('PASS inventory navigation, sort-on-release, binding chords and pending pickups')
+    print('PASS L3/ZL/ZR individual sort-on-release, long hold, mixed chords, held items and pending pickups')
 
 
 def check_reload_sprint(package, elf):
