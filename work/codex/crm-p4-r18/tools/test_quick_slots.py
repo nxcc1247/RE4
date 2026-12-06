@@ -1,7 +1,7 @@
 """Exercise the compiled shortcut store against a per-user, transactional FS."""
 from unicorn import UC_HOOK_CODE
 from unicorn.arm64_const import (UC_ARM64_REG_PC, UC_ARM64_REG_X0, UC_ARM64_REG_X1,
-                                 UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X30)
+                                 UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4, UC_ARM64_REG_X30)
 from test_c6_special import MAIN, P, STOP
 
 
@@ -17,6 +17,7 @@ def check_quick_slots(m, module):
     mounted = False
     fail_commit = False
     fail_read = False
+    readonly_record = None
     missing_archive = False
     mounts = 0
 
@@ -47,6 +48,8 @@ def check_quick_slots(m, module):
                 current_path = requested
                 if (uid, current_path) not in pending:
                     result = 0x202
+                elif c == 2 and pending[uid, current_path] == readonly_record:
+                    result = 1
                 else:
                     m.wq(a, 1)
             elif op == 0x654840:
@@ -64,12 +67,13 @@ def check_quick_slots(m, module):
                 if fail_read:
                     result = 1
                 else:
-                    data = pending[uid, current_path]
+                    data = pending[uid, current_path][:u.reg_read(UC_ARM64_REG_X4)]
                     m.wq(a, len(data))
                     m.w(d, data)
             elif op == 0x654870:
-                assert len(pending[uid, current_path]) == d
-                pending[uid, current_path] = bytes(u.mem_read(c, d))
+                data = pending[uid, current_path]
+                assert b == 0 and len(data) >= d
+                pending[uid, current_path] = bytes(u.mem_read(c, d)) + data[d:]
             elif op == 0x6547f0:
                 if fail_commit:
                     result = 1
@@ -145,10 +149,39 @@ def check_quick_slots(m, module):
         missing_archive = True
         assert call('get', 0, 0) == empty and missing_archive
         assert call('set', 0, 0, 6) and not missing_archive and call('get', 0, 0) == 6
+        # A restored file may contain extra bytes after a complete, checksummed record.
+        # Accept it on first read and keep both neighbouring slots and the trailing data.
+        suffix = bytes(range(32))
+        for bank, path in enumerate(paths):
+            uid = 110 + bank
+            key = (uid, path)
+            files[key] = previous + suffix
+            profile = 3 * bank
+            assert call('get', profile, 7) == 0x23
+            assert call('set', profile, 0, 0x30)
+            assert files[key][56:] == suffix
+            uid = 100
+            assert call('get', profile, 0) == empty
+            uid = 110 + bank
+            assert call('get', profile, 0) == 0x30 and call('get', profile, 7) == 0x23
+        uid = 120
+        key = uid, paths[1]
+        files[key] = readonly_record = previous
+        assert call('get', 4, 0) == 0x23
+        before = files.copy()
+        fail_commit = True
+        assert not call('set', 4, 1, 0x27) and files == before
+        fail_commit = False
+        assert call('set', 4, 1, 0x27)
+        assert files[uid, b'crmopt:/shortcuts1.bad00'] == previous
+        uid = 121
+        assert call('get', 4, 1) == empty
+        uid = 120
+        assert call('get', 4, 0) == 0x23 and call('get', 4, 1) == 0x27
         uid = 0
         assert call('get', 1, 0) == empty and not call('set', 0, 0, 1)
     finally:
         for hook in hooks:
             m.uc.hook_del(hook)
-    print('PASS eight shortcut slots, per-user banks, cached reads, first save, corrupt-file backup, '
-          'rollback and retry after I/O failure')
+    print('PASS eight shortcut slots, per-user banks, padded and write-blocked legacy records, '
+          'corrupt-file backup, rollback and retry after I/O failure')

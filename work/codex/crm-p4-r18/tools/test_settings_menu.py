@@ -19,15 +19,22 @@ def check_settings_store(m, module, settings):
     uid = 0
     writes = []
     mount_available = True
+    backups = {}
+    fail_commit = False
+    transaction = None
     def sdk(uc, address, *_):
-        a, b, c, d = (uc.reg_read(r) for r in (UC_ARM64_REG_X0, UC_ARM64_REG_X1,
-                                               UC_ARM64_REG_X2, UC_ARM64_REG_X3))
+        nonlocal transaction
+        a, b, c, d, length = (uc.reg_read(r) for r in (UC_ARM64_REG_X0, UC_ARM64_REG_X1,
+                                                        UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4))
         offset = address - MAIN
         result = 0
         if offset == 0x21fd60:
             result = mgr
-        elif offset == 0x6547c0 and not mount_available:
-            result = 0x402
+        elif offset == 0x6547c0:
+            if mount_available:
+                transaction = files.copy(), backups.copy()
+            else:
+                result = 0x402
         elif offset == 0x654810:  # Open file for the active Switch user.
             if uid not in files:
                 result = 0x202
@@ -36,20 +43,39 @@ def check_settings_store(m, module, settings):
         elif offset == 0x654850:
             m.wq(a, len(files[b]))
         elif offset == 0x654820:
-            m.wq(a, len(files[b]))
-            m.w(d, files[b])
+            data = files[b][:length]
+            m.wq(a, len(data))
+            m.w(d, data)
+        elif offset == 0x654dd0:
+            assert bytes(u.mem_read(a, 20)).split(b'\0', 1)[0] == b'crmopt:/settings.bin'
+            dst = bytes(u.mem_read(b, 32)).split(b'\0', 1)[0]
+            if (uid, dst) in backups:
+                result = 0x402
+            else:
+                backups[uid, dst] = files.pop(uid)
         elif offset == 0x654840:
             files[uid] = bytes(b)
         elif offset == 0x654870:
-            files[a] = bytes(u.mem_read(c, d))
+            assert b == 0 and len(files[a]) >= d
+            files[a] = bytes(u.mem_read(c, d)) + files[a][d:]
         elif offset == 0x6547f0:
-            writes.append(uid)
+            if fail_commit:
+                result = 1
+            else:
+                writes.append(uid)
+                transaction = None
+        elif offset == 0x654800 and transaction is not None:
+            files.clear()
+            files.update(transaction[0])
+            backups.clear()
+            backups.update(transaction[1])
+            transaction = None
         uc.reg_write(UC_ARM64_REG_X0, result)
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
     hooks = [u.hook_add(UC_HOOK_CODE, sdk, begin=MAIN + n, end=MAIN + n)
              for n in (0x21fd60, 0x6547c0, 0x654800, 0x654810, 0x654820,
-                       0x654830, 0x654840, 0x654850, 0x654870, 0x6547f0)]
+                       0x654830, 0x654840, 0x654850, 0x654870, 0x6547f0, 0x654dd0)]
     def call(name, setting=0, step=0):
         for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_W1, setting),
                            (UC_ARM64_REG_W2, step), (UC_ARM64_REG_X30, STOP)):
@@ -78,6 +104,23 @@ def check_settings_store(m, module, settings):
         mount_available = True
         assert call('crm_settings_change', 5, 1) == (0x19 | 7 << 8)
         assert writes == [1,2,3,2]
+        uid = 6
+        files[uid] = b'CRM\x02\x19\xe6\0\0' + b'padding'
+        m.wq(mgr + 0x10, uid)
+        assert call('crm_settings_load') == 0x19
+        assert call('crm_settings_change', 5, 1) == (0x19 | 6 << 8)
+        assert files[uid] == b'CRM\x03\x19\xe6\x06\xf9padding'
+        uid = 7
+        files[uid] = b'CRM'
+        m.wq(mgr + 0x10, uid)
+        assert call('crm_settings_load') == 1
+        fail_commit = True
+        assert call('crm_settings_change', 5, 1) == 1 and files[uid] == b'CRM'
+        assert not any(owner == uid for owner, _ in backups)
+        fail_commit = False
+        assert call('crm_settings_change', 5, 1) == (1 | 6 << 8)
+        assert files[uid] == b'CRM\x03\x01\xfe\x06\xf9'
+        assert backups[uid, b'crmopt:/settings.bad00'] == b'CRM'
     finally:
         for hook in hooks:
             u.hook_del(hook)

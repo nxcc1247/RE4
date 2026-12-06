@@ -99,7 +99,9 @@ static enum file_result read_mounted(uintptr_t base, const char *path, void *buf
         int64_t size;
         size_t got = 0;
         if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0) {
-            if (size != (int64_t)length)
+            /* Validate the known record separately. Some restored files retain
+             * trailing bytes; never discard their checked prefix or overwrite the tail. */
+            if (size < (int64_t)length)
                 result = FILE_INVALID;
             else if (SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length) == 0 && got == length)
                 result = FILE_OK;
@@ -111,34 +113,54 @@ static enum file_result read_mounted(uintptr_t base, const char *path, void *buf
     return result;
 }
 
-static int write_mounted(uintptr_t base, const char *path, const void *buf, size_t length)
+/* A successful commit publishes the backup and replacement together. */
+static int preserve_record(uintptr_t base, const char *path, char *backup, size_t size)
 {
-    uint64_t handle;
-    uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2);
-    if ((rc & 0x3fffffu) == 0x202u &&
-        SDK(base, CRM_OFF_CREATE, create_fn)(path, length) == 0)
-        rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2);
-    int ok = 0;
-    if (rc == 0) {
-        int64_t size;
-        const uint32_t flush = 1;
-        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0 && size == (int64_t)length)
-            ok = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush) == 0;
-        SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
-        if (ok)
-            ok = SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
+    for (unsigned i = 0; i < 100; ++i) {
+        backup[size - 3] = (char)('0' + i / 10);
+        backup[size - 2] = (char)('0' + i % 10);
+        uint32_t rc = SDK(base, CRM_OFF_RENAME, rename_fn)(path, backup);
+        if (rc == 0) return 1;
+        if ((rc & 0x3fffffu) != 0x402u) break; /* already exists */
     }
-    return ok;
+    return 0;
+}
+
+static int write_mounted(uintptr_t base, const char *path, const void *buf, size_t length,
+                         enum file_result existing, char *backup, size_t backup_size)
+{
+    if (existing == FILE_ERROR)
+        return 0;
+    uint64_t handle;
+    if (existing != FILE_OK || SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2) != 0) {
+        /* A restored record may be readable but not writable. Retain its exact
+         * bytes and put the replacement in the same save-data transaction. */
+        if (existing != FILE_MISSING && !preserve_record(base, path, backup, backup_size))
+            return 0;
+        if (SDK(base, CRM_OFF_CREATE, create_fn)(path, length) != 0 ||
+            SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2) != 0)
+            return 0;
+    }
+    const uint32_t flush = 1;
+    int ok = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush) == 0;
+    SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
+    return ok && SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
+}
+
+static enum file_result read_settings(uintptr_t base, uint32_t *word)
+{
+    uint8_t buf[CRM_SIZE];
+    enum file_result result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
+    if (result == FILE_OK && !crm_parse(buf, word))
+        return FILE_INVALID;
+    return result;
 }
 
 static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
 {
-    uint8_t buf[CRM_SIZE];
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
         return 0;
-    enum file_result result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
-    if (result == FILE_OK)
-        (void)crm_parse(buf, word);
+    enum file_result result = read_settings(base, word);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return result != FILE_ERROR;
 }
@@ -149,7 +171,10 @@ static int crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
     crm_build(buf, word);
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
         return 0;
-    int saved = write_mounted(base, CRM_PATH, buf, sizeof(buf));
+    uint32_t previous;
+    enum file_result result = read_settings(base, &previous);
+    char backup[] = "crmopt:/settings.bad00";
+    int saved = write_mounted(base, CRM_PATH, buf, sizeof(buf), result, backup, sizeof(backup));
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return saved;
 }
@@ -244,21 +269,6 @@ unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
     return encoded ? (unsigned)encoded - 1u : CRM_SHORTCUT_EMPTY;
 }
 
-/* Preserve the exact original alongside the replacement in a single save-data commit. */
-static int preserve_invalid_shortcuts(uintptr_t base, unsigned bank)
-{
-    char backup[] = "crmopt:/shortcuts0.bad00";
-    backup[sizeof("crmopt:/shortcuts") - 1] = (char)('0' + bank);
-    for (unsigned i = 0; i < 100; ++i) {
-        backup[sizeof(backup) - 3] = (char)('0' + i / 10);
-        backup[sizeof(backup) - 2] = (char)('0' + i % 10);
-        uint32_t rc = SDK(base, CRM_OFF_RENAME, rename_fn)(shortcut_path(bank), backup);
-        if (rc == 0) return 1;
-        if ((rc & 0x3fffffu) != 0x402u) break; /* already exists */
-    }
-    return 0;
-}
-
 int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned item_id)
 {
     crm_uid uid;
@@ -275,7 +285,7 @@ int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned i
     struct shortcut_record next;
     enum file_result result = read_shortcuts(base, bank, &next);
     int ok = 0;
-    if (result == FILE_ERROR || (result == FILE_INVALID && !preserve_invalid_shortcuts(base, bank)))
+    if (result == FILE_ERROR)
         goto done;
     uint16_t encoded = (uint16_t)(item_id + 1u);
     if (result == FILE_OK && next.slots[profile][slot] == encoded) {
@@ -289,7 +299,9 @@ int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned i
     }
     next.slots[profile][slot] = encoded;
     next.checksum = shortcut_checksum(&next);
-    ok = write_mounted(base, shortcut_path(bank), &next, sizeof(next));
+    char backup[] = "crmopt:/shortcuts0.bad00";
+    backup[sizeof("crmopt:/shortcuts") - 1] = (char)('0' + bank);
+    ok = write_mounted(base, shortcut_path(bank), &next, sizeof(next), result, backup, sizeof(backup));
 done:
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (ok)
