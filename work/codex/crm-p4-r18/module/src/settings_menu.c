@@ -378,12 +378,16 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
         }
         if (crm_controls_page == PAGE_GYRO) {
             int lang = active_language(base);
+            const char *notice = crm_settings_notice(lang);
+            if (idx < 2 && notice) return notice;
             if (idx == 0) return tip_gyro(lang);
             if (idx == 1) return tip_sensitivity(lang);
             return label_back(lang);
         }
         if (crm_controls_page == PAGE_QTE) {
             int lang = active_language(base);
+            const char *notice = crm_settings_notice(lang);
+            if (idx < 3 && notice) return notice;
             switch (idx) {
             case 0: return tip_scene_qte(lang);
             case 1: return tip_grab_qte(lang);

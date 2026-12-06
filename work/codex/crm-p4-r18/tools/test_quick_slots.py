@@ -1,6 +1,6 @@
 """Exercise the compiled shortcut store against a per-user, transactional FS."""
 from unicorn import UC_HOOK_CODE
-from unicorn.arm64_const import (UC_ARM64_REG_PC, UC_ARM64_REG_X0, UC_ARM64_REG_X1,
+from unicorn.arm64_const import (UC_ARM64_REG_PC, UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X20, UC_ARM64_REG_X26,
                                  UC_ARM64_REG_X2, UC_ARM64_REG_X3, UC_ARM64_REG_X4, UC_ARM64_REG_X30)
 from test_c6_special import MAIN, P, STOP
 
@@ -47,7 +47,8 @@ def check_quick_slots(m, module):
             assert mounted
             if op == 0x654810:
                 requested = path_at(b)
-                assert requested in paths + recovery_paths or requested in (b'crmopt:/buttons.bin', b'crmopt:/settings.bin')
+                assert requested in paths + recovery_paths or requested in (
+                    b'crmopt:/buttons.bin', b'crmopt:/settings.bin', b'crmopt:/crm_options.bin')
                 current_path = requested
                 if (uid, current_path) not in pending:
                     result = 0x202
@@ -108,7 +109,7 @@ def check_quick_slots(m, module):
     def call(name, profile, slot, item=0):
         m.wq(mgr + 0x10, uid)
         m.wq(mgr + 0x18, 0)
-        args = (profile,) if name == 'crm_button_error' else (MAIN, profile, slot, item)
+        args = (profile,) if name in ('crm_button_error','crm_settings_notice') else (MAIN, profile, slot, item)
         for reg, value in zip(regs, args):
             m.uc.reg_write(reg, value)
         m.uc.reg_write(UC_ARM64_REG_X30, STOP)
@@ -244,15 +245,23 @@ def check_quick_slots(m, module):
         # Exercise the button editor and the same account switch/load path as a reboot.
         uid = 150
         mapping = lambda: bytes(m.uc.mem_read(module + m.sym['crm_button_bindings'], 11))
-        defaults = bytes(range(11))
+        defaults = bytes([3,1,2,0,4,5,6,7,8,9,10])
         bpath = b'crmopt:/buttons.bin'
         key = uid, bpath
         call('crm_settings_load', 0, 0)
         assert mapping() == defaults
+        # A saved choice of A stays A across upgrades, until Restore is used.
+        files[key] = b'CRB\x02' + bytes(range(11)) + bytes(3)
+        uid = 151
+        call('crm_settings_load', 0, 0)
+        uid = 150
+        call('crm_settings_load', 0, 0)
+        assert mapping()[0] == 0
+        assert call('crm_change_button', 11, 0) and mapping() == defaults
         for i in (0,1,2,4,5,6,7,8,9,10):
             assert call('crm_change_button', i, (i+1)%11)
             before = mapping()
-            assert sorted(before) == list(defaults) and files[key] == b'CRB\x02' + before + bytes(3)
+            assert sorted(before) == list(range(11)) and files[key] == b'CRB\x02' + before + bytes(3)
             uid = 151
             call('crm_settings_load', 0, 0)
             assert mapping() == defaults
@@ -266,7 +275,7 @@ def check_quick_slots(m, module):
         for raw in (0x200,0,8,2,4,1,0x600,0):
             assert call('crm_capture_button',raw,0) and mapping() == defaults
         assert call('crm_capture_button',0x100,0)
-        assert mapping() == bytes([0,7,2,3,4,5,6,1,8,9,10])
+        assert mapping() == bytes([3,7,2,0,4,5,6,1,8,9,10])
         assert call('crm_capture_button',0x100,0) and call('crm_capture_button',0,0)
         assert not call('crm_capture_button',0x100,0)
         assert call('crm_custom_select', 2, 1 << 31)
@@ -331,6 +340,88 @@ def check_quick_slots(m, module):
         assert bytes(m.uc.mem_read(call('crm_button_error', 0, 0), 32)).split(b'\0')[0].endswith(b'S-00001A02')
         print('PASS console settings trailer, cold reload, opaque tail, gyro edit, commit rollback and resize diagnosis')
         print('PASS custom button swap, wrap, restore, account isolation, corrupt record and failed commit')
+
+        uid = 250
+        primary = uid, b'crmopt:/settings.bin'
+        recovery = uid, b'crmopt:/crm_options.bin'
+        files[primary] = bytes.fromhex('43524d031fe008f7') + trailer
+        original = files[primary]
+        write_blocked = primary
+        # Exercise the actual menu dispatch with an accepted right/Confirm edge.
+        pad, menu = P + 0x4800, P + 0x5000
+        def select(page, row, edges):
+            m.wq(mgr + 0x10, uid)
+            m.ww(module + m.sym['crm_controls_page'], page)
+            m.ww(menu + 0x1e8, row)
+            m.ww(pad + 0x20, edges)
+            m.uc.reg_write(UC_ARM64_REG_X20, menu)
+            m.uc.reg_write(UC_ARM64_REG_X26, pad)
+            m.uc.emu_start(MAIN + 0x2f13a0, MAIN + 0x2eb7e4, count=12000)
+            assert m.uc.reg_read(UC_ARM64_REG_PC) == MAIN + 0x2eb7e4 and not mounted
+        def word():
+            return int.from_bytes(m.uc.mem_read(module + m.sym['crm_settings_word'],4), 'little')
+        select(2, 1, 1 << 26)
+        assert files[primary] == original and files[recovery] == bytes.fromhex('43524d031fe009f6')
+        for row in range(3):
+            select(1, row, (1 << 31) | (1 << 26))
+        assert word() == 0x911 and not call('crm_settings_notice', 7, 0)
+        uid += 1
+        call('crm_settings_load', 0, 0)
+        uid -= 1
+        call('crm_settings_load', 0, 0)
+        assert word() == 0x911 and mapping() == saved and files[primary] == original
+        fail_commit = True
+        committed = files[recovery]
+        select(1, 1, 1 << 31)
+        assert word() == 0x915 and files[recovery] == committed
+        message = call('crm_settings_notice', 7, 0)
+        assert bytes(m.uc.mem_read(message, 64)).split(b'\0')[0].decode().endswith('T-00000001')
+        call('crm_settings_load', 0, 0)
+        assert word() == 0x915
+        fail_commit = False
+        select(2, 1, 1 << 27)
+        assert word() == 0x815 and files[recovery] == bytes.fromhex('43524d0315ea08f7')
+        assert not call('crm_settings_notice', 7, 0) and files[primary] == original
+        uid = 253
+        missing_archive = True
+        select(1, 2, 1 << 31)
+        assert files[uid, primary[1]] == bytes.fromhex('43524d0319e605fa')
+        uid = 254
+        deny_create = uid, primary[1]
+        select(2, 1, 1 << 31)
+        assert files[uid, recovery[1]] == bytes.fromhex('43524d0311ee06f9')
+        assert (uid, primary[1]) not in files
+        # Match the reported deletion, both with and without settings.bin.
+        for keep_settings in (True, False):
+            uid += 1
+            owner = uid
+            files[uid, b'SAVEDATA000/progress'] = b'retail save bytes'
+            assert call('crm_change_button', 0, 0) and call('set', 0, 0, 0x23)
+            del files[uid, bpath], files[uid, paths[0]]
+            if keep_settings:
+                files[uid, primary[1]] = bytes.fromhex('43524d0311ee06f9')
+            uid = 299
+            call('crm_settings_load', 0, 0)
+            assert call('get', 0, 0) == empty
+            uid = owner
+            call('crm_settings_load', 0, 0)
+            assert mapping() == defaults and call('get', 0, 0) == empty
+            select(2, 1, 1 << 26)
+            select(1, 0, 1 << 31)
+            expected = 0x713 if keep_settings else 0x613
+            assert word() == expected and not call('crm_settings_notice', 7, 0)
+            assert call('crm_change_button', 0, 1) and call('set', 0, 0, 0x24)
+            uid = 299
+            call('crm_settings_load', 0, 0)
+            assert call('get', 0, 0) == empty
+            uid = owner
+            call('crm_settings_load', 0, 0)
+            assert word() == expected and mapping()[0] == 1 and call('get', 0, 0) == 0x24
+            assert files[uid, b'SAVEDATA000/progress'] == b'retail save bytes'
+        print('PASS removed buttons.bin and shortcuts.bin, with/without settings.bin: '
+              'Y default, first adjustment, recreated bindings/slots, cold reload')
+        print('PASS gyro and all three QTE rows on blocked legacy settings, archive creation, '
+              'session-only edits, retry, cold reload and retained bindings')
     finally:
         for hook in hooks:
             m.uc.hook_del(hook)

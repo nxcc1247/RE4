@@ -92,8 +92,9 @@ entry crm_menu_select_entry
 
 .Lmenu_switch:
     ldr     w9, [x26, #0x20]
+    // Confirm accepts one change even when the same poll has a direction.
+    tbnz    w9, #31, .Lmenu_toggle
     eor     w9, w9, w9, lsr #1
-    eor     w9, w9, w9, lsr #5
     tbz     w9, #26, .Lmenu_idle
     b       .Lmenu_toggle
 
@@ -115,11 +116,8 @@ entry crm_menu_select_entry
     b.eq    .Lmenu_gyro_child
     cmp     w8, #3
     b.hs    .Lmenu_child_back
-    eor     w9, w9, w9, lsr #1
-    eor     w9, w9, w9, lsr #5
-    tbz     w9, #26, .Lmenu_idle
     add     w1, w8, #1
-    b       .Lmenu_toggle
+    b       .Lmenu_switch
 .Lmenu_gyro_child:
     cbnz    w8, .Lmenu_gyro_level
     mov     w1, wzr

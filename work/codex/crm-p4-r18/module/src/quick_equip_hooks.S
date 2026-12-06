@@ -80,9 +80,9 @@ crm_action_keys:
     action_bit 6, 11     // L -> ready knife
     action_bit 14, 9     // R3 -> partner command
     action_bit 5, 5      // R -> recenter
-    action_bit 9, 10     // A -> check
-    action_bit 9, 19     // A -> context action
-    action_bit 9, 31     // A -> gameplay confirm
+    action_bit 9, 10     // Remapped interaction channel (default Y) -> check
+    action_bit 9, 19     // Same channel -> context action
+    action_bit 9, 31     // Same channel -> gameplay confirm
     str x9, [x24, #0x18]
 1:  ldp x16, x17, [sp], #16
     ret

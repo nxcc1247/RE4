@@ -30,13 +30,16 @@ def check_settings_store(m, module, settings):
         result = 0
         if offset == 0x21fd60:
             result = mgr
+        elif offset == 0x6547b0:
+            result = 0 if mount_available else 0x402
         elif offset == 0x6547c0:
             if mount_available:
                 transaction = files.copy(), backups.copy()
             else:
                 result = 0x402
         elif offset == 0x654810:  # Open file for the active Switch user.
-            if uid not in files:
+            name = bytes(u.mem_read(b, 32)).split(b'\0', 1)[0]
+            if uid not in files or name != b'crmopt:/settings.bin':
                 result = 0x202
             else:
                 m.wq(a, uid)
@@ -74,7 +77,7 @@ def check_settings_store(m, module, settings):
         uc.reg_write(UC_ARM64_REG_PC, uc.reg_read(UC_ARM64_REG_X30))
 
     hooks = [u.hook_add(UC_HOOK_CODE, sdk, begin=MAIN + n, end=MAIN + n)
-             for n in (0x21fd60, 0x6547c0, 0x654800, 0x654810, 0x654820,
+             for n in (0x21fd60, 0x6547b0, 0x6547c0, 0x654800, 0x654810, 0x654820,
                        0x654830, 0x654840, 0x654850, 0x654870, 0x6547f0, 0x654dd0)]
     def call(name, setting=0, step=0):
         for reg, value in ((UC_ARM64_REG_X0, MAIN), (UC_ARM64_REG_W1, setting),
@@ -96,8 +99,8 @@ def check_settings_store(m, module, settings):
             assert call('crm_settings_load') == expected | 6 << 8
         assert writes == [1,2,3]
         mount_available = False
-        assert call('crm_settings_change', 5, 1) == (0x11 | 6 << 8)
-        assert u.reg_read(UC_ARM64_REG_X0) == 0
+        assert call('crm_settings_change', 5, 1) == (0x11 | 7 << 8)
+        assert u.reg_read(UC_ARM64_REG_X0) == 1 and files[uid][6] == 6
         uid = 2
         m.wq(mgr + 0x10, uid)
         assert call('crm_settings_load') == 0x11
@@ -115,11 +118,11 @@ def check_settings_store(m, module, settings):
         m.wq(mgr + 0x10, uid)
         assert call('crm_settings_load') == 0x11
         fail_commit = True
-        assert call('crm_settings_change', 5, 1) == 0x11 and files[uid] == b'CRM'
+        assert call('crm_settings_change', 5, 1) == (0x11 | 6 << 8) and files[uid] == b'CRM'
         assert not any(owner == uid for owner, _ in backups)
         fail_commit = False
-        assert call('crm_settings_change', 5, 1) == (0x11 | 6 << 8)
-        assert files[uid] == b'CRM\x03\x11\xee\x06\xf9'
+        assert call('crm_settings_change', 1) == (0x13 | 6 << 8)
+        assert files[uid] == b'CRM\x03\x13\xec\x06\xf9'
         assert backups[uid, b'crmopt:/settings.bad00'] == b'CRM'
     finally:
         for hook in hooks:
@@ -471,7 +474,7 @@ def main():
             elif active == 1:
                 assert rows == [(name, 'Disabled') for name in child[:3]] + [(child[3], '')]
             elif active == 3:
-                keys = ('ZL','ZR','B','L','A','R3','L3','R','+','X','','')
+                keys = ('ZL','ZR','B','L','Y','R3','L3','R','+','X','','')
                 assert [v for _,v in rows] == list(keys) and rows[-1][0] == child[3]
                 if lang == 7:
                     assert [name for name,_ in rows] == ['瞄准','射击/攻击','换弹','准备小刀',
@@ -501,7 +504,7 @@ def main():
             step = (edges & 1) - ((edges >> 1) & 1)
             if step or edges & 4:
                 dest, bits = 0x2eb7e4, 1 | ((5 + (step or 1)) << 8)
-        elif edges.bit_count() & 1:
+        elif edges & 4 or edges in (1, 2):
             bit = index + 1 if active == 1 else 0
             dest, bits = 0x2eb7e4, 1 ^ (1 << bit)
         run(0x2f13a0, dest, select)

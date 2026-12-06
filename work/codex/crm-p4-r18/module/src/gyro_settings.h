@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 enum { CRM_SENSITIVITY_DEFAULT = 5, CRM_SENSITIVITY_MAX = 10 };
+const char *crm_settings_notice(int lang);
 
 /* Zero in old settings words denotes the original sensitivity. */
 static inline unsigned crm_sensitivity(uint32_t settings)

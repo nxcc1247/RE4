@@ -22,6 +22,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 
 #define CRM_MOUNT "crmopt"
 #define CRM_PATH  "crmopt:/settings.bin"
+#define CRM_OPTIONS "crmopt:/crm_options.bin"
 #define CRM_SIZE  8u
 #define CRM_VER   3u
 #define CRM_DEF   0x11u    /* gyro on, modern gameplay underneath custom bindings */
@@ -46,6 +47,7 @@ typedef uint32_t (*commit_fn)(const char *);
 
 static crm_uid crm_cached_uid;
 static int      crm_have_uid;
+static uint32_t pending_settings;
 
 static int crm_uid_eq(const crm_uid *a, const crm_uid *b) {
     return a->lo == b->lo && a->hi == b->hi;
@@ -91,32 +93,47 @@ static void crm_build(uint8_t *b, uint32_t word) {
     b[7] = (uint8_t)~b[6];
 }
 
-/* Preserve the failing SDK operation for the button menu until the next edit. */
-static int trace_button_save;
-static unsigned error_stage;
-static uint32_t error_code;
+struct save_error { unsigned stage; uint32_t code; };
+static struct save_error button_error, settings_error;
+static struct save_error *active_error;
 
 static uint32_t fs_result(unsigned stage, uint32_t result)
 {
-    if (trace_button_save && result) {
-        error_stage = stage;
-        error_code = result;
-    }
+    if (active_error && result)
+        *active_error = (struct save_error){stage, result};
     return result;
+}
+
+static const char *format_error(const char *prefix, struct save_error error)
+{
+    static char message[64];
+    unsigned n = 0;
+    while (*prefix) message[n++] = *prefix++;
+    message[n++] = (char)error.stage;
+    message[n++] = '-';
+    for (int shift = 28; shift >= 0; shift -= 4)
+        message[n++] = "0123456789ABCDEF"[(error.code >> shift) & 15];
+    message[n] = 0;
+    return message;
 }
 
 const char *crm_button_error(int lang)
 {
-    const char *prefix = lang == 7 ? "保存失败 " : lang == 6 ? "儲存失敗 " : "Save failed ";
-    static char message[40];
-    unsigned n = 0;
-    while (*prefix) message[n++] = *prefix++;
-    message[n++] = (char)error_stage;
-    message[n++] = '-';
-    for (int shift = 28; shift >= 0; shift -= 4)
-        message[n++] = "0123456789ABCDEF"[(error_code >> shift) & 15];
-    message[n] = 0;
-    return message;
+    return format_error(lang == 7 ? "保存失败 " : lang == 6 ? "儲存失敗 " : "Save failed ", button_error);
+}
+
+const char *crm_settings_notice(int lang)
+{
+    if (!pending_settings) return NULL;
+    return format_error(lang == 7 ? "本次有效，保存失败 " :
+                        lang == 6 ? "本次有效，儲存失敗 " : "Active this session. Save failed ", settings_error);
+}
+
+static int mount_options(uintptr_t base, const crm_uid *uid, int changing)
+{
+    if (!fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid))) return 1;
+    return changing && !fs_result('E', SDK(base, CRM_OFF_ENSURE, ensure_fn)(uid)) &&
+        !fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid));
 }
 
 enum file_result { FILE_ERROR, FILE_MISSING, FILE_INVALID, FILE_OK };
@@ -159,6 +176,14 @@ static int preserve_record(uintptr_t base, const char *path, char *backup, size_
     return 0;
 }
 
+static int write_and_close(uintptr_t base, uint64_t handle, int64_t offset, const void *buf, size_t length)
+{
+    const uint32_t flush = 1;
+    int ok = !fs_result('W', SDK(base, CRM_OFF_WRITE, write_fn)(handle, offset, buf, length, &flush));
+    SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
+    return ok;
+}
+
 static int stage_record(uintptr_t base, const char *path, const void *buf, size_t length,
                         enum file_result existing, char *backup, size_t backup_size)
 {
@@ -174,10 +199,7 @@ static int stage_record(uintptr_t base, const char *path, const void *buf, size_
             fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2)) != 0)
             return 0;
     }
-    const uint32_t flush = 1;
-    int ok = !fs_result('W', SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush));
-    SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
-    return ok;
+    return write_and_close(base, handle, 0, buf, length);
 }
 
 static int commit_mounted(uintptr_t base)
@@ -185,20 +207,22 @@ static int commit_mounted(uintptr_t base)
     return !fs_result('T', SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT));
 }
 
-static enum file_result read_settings(uintptr_t base, uint32_t *word)
+static enum file_result read_settings(uintptr_t base, uint32_t *word, int *recovery)
 {
     uint8_t buf[CRM_SIZE];
-    enum file_result result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
+    enum file_result result = read_mounted(base, CRM_OPTIONS, buf, sizeof(buf));
+    *recovery = result != FILE_MISSING;
+    if (!*recovery) result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
     if (result == FILE_OK && !crm_parse(buf, word))
         return FILE_INVALID;
     return result;
 }
 
 #define BUTTON_PATH "crmopt:/buttons.bin"
-#define DEFAULT_BUTTONS {0,1,2,3,4,5,6,7,8,9,10}
+#define DEFAULT_BUTTONS {3,1,2,0,4,5,6,7,8,9,10}
 static const uint8_t default_buttons[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
 uint8_t crm_button_bindings[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
-unsigned crm_buttons_changed;
+unsigned crm_buttons_changed = 0x200 | 0x400; /* Y drives the interaction channel, A is spare. */
 const uint16_t crm_button_masks[CRM_BUTTON_COUNT] = {
     0x200,0x100,0x800,0x400, 0x40,0x20,0x80,0x10, 0x8000,0x4000,0x1000
 };
@@ -285,9 +309,7 @@ static enum file_result settings_buttons(uintptr_t base, struct button_record *r
             fs_result('S', SDK(base, CRM_OFF_SETSZ, setsz_fn)(handle, size + (int64_t)sizeof(trailer)))) goto done;
     }
     trailer = (struct button_trailer){.tag={'C','B','T',1}, .record=*r};
-    const uint32_t flush = 1;
-    if (!fs_result('W', SDK(base, CRM_OFF_WRITE, write_fn)(handle, position, &trailer, sizeof(trailer), &flush)))
-        result = FILE_OK;
+    return write_and_close(base, handle, position, &trailer, sizeof(trailer)) ? FILE_OK : FILE_ERROR;
 done:
     SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
     return result;
@@ -305,33 +327,57 @@ static enum file_result read_buttons(uintptr_t base, struct button_record *r, in
     return result == FILE_OK ? validate_buttons(r) : result;
 }
 
-static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
+static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word, int changing, int *keys_ready)
 {
-    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
+    if (!mount_options(base, uid, changing))
         return 0;
-    enum file_result result = read_settings(base, word);
+    int recovery;
+    enum file_result result = read_settings(base, word, &recovery);
     struct button_record buttons;
     int embedded;
     enum file_result keys = read_buttons(base, &buttons, &embedded);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
-    if (keys != FILE_ERROR)
+    *keys_ready = keys != FILE_ERROR;
+    if (*keys_ready)
         cache_buttons(keys == FILE_OK ? buttons.keys : default_buttons);
-    return result != FILE_ERROR && keys != FILE_ERROR;
+    return result != FILE_ERROR;
 }
 
-static int crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
+/* Replace just the fields edited by this user. If the original cannot be
+ * updated, discard the transaction before writing a separate settings record.
+ * An existing valid settings.bin may also contain the button binding trailer. */
+static void save_options(uintptr_t base, const crm_uid *uid)
 {
-    uint8_t buf[CRM_SIZE];
-    crm_build(buf, word);
-    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
-        return 0;
-    uint32_t previous;
-    enum file_result result = read_settings(base, &previous);
-    char backup[] = "crmopt:/settings.bad00";
-    int saved = stage_record(base, CRM_PATH, buf, sizeof(buf), result, backup, sizeof(backup)) &&
-        commit_mounted(base);
-    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
-    return saved;
+    for (int retry = 0; retry <= 1; ++retry) {
+        if (!mount_options(base, uid, 1)) return;
+        int recovery;
+        uint32_t previous = CRM_DEF;
+        enum file_result result = read_settings(base, &previous, &recovery);
+        uint32_t merged = (previous & ~pending_settings) | (crm_settings_word & pending_settings) | 16u;
+        uint8_t buf[CRM_SIZE];
+        crm_build(buf, merged);
+        int staged = 0;
+        if (result != FILE_ERROR) {
+            const char *path = recovery || retry ? CRM_OPTIONS : CRM_PATH;
+            if (retry && !recovery) result = FILE_MISSING;
+            if (result == FILE_OK) {
+                uint64_t handle;
+                if (!fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2)))
+                    staged = write_and_close(base, handle, 0, buf, sizeof(buf));
+            } else {
+                char backup[] = "crmopt:/settings.bad00";
+                staged = stage_record(base, path, buf, sizeof(buf), result, backup, sizeof(backup));
+            }
+        }
+        int saved = staged && commit_mounted(base);
+        SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+        if (saved) {
+            crm_settings_word = merged;
+            pending_settings = 0;
+            return;
+        }
+        if (staged || recovery || result == FILE_ERROR) break;
+    }
 }
 
 #define SHORTCUT_PATH "crmopt:/shortcuts.bin"
@@ -498,30 +544,32 @@ int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned i
     return update == UPDATE_SAVED;
 }
 
-static int settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
+static void settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
 {
     static unsigned retry_after;
     if (!crm_uid_eq(&crm_cached_uid, uid)) {
         crm_cached_uid = *uid;
         crm_settings_word = CRM_DEF;
+        pending_settings = 0;
         cache_buttons(default_buttons);
         crm_have_uid = 0;
         retry_after = 0;
     }
     if (crm_have_uid)
-        return 1;
+        return;
     if (!changing && retry_after) {
         --retry_after;
-        return 0;
+        return;
     }
     uint32_t word = CRM_DEF;
-    if (!crm_do_load(base, uid, &word)) {
+    int keys_ready;
+    if (!crm_do_load(base, uid, &word, changing, &keys_ready)) {
         retry_after = 60;
-        return 0;
+        return;
     }
-    crm_settings_word = word | 16u;
-    crm_have_uid = 1;
-    return 1;
+    crm_settings_word = (word & ~pending_settings) | (crm_settings_word & pending_settings) | 16u;
+    crm_have_uid = keys_ready;
+    if (!keys_ready) retry_after = 60;
 }
 
 void crm_settings_load(uintptr_t base)
@@ -546,8 +594,16 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
         return 0;
     if (base != 0 && crm_get_uid(base, &uid))
         have = 1;
-    if (have && !settings_for_uid(base, &uid, 1))
-        return 0;
+    if (have) settings_for_uid(base, &uid, 1);
+    else if (!crm_uid_zero(&crm_cached_uid)) {
+        /* A pre-login edit belongs to this session. Do not carry it into the
+         * next signed-in account, even if the same account signs in again. */
+        crm_cached_uid = (crm_uid){0};
+        crm_have_uid = 0;
+        pending_settings = 0;
+        crm_settings_word = CRM_DEF;
+        cache_buttons(default_buttons);
+    }
     uint32_t next = crm_settings_word;
     if (setting == 5) {
         int current = (int)crm_sensitivity(crm_settings_word);
@@ -558,9 +614,14 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
     } else {
         next ^= 1u << setting;
     }
-    if (have && !crm_do_save(base, &uid, next))
-        return 0;
     crm_settings_word = next;
+    pending_settings |= setting == 5 ? 0xf00u : 1u << setting;
+    settings_error = (struct save_error){'U', 0};
+    if (have) {
+        active_error = &settings_error;
+        save_options(base, &uid);
+        active_error = NULL;
+    }
     return 1;
 }
 
@@ -569,11 +630,10 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
 int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
 {
     crm_uid uid;
-    error_stage = 'U';
-    error_code = 0;
+    button_error = (struct save_error){'U', 0};
     if (action == CRM_SPARE || action > CRM_BUTTON_COUNT || physical >= CRM_BUTTON_COUNT ||
         !base || !crm_get_uid(base, &uid)) return 0;
-    trace_button_save = 1;
+    active_error = &button_error;
     int ok = 0;
     if (fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid)) != 0) {
         if (fs_result('E', SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid)) != 0 ||
@@ -599,12 +659,11 @@ int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
             /* Retry only allocation/write on an absent file. A failed commit or
              * an unreadable original must never publish a substitute mapping. */
             if (!staged && result == FILE_MISSING) {
-                unsigned stage = error_stage;
-                uint32_t code = error_code;
+                struct save_error original_error = button_error;
                 SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
                 if (fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid))) goto done;
                 enum file_result extended = settings_buttons(base, &r, 1);
-                if (extended == FILE_MISSING) { error_stage = stage; error_code = code; }
+                if (extended == FILE_MISSING) button_error = original_error;
                 staged = extended == FILE_OK;
             }
             ok = staged && commit_mounted(base);
@@ -613,6 +672,6 @@ int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (ok) cache_buttons(r.keys);
 done:
-    trace_button_save = 0;
+    active_error = NULL;
     return ok;
 }

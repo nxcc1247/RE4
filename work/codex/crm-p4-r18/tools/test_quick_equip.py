@@ -605,6 +605,9 @@ def check_quick_equip(m, module):
         # The normalized JOY sample is changed before native edge production.
         # Rotate all assignable buttons, including triggers, stick clicks and Plus.
         masks = (0x200,0x100,0x800,0x400,0x40,0x20,0x80,0x10,0x8000,0x4000,0x1000)
+        default_mapping = bytes(u.mem_read(module + m.sym['crm_button_bindings'], 11))
+        default_mask = read(module + m.sym['crm_buttons_changed'], 4)
+        assert default_mapping[0] == 3 and default_mask == masks[0] | masks[3]
         mapping = bytes(range(1,11)) + bytes([0])
         m.w(module + m.sym['crm_button_bindings'], mapping)
         m.ww(module + m.sym['crm_buttons_changed'], sum(masks))
@@ -688,8 +691,20 @@ def check_quick_equip(m, module):
                     assert read(G+0x5090,4) == (0x60004000 if 0 in actions else 0)
                     m.ww(G+0x5090, 0)
         remap(0)
-        m.w(module + m.sym['crm_button_bindings'], bytes(range(11)))
-        m.ww(module + m.sym['crm_buttons_changed'], 0)
+        m.w(module + m.sym['crm_button_bindings'], default_mapping)
+        m.ww(module + m.sym['crm_buttons_changed'], default_mask)
+        for actor, flags in ROLES:
+            campaign(actor, flags)
+            for physical, expected in ((masks[3], interact), (masks[0], 0)):
+                remap(0)
+                sample(remap(physical), analog=0)
+                m.wq(logical + 0x18, 0)
+                u.reg_write(reg(0), keymap)
+                u.reg_write(reg(19), joy)
+                u.reg_write(reg(24), logical)
+                u.emu_start(MAIN + 0x2608f8, MAIN + 0x260970, count=8000)
+                assert read(logical + 0x18,8) == expected
+        print('PASS default Y -> check/melee and A -> spare through retail field mapping in nine roles')
         print('PASS action bindings in all nine roles and three retail control types: separate fire, '
               'interaction and reload, simultaneous aim, fixed movement/weapon slots and menu controls')
     finally:
