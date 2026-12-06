@@ -44,7 +44,7 @@ def check_quick_slots(m, module):
             assert mounted
             if op == 0x654810:
                 requested = path_at(b)
-                assert requested in paths
+                assert requested in paths or requested in (b'crmopt:/buttons.bin', b'crmopt:/settings.bin')
                 current_path = requested
                 if (uid, current_path) not in pending:
                     result = 0x202
@@ -91,7 +91,8 @@ def check_quick_slots(m, module):
         for reg, value in zip(regs, (MAIN, profile, slot, item)):
             m.uc.reg_write(reg, value)
         m.uc.reg_write(UC_ARM64_REG_X30, STOP)
-        m.uc.emu_start(module + m.sym['crm_shortcut_' + name], STOP, count=12000)
+        symbol = name if name.startswith('crm_') else 'crm_shortcut_' + name
+        m.uc.emu_start(module + m.sym[symbol], STOP, count=12000)
         assert m.uc.reg_read(UC_ARM64_REG_PC) == STOP and not mounted
         return m.uc.reg_read(UC_ARM64_REG_X0)
 
@@ -180,6 +181,42 @@ def check_quick_slots(m, module):
         assert call('get', 4, 0) == 0x23 and call('get', 4, 1) == 0x27
         uid = 0
         assert call('get', 1, 0) == empty and not call('set', 0, 0, 1)
+        # Exercise the button editor and the same account switch/load path as a reboot.
+        uid = 150
+        mapping = lambda: bytes(m.uc.mem_read(module + m.sym['crm_button_bindings'], 14))
+        defaults = bytes(range(14))
+        bpath = b'crmopt:/buttons.bin'
+        key = uid, bpath
+        call('crm_settings_load', 0, 0)
+        assert mapping() == defaults
+        for i in range(14):
+            assert call('crm_change_button', i, (i+1)%14)
+            before = mapping()
+            assert sorted(before) == list(defaults) and files[key] == b'CRB\x01' + before
+            uid = 151
+            call('crm_settings_load', 0, 0)
+            assert mapping() == defaults
+            uid = 150
+            call('crm_settings_load', 0, 0)
+            assert mapping() == before
+        assert call('crm_change_button', 14, 0) and mapping() == defaults
+        # Preview through several buttons, then confirm one swap, with no intermediate saves.
+        m.ww(module + m.sym['crm_controls_page'], 4)
+        for _ in range(3):
+            assert call('crm_custom_select', 0, 1 << 27) and mapping() == defaults
+        assert call('crm_custom_select', 0, 1 << 31)
+        assert mapping() == bytes([11, *range(1,11), 0, 12, 13])
+        assert call('crm_change_button', 14, 0)
+        assert call('crm_change_button', 0, 13) and mapping()[0] == 13 and mapping()[13] == 0
+        saved = mapping()
+        fail_commit = True
+        assert not call('crm_change_button', 0, 1) and mapping() == saved and files[key][4:] == saved
+        fail_commit = False
+        bad = b'CRB\x01' + bytes(14)
+        files[key] = bad
+        assert call('crm_change_button', 14, 0) and mapping() == defaults
+        assert files[uid,b'crmopt:/buttons.bad00'] == bad
+        print('PASS custom button swap, wrap, restore, account isolation, corrupt record and failed commit')
     finally:
         for hook in hooks:
             m.uc.hook_del(hook)

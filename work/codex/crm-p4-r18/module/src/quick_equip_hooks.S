@@ -25,6 +25,7 @@
 .endm
 
 quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
+quick_call crm_custom_pad_entry, crm_custom_pad, 0x260150, 0x362b90
 quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330
 
 // Run in the game's message render pass, after the original draw.
@@ -74,3 +75,22 @@ crm_select_walk_turn:
 .Lcontinue_field:
     ret
 .size crm_select_walk_turn, .-crm_select_walk_turn
+
+// Stack 999 uses the first 40 bytes after retail .text. Move only the
+// PC-independent prefix of the existing controls hook; keep its caller's LR.
+.global crm_controls_hook_prefix
+.hidden crm_controls_hook_prefix
+.type crm_controls_hook_prefix,%function
+crm_controls_hook_prefix:
+    stp x29, x30, [sp, #-0x70]!
+    stp x21, x22, [sp, #0x10]
+    stp x23, x24, [sp, #0x20]
+    stp x25, x26, [sp, #0x30]
+    stp d8, d9, [sp, #0x40]
+    str wzr, [sp, #0x58]
+    str wzr, [sp, #0x5c]
+    mov x24, x0
+    mov x23, x1
+    add x22, sp, #0xc8
+    b __module_start - (0x23b8000 - 0x655878)
+.size crm_controls_hook_prefix, .-crm_controls_hook_prefix

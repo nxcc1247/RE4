@@ -18,6 +18,7 @@ enum CrmCampaign {
 };
 
 int crm_gun_playable_rig(const uint8_t *game);
+int crm_player_kick_callback(uintptr_t main);
 
 static inline int crm_has_weapon_controls(enum CrmCampaign campaign)
 {

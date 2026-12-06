@@ -129,10 +129,13 @@ static volatile uint32_t g_init_calls;
 static volatile uint32_t g_wall_calls;
 
 #if CRM_V11_GYRO
+#ifndef CRM_V11_MENU
+#define CRM_V11_MENU 0
+#endif
 // Bit 0 enables gyro aim. Bits 1–3 enable scene, grab and boss QTE assistance.
-// Bit 4 selects the modern button preset.
+// Bit 4 selects the gameplay mapping beneath user-defined buttons.
 __attribute__((section(".data.crm_settings"), used))
-uint32_t crm_settings_word = 1u;
+uint32_t crm_settings_word = CRM_V11_MENU ? 0x11u : 1u;
 void crm_gyro_report(float result[3]);
 int crm_gyro_aim_active(uintptr_t main);
 int crm_knife_owner(uintptr_t main, const uint8_t *player, const uint8_t *game);

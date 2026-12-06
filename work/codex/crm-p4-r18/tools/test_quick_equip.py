@@ -32,6 +32,7 @@ def check_shortcut_hooks(m, module):
 
     # Actual candidate BL calls and both displaced native targets returning a result.
     for site, target, context, symbol in (
+        (0x26014c, 0x362b90, joy, 'crm_custom_pad_entry'),
         (0x2608e0, 0x362b90, joy, 'crm_quick_pad_entry'),
         (0x315f28, 0x338330, P, 'crm_quick_field_entry')
     ):
@@ -60,7 +61,7 @@ def check_shortcut_hooks(m, module):
             assert u.reg_read(reg(29)) == frame
         finally:
             u.hook_del(hook)
-    print('PASS three native Npad styles, 24 physical binding chords, both installed BLs and native ABI')
+    print('PASS three native Npad styles, 24 physical binding chords and installed pad/field hook ABI')
 
 
 def check_standard_back_turn(m):
@@ -552,6 +553,69 @@ def check_quick_equip(m, module):
                     assert not (read(logical + 0x20, 8) & 0x100)
                     assert selects_turn() == (expected and edge) and not selects_turn()
                     assert bool(read(joy + 0x14,4) & 0x20) != expected
+
+        # The normalized JOY sample is changed before native edge production.
+        # Use a nontrivial permutation spanning triggers, clicks and shortcut buttons.
+        masks = (0x200,0x100,0x800,0x400,0x40,0x20,0x80,0x10,0x8000,0x4000,8,2,4,1)
+        mapping = bytes(range(1,14)) + bytes([0])
+        m.w(module + m.sym['crm_button_bindings'], mapping)
+        m.ww(module + m.sym['crm_buttons_changed'], sum(masks))
+        m.ww(P + 0x114, 0)
+        def remap(physical):
+            m.ww(joy+0x14, physical)
+            call('crm_custom_pad', MAIN, joy)
+            return read(joy+0x14, 4)
+        for actor, flags in ROLES:
+            campaign(actor, flags)
+            remap(0)
+            for i, mask in enumerate(masks):
+                assert remap(masks[mapping[i]] | 0x1000) == mask | 0x1000
+                assert bool(read(joy+10,1)) == bool(mask & 0x80)
+                assert bool(read(joy+11,1)) == bool(mask & 0x10)
+            assert remap(masks[0] | masks[1]) == (masks[-1] | masks[0])
+            m.ww(screen + 0x2c, 1)
+            assert remap(masks[1]) == 0  # held across the boundary, no menu confirm
+            assert remap(0) == 0 and remap(masks[1]) == masks[1]
+            m.ww(screen + 0x2c, 0)
+            assert remap(masks[1]) == 0
+            remap(0)
+            m.ww(G + 0x1a8, 0x10000000)
+            assert remap(masks[3]) == masks[3]  # native QTE input
+            m.ww(G + 0x1a8, 0)
+        remap(0)
+        m.ww(P + 0x114, 0x03010004)
+        m.wq(MAIN + 0xb067a8, MAIN + 0xa4950)  # normal farm kick
+        m.ww(G + 0x5098, 0x40000000)
+        assert remap(masks[mapping[6]]) == masks[6]
+        m.ww(P + 0x114, 0)
+        m.ww(G + 0x5098, 0)
+        assert remap(masks[mapping[6]]) == masks[6]  # aim held through the kick exit
+        remap(0)
+        # Feed the physical replacement for D-right through the installed field
+        # shortcut path. Then press the reassigned face button in the gun mapper.
+        campaign(0, 0)
+        m.ww(joy + 4, 0)
+        assert bind(4, 2, 0x8000)
+        sample(0)
+        sample(remap(masks[mapping[11]]), analog=0)
+        call('crm_quick_field', MAIN, P)
+        assert read(read(manager + 0x10, 8), 2) == ids[4]
+        remap(0)
+        m.wq(node + 0x20, 0x40000)  # game's logical reload bit
+        m.wq(node + 0x28, masks[1])
+        for physical, expected in ((masks[mapping[1]], 0x40000), (masks[1], 0)):
+            sample(remap(physical), analog=0)
+            m.wq(logical + 0x18, 0)
+            u.reg_write(reg(0), keymap)
+            u.reg_write(reg(19), joy)
+            u.reg_write(reg(24), logical)
+            u.emu_start(MAIN + 0x2608f8, MAIN + 0x26096c, count=1800)
+            assert read(logical + 0x18, 8) == expected
+        remap(0)
+        m.w(module + m.sym['crm_button_bindings'], bytes(range(14)))
+        m.ww(module + m.sym['crm_buttons_changed'], 0)
+        print('PASS 14 gameplay button mappings, simultaneous buttons, analog triggers and menus '
+              'across all nine playable roles')
     finally:
         for hook in hooks:
             u.hook_del(hook)

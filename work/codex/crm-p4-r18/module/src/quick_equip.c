@@ -1,4 +1,5 @@
 #include "campaign.h"
+#include "custom_buttons.h"
 #include "locomotion.h"
 #include "quick_equip.h"
 #include "quick_slots.h"
@@ -77,7 +78,7 @@ static int one_bit(unsigned value)
     return value && !(value & (value - 1));
 }
 
-static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
+static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player, int allow_kick)
 {
     const uint8_t *game = (const uint8_t *)ptr_at(main + GAME_PTR);
     enum CrmCampaign campaign = crm_campaign(game);
@@ -92,15 +93,39 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player)
        can outlive the shop. The native stop, subscreen and event states
        above/below own menu input, including on a repeat visit. */
     const uint32_t *status = (const uint32_t *)(game + 0x5090);
-    if ((status[0] & 0x14141000u) || (status[1] & 0x1064a002u) ||
-        (status[2] & 0x44008000u))
-        return CRM_CAMPAIGN_OTHER;
     const uint8_t *action = (const uint8_t *)(player + 0x114);
+    int kick = allow_kick && action[0] == 4 && crm_player_kick_callback(main);
+    if ((status[0] & 0x14141000u) || (status[1] & 0x1064a002u) ||
+        (status[2] & (kick ? 0x04008000u : 0x44008000u)))
+        return CRM_CAMPAIGN_OTHER;
     /* Ordinary movement, firearm stance or knife stance. Scripted player
        actions keep native direction input, e.g. a crank or a directional QTE. */
-    if (action[0] || (action[1] > 6 && action[1] != 11))
+    if (!kick && (action[0] || (action[1] > 6 && action[1] != 11)))
         return CRM_CAMPAIGN_OTHER;
     return campaign;
+}
+
+/* PadRead has assembled both digital and trigger inputs here. Remap once,
+ * before the native code derives aim, button edges, repeats and shortcuts. */
+void crm_custom_pad(uintptr_t main, uint32_t *joy)
+{
+    static unsigned last_physical, last_mask, blocked;
+    unsigned physical = joy[0x14 / 4];
+    unsigned mask = crm_buttons_changed;
+    if (mask && !field_campaign(main, ptr_at(main + PLAYER_PTR), 1)) mask = 0;
+    blocked |= last_physical & (last_mask ^ mask);
+    blocked &= physical;
+    last_physical = physical;
+    last_mask = mask;
+    physical &= ~blocked;
+    unsigned mapped = physical & ~mask;
+    for (unsigned i = 0; mask && i < CRM_BUTTON_COUNT; ++i)
+        if (physical & crm_button_masks[crm_button_bindings[i]])
+            mapped |= crm_button_masks[i];
+    joy[0x14 / 4] = mapped;
+    /* The native weapon/axis mapper can also read the analog trigger bytes. */
+    if ((mask | blocked) & 0x80) ((uint8_t *)joy)[0xa] = (mapped & 0x80) ? 255 : 0;
+    if ((mask | blocked) & 0x10) ((uint8_t *)joy)[0xb] = (mapped & 0x10) ? 255 : 0;
 }
 
 static int walking_back(uintptr_t main, const uint32_t *joy)
@@ -147,7 +172,7 @@ void crm_quick_pad(uintptr_t main, uint32_t *joy, uintptr_t pad_caller)
     previous_pad = held;
     uintptr_t player = ptr_at(main + PLAYER_PTR);
     int field_poll = pad_caller == main + 0x2a1e6c;
-    enum CrmCampaign campaign = field_campaign(main, player);
+    enum CrmCampaign campaign = field_campaign(main, player, 0);
     if ((!field_poll || !crm_has_weapon_controls(campaign)) && was_filtered) {
         /* Restore the native edges on the first poll after filtering the JOY buffer. */
         joy[0x10 / 4] = (joy[0x10 / 4] & ~PAD) | previous;
@@ -269,7 +294,7 @@ void crm_quick_field(uintptr_t main, uintptr_t player)
     pending_direction = pending_turn = 0;
     if ((!direction && !turn) || player != pending_player)
         return;
-    enum CrmCampaign campaign = field_campaign(main, player);
+    enum CrmCampaign campaign = field_campaign(main, player, 0);
     if (!campaign || campaign != pending_campaign || *(const uint8_t *)(player + 0x115) > 5)
         return;
     uintptr_t game = ptr_at(main + GAME_PTR);
@@ -368,7 +393,7 @@ static void warm_field_icons(uintptr_t main)
     static uint16_t ids[8];
     static unsigned next, pending;
     uintptr_t player=ptr_at(main+PLAYER_PTR);
-    enum CrmCampaign campaign=field_campaign(main,player);
+    enum CrmCampaign campaign=field_campaign(main,player,0);
     if(!crm_has_weapon_controls(campaign)) {
         owner=0;
         return;
@@ -413,7 +438,7 @@ void crm_quick_notice_draw(uintptr_t main)
     }
     uintptr_t game = ptr_at(main + GAME_PTR);
     uintptr_t armed = ptr_at(main + ITEM_MANAGER + 0x10);
-    if (field_campaign(main, notice.player) != notice.campaign || !armed ||
+    if (field_campaign(main, notice.player, 0) != notice.campaign || !armed ||
         *(const uint16_t *)armed != notice.id ||
         *(const uint16_t *)(game + 0x5020) != notice.room) {
         notice.player = 0;

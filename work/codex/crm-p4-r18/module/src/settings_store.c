@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include "gyro_settings.h"
 #include "quick_slots.h"
+#include "custom_buttons.h"
 
 typedef struct { uint64_t lo, hi; } crm_uid;
 
@@ -22,7 +23,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 #define CRM_PATH  "crmopt:/settings.bin"
 #define CRM_SIZE  8u
 #define CRM_VER   3u
-#define CRM_DEF   0x1u     /* gyro default on (bit0) */
+#define CRM_DEF   0x11u    /* gyro on, modern gameplay underneath custom bindings */
 
 #define SDK(base,offset,type) ((type)((base)+(offset)))
 
@@ -156,13 +157,55 @@ static enum file_result read_settings(uintptr_t base, uint32_t *word)
     return result;
 }
 
+#define BUTTON_PATH "crmopt:/buttons.bin"
+#define DEFAULT_BUTTONS {0,1,2,3,4,5,6,7,8,9,10,11,12,13}
+static const uint8_t default_buttons[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
+uint8_t crm_button_bindings[CRM_BUTTON_COUNT] = DEFAULT_BUTTONS;
+unsigned crm_buttons_changed;
+const uint16_t crm_button_masks[CRM_BUTTON_COUNT] = {
+    0x200,0x100,0x800,0x400, 0x40,0x20,0x80,0x10, 0x8000,0x4000, 8,2,4,1
+};
+
+struct button_record {
+    uint8_t magic[4], keys[CRM_BUTTON_COUNT];
+};
+
+static void cache_buttons(const uint8_t *keys)
+{
+    crm_buttons_changed = 0;
+    for (unsigned i = 0; i < CRM_BUTTON_COUNT; ++i) {
+        crm_button_bindings[i] = keys[i];
+        if (keys[i] != i)
+            crm_buttons_changed |= crm_button_masks[i];
+    }
+}
+
+static enum file_result read_buttons(uintptr_t base, struct button_record *r)
+{
+    enum file_result result = read_mounted(base, BUTTON_PATH, r, sizeof(*r));
+    if (result != FILE_OK) return result;
+    if (r->magic[0] != 'C' || r->magic[1] != 'R' || r->magic[2] != 'B' || r->magic[3] != 1)
+        return FILE_INVALID;
+    unsigned seen = 0;
+    for (unsigned i = 0; i < CRM_BUTTON_COUNT; ++i) {
+        unsigned key = r->keys[i];
+        if (key >= CRM_BUTTON_COUNT || (seen & (1u << key))) return FILE_INVALID;
+        seen |= 1u << key;
+    }
+    return FILE_OK;
+}
+
 static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
 {
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
         return 0;
     enum file_result result = read_settings(base, word);
+    struct button_record buttons;
+    enum file_result keys = read_buttons(base, &buttons);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
-    return result != FILE_ERROR;
+    if (keys != FILE_ERROR)
+        cache_buttons(keys == FILE_OK ? buttons.keys : default_buttons);
+    return result != FILE_ERROR && keys != FILE_ERROR;
 }
 
 static int crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
@@ -317,6 +360,7 @@ static int settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
     if (!crm_uid_eq(&crm_cached_uid, uid)) {
         crm_cached_uid = *uid;
         crm_settings_word = CRM_DEF;
+        cache_buttons(default_buttons);
         crm_have_uid = 0;
         retry_after = 0;
     }
@@ -331,7 +375,7 @@ static int settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
         retry_after = 60;
         return 0;
     }
-    crm_settings_word = word;
+    crm_settings_word = word | 16u;
     crm_have_uid = 1;
     return 1;
 }
@@ -354,7 +398,7 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
     crm_uid uid;
     int have = 0;
 
-    if (setting > 5)
+    if (setting > 5 || setting == 4)
         return 0;
     if (base != 0 && crm_get_uid(base, &uid))
         have = 1;
@@ -374,4 +418,34 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
         return 0;
     crm_settings_word = next;
     return 1;
+}
+
+/* Read the on-disk permutation before swapping so a failed write or a user
+ * change never publishes a partial mapping. COUNT selects Restore Defaults. */
+int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
+{
+    crm_uid uid;
+    if (action > CRM_BUTTON_COUNT || physical >= CRM_BUTTON_COUNT || !base || !crm_get_uid(base, &uid)) return 0;
+    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) {
+        if (SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid) != 0 ||
+            SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) return 0;
+    }
+    struct button_record r;
+    enum file_result result = read_buttons(base, &r);
+    int ok = 0;
+    if (result != FILE_ERROR) {
+        if (action == CRM_BUTTON_COUNT || result != FILE_OK)
+            r = (struct button_record){.magic={'C','R','B',1}, .keys=DEFAULT_BUTTONS};
+        if (action < CRM_BUTTON_COUNT) {
+            unsigned old = r.keys[action];
+            for (unsigned i = 0; i < CRM_BUTTON_COUNT; ++i)
+                if (r.keys[i] == physical) { r.keys[i] = old; break; }
+            r.keys[action] = physical;
+        }
+        char backup[] = "crmopt:/buttons.bad00";
+        ok = write_mounted(base, BUTTON_PATH, &r, sizeof(r), result, backup, sizeof(backup));
+    }
+    SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    if (ok) cache_buttons(r.keys);
+    return ok;
 }

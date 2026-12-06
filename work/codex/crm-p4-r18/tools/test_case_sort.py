@@ -121,6 +121,8 @@ def main(base, module, capture=None, *, role=(0, 0)):
         add(2, 12, 0, 2, 0)      # Assignment Ada sample blocks first row
         add(5, 4, 0, 8, 5)       # ammunition, two separate stacks
         add(7, 4, 2, 5, 4)
+        m.w(records + 5*14 + 2, struct.pack('<H', 999))
+        m.w(records + 7*14 + 2, struct.pack('<H', 998))
         add(9, 1, 0, 0, 4)       # grenade
 
     for w, h in ((10, 6), (11, 7), (12, 8), (15, 8)):

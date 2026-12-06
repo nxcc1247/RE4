@@ -9,13 +9,14 @@
 
 #include <stdint.h>
 #include "gyro_settings.h"
+#include "custom_buttons.h"
 
 /* Extern bits from settings word. Bit0 = gyro aim, bit1 = auto scene QTE,
  * bit2 = auto grab escape, bit3 = auto boss QTE. Provided by the settings hook
  * module. */
 extern uint32_t crm_settings_word;
 uint32_t crm_controls_page;
-enum { PAGE_QTE = 1, PAGE_GYRO = 2 };
+enum { PAGE_QTE = 1, PAGE_GYRO, PAGE_BUTTONS, PAGE_FACE, PAGE_SHOULDER, PAGE_STICKS, PAGE_DPAD };
 void crm_settings_load(uintptr_t base);
 
 /* Native function signatures. */
@@ -78,9 +79,9 @@ static const char *label_gyro(int lang)
 static const char *label_layout(int lang)
 {
     switch (lang) {
-    case LANG_SIMPLIFIED:  return "键位方案";
-    case LANG_TRADITIONAL: return "按鍵配置";
-    default:               return "Button Preset";
+    case LANG_SIMPLIFIED:  return "自定义按键";
+    case LANG_TRADITIONAL: return "自訂按鍵";
+    default:               return "Customize Buttons";
     }
 }
 
@@ -98,14 +99,64 @@ static const char *tip_sensitivity(int lang)
     return "Adjust motion sensitivity left or right. Default: 5";
 }
 
-static const char *layout_value(int lang)
+const char *crm_button_name(unsigned button)
 {
-    int modern = (crm_settings_word & (1u << 4)) != 0;
-    switch (lang) {
-    case LANG_SIMPLIFIED:  return modern ? "现代" : "标准";
-    case LANG_TRADITIONAL: return modern ? "現代" : "標準";
-    default:               return modern ? "Modern" : "Official";
+    static const char names[CRM_BUTTON_COUNT][8] = {
+        "A","B","X","Y","L","R","ZL","ZR","L3","R3","D-Up","D-Right","D-Down","D-Left"
+    };
+    return names[button];
+}
+
+static const char *button_group(int lang, unsigned row)
+{
+    static const char labels[3][5][24] = {
+        {"Face Buttons","Shoulder Buttons","Stick Clicks","D-Pad","Restore Defaults"},
+        {"面部按键","肩键与扳机","摇杆按下","十字键","恢复默认键位"},
+        {"面部按鍵","肩鍵與扳機","搖桿按下","方向鍵","恢復預設按鍵"}
+    };
+    return labels[lang == LANG_SIMPLIFIED ? 1 : lang == LANG_TRADITIONAL ? 2 : 0][row];
+}
+
+/* Keep each page within the six visible native rows. */
+static const uint8_t group_offsets[] = {0,4,8,10,CRM_BUTTON_COUNT};
+static unsigned preview_action, preview_key, save_failed;
+
+unsigned crm_custom_select(uintptr_t base, unsigned row, unsigned edges)
+{
+    int confirm = (edges >> 31) != 0;
+    unsigned page = crm_controls_page;
+    if (page == PAGE_BUTTONS) {
+        if (!confirm || row > 5) return 0;
+        preview_action = 0;
+        if (row == 4) {
+            save_failed = !crm_change_button(base, CRM_BUTTON_COUNT, 0);
+            return !save_failed;
+        }
+        save_failed = 0;
+        crm_controls_page = row == 5 ? 0 : PAGE_FACE + row;
+        return row == 5 ? 2 + 3 : 2; /* focus parent row 3, or the first button */
     }
+    if (page < PAGE_FACE || page > PAGE_DPAD) return 0;
+    unsigned group = page - PAGE_FACE;
+    unsigned action = group_offsets[group] + row;
+    if (preview_action != action+1) preview_action = 0;
+    if (action >= group_offsets[group+1]) {
+        if (!confirm || action != group_offsets[group+1]) return 0;
+        crm_controls_page = PAGE_BUTTONS;
+        return 2 + group;
+    }
+    int step = (int)((edges >> 26) & 1) - (int)((edges >> 27) & 1);
+    if (step) {
+        unsigned current = preview_action == action+1 ? preview_key : crm_button_bindings[action];
+        preview_key = (current + CRM_BUTTON_COUNT + step) % CRM_BUTTON_COUNT;
+        preview_action = action+1;
+        save_failed = 0;
+        return 1;
+    }
+    if (!confirm || preview_action != action+1) return 0;
+    save_failed = !crm_change_button(base, action, preview_key);
+    if (!save_failed) preview_action = 0;
+    return !save_failed;
 }
 
 static const char *label_auto_qte(int lang)
@@ -234,9 +285,9 @@ void crm_menu_draw(uintptr_t base, void *menu, const char *label,
     int lang = active_language(base);
     crm_settings_load(base);
 
-    native_draw(base, menu, label_layout(lang), layout_value(lang), flags, style, alignment);
     typedef void (*DrawSingle)(void *, const char *, uint32_t);
     DrawSingle draw_single = (DrawSingle)(base + OFF_DRAW_SINGLE);
+    draw_single(menu, label_layout(lang), flags);
     draw_single(menu, label_gyro(lang), flags);
     draw_single(menu, label_auto_qte(lang), flags);
 }
@@ -247,10 +298,24 @@ void crm_menu_first(uintptr_t base, void *menu, const char *label,
     typedef void (*DrawSingle)(void *, const char *, uint32_t);
     DrawSingle draw_single = (DrawSingle)(base + OFF_DRAW_SINGLE);
     if (!crm_controls_page) {
+        preview_action = save_failed = 0;
         draw_single(menu, label, flags);
         return;
     }
     int lang = active_language(base);
+    if (crm_controls_page >= PAGE_BUTTONS && crm_controls_page <= PAGE_DPAD) {
+        if (crm_controls_page == PAGE_BUTTONS) {
+            preview_action = 0;
+            for (unsigned i = 0; i < 5; ++i) draw_single(menu, button_group(lang, i), flags);
+        } else {
+            unsigned group = crm_controls_page - PAGE_FACE;
+            for (unsigned i = group_offsets[group]; i < group_offsets[group+1]; ++i)
+                native_draw(base, menu, crm_button_name(i),
+                            crm_button_name(preview_action == i+1 ? preview_key : crm_button_bindings[i]), 1, 1, 0);
+        }
+        draw_single(menu, label_back(lang), flags);
+        return;
+    }
     if (crm_controls_page == PAGE_GYRO) {
         static const char levels[][3] = {"1","2","3","4","5","6","7","8","9","10"};
         native_draw(base, menu, label_gyro(lang), value_for_bit(base, dict, 1u), 1, 1, 0);
@@ -277,6 +342,20 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
 {
     if (menu != 0) {
         uint8_t idx = *(const uint8_t *)((uintptr_t)menu + MENU_SELECTED_INDEX);
+        if (crm_controls_page >= PAGE_BUTTONS) {
+            int lang = active_language(base);
+            if (save_failed && (preview_action || (crm_controls_page == PAGE_BUTTONS && idx == 4))) {
+                if (lang == LANG_SIMPLIFIED) return "保存失败，请重试";
+                if (lang == LANG_TRADITIONAL) return "儲存失敗，請重試";
+                return "Save failed. Please try again.";
+            }
+            if (crm_controls_page == PAGE_BUTTONS) return idx < 5 ? button_group(lang, idx) : label_back(lang);
+            unsigned group = crm_controls_page - PAGE_FACE;
+            if (group >= 4 || idx >= group_offsets[group+1] - group_offsets[group]) return label_back(lang);
+            if (lang == LANG_SIMPLIFIED) return "左右选键，确认保存。已占用的两个键会互换。";
+            if (lang == LANG_TRADITIONAL) return "左右選鍵，確認儲存。已占用的兩鍵會互換。";
+            return "Left/Right: choose a button. Confirm to swap and save.";
+        }
         if (crm_controls_page == PAGE_GYRO) {
             int lang = active_language(base);
             if (idx == 0) return tip_gyro(lang);
@@ -294,9 +373,9 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
         }
         if (idx == 3u) {
             int lang = active_language(base);
-            if (lang == LANG_SIMPLIFIED) return "切换标准或现代键位";
-            if (lang == LANG_TRADITIONAL) return "切換標準或現代按鍵";
-            return "Switch between official and modern buttons";
+            if (lang == LANG_SIMPLIFIED) return "更改移动和战斗时的手柄按键";
+            if (lang == LANG_TRADITIONAL) return "更改移動和戰鬥時的手把按鍵";
+            return "Change your gameplay button assignments";
         }
         if (idx == 4u) {
             int lang = active_language(base);

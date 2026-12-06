@@ -491,7 +491,7 @@ static void remember_rifle_reload(uintptr_t main, const uint8_t *p, const uint8_
 
 // Registered callbacks for ordinary head/knee kicks, Krauser's variants and
 // the two enemy-specific kicks. Other interactions share the routine number.
-static int player_kick_callback(uintptr_t main)
+int crm_player_kick_callback(uintptr_t main)
 {
     switch (*(const uintptr_t *)(main + 0xb067a8) - main) {
     case 0xa4950: case 0xa4500: case 0xa5720: case 0x115680: case 0x1241c0:
@@ -536,7 +536,7 @@ void crm_remember_aim_entry(uintptr_t main)
     unsigned state = p ? *(const uint16_t *)(p + PLAYER_STATE) : 0;
     uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
     int kick = !reacting && mode == ACTION_VIEW && (state & 0xffu) == 4 &&
-               g && ordinary_gun_controller(main, g) && player_kick_callback(main);
+               g && ordinary_gun_controller(main, g) && crm_player_kick_callback(main);
     // The kick callback releases the player before mode 17 releases the camera.
     // Keep observing its last picture through those walking frames. Once Chase
     // resumes, the first gun press must still refer to that displayed picture.

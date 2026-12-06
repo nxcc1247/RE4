@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--build-only', action='store_true',
                         help='build and check the install files without running gameplay or regression tests')
     parser.add_argument('--telemetry', action='store_true')
+    parser.add_argument('--stack-999', action='store_true', help='include the optional Switch 1.0.2 Stack 999 item limits')
     parser.add_argument('--candidate-c', action='store_true',
                         help='candidate C: knife classifier, fire bridge, explicit special seed, camera smoothing')
     parser.add_argument('--candidate4', action='store_true',
@@ -57,6 +58,8 @@ def main():
         raise SystemExit('--gyro-aim is only usable with --candidate9.')
     if args.settings_menu and not args.gyro_aim:
         raise SystemExit('--settings-menu is only usable with --gyro-aim.')
+    if args.stack_999 and not args.settings_menu:
+        raise SystemExit('--stack-999 requires --settings-menu.')
     if args.auto_qte and not args.settings_menu:
         raise SystemExit('--auto-qte is only usable with --settings-menu.')
     candidate = (args.candidate_c or args.candidate4 or args.candidate5
@@ -249,10 +252,11 @@ def main():
                                 str(gyro_package), str(module / 'subsdk1.elf')])
         if settings_menu:
             menu_package = out / 'settings' if args.auto_qte else package
+            stack_option = ['--stack-999'] if args.stack_999 else []
             run('settings-menu-patch', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
-                                        str(menu_package), str(module / 'subsdk1.elf')])
+                                        str(menu_package), str(module / 'subsdk1.elf'), *stack_option])
             run('settings-menu-check', [sys.executable, 'tools/patch_settings_menu.py', str(gyro_package),
-                                        str(menu_package), str(module / 'subsdk1.elf'), '--check'])
+                                        str(menu_package), str(module / 'subsdk1.elf'), '--check', *stack_option])
             run('vehicle-controls-tests', [sys.executable, 'tools/test_vehicle_controls.py', str(menu_package),
                                            str(module / 'subsdk1.elf')])
             run('settings-menu-tests', [sys.executable, 'tools/test_settings_menu.py', str(menu_package),
@@ -302,6 +306,9 @@ def main():
     if args.fire_a:
         run('fire-a-patch', [sys.executable, 'tools/patch_fire_a.py', str(package)])
         run('fire-a-check', [sys.executable, 'tools/patch_fire_a.py', str(package), '--check'])
+    if settings_menu and not args.build_only:
+        run('stack-compat-tests', [sys.executable, 'tools/test_stack_999.py', str(package),
+                                   str(module / 'subsdk1.elf'), *stack_option])
     manifest = {'version': ('C9-Gyro' if (special_view and gyro_aim) else
                             ('C9' if special_view else
                             ('C8' if c8 else ('C7' if c7 else ('C6' if diagnostic else
@@ -330,10 +337,12 @@ def main():
         manifest['version'] = 'C9-Settings'
         manifest['settings_menu'] = 'development'
         manifest['settings_defaults'] = {'gyro': True, 'scene_qte': False, 'grab_escape': False, 'boss_qte': False}
-        manifest['settings_defaults']['button_preset'] = 'official'
+        manifest['settings_defaults']['button_preset'] = 'custom-modern'
     if args.auto_qte:
         manifest['version'] = 'C9-QTE'
         manifest['qte_support'] = 'development candidate, verified call sites only'
+    if args.stack_999:
+        manifest['stack_999'] = True
     (package / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     if args.gyro_aim:
         print('GyroAim poll edits and module payload: PASS')

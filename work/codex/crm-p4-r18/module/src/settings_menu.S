@@ -81,7 +81,7 @@ entry crm_menu_select_entry
     cbnz    w16, .Lmenu_child
     cmp     w8, #3
     b.lo    1f
-    b.eq    .Lmenu_layout
+    b.eq    .Lmenu_enter
     cmp     w8, #4
     b.eq    .Lmenu_enter
     cmp     w8, #5
@@ -90,8 +90,6 @@ entry crm_menu_select_entry
     b       .Lmenu_branch
 1:  ret
 
-.Lmenu_layout:
-    mov     w1, #4
 .Lmenu_switch:
     ldr     w9, [x26, #0x20]
     eor     w9, w9, w9, lsr #1
@@ -102,7 +100,7 @@ entry crm_menu_select_entry
 .Lmenu_enter:
     ldr     w9, [x26, #0x20]
     tbz     w9, #31, .Lmenu_idle
-    // Parent rows 4/5 open gyro page 2 and QTE page 1 respectively.
+    // Parent rows 3/4/5 open custom buttons, gyro and QTE.
     mov     w9, #6
     sub     w9, w9, w8
     str     w9, [x17, :lo12:crm_controls_page]
@@ -111,6 +109,8 @@ entry crm_menu_select_entry
 
 .Lmenu_child:
     ldr     w9, [x26, #0x20]
+    cmp     w16, #3
+    b.hs    .Lmenu_custom
     cmp     w16, #2
     b.eq    .Lmenu_gyro_child
     cmp     w8, #3
@@ -138,6 +138,13 @@ entry crm_menu_select_entry
 .Lmenu_child_back:
     tbz     w9, #31, .Lmenu_idle
 .Lmenu_back:
+    cmp     w16, #4
+    b.lo    1f
+    sub     w9, w16, #4
+    mov     w10, #3
+    str     w10, [x17, :lo12:crm_controls_page]
+    b       .Lmenu_move_cursor
+1:
     mov     w9, #6
     sub     w9, w9, w16
     str     wzr, [x17, :lo12:crm_controls_page]
@@ -149,6 +156,19 @@ entry crm_menu_select_entry
     add     x16, x16, #0xf74, lsl #12
     str     w9, [x16, #0x380]
     b       .Lmenu_sound
+.Lmenu_custom:
+    sub     x0, x30, #0x3a4
+    sub     x0, x0, #0x2f1, lsl #12
+    mov     w1, w8
+    mov     w2, w9
+    stp     x30, xzr, [sp, #-16]!
+    bl      crm_custom_select
+    ldp     x30, xzr, [sp], #16
+    cbz     w0, .Lmenu_idle
+    cmp     w0, #1
+    b.eq    .Lmenu_sound
+    sub     w9, w0, #2
+    b       .Lmenu_move_cursor
 .Lmenu_toggle:
     mov     w2, wzr
 .Lmenu_change:

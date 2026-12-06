@@ -85,22 +85,22 @@ def check_settings_store(m, module, settings):
         return int.from_bytes(u.mem_read(settings, 4), 'little')
 
     try:
-        for uid, expected in ((1, 0x0a), (2, 0x19), (3, 1), (4, 1), (5, 1)):
+        for uid, expected in ((1, 0x1a), (2, 0x19), (3, 0x11), (4, 0x11), (5, 0x11)):
             m.wq(mgr + 0x10, uid)
             assert call('crm_settings_load') == expected
             if uid in (1, 2, 3):
                 assert call('crm_settings_change', 5, 1) == expected | (6 << 8)
                 assert files[uid] == b'CRM\x03' + bytes([expected, 255 ^ expected, 6, 249])
-        for uid, expected in ((2,0x19), (1,0x0a), (3,1)):
+        for uid, expected in ((2,0x19), (1,0x1a), (3,0x11)):
             m.wq(mgr + 0x10, uid)
             assert call('crm_settings_load') == expected | 6 << 8
         assert writes == [1,2,3]
         mount_available = False
-        assert call('crm_settings_change', 5, 1) == (1 | 6 << 8)
+        assert call('crm_settings_change', 5, 1) == (0x11 | 6 << 8)
         assert u.reg_read(UC_ARM64_REG_X0) == 0
         uid = 2
         m.wq(mgr + 0x10, uid)
-        assert call('crm_settings_load') == 1
+        assert call('crm_settings_load') == 0x11
         mount_available = True
         assert call('crm_settings_change', 5, 1) == (0x19 | 7 << 8)
         assert writes == [1,2,3,2]
@@ -113,13 +113,13 @@ def check_settings_store(m, module, settings):
         uid = 7
         files[uid] = b'CRM'
         m.wq(mgr + 0x10, uid)
-        assert call('crm_settings_load') == 1
+        assert call('crm_settings_load') == 0x11
         fail_commit = True
-        assert call('crm_settings_change', 5, 1) == 1 and files[uid] == b'CRM'
+        assert call('crm_settings_change', 5, 1) == 0x11 and files[uid] == b'CRM'
         assert not any(owner == uid for owner, _ in backups)
         fail_commit = False
-        assert call('crm_settings_change', 5, 1) == (1 | 6 << 8)
-        assert files[uid] == b'CRM\x03\x01\xfe\x06\xf9'
+        assert call('crm_settings_change', 5, 1) == (0x11 | 6 << 8)
+        assert files[uid] == b'CRM\x03\x11\xee\x06\xf9'
         assert backups[uid, b'crmopt:/settings.bad00'] == b'CRM'
     finally:
         for hook in hooks:
@@ -440,13 +440,13 @@ def main():
 
     draw = {UC_ARM64_REG_X0: menu, UC_ARM64_REG_X1: label, UC_ARM64_REG_X2: value,
             UC_ARM64_REG_X3: 1, UC_ARM64_REG_X4: 1, UC_ARM64_REG_X26: dictslot, UC_ARM64_REG_S0: 0}
-    assert word(settings) == 1
+    assert word(settings) == 0x11
     for lang, parent, child in (
-        (7, ('键位方案', '标准', '体感瞄准', '自动 QTE'), ('自动关卡 QTE', '自动解围 QTE', '自动头目 QTE', '返回')),
-        (8, ('按鍵配置', '標準', '體感瞄準', '自動 QTE'), ('自動關卡 QTE', '自動解圍 QTE', '自動頭目 QTE', '返回')),
-        (2, ('Button Preset', 'Official', 'Gyro Aim', 'Auto QTE'), ('Auto Scene QTE', 'Auto Grab Escape', 'Auto Boss QTE', 'Back')),
+        (7, ('自定义按键', '', '体感瞄准', '自动 QTE'), ('自动关卡 QTE', '自动解围 QTE', '自动头目 QTE', '返回')),
+        (8, ('自訂按鍵', '', '體感瞄準', '自動 QTE'), ('自動關卡 QTE', '自動解圍 QTE', '自動頭目 QTE', '返回')),
+        (2, ('Customize Buttons', '', 'Gyro Aim', 'Auto QTE'), ('Auto Scene QTE', 'Auto Grab Escape', 'Auto Boss QTE', 'Back')),
     ):
-        for active in (0, 1, 2):
+        for active in range(8):
             rows.clear()
             m.ww(page, active)
             m.ww(menu + 0x1f4, 0)
@@ -459,6 +459,12 @@ def main():
                 assert rows == [(parent[2], 'Enabled'), (sensitivity, '5'), (child[3], '')]
             elif active == 1:
                 assert rows == [(name, 'Disabled') for name in child[:3]] + [(child[3], '')]
+            elif active == 3:
+                assert len(rows) == 6 and rows[-1] == (child[3], '') and all(not v for _, v in rows)
+            elif active >= 4:
+                names = (('A','B','X','Y'), ('L','R','ZL','ZR'), ('L3','R3'),
+                         ('D-Up','D-Right','D-Down','D-Left'))[active-4]
+                assert rows == [(name,name) for name in names] + [(child[3], '')]
             else:
                 assert rows == [('Native', ''), ('Native', 'Disabled'), ('Native', 'Disabled'),
                                 (parent[0], parent[1]), (parent[2], ''), (parent[3], '')]
@@ -473,7 +479,7 @@ def main():
         dest, bits, next_page = 0x2ee2a8, 1, active
         if not active and index < 3:
             dest = 0x2f13a4
-        elif (not active and index in (4, 5)) or (active and index == 4 - active):
+        elif (not active and index in (3, 4, 5)) or (active and index == 4 - active):
             if edges & 4:
                 dest, next_page = 0x2eb7e4, 0 if active else 6 - index
         elif active == 2 and index == 1:
@@ -481,7 +487,7 @@ def main():
             if step or edges & 4:
                 dest, bits = 0x2eb7e4, 1 | ((5 + (step or 1)) << 8)
         elif edges.bit_count() & 1:
-            bit = index + 1 if active == 1 else 4 if not active else 0
+            bit = index + 1 if active == 1 else 0
             dest, bits = 0x2eb7e4, 1 ^ (1 << bit)
         run(0x2f13a0, dest, select)
         assert word(settings) == bits and word(page) == next_page
@@ -495,6 +501,22 @@ def main():
         assert word(page) == (0 if cancel else active)
         if active and cancel:
             assert word(MAIN + 0x1265380) == 6 - active
+    for group, count in enumerate((4,4,2,4)):
+        for use_cancel in (False, True):
+            m.ww(page, 3)
+            m.ww(menu + 0x1e8, group)
+            m.ww(pad + 0x20, 1 << 31)
+            run(0x2f13a0, 0x2eb7e4, select)
+            assert word(page) == 4+group and word(menu + 0x1e8) == 0
+            m.ww(menu + 0x1e8, count)
+            if use_cancel:
+                run(0x2f11e0, 0x2eb7e4, select | {UC_ARM64_REG_X0: 1})
+            else:
+                run(0x2f13a0, 0x2eb7e4, select)
+            assert word(page) == 3 and word(menu + 0x1e8) == group
+            m.ww(menu + 0x1e8, 5)
+            run(0x2f13a0, 0x2eb7e4, select)
+            assert word(page) == 0 and word(menu + 0x1e8) == 3
     for level, edge, expected in ((1, 27, 1), (10, 26, 10), (10, 31, 1)):
         m.ww(page, 2)
         m.ww(menu + 0x1e8, 1)
@@ -799,6 +821,13 @@ def main():
         run(0x20020, 0x20024, {UC_ARM64_REG_X19: action, UC_ARM64_REG_X2: 0x11})
         assert shown == ([] if modern else [0x11])
     print('PASS Ashley localized prompt follows the modern or official binding')
+    bindings = module + m.sym['crm_button_bindings']
+    m.ww(settings, 0x11)
+    m.w(bindings+9, bytes([2]))  # partner call reassigned to X
+    run(0x6ba0, 0x6ba4, {UC_ARM64_REG_X0: message, UC_ARM64_REG_X22: 6})
+    pointer, = struct.unpack('<Q', u.mem_read(message+0x1f8,8))
+    assert struct.unpack('<7H', u.mem_read(pointer,14)) == (0,0xbe,0x80,0x183,0x184,8,1)
+    m.w(bindings+9, bytes([9]))
     check_reward_actions(m, run, settings)
 
 
