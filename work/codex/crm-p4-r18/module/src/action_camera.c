@@ -203,6 +203,12 @@ static struct {
     const uint8_t *focus_gun;
     float focus_from_root[3], focus_yaw, focus_pitch, boom_yaw, boom_pitch;
     float shoulder_left, shoulder_lift, focus_weight;
+    const uint8_t *wall_gun;
+    float wall_point[3];
+    uint32_t wall_serial, wall_slot;
+    int resume_wall;
+    float held_left, held_up;
+    int settled_shoulder, resume_shoulder;
 } gun_entry;
 
 static int same_draw(uintptr_t main, const uint8_t *p, const uint8_t *g, unsigned ticks);
@@ -2310,6 +2316,12 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
         *(const uint32_t *)(pose + 0x2c) - 1u > 2u)
         return -1;
     const float *hit = (const float *)(pose + 0x20), *root = (const float *)(pose + 0xa0);
+    if (*(const uint32_t *)(pose + 0x2c) == 1 && *(const uintptr_t *)(main + 0x1265a28) == main + 0x31cc60) {
+        gun_entry.wall_gun = *(const uint8_t *const *)(pose + 8);
+        gun_entry.wall_slot = gun_entry.game[0x5034];
+        gun_entry.wall_serial = gun_entry.capture_epoch;
+        __builtin_memcpy(gun_entry.wall_point, hit, sizeof gun_entry.wall_point);
+    }
     float *at = gun_entry.focus_from_root;
     for (unsigned i = 0; i < 3; ++i)
         at[i] = hit[i] - root[i];
@@ -2359,6 +2371,15 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
             up += near * (clamp_angle(lift/depth, .18f) - up);
         }
     }
+    // The lowering eye can be much nearer the actor than the original
+    // walking eye. Deriving a fresh shoulder width from it on each press
+    // walks the head across the screen even with a stationary aim mark.
+    int repeat = gun_entry.resume_shoulder && !machine && *(const uint32_t *)(pose+0x2c) == 1;
+    if (repeat) {
+        left = gun_entry.held_left;
+        up = gun_entry.held_up;
+        focus_weight = 1.f;
+    }
     float depth = 1370.f / __builtin_sqrtf(1.f + left*left + up*up);
     float side = depth * left, lift = depth * up;
     float along2 = h2 - side*side;
@@ -2379,8 +2400,8 @@ static int gun_draw_focus(uintptr_t main, const uint8_t *p)
         return 0;
     gun_entry.focus_weight = focus_weight;
     gun_entry.focus_gun = *(const uint8_t *const *)(pose + 8);
-    gun_entry.focus_yaw = machine ? yaw : gun_entry.yaw;
-    gun_entry.focus_pitch = machine ? pitch : gun_entry.pitch;
+    gun_entry.focus_yaw = machine || repeat ? yaw : gun_entry.yaw;
+    gun_entry.focus_pitch = machine || repeat ? pitch : gun_entry.pitch;
     return 1;
 }
 
@@ -2411,6 +2432,7 @@ static void gun_raise_eye(uintptr_t main, float *eye, const uint8_t *p, float ya
 void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, uintptr_t main)
 {
     gun_entry.player = 0;
+    gun_entry.resume_wall = 0;
     crm_handgun_draw.player = 0;
     crm_arm_hit_sight(main, 0, 0, 0);
     if (!camera_gameplay(player, game) || *(const uint8_t *)(main + CAMERA_MODE) != CHASE)
@@ -2454,6 +2476,8 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
     *(float *)(player + PLAYER_YAW) = gun_entry.yaw;
     set_view_ray(snapshot, snapshot + 3, gun_entry.yaw, gun_entry.pitch, 4096.f);
     gun_entry.boom_yaw = gun_entry.boom_pitch = 0.f;
+    gun_entry.resume_wall = !from_hit && gun_entry.wall_serial && gun_entry.wall_serial == gun_entry.capture_epoch;
+    gun_entry.wall_serial = 0;
     gun_entry.capture_epoch = gun_entry.epoch;
     gun_entry.shoulder_left = .48f;
     gun_entry.shoulder_lift = .075f;
@@ -2462,9 +2486,33 @@ void crm_gun_entry_seed(uint8_t *player, const uint8_t *game, float *snapshot, u
                        (handler == 0x3270f0 && (game[0x5034] == 11 || game[0x5034] == 12))) ? -1 : 0;
     gun_entry.sampled = 0;
     gun_entry.player = player;
+    gun_entry.resume_shoulder = saved && gun_entry.settled_shoulder &&
+                                crm_handgun_redraw_wall(main, player, game, draw_view.gun);
+    gun_entry.settled_shoulder = 0;
 }
 
 void crm_gyro_view_step(const uint8_t *owner, float *yaw, float *pitch);
+
+// The capture runs before the native gun pose replaces its previous target.
+// Only a live, unsteered return from the same shoulder can reuse that target.
+const float *crm_handgun_redraw_wall(uintptr_t main, const uint8_t *player, const uint8_t *game, const uint8_t *gun)
+{
+    uint32_t epoch = *(const uint32_t *)(main + INPUT_EPOCH);
+    int neutral = gun_entry.resume_wall && gun && gun_entry.wall_gun == gun && player && game &&
+           gun_entry.wall_slot == game[0x5034] &&
+           gun_entry.player == player && gun_entry.game == game &&
+           gun_entry.capture_epoch == epoch && gun_return.player == player && gun_return.game == game &&
+           gun_return.from_entry && !gun_return.manual && gun_return.state == 0x600 &&
+           gun_return.campaign == crm_campaign(game) && gun_return.room == gun_entry.room &&
+           gun_return.generation == gun_entry.generation && epoch - gun_return.epoch <= 2 &&
+           epoch - gun_return.aim_epoch <= 48 && !(*(const uint16_t *)(player + PLAYER_STATE) & 0xfcffu) &&
+           crm_aim_stick_axis(main, 0) == 0.f && crm_knife_stick_y(main) == 0.f;
+    if (!neutral)
+        return 0;
+    float turn = 0.f, lift = 0.f;
+    crm_gyro_view_step(player, &turn, &lift);
+    return turn == 0.f && lift == 0.f ? gun_entry.wall_point : 0;
+}
 
 static int scope_return_view(uintptr_t main, const uint8_t *p, const uint8_t *g,
                              float *eye, float *target, int (*manual)(void))
@@ -2744,6 +2792,17 @@ int crm_gun_return_view(uintptr_t main, float *eye, float *target,
             }
         } else
             gun_raise_eye(main, eye, player, yaw + gun_entry.boom_yaw, pitch + gun_entry.boom_pitch, elapsed);
+        if (gun_entry.wall_serial == gun_entry.capture_epoch && gun_entry.time >= 10.f) {
+            const float *root = (const float *)(player + PLAYER_POS);
+            float x = eye[0]-root[0], z = eye[2]-root[2], y = eye[1]-root[1]-DRAW_FRAMING_HEIGHT;
+            float sy = crm_sinf(yaw), cy = crm_cosf(yaw), sp = crm_sinf(pitch), cp = crm_cosf(pitch);
+            float flat = x*sy + z*cy, depth = -(flat*cp + y*sp);
+            if (depth > 1.f) {
+                gun_entry.held_left = __builtin_fminf(.54f, __builtin_fmaxf(.22f, (z*sy-x*cy)/depth));
+                gun_entry.held_up = clamp_angle((y*cp-flat*sp)/depth, .18f);
+                gun_entry.settled_shoulder = 1;
+            }
+        }
         set_view_ray(eye, target, yaw, pitch, length);
     } else {
         gun_entry.player = 0;

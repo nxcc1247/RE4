@@ -124,12 +124,81 @@ static int within_hit_reach(const Point *contact)
     return x*x + y*y + z*z < 2200.f*2200.f;
 }
 
+static float distance2(Point a, Point b)
+{
+    float x = a.x-b.x, y = a.y-b.y, z = a.z-b.z;
+    return x*x + y*y + z*z;
+}
+
+// A retreating shoulder translates the eye even with a neutral stick. At a
+// side wall that small parallax can move the hands across the body. Reuse
+// the last reachable wall point only while it is still the first surface.
+static void redraw_wall_contact(uintptr_t main, const Point *eye, Point *end, unsigned mode, unsigned slot)
+{
+    if (*(const uintptr_t *)(main + HANDLER) != main + HANDGUN_MOVE)
+        return;
+    const uint8_t *player = *(const uint8_t *const *)(main + PLAYER);
+    const uint8_t *game = *(const uint8_t *const *)(main + GAME);
+    const uint8_t *weapon = player ? *(const uint8_t *const *)(player + 0x938) : 0;
+    const uint8_t *gun = weapon ? *(const uint8_t *const *)(weapon + 0x38) : 0;
+    const float *previous = crm_handgun_redraw_wall(main, player, game, gun);
+    if (!previous)
+        return;
+    Point chest = *(const Point *)(player + 0xa4);
+    chest.y += 1450.f;
+    if (!(distance2(*end, chest) < 1450.f*1450.f))
+        return;
+
+    target_query query = (target_query)(main + 0x1d1980);
+    Point wall = {previous[0], previous[1], previous[2]};
+    uintptr_t actor = 0;
+    unsigned attribute = 0;
+    // The old pose's manual flag survives until this capture publishes.
+    // After aiming by hand, use the most recent physical beam instead.
+    if (*(const uint32_t *)(main + AIM_POSE + 0x4c)) {
+        if (laser.gun != (uintptr_t)gun || laser.player != (uintptr_t)player ||
+            laser.game != (uintptr_t)game || laser.slot != slot ||
+            *(const uint32_t *)(main + INPUT_EPOCH) - laser.epoch > 48)
+            return;
+        wall = laser.endpoint;
+        if (query(&laser.muzzle, &wall, mode, slot, &actor, &attribute) != 1 || actor)
+            return;
+    }
+    if (!(distance2(wall, chest) < 1450.f*1450.f && distance2(wall, *end) < 750.f*750.f))
+        return;
+    float ax = wall.x-chest.x, az = wall.z-chest.z, bx = end->x-chest.x, bz = end->z-chest.z;
+    float forward = ax*bx + az*bz, side = ax*bz - az*bx;
+    // Ignore ordinary frontal parallax. The measured faulty draws differ
+    // by over 15 degrees horizontally as seen from the upper body.
+    if (!(forward > 0.f && __builtin_fabsf(side) > .176327f*forward))
+        return;
+
+    // A wall also intersects a parallel sightline slightly above the mark.
+    // A floor or tabletop seen at a steep angle must keep its new target.
+    Point check = {wall.x + .02f*(wall.x-eye->x), wall.y + .02f*(wall.y-eye->y),
+                   wall.z + .02f*(wall.z-eye->z)};
+    Point upper_eye = *eye, upper_end = check, upper_wall = wall;
+    upper_eye.y += 64.f;
+    upper_end.y += 64.f;
+    upper_wall.y += 64.f;
+    if (query(&upper_eye, &upper_end, mode, slot, &actor, &attribute) != 1 || actor ||
+        !(distance2(upper_end, upper_wall) < 16.f*16.f))
+        return;
+    if (query(eye, &check, mode, slot, &actor, &attribute) == 1 && !actor &&
+        distance2(check, wall) < 16.f*16.f)
+        *end = check;
+}
+
 unsigned crm_hit_pose_contact(const Point *eye, Point *end, unsigned mode, unsigned slot,
                               uintptr_t *actor, unsigned *attribute, uintptr_t main, int first)
 {
     target_query query = (target_query)(main + 0x1d1980);
-    if (!same_hit_sight(main, first))
-        return query(eye, end, mode, slot, actor, attribute);
+    if (!same_hit_sight(main, first)) {
+        unsigned kind = query(eye, end, mode, slot, actor, attribute);
+        if (first && kind == 1 && (!actor || !*actor))
+            redraw_wall_contact(main, eye, end, mode, slot);
+        return kind;
+    }
     Point far = *end;
     unsigned kind = query(eye, end, mode, slot, actor, attribute);
     if ((kind != 2 && kind != 3) || !actor || !*actor || !within_hit_reach(end))

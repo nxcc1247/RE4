@@ -447,6 +447,145 @@ def main(package, module):
             assert call('crm_gun_return_view',MAIN,eye,target,eye,target,0)
             m.ww(MAIN+0xb2c7e0,epoch+96)
             assert not call('crm_gun_return_view',MAIN,eye,target,eye,target,0)
+    # Right-side village wall, recorded with Wep02. Run both game capture
+    # calls and the intervening camera release. Only room intersections are
+    # supplied by the fixture; the pose target is read back from the binary.
+    for got, pointer in ((0xb25d78, MAIN+0xb1ae08), (0xb25d88, MAIN+0x113b398),
+                         (0xb25da0, MAIN+0xb1ae10), (0xb25dd0, MAIN+0x11c7d68),
+                         (0xb25da8, MAIN+0x124ec40), (0xb25e00, P+0x3000),
+                         (0xb25e30, P+0x3000), (0xb24f00, MAIN+MODDELTA+m.sym['crm_atan2f'])):
+        m.wq(MAIN+got, pointer)
+    m.wq(MAIN+0xb1ae10, P+0x800)
+    m.wq(MAIN+0x1265a28, MAIN+0x31cc60)
+    m.w(G+0x5034, bytes([2]))
+    first_wall = (-82.30, 1359.92, -511.73)
+    second_wall = (112.62, 1440.63, -775.58)
+    hits = []
+
+    def wall_query(uc, *_):
+        start = read(uc.reg_read(reg.UC_ARM64_REG_X0))
+        dest = uc.reg_read(reg.UC_ARM64_REG_X1)
+        d = [b-a for a,b in zip(start, read(dest))]
+        nx, nz = first_wall[2]-second_wall[2], second_wall[0]-first_wall[0]
+        t = (nx*(first_wall[0]-start[0]) + nz*(first_wall[2]-start[2]))/(nx*d[0]+nz*d[2])
+        if scenario == 'slope':
+            # Terrain at the last observed Ada laser mark, rising toward the tree.
+            nx, ny, nz = -.5, 1., -.2
+            t = sum(a*(b-c) for a,b,c in zip((nx,ny,nz),slope_mark,start))/(nx*d[0]+ny*d[1]+nz*d[2])
+        elif scenario == 'table':
+            t = (first_wall[1]-start[1])/d[1]
+        if not 0. < t < 1.:
+            uc.reg_write(reg.UC_ARM64_REG_X0, 0)
+            uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
+            return
+        point = [a+t*b for a,b in zip(start,d)]
+        kind = 1
+        if scenario == 'enemy' and hits:
+            kind = 2
+            m.wq(uc.reg_read(reg.UC_ARM64_REG_X4), P+0x13000)
+        if scenario == 'new cover' and len(hits) == 3:
+            point = [a+.8*t*b for a,b in zip(start,d)]
+        hits.append(point)
+        vec(dest, point)
+        uc.reg_write(reg.UC_ARM64_REG_X0, kind)
+        uc.reg_write(reg.UC_ARM64_REG_PC, uc.reg_read(reg.UC_ARM64_REG_LR))
+
+    query_hook = u.hook_add(UC_HOOK_CODE, wall_query, begin=MAIN+0x1d1980, end=MAIN+0x1d1980)
+
+    def press(tick, origin, wall):
+        m.ww(MAIN+0xb2c7e0, tick)
+        length = math.dist(origin, wall)
+        for axis in range(3):
+            m.wf(G+0xa8+16*axis+8, (origin[axis]-wall[axis])/length)
+            m.wf(G+0xa8+16*axis+12, origin[axis])
+        vec(G+0x14c, origin)
+        vec(G+0x158, wall)
+        call('crm_remember_aim_entry', MAIN)
+        m.wq(MAIN+0x124ec50, 16)
+        u.reg_write(reg.UC_ARM64_REG_X0, P)
+        u.reg_write(reg.UC_ARM64_REG_X1, G)
+        u.reg_write(reg.UC_ARM64_REG_LR, STOP)
+        u.emu_start(MAIN+0x3b3c64, STOP, count=30000)
+        assert u.reg_read(reg.UC_ARM64_REG_PC) == STOP and int.from_bytes(u.mem_read(pose,8),'little') == P
+        return read(pose+0x20)
+
+    scenarios = ['rapid', 'right stick', 'gyro', 'enemy', 'new cover', 'settled', 'new room', 'table']
+    profiles = [(scenario, 0, 0) for scenario in scenarios]
+    profiles += [('rapid', actor, flags) for actor, flags in roles[1:]]
+    for index, (scenario, actor, flags) in enumerate(profiles):
+        epoch = 11000 + 100*index
+        hits.clear()
+        m.w(G+0x503c,bytes([actor]))
+        m.ww(G+0x78,flags)
+        vec(body,(0.,0.,0.))
+        m.ww(G+0x5020,0x100)
+        m.ww(P+0x114,0x10000)
+        assert math.dist(press(epoch,(1854.32,1963.76,1713.67),first_wall),first_wall) < .1
+        m.ww(P+0x114,0x1010600)
+        for step in range(12):
+            render(epoch+step)
+        m.wq(MAIN+0x124ec50,0)
+        m.ww(P+0x114,0x20000)
+        for step in range(12,20):
+            render(epoch+step)
+        if scenario == 'new room':
+            m.ww(G+0x5020,0x101)
+        if scenario == 'right stick':
+            stick[0] = .7
+        if scenario == 'gyro':
+            gyro[0] = .01
+        selected = (second_wall[0],first_wall[1],second_wall[2]) if scenario == 'table' else second_wall
+        result = press(epoch + (70 if scenario == 'settled' else 20), (1234.,1791.,516.),selected)
+        expected = first_wall if scenario == 'rapid' else selected
+        assert math.dist(result, expected) < .1, (scenario, result, expected, hits)
+        stick[0] = 0.
+        gyro[0] = 0.
+        if scenario == 'rapid':
+            m.ww(P+0x114,0x1010600)
+            for step in range(20,32):
+                render(epoch+step)
+            m.wq(MAIN+0x124ec50,0)
+            m.ww(P+0x114,0x20000)
+            for step in range(32,40):
+                render(epoch+step)
+            assert math.dist(press(epoch+40,(1234.,1791.,516.),second_wall), first_wall) < .1
+    # Ada at the tree in 0x502. Compare the projection at the same phase of
+    # each draw, independently of the real walking-to-aim zoom on the first.
+    scenario = 'slope'
+    slope_mark = (902.633,954.092,989.063)
+    walk_eye = (-2019.449,2462.846,-482.480)
+    walk_ray = (.833143,-.442170,.332202)
+    lower_eye = (-1221.445,2061.428,126.023)
+    def projected_x(point, origin, ray):
+        delta = [a-b for a,b in zip(point,origin)]
+        depth = sum(a*b for a,b in zip(delta,ray))
+        right = (delta[2]*ray[0]-delta[0]*ray[2])/math.hypot(ray[0],ray[2])
+        return .5 + right/(depth*2*16/9*math.tan(math.radians(22.5)))
+    for actor, flags in ((2,0x80000000),(2,0x1000),(0,0)):
+        m.w(G+0x503c,bytes([actor]))
+        m.ww(G+0x78,flags)
+        m.w(G+0x5034,bytes([4]))
+        m.ww(G+0x5020,0x502)
+        positions = []
+        for cycle in range(3):
+            epoch = 18000+38*cycle
+            m.ww(P+0x114,0x20000 if cycle else 0x10000)
+            m.wq(MAIN+0x124ec50,0)
+            mark = press(epoch, lower_eye if cycle else walk_eye, slope_mark if cycle else
+                         tuple(a+5000*b for a,b in zip(walk_eye,walk_ray)))
+            m.ww(P+0x114,0x1010600)
+            for step in range(30):
+                origin, ray = render(epoch+step)
+                if step >= 20:
+                    assert abs(projected_x(mark,origin,ray)-.5) < .003
+            positions.append(projected_x((50.,1535.,-7.),origin,ray))
+            m.ww(P+0x114,0x20000)
+            m.wq(MAIN+0x124ec50,0)
+            for step in range(30,38):
+                render(epoch+step, lower_eye)
+        assert max(positions) < .38 and max(positions)-min(positions) < .02, (actor,positions)
+    u.hook_del(query_hook)
+    print('PASS repeated right-wall pistol draws across playable gun rigs; stick, gyro, actor, cover, table, room and settled controls')
     # Both retail bone list layouts. Use the actual camera hooks through
     # press/idle/attack instead of calling the clearance helper directly.
     wall_z = -280.
