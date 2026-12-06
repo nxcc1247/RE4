@@ -22,6 +22,7 @@ def check_quick_slots(m, module):
     write_blocked = rename_blocked = None
     missing_archive = False
     deny_create = deny_resize = None
+    full_data = full_directory = False
     mounts = 0
 
     def path_at(address):
@@ -47,7 +48,7 @@ def check_quick_slots(m, module):
             assert mounted
             if op == 0x654810:
                 requested = path_at(b)
-                assert requested in paths + recovery_paths or requested in (
+                assert requested.startswith(b'crmopt:/crm_v1_') or requested in paths + recovery_paths or requested in (
                     b'crmopt:/buttons.bin', b'crmopt:/settings.bin', b'crmopt:/crm_options.bin')
                 current_path = requested
                 if (uid, current_path) not in pending:
@@ -58,14 +59,19 @@ def check_quick_slots(m, module):
                     m.wq(a, 1)
             elif op == 0x654840:
                 key = (uid, path_at(a))
-                assert key not in pending
-                if key == deny_create:
+                if key in pending:
+                    result = 0x402
+                elif full_directory or (full_data and b):
+                    result = 0x3c02
+                elif key == deny_create:
                     result = 0xe02
                 else:
                     pending[key] = bytes(b)
             elif op == 0x654dd0:
                 src, dst = (uid, path_at(a)), (uid, path_at(b))
-                if src == rename_blocked:
+                if src not in pending:
+                    result = 0x202
+                elif src == rename_blocked:
                     result = 1
                 elif dst in pending:
                     result = 0x402
@@ -420,6 +426,46 @@ def check_quick_slots(m, module):
             assert files[uid, b'SAVEDATA000/progress'] == b'retail save bytes'
         print('PASS removed buttons.bin and shortcuts.bin, with/without settings.bin: '
               'Y default, first adjustment, recreated bindings/slots, cold reload')
+        uid = 310
+        progress = uid, b'SAVEDATA000/progress'
+        files[progress] = b'retail save bytes'
+        full_data = True
+        prefix = b'crmopt:/crm_v1_'
+        def records():
+            return {path: data for (owner, path), data in files.items() if owner == uid and (owner, path) != progress}
+        def notice():
+            addr = call('crm_settings_notice', 7, 0)
+            return bytes(m.uc.mem_read(addr, 64)).split(b'\0')[0].decode() if addr else ''
+        # The exact console error also occurs when even an empty entry cannot fit.
+        full_directory = True
+        select(2, 1, 1 << 26)
+        assert word() == 0x611 and notice().endswith('C-00003C02') and not records()
+        full_directory = False
+        deny_create = uid, prefix + b'q3'
+        select(1, 0, 1 << 31)
+        assert word() == 0x613 and notice().endswith('C-00000E02') and not records()
+        deny_create = None
+        select(1, 1, 1 << 31)
+        assert records() == {prefix + b'g5': b'', prefix + b'q7': b''} and not notice()
+        fail_commit = True
+        select(1, 2, 1 << 31)
+        assert word() == 0x61f and notice().endswith('T-00000001')
+        assert records() == {prefix + b'g5': b'', prefix + b'q7': b''}
+        fail_commit = False
+        select(2, 1, 1 << 27)
+        assert records() == {prefix + b'g4': b'', prefix + b'qf': b''} and not notice()
+        uid += 1
+        call('crm_settings_load', 0, 0)
+        assert word() == 0x11
+        uid -= 1
+        call('crm_settings_load', 0, 0)
+        assert word() == 0x51f and files[progress] == b'retail save bytes'
+        # Exhausted directory entries cannot prevent renaming existing markers.
+        full_directory = True
+        select(2, 1, 1 << 26)
+        assert records() == {prefix + b'g5': b'', prefix + b'qf': b''} and not notice()
+        print('PASS C-00003C02 after both files were deleted, zero-byte fallback, '
+              'partial create/commit rollback, profile reload and retry')
         print('PASS gyro and all three QTE rows on blocked legacy settings, archive creation, '
               'session-only edits, retry, cold reload and retained bindings')
     finally:

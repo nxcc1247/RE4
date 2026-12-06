@@ -207,12 +207,91 @@ static int commit_mounted(uintptr_t base)
     return !fs_result('T', SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT));
 }
 
-static enum file_result read_settings(uintptr_t base, uint32_t *word, int *recovery)
+/* A full save may still have directory entries available. Two empty files
+ * encode the gyro level and four switches without allocating file data.
+ * Renaming them in the same save transaction keeps subsequent edits atomic. */
+#define MARKER_PATH "crmopt:/crm_v1_g0"
+enum settings_source { SETTINGS_PRIMARY, SETTINGS_RECOVERY, SETTINGS_MARKERS };
+
+static void marker_path(char *path, char group, unsigned value)
+{
+    path[sizeof(MARKER_PATH) - 3] = group;
+    path[sizeof(MARKER_PATH) - 2] = "0123456789abcdef"[value];
+}
+
+static enum file_result find_marker(uintptr_t base, char group, unsigned limit, unsigned *found)
+{
+    char path[] = MARKER_PATH;
+    enum file_result result = FILE_MISSING;
+    for (unsigned i = 0; i < limit; ++i) {
+        marker_path(path, group, i);
+        uint64_t handle;
+        uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 1);
+        if ((rc & 0x3fffffu) == 0x202u) continue;
+        if (fs_result('O', rc)) return FILE_ERROR;
+        int64_t size;
+        rc = SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle);
+        SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
+        if (fs_result('L', rc)) return FILE_ERROR;
+        if (size != 0 || result == FILE_OK) {
+            fs_result('V', UINT32_MAX);
+            return FILE_ERROR;
+        }
+        *found = i;
+        result = FILE_OK;
+    }
+    return result;
+}
+
+static enum file_result read_markers(uintptr_t base, uint32_t *word)
+{
+    unsigned level, flags;
+    enum file_result result = find_marker(base, 'g', CRM_SENSITIVITY_MAX, &level);
+    if (result != FILE_OK) return result;
+    result = find_marker(base, 'q', 16, &flags);
+    if (result == FILE_MISSING) {
+        fs_result('V', UINT32_MAX);
+        return FILE_ERROR;
+    }
+    if (result == FILE_OK) *word = ((level + 1u) << 8) | 16u | flags;
+    return result;
+}
+
+static int stage_marker(uintptr_t base, char group, unsigned old_value, unsigned new_value, int existing)
+{
+    char next[] = MARKER_PATH, old[] = MARKER_PATH;
+    marker_path(next, group, new_value);
+    if (!existing)
+        return !fs_result('C', SDK(base, CRM_OFF_CREATE, create_fn)(next, 0));
+    if (old_value == new_value) return 1;
+    marker_path(old, group, old_value);
+    return !fs_result('N', SDK(base, CRM_OFF_RENAME, rename_fn)(old, next));
+}
+
+static int stage_markers(uintptr_t base, uint32_t previous, uint32_t merged, int existing)
+{
+    if (!existing) {
+        unsigned flags;
+        enum file_result lone = find_marker(base, 'q', 16, &flags);
+        if (lone == FILE_OK) fs_result('V', UINT32_MAX);
+        if (lone != FILE_MISSING) return 0;
+    }
+    return stage_marker(base, 'g', crm_sensitivity(previous) - 1, crm_sensitivity(merged) - 1, existing) &&
+           stage_marker(base, 'q', previous & 15u, merged & 15u, existing);
+}
+
+static enum file_result read_settings(uintptr_t base, uint32_t *word, enum settings_source *source)
 {
     uint8_t buf[CRM_SIZE];
     enum file_result result = read_mounted(base, CRM_OPTIONS, buf, sizeof(buf));
-    *recovery = result != FILE_MISSING;
-    if (!*recovery) result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
+    *source = SETTINGS_RECOVERY;
+    if (result == FILE_MISSING) {
+        *source = SETTINGS_MARKERS;
+        result = read_markers(base, word);
+        if (result != FILE_MISSING) return result;
+        *source = SETTINGS_PRIMARY;
+        result = read_mounted(base, CRM_PATH, buf, sizeof(buf));
+    }
     if (result == FILE_OK && !crm_parse(buf, word))
         return FILE_INVALID;
     return result;
@@ -331,8 +410,8 @@ static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word, int c
 {
     if (!mount_options(base, uid, changing))
         return 0;
-    int recovery;
-    enum file_result result = read_settings(base, word, &recovery);
+    enum settings_source source;
+    enum file_result result = read_settings(base, word, &source);
     struct button_record buttons;
     int embedded;
     enum file_result keys = read_buttons(base, &buttons, &embedded);
@@ -348,18 +427,21 @@ static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word, int c
  * An existing valid settings.bin may also contain the button binding trailer. */
 static void save_options(uintptr_t base, const crm_uid *uid)
 {
-    for (int retry = 0; retry <= 1; ++retry) {
+    for (enum settings_source attempt = SETTINGS_PRIMARY; attempt <= SETTINGS_MARKERS; ++attempt) {
         if (!mount_options(base, uid, 1)) return;
-        int recovery;
+        enum settings_source source;
         uint32_t previous = CRM_DEF;
-        enum file_result result = read_settings(base, &previous, &recovery);
+        enum file_result result = read_settings(base, &previous, &source);
+        if (source > attempt) attempt = source;
         uint32_t merged = (previous & ~pending_settings) | (crm_settings_word & pending_settings) | 16u;
-        uint8_t buf[CRM_SIZE];
-        crm_build(buf, merged);
         int staged = 0;
-        if (result != FILE_ERROR) {
-            const char *path = recovery || retry ? CRM_OPTIONS : CRM_PATH;
-            if (retry && !recovery) result = FILE_MISSING;
+        if (result != FILE_ERROR && attempt == SETTINGS_MARKERS && source != SETTINGS_RECOVERY) {
+            staged = stage_markers(base, previous, merged, source == SETTINGS_MARKERS);
+        } else if (result != FILE_ERROR && attempt != SETTINGS_MARKERS) {
+            uint8_t buf[CRM_SIZE];
+            crm_build(buf, merged);
+            const char *path = attempt == SETTINGS_PRIMARY ? CRM_PATH : CRM_OPTIONS;
+            if (attempt != source) result = FILE_MISSING;
             if (result == FILE_OK) {
                 uint64_t handle;
                 if (!fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2)))
@@ -376,7 +458,10 @@ static void save_options(uintptr_t base, const crm_uid *uid)
             pending_settings = 0;
             return;
         }
-        if (staged || recovery || result == FILE_ERROR) break;
+        if (staged || result == FILE_ERROR || source == SETTINGS_RECOVERY) break;
+        /* Only the reported allocation failure warrants zero-data storage. */
+        if (attempt == SETTINGS_RECOVERY &&
+            (settings_error.stage != 'C' || (settings_error.code & 0x3fffffu) != 0x3c02u)) break;
     }
 }
 
