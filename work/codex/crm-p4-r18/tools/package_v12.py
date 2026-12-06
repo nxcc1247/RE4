@@ -1,4 +1,4 @@
-"""Package a verified 1.2 test build for Atmosphère and Eden. Usage: build_dir output.zip"""
+"""Package a verified 1.2 test build. The final player ZIP contains the Switch layout."""
 import argparse
 import hashlib
 import json
@@ -23,12 +23,14 @@ def package(build, destination, *, final_test=False):
             raise ValueError(f'Build checksum mismatch for {name}')
         switch = ('atmosphere/contents/010099A00BC1E000/exefs/' if name == 'subsdk1' else
                   'atmosphere/exefs_patches/RE4-Modern-Controls/')
-        files[switch + name] = files['eden/RE4-Modern-Controls/exefs/' + name] = data
+        files[switch + name] = data
+        if not final_test:
+            files['eden/RE4-Modern-Controls/exefs/' + name] = data
     root = Path(__file__).resolve().parents[1]
     if final_test:
         if not manifest.get('stack_999'):
             raise ValueError('Final test release requires the integrated Stack 999 build')
-        for name in ('安装说明.txt', '更新内容.txt'):
+        for name in ('安装说明.txt', '更新内容.txt', 'Eden 使用教程.txt'):
             files[name] = (root / 'switch-share' / 'v1.2-final-test' / name).read_bytes()
     else:
         files['安装和更新说明.md'] = (root / 'RELEASE-v1.2-test.md').read_bytes()

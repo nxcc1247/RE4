@@ -3,7 +3,7 @@
 
 适用版本
 Nintendo Switch《生化危机 4》1.0.2，游戏 ID 为 010099A00BC1E000。
-请先解压整个文件，再按自己的平台选择下面一种安装方式。
+本包按 Switch 大气层的 SD 卡目录打包。先将 ZIP 完整解压。Eden 玩家请看同目录的《Eden 使用教程.txt》。
 
 Switch（大气层 Atmosphère）
 1. 在 Switch 主界面选中游戏，按 + 查看版本。关闭游戏后，使用读卡器或 DBI 的 MTP 模式打开 SD 卡。
@@ -13,16 +13,10 @@ Switch（大气层 Atmosphère）
    atmosphere/contents/010099A00BC1E000/exefs/subsdk1     这是一个文件
 4. 安全弹出 SD 卡或退出 MTP，重新启动游戏。
 
-Eden 模拟器
-1. 停止正在运行的游戏。在 Eden 游戏列表右键《生化危机 4》，选择「打开 MOD 数据位置」（Open Mod Data Location）。
-2. 从压缩包的 eden 文件夹中取出 RE4-Modern-Controls，将它整个复制到刚打开的位置。更新时，可先把旧的同名文件夹移到其他位置备份。
-3. 确认目录结构为 RE4-Modern-Controls/exefs/，里面有 4 个 .ips 文件和 1 个 subsdk1 文件。
-4. 在游戏属性的附加内容列表中启用 RE4-Modern-Controls 和游戏更新 1.0.2，然后启动游戏。
-
 首次使用
 进入 OPTIONS → CONTROLLER SETUP → 自定义按键。默认按住 ZL 瞄准、按 ZR 射击、按 B 换弹、按 A 调查。选中动作后按确认，松开，再按想用的键。新键会立即保存，已被使用的键会和当前动作对换。录入时按减号取消，列表底部可恢复初始按键。
 
 更新、冲突与卸载
-• 本包已经整合 Stack 999。如果此前单独安装了 Stack 999 或另一份现代操作补丁，先在 Eden 中取消勾选，或将 Switch 上对应的旧补丁移到 SD 卡以外备份。
+• 本包已经整合 Stack 999。如果此前单独安装了 Stack 999 或另一份现代操作补丁，先将对应的旧补丁移到 SD 卡以外备份。
 • 游戏存档可以继续使用。若旧档的十字键没有登记武器，请打开物品菜单，选中一把武器，通过 Set Shortcut 登记方向，按 A 保存。
-• Eden 可在游戏属性中取消勾选本 MOD。Switch 可在关闭游戏后移出上面列出的 4 个 .ips 和 subsdk1。需要退回旧版时，放回自己备份的旧版文件即可。
+• 关闭游戏后，将上面列出的 4 个 .ips 和 subsdk1 移出 SD 卡，即可卸载。需要退回旧版时，放回自己备份的旧版文件即可。
