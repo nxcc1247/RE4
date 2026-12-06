@@ -12,12 +12,14 @@ def check_quick_slots(m, module):
     files = {}
     uid = 101
     paths = [b'crmopt:/shortcuts.bin',b'crmopt:/shortcuts1.bin',b'crmopt:/shortcuts2.bin']
+    recovery_paths = [f'crmopt:/quickslots{i}.bin'.encode() for i in range(3)]
     current_path = paths[0]
     pending = None
     mounted = False
     fail_commit = False
     fail_read = False
     readonly_record = None
+    write_blocked = rename_blocked = None
     missing_archive = False
     mounts = 0
 
@@ -44,7 +46,7 @@ def check_quick_slots(m, module):
             assert mounted
             if op == 0x654810:
                 requested = path_at(b)
-                assert requested in paths or requested in (b'crmopt:/buttons.bin', b'crmopt:/settings.bin')
+                assert requested in paths + recovery_paths or requested in (b'crmopt:/buttons.bin', b'crmopt:/settings.bin')
                 current_path = requested
                 if (uid, current_path) not in pending:
                     result = 0x202
@@ -53,11 +55,14 @@ def check_quick_slots(m, module):
                 else:
                     m.wq(a, 1)
             elif op == 0x654840:
-                assert path_at(a) == current_path and (uid, current_path) not in pending
-                pending[uid, current_path] = bytes(b)
+                key = (uid, path_at(a))
+                assert key not in pending
+                pending[key] = bytes(b)
             elif op == 0x654dd0:
                 src, dst = (uid, path_at(a)), (uid, path_at(b))
-                if dst in pending:
+                if src == rename_blocked:
+                    result = 1
+                elif dst in pending:
                     result = 0x402
                 else:
                     pending[dst] = pending.pop(src)
@@ -73,7 +78,11 @@ def check_quick_slots(m, module):
             elif op == 0x654870:
                 data = pending[uid, current_path]
                 assert b == 0 and len(data) >= d
-                pending[uid, current_path] = bytes(u.mem_read(c, d)) + data[d:]
+                if (uid, current_path) == write_blocked:
+                    pending[uid, current_path] = bytes(4) + data[4:]
+                    result = 1
+                else:
+                    pending[uid, current_path] = bytes(u.mem_read(c, d)) + data[d:]
             elif op == 0x6547f0:
                 if fail_commit:
                     result = 1
@@ -179,6 +188,45 @@ def check_quick_slots(m, module):
         assert call('get', 4, 1) == empty
         uid = 120
         assert call('get', 4, 0) == 0x23 and call('get', 4, 1) == 0x27
+        # Confirm on a restored bank can fail after OpenFile succeeds, or
+        # because the original cannot be renamed. Preserve every original byte.
+        for bank, path in enumerate(paths):
+            uid = 130 + bank
+            key = uid, path
+            profile = 3 * bank
+            files[key] = previous + suffix
+            if bank == 1:
+                readonly_record = files[key]
+                rename_blocked = key
+            else:
+                write_blocked = key
+            original = files.copy()
+            fail_commit = True
+            assert not call('set', profile, 2, 0x31) and files == original
+            fail_commit = False
+            assert call('set', profile, 2, 0x31), 'could not save shortcut on restored bank'
+            assert files[key] == original[key] and (uid, recovery_paths[bank]) in files
+            write_blocked = rename_blocked = readonly_record = None
+            uid = 140
+            assert call('get', profile, 2) == empty
+            uid = 130 + bank
+            assert call('get', profile, 2) == 0x31 and call('get', profile, 7) == 0x23
+            assert call('get', profile + 1, 0) == 0x23
+            assert call('set', profile, 2, 0x32) and files[key] == original[key]
+            uid = 140
+            assert call('get', profile, 2) == empty
+            uid = 130 + bank
+            assert call('get', profile, 2) == 0x32
+        uid = 134
+        key = uid, paths[0]
+        files[key] = b'old truncated record'
+        rename_blocked = key
+        assert call('set', 0, 0, 0x23) and files[key] == b'old truncated record'
+        write_blocked = uid, recovery_paths[0]
+        original = files.copy()
+        assert not call('set', 0, 1, 0x24) and files == original
+        assert call('get', 0, 0) == 0x23 and call('get', 0, 1) == empty
+        write_blocked = rename_blocked = None
         uid = 0
         assert call('get', 1, 0) == empty and not call('set', 0, 0, 1)
         # Exercise the button editor and the same account switch/load path as a reboot.
@@ -238,4 +286,4 @@ def check_quick_slots(m, module):
         for hook in hooks:
             m.uc.hook_del(hook)
     print('PASS eight shortcut slots, per-user banks, padded and write-blocked legacy records, '
-          'corrupt-file backup, rollback and retry after I/O failure')
+          'recovery after partial write or denied rename, cold read, rollback and retry')

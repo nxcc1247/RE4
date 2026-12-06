@@ -127,8 +127,8 @@ static int preserve_record(uintptr_t base, const char *path, char *backup, size_
     return 0;
 }
 
-static int write_mounted(uintptr_t base, const char *path, const void *buf, size_t length,
-                         enum file_result existing, char *backup, size_t backup_size)
+static int stage_record(uintptr_t base, const char *path, const void *buf, size_t length,
+                        enum file_result existing, char *backup, size_t backup_size)
 {
     if (existing == FILE_ERROR)
         return 0;
@@ -145,7 +145,12 @@ static int write_mounted(uintptr_t base, const char *path, const void *buf, size
     const uint32_t flush = 1;
     int ok = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush) == 0;
     SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
-    return ok && SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
+    return ok;
+}
+
+static int commit_mounted(uintptr_t base)
+{
+    return SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
 }
 
 static enum file_result read_settings(uintptr_t base, uint32_t *word)
@@ -228,7 +233,8 @@ static int crm_do_save(uintptr_t base, const crm_uid *uid, uint32_t word)
     uint32_t previous;
     enum file_result result = read_settings(base, &previous);
     char backup[] = "crmopt:/settings.bad00";
-    int saved = write_mounted(base, CRM_PATH, buf, sizeof(buf), result, backup, sizeof(backup));
+    int saved = stage_record(base, CRM_PATH, buf, sizeof(buf), result, backup, sizeof(backup)) &&
+        commit_mounted(base);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     return saved;
 }
@@ -266,9 +272,17 @@ static uint32_t shortcut_checksum(const struct shortcut_record *r)
     return h;
 }
 
-static enum file_result read_shortcuts(uintptr_t base, unsigned bank, struct shortcut_record *r)
+static const char recovery_paths[][sizeof("crmopt:/quickslots0.bin")] = {
+    "crmopt:/quickslots0.bin", "crmopt:/quickslots1.bin", "crmopt:/quickslots2.bin"
+};
+
+static enum file_result read_shortcuts(uintptr_t base, unsigned bank, struct shortcut_record *r,
+                                       int *using_recovery)
 {
-    enum file_result result = read_mounted(base, shortcut_path(bank), r, sizeof(*r));
+    enum file_result result = read_mounted(base, recovery_paths[bank], r, sizeof(*r));
+    *using_recovery = result != FILE_MISSING;
+    if (!*using_recovery)
+        result = read_mounted(base, shortcut_path(bank), r, sizeof(*r));
     if (result == FILE_OK && (r->magic[0] != 'C' || r->magic[1] != 'R' ||
         r->magic[2] != 'S' || r->magic[3] != 1 || r->checksum != shortcut_checksum(r)))
         result = FILE_INVALID;
@@ -296,7 +310,8 @@ static int load_shortcuts(uintptr_t base, unsigned bank)
     struct shortcut_record fresh;
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0)
         return 0;
-    enum file_result result = read_shortcuts(base, bank, &fresh);
+    int using_recovery;
+    enum file_result result = read_shortcuts(base, bank, &fresh, &using_recovery);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (result == FILE_ERROR)
         return 0;
@@ -323,46 +338,69 @@ unsigned crm_shortcut_get(uintptr_t base, unsigned profile, unsigned slot)
     return encoded ? (unsigned)encoded - 1u : CRM_SHORTCUT_EMPTY;
 }
 
+/* Return whether the record changed. An item can occupy only one slot per profile. */
+static int assign_shortcut(struct shortcut_record *r, unsigned row, unsigned slot, uint16_t encoded)
+{
+    if (r->slots[row][slot] == encoded)
+        return 0;
+    if (encoded) {
+        for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i)
+            if (r->slots[row][i] == encoded)
+                r->slots[row][i] = 0;
+    }
+    r->slots[row][slot] = encoded;
+    return 1;
+}
+
+enum shortcut_update { UPDATE_FAILED, UPDATE_SAVED, RETRY_RECOVERY_PATH };
+
+static enum shortcut_update update_shortcut_bank(uintptr_t base, unsigned profile, unsigned slot,
+                                                  uint16_t encoded, int retry, struct shortcut_record *next)
+{
+    unsigned bank = profile / 3;
+    int using_recovery;
+    enum file_result result = read_shortcuts(base, bank, next, &using_recovery);
+    if (result == FILE_ERROR)
+        return UPDATE_FAILED;
+    if (!assign_shortcut(next, profile % 3, slot, encoded) && result == FILE_OK)
+        return UPDATE_SAVED;
+    next->checksum = shortcut_checksum(next);
+    const char *path = using_recovery || retry ? recovery_paths[bank] : shortcut_path(bank);
+    if (retry && !using_recovery)
+        result = FILE_MISSING; /* Loaded the original. The new path does not exist yet. */
+    char backup[] = "crmopt:/shortcuts0.bad00";
+    backup[sizeof("crmopt:/shortcuts") - 1] = (char)('0' + bank);
+    if (!stage_record(base, path, next, sizeof(*next), result, backup, sizeof(backup)))
+        return using_recovery || retry ? UPDATE_FAILED : RETRY_RECOVERY_PATH;
+    return commit_mounted(base) ? UPDATE_SAVED : UPDATE_FAILED;
+}
+
 int crm_shortcut_set(uintptr_t base, unsigned profile, unsigned slot, unsigned item_id)
 {
     crm_uid uid;
     if (profile >= CRM_SHORTCUT_PROFILES || slot >= CRM_SHORTCUT_SLOTS ||
         item_id > CRM_SHORTCUT_EMPTY || !base || !crm_get_uid(base, &uid))
         return 0;
-    unsigned bank = profile / 3;
-    profile %= 3;
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) {
         if (SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid) != 0 ||
             SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0)
             return 0;
     }
     struct shortcut_record next;
-    enum file_result result = read_shortcuts(base, bank, &next);
-    int ok = 0;
-    if (result == FILE_ERROR)
-        goto done;
     uint16_t encoded = (uint16_t)(item_id + 1u);
-    if (result == FILE_OK && next.slots[profile][slot] == encoded) {
-        ok = 1;
-        goto done;
-    }
-    if (encoded) {
-        for (unsigned i = 0; i < CRM_SHORTCUT_SLOTS; ++i)
-            if (next.slots[profile][i] == encoded)
-                next.slots[profile][i] = 0;
-    }
-    next.slots[profile][slot] = encoded;
-    next.checksum = shortcut_checksum(&next);
-    char backup[] = "crmopt:/shortcuts0.bad00";
-    backup[sizeof("crmopt:/shortcuts") - 1] = (char)('0' + bank);
-    ok = write_mounted(base, shortcut_path(bank), &next, sizeof(next), result, backup, sizeof(backup));
-done:
+    enum shortcut_update update = update_shortcut_bank(base, profile, slot, encoded, 0, &next);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
-    if (ok)
-        cache_shortcuts(&uid, bank, &next);
+    /* Discard any partial write/rename before reading the original again.
+     * A recovery file supersedes only this bank, and only after its commit. */
+    if (update == RETRY_RECOVERY_PATH && SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) == 0) {
+        update = update_shortcut_bank(base, profile, slot, encoded, 1, &next);
+        SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+    }
+    if (update == UPDATE_SAVED)
+        cache_shortcuts(&uid, profile / 3, &next);
     else
         shortcuts_loaded = 0;
-    return ok;
+    return update == UPDATE_SAVED;
 }
 
 static int settings_for_uid(uintptr_t base, const crm_uid *uid, int changing)
@@ -455,7 +493,8 @@ int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
             r.keys[action] = physical;
         }
         char backup[] = "crmopt:/buttons.bad00";
-        ok = write_mounted(base, BUTTON_PATH, &r, sizeof(r), result, backup, sizeof(backup));
+        ok = stage_record(base, BUTTON_PATH, &r, sizeof(r), result, backup, sizeof(backup)) &&
+            commit_mounted(base);
     }
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (ok) cache_buttons(r.keys);
