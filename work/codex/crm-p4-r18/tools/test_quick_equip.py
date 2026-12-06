@@ -11,6 +11,54 @@ from unicorn import UC_HOOK_CODE
 from unicorn import arm64_const as R
 
 
+def check_stick_reports(m):
+    """Run the original three Npad normalizers with the inputs returned by nn::hid."""
+    u = m.uc
+    state, out, report = (P + offset for offset in (0x7000, 0x7100, 0x7200))
+    snapshot = MAIN + 0xb2cc00
+    ids, = struct.unpack('<Q', u.mem_read(MAIN + 0xb26e60, 8))
+    assert struct.unpack('<2I', u.mem_read(MAIN + ids, 8)) == (0x20, 0)
+    active = (25000, -21000, -22500, 24000)
+    neutral = (0, 0, 0, 0)
+
+    def begin_poll():
+        # The native pad poll clears its output; the existing gyro poll
+        # clears the snapshot owner once, before querying both IDs.
+        m.wq(snapshot, 0)
+        m.w(state, bytes(64))
+        m.w(out, bytes(64))
+
+    def read_report(style, pad_index, axes, connected=True):
+        data = bytearray(40)
+        struct.pack_into('<Q', data, 8, 1 if connected else 0)
+        struct.pack_into('<4i', data, 16, *axes)
+        struct.pack_into('<I', data, 32, (0x15 if style == 2 else 1) if connected else 0)
+        m.w(report, bytes(data))
+        for reg, value in zip((R.UC_ARM64_REG_X0, R.UC_ARM64_REG_X1,
+                               R.UC_ARM64_REG_X2, R.UC_ARM64_REG_X3),
+                              (state, out, report, pad_index)):
+            u.reg_write(reg, value)
+        u.reg_write(R.UC_ARM64_REG_X30, STOP)
+        entry = (0x221040, 0x2214e0, 0x221980)[style]
+        u.emu_start(MAIN + entry, STOP, count=2200)
+        assert u.reg_read(R.UC_ARM64_REG_PC) == STOP
+        return (*struct.unpack('<2i', u.mem_read(snapshot + 8, 8)),
+                *struct.unpack('<2i', u.mem_read(snapshot + 0xc8, 8)))
+
+    for second_style in (0, 1, 2):
+        begin_poll()
+        assert read_report(1, 0, active) == active
+        assert read_report(second_style, 1, neutral, connected=False) == active
+        captured = read_report(second_style, 1, neutral)
+        native = struct.unpack('<4h', u.mem_read(out + 0xc, 8))
+        assert all(native) and captured == native, (second_style, native, captured)
+        assert struct.unpack('<H', u.mem_read(out + 8, 2))[0] != 0
+        begin_poll()
+        assert read_report(1, 0, neutral) == neutral
+        assert read_report(second_style, 1, active) == struct.unpack('<4h', u.mem_read(out + 0xc, 8))
+    print('PASS handheld-only and paired reports across all three Npad styles, four axes and buttons')
+
+
 def check_shortcut_hooks(m, module):
     u = m.uc
     reg = lambda i: getattr(R, 'UC_ARM64_REG_X' + str(i))
@@ -868,6 +916,7 @@ def check_icon_geometry(m, module):
 
 if __name__ == '__main__':
     machine = M(sys.argv[1], sys.argv[2])
+    check_stick_reports(machine)
     check_shortcut_hooks(machine, MAIN + MODDELTA)
     check_quick_equip(machine, MAIN + MODDELTA)
     check_standard_back_turn(machine)

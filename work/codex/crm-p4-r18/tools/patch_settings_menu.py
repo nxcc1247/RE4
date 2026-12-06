@@ -15,6 +15,9 @@ import elf2nso
 from patch_gyro_poll import symbol, _bl, MOD_DELTA
 
 EDITS = (
+    (0x22149c, _bl(0x22149c, 0x1e4864), 'crm_capture_sticks'),  # FullKey
+    (0x22193c, _bl(0x22193c, 0x1e4864), 'crm_capture_sticks'),  # Handheld
+    (0x221df0, _bl(0x221df0, 0x1e4864), 'crm_capture_sticks'),  # JoyDual
     (0x19ccc, _bl(0x19ccc, 0x655850), 'crm_controls_hook_prefix'),
     (0x2efce8, 0x940018ae, 'crm_menu_first_entry'),
     (0x2efe88, 0x94001aba, 'crm_menu_invert_entry'),

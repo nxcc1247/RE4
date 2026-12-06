@@ -21,6 +21,7 @@ def check_quick_slots(m, module):
     readonly_record = None
     write_blocked = rename_blocked = None
     missing_archive = False
+    deny_create = deny_resize = None
     mounts = 0
 
     def path_at(address):
@@ -57,7 +58,10 @@ def check_quick_slots(m, module):
             elif op == 0x654840:
                 key = (uid, path_at(a))
                 assert key not in pending
-                pending[key] = bytes(b)
+                if key == deny_create:
+                    result = 0xe02
+                else:
+                    pending[key] = bytes(b)
             elif op == 0x654dd0:
                 src, dst = (uid, path_at(a)), (uid, path_at(b))
                 if src == rename_blocked:
@@ -68,21 +72,28 @@ def check_quick_slots(m, module):
                     pending[dst] = pending.pop(src)
             elif op == 0x654850:
                 m.wq(a, len(pending[uid, current_path]))
+            elif op == 0x654860:
+                key = (uid, current_path)
+                if key == deny_resize:
+                    result = 0x1a02
+                else:
+                    assert b >= len(pending[key])
+                    pending[key] = pending[key].ljust(b, b'\0')
             elif op == 0x654820:
                 if fail_read:
                     result = 1
                 else:
-                    data = pending[uid, current_path][:u.reg_read(UC_ARM64_REG_X4)]
+                    data = pending[uid, current_path][c:c + u.reg_read(UC_ARM64_REG_X4)]
                     m.wq(a, len(data))
                     m.w(d, data)
             elif op == 0x654870:
                 data = pending[uid, current_path]
-                assert b == 0 and len(data) >= d
+                assert len(data) >= b + d
                 if (uid, current_path) == write_blocked:
                     pending[uid, current_path] = bytes(4) + data[4:]
                     result = 1
                 else:
-                    pending[uid, current_path] = bytes(u.mem_read(c, d)) + data[d:]
+                    pending[uid, current_path] = data[:b] + bytes(u.mem_read(c, d)) + data[b+d:]
             elif op == 0x6547f0:
                 if fail_commit:
                     result = 1
@@ -97,7 +108,8 @@ def check_quick_slots(m, module):
     def call(name, profile, slot, item=0):
         m.wq(mgr + 0x10, uid)
         m.wq(mgr + 0x18, 0)
-        for reg, value in zip(regs, (MAIN, profile, slot, item)):
+        args = (profile,) if name == 'crm_button_error' else (MAIN, profile, slot, item)
+        for reg, value in zip(regs, args):
             m.uc.reg_write(reg, value)
         m.uc.reg_write(UC_ARM64_REG_X30, STOP)
         symbol = name if name.startswith('crm_') else 'crm_shortcut_' + name
@@ -107,7 +119,7 @@ def check_quick_slots(m, module):
 
     hooks = [m.uc.hook_add(UC_HOOK_CODE, sdk, begin=MAIN + off, end=MAIN + off)
              for off in (0x21fd60, 0x6547c0, 0x654800, 0x654810, 0x654840, 0x654850,
-                         0x654820, 0x654830, 0x654870, 0x6547f0, 0x654dd0, 0x6547b0)]
+                         0x654820, 0x654830, 0x654860, 0x654870, 0x6547f0, 0x654dd0, 0x6547b0)]
     try:
         assert call('get', 0, 7) == empty and not files
         before = mounts
@@ -281,6 +293,43 @@ def check_quick_slots(m, module):
         files[key] = bad
         assert call('crm_change_button', 11, 0) and mapping() == defaults
         assert files[uid,b'crmopt:/buttons.bad00'] == bad
+        # A console with the pre-existing eight-byte settings file, whose save
+        # cannot allocate a new buttons.bin entry. A real Switch supplied the prefix.
+        for padding in (b'', b'untouched user padding' * 2):
+            uid += 1
+            key = (uid, bpath)
+            deny_create = key
+            skey = (uid, b'crmopt:/settings.bin')
+            original = bytes.fromhex('43524d031fe008f7') + padding
+            files[skey] = original
+            assert call('crm_change_button', 7, 1)
+            saved = mapping()
+            assert saved[7] == 1 and saved[1] == 7 and key not in files
+            trailer = files[skey][len(original):]
+            assert files[skey] == original + b'CBT\x01CRB\x02' + saved + bytes(3)
+            uid += 100
+            call('crm_settings_load', 0, 0)
+            assert mapping() == defaults
+            uid -= 100
+            call('crm_settings_load', 0, 0)
+            assert mapping() == saved
+            assert call('crm_settings_change', 5, 1)
+            assert files[skey] == bytes.fromhex('43524d031fe009f6') + padding + trailer
+            previous = files[skey]
+            fail_commit = True
+            assert not call('crm_change_button', 7, 2)
+            assert mapping() == saved and files[skey] == previous
+            fail_commit = False
+            assert call('crm_change_button', 11, 0)
+            assert mapping() == defaults and len(files[skey]) == len(previous)
+            assert files[skey][8:len(original)] == padding
+        uid += 1
+        deny_create = (uid, bpath)
+        deny_resize = (uid, b'crmopt:/settings.bin')
+        files[deny_resize] = original
+        assert not call('crm_change_button', 7, 1) and files[deny_resize] == original
+        assert bytes(m.uc.mem_read(call('crm_button_error', 0, 0), 32)).split(b'\0')[0].endswith(b'S-00001A02')
+        print('PASS console settings trailer, cold reload, opaque tail, gyro edit, commit rollback and resize diagnosis')
         print('PASS custom button swap, wrap, restore, account isolation, corrupt record and failed commit')
     finally:
         for hook in hooks:

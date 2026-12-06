@@ -15,6 +15,7 @@ typedef struct { uint64_t lo, hi; } crm_uid;
 #define CRM_OFF_CLOSE   0x654830
 #define CRM_OFF_CREATE  0x654840
 #define CRM_OFF_GETSZ   0x654850
+#define CRM_OFF_SETSZ   0x654860
 #define CRM_OFF_WRITE   0x654870
 #define CRM_OFF_COMMIT  0x6547f0
 #define CRM_OFF_RENAME  0x654dd0
@@ -39,6 +40,7 @@ typedef uint32_t (*read_fn)(size_t *, uint64_t, int64_t, void *, size_t);
 typedef void (*close_fn)(uint64_t);
 typedef uint32_t (*create_fn)(const char *, int64_t);
 typedef uint32_t (*getsz_fn)(int64_t *, uint64_t);
+typedef uint32_t (*setsz_fn)(uint64_t, int64_t);
 typedef uint32_t (*write_fn)(uint64_t, int64_t, const void *, size_t, const uint32_t *);
 typedef uint32_t (*commit_fn)(const char *);
 
@@ -89,23 +91,53 @@ static void crm_build(uint8_t *b, uint32_t word) {
     b[7] = (uint8_t)~b[6];
 }
 
+/* Preserve the failing SDK operation for the button menu until the next edit. */
+static int trace_button_save;
+static unsigned error_stage;
+static uint32_t error_code;
+
+static uint32_t fs_result(unsigned stage, uint32_t result)
+{
+    if (trace_button_save && result) {
+        error_stage = stage;
+        error_code = result;
+    }
+    return result;
+}
+
+const char *crm_button_error(int lang)
+{
+    const char *prefix = lang == 7 ? "保存失败 " : lang == 6 ? "儲存失敗 " : "Save failed ";
+    static char message[40];
+    unsigned n = 0;
+    while (*prefix) message[n++] = *prefix++;
+    message[n++] = (char)error_stage;
+    message[n++] = '-';
+    for (int shift = 28; shift >= 0; shift -= 4)
+        message[n++] = "0123456789ABCDEF"[(error_code >> shift) & 15];
+    message[n] = 0;
+    return message;
+}
+
 enum file_result { FILE_ERROR, FILE_MISSING, FILE_INVALID, FILE_OK };
 
 static enum file_result read_mounted(uintptr_t base, const char *path, void *buf, size_t length)
 {
     uint64_t handle;
-    uint32_t rc = SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 1);
+    uint32_t rc = fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 1));
     enum file_result result = FILE_ERROR;
     if (rc == 0) {
         int64_t size;
         size_t got = 0;
-        if (SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle) == 0) {
+        if (fs_result('L', SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle)) == 0) {
             /* Validate the known record separately. Some restored files retain
              * trailing bytes; never discard their checked prefix or overwrite the tail. */
             if (size < (int64_t)length)
                 result = FILE_INVALID;
-            else if (SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length) == 0 && got == length)
-                result = FILE_OK;
+            else if (!fs_result('R', SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, buf, length))) {
+                if (got == length) result = FILE_OK;
+                else fs_result('R', UINT32_MAX);
+            }
         }
         SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
     } else if ((rc & 0x3fffffu) == 0x202u) {
@@ -120,7 +152,7 @@ static int preserve_record(uintptr_t base, const char *path, char *backup, size_
     for (unsigned i = 0; i < 100; ++i) {
         backup[size - 3] = (char)('0' + i / 10);
         backup[size - 2] = (char)('0' + i % 10);
-        uint32_t rc = SDK(base, CRM_OFF_RENAME, rename_fn)(path, backup);
+        uint32_t rc = fs_result('N', SDK(base, CRM_OFF_RENAME, rename_fn)(path, backup));
         if (rc == 0) return 1;
         if ((rc & 0x3fffffu) != 0x402u) break; /* already exists */
     }
@@ -138,19 +170,19 @@ static int stage_record(uintptr_t base, const char *path, const void *buf, size_
          * bytes and put the replacement in the same save-data transaction. */
         if (existing != FILE_MISSING && !preserve_record(base, path, backup, backup_size))
             return 0;
-        if (SDK(base, CRM_OFF_CREATE, create_fn)(path, length) != 0 ||
-            SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2) != 0)
+        if (fs_result('C', SDK(base, CRM_OFF_CREATE, create_fn)(path, length)) != 0 ||
+            fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, path, 2)) != 0)
             return 0;
     }
     const uint32_t flush = 1;
-    int ok = SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush) == 0;
+    int ok = !fs_result('W', SDK(base, CRM_OFF_WRITE, write_fn)(handle, 0, buf, length, &flush));
     SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
     return ok;
 }
 
 static int commit_mounted(uintptr_t base)
 {
-    return SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT) == 0;
+    return !fs_result('T', SDK(base, CRM_OFF_COMMIT, commit_fn)(CRM_MOUNT));
 }
 
 static enum file_result read_settings(uintptr_t base, uint32_t *word)
@@ -185,10 +217,8 @@ static void cache_buttons(const uint8_t *keys)
     }
 }
 
-static enum file_result read_buttons(uintptr_t base, struct button_record *r)
+static enum file_result validate_buttons(struct button_record *r)
 {
-    enum file_result result = read_mounted(base, BUTTON_PATH, r, sizeof(*r));
-    if (result != FILE_OK) return result;
     if (r->magic[0] != 'C' || r->magic[1] != 'R' || r->magic[2] != 'B' ||
         (r->magic[3] != 1 && r->magic[3] != 2))
         return FILE_INVALID;
@@ -211,13 +241,78 @@ static enum file_result read_buttons(uintptr_t base, struct button_record *r)
     return FILE_OK;
 }
 
+/* If this save cannot allocate a new file, extend its existing settings record.
+ * The game's own files and all bytes preceding our trailer remain untouched.
+ * The first eight settings bytes retain their legacy format and checksum. */
+struct button_trailer {
+    uint8_t tag[4];
+    struct button_record record;
+};
+
+static enum file_result settings_buttons(uintptr_t base, struct button_record *r, int write)
+{
+    uint64_t handle;
+    uint32_t rc = fs_result('O', SDK(base, CRM_OFF_OPEN, open_fn)(&handle, CRM_PATH, write ? 3 : 1));
+    if (rc) return (rc & 0x3fffffu) == 0x202u ? FILE_MISSING : FILE_ERROR;
+    int64_t size;
+    size_t got;
+    uint32_t previous;
+    uint8_t header[CRM_SIZE];
+    struct button_trailer trailer;
+    enum file_result result = FILE_ERROR;
+    if (fs_result('L', SDK(base, CRM_OFF_GETSZ, getsz_fn)(&size, handle))) goto done;
+    if (size < CRM_SIZE) { result = FILE_MISSING; goto done; }
+    if (fs_result('R', SDK(base, CRM_OFF_READ, read_fn)(&got, handle, 0, header, sizeof(header)))) goto done;
+    if (got != sizeof(header)) { fs_result('R', UINT32_MAX); goto done; }
+    if (!crm_parse(header, &previous)) { result = FILE_MISSING; goto done; }
+    int64_t position = size;
+    if (size >= (int64_t)(sizeof(header) + sizeof(trailer))) {
+        int64_t end = size - (int64_t)sizeof(trailer);
+        if (fs_result('R', SDK(base, CRM_OFF_READ, read_fn)(&got, handle, end, &trailer, sizeof(trailer)))) goto done;
+        if (got != sizeof(trailer)) { fs_result('R', UINT32_MAX); goto done; }
+        if (trailer.tag[0]=='C' && trailer.tag[1]=='B' && trailer.tag[2]=='T' && trailer.tag[3]==1) {
+            position = end;
+            if (!write) {
+                *r = trailer.record;
+                result = validate_buttons(r);
+                goto done;
+            }
+        }
+    }
+    if (!write) { result = FILE_MISSING; goto done; }
+    if (position == size) {
+        if (size > INT64_MAX - (int64_t)sizeof(trailer) ||
+            fs_result('S', SDK(base, CRM_OFF_SETSZ, setsz_fn)(handle, size + (int64_t)sizeof(trailer)))) goto done;
+    }
+    trailer = (struct button_trailer){.tag={'C','B','T',1}, .record=*r};
+    const uint32_t flush = 1;
+    if (!fs_result('W', SDK(base, CRM_OFF_WRITE, write_fn)(handle, position, &trailer, sizeof(trailer), &flush)))
+        result = FILE_OK;
+done:
+    SDK(base, CRM_OFF_CLOSE, close_fn)(handle);
+    return result;
+}
+
+static enum file_result read_buttons(uintptr_t base, struct button_record *r, int *embedded)
+{
+    enum file_result result = read_mounted(base, BUTTON_PATH, r, sizeof(*r));
+    *embedded = 0;
+    if (result == FILE_MISSING) {
+        result = settings_buttons(base, r, 0);
+        *embedded = result == FILE_OK || result == FILE_INVALID;
+        return result;
+    }
+    return result == FILE_OK ? validate_buttons(r) : result;
+}
+
 static int crm_do_load(uintptr_t base, const crm_uid *uid, uint32_t *word)
 {
     if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, uid) != 0)
         return 0;
     enum file_result result = read_settings(base, word);
     struct button_record buttons;
-    enum file_result keys = read_buttons(base, &buttons);
+    int embedded;
+    enum file_result keys = read_buttons(base, &buttons, &embedded);
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (keys != FILE_ERROR)
         cache_buttons(keys == FILE_OK ? buttons.keys : default_buttons);
@@ -474,15 +569,19 @@ int crm_settings_change(uintptr_t base, unsigned setting, int step)
 int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
 {
     crm_uid uid;
+    error_stage = 'U';
+    error_code = 0;
     if (action == CRM_SPARE || action > CRM_BUTTON_COUNT || physical >= CRM_BUTTON_COUNT ||
         !base || !crm_get_uid(base, &uid)) return 0;
-    if (SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) {
-        if (SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid) != 0 ||
-            SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid) != 0) return 0;
+    trace_button_save = 1;
+    int ok = 0;
+    if (fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid)) != 0) {
+        if (fs_result('E', SDK(base, CRM_OFF_ENSURE, ensure_fn)(&uid)) != 0 ||
+            fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid)) != 0) goto done;
     }
     struct button_record r;
-    enum file_result result = read_buttons(base, &r);
-    int ok = 0;
+    int embedded;
+    enum file_result result = read_buttons(base, &r, &embedded);
     if (result != FILE_ERROR) {
         if (action == CRM_BUTTON_COUNT || result != FILE_OK)
             r = (struct button_record){.magic={'C','R','B',2}, .keys=DEFAULT_BUTTONS};
@@ -492,11 +591,28 @@ int crm_change_button(uintptr_t base, unsigned action, unsigned physical)
                 if (r.keys[i] == physical) { r.keys[i] = old; break; }
             r.keys[action] = physical;
         }
-        char backup[] = "crmopt:/buttons.bad00";
-        ok = stage_record(base, BUTTON_PATH, &r, sizeof(r), result, backup, sizeof(backup)) &&
-            commit_mounted(base);
+        if (embedded) {
+            ok = settings_buttons(base, &r, 1) == FILE_OK && commit_mounted(base);
+        } else {
+            char backup[] = "crmopt:/buttons.bad00";
+            int staged = stage_record(base, BUTTON_PATH, &r, sizeof(r), result, backup, sizeof(backup));
+            /* Retry only allocation/write on an absent file. A failed commit or
+             * an unreadable original must never publish a substitute mapping. */
+            if (!staged && result == FILE_MISSING) {
+                unsigned stage = error_stage;
+                uint32_t code = error_code;
+                SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
+                if (fs_result('M', SDK(base, CRM_OFF_MOUNT, mount_fn)(CRM_MOUNT, &uid))) goto done;
+                enum file_result extended = settings_buttons(base, &r, 1);
+                if (extended == FILE_MISSING) { error_stage = stage; error_code = code; }
+                staged = extended == FILE_OK;
+            }
+            ok = staged && commit_mounted(base);
+        }
     }
     SDK(base, CRM_OFF_UNMOUNT, unmount_fn)(CRM_MOUNT);
     if (ok) cache_buttons(r.keys);
+done:
+    trace_button_save = 0;
     return ok;
 }

@@ -364,11 +364,7 @@ const char *crm_menu_tip(uintptr_t base, const void *dict, const char *key,
         uint8_t idx = *(const uint8_t *)((uintptr_t)menu + MENU_SELECTED_INDEX);
         if (crm_controls_page == PAGE_BUTTONS) {
             int lang = active_language(base);
-            if (save_failed) {
-                if (lang == LANG_SIMPLIFIED) return "保存失败，请重试";
-                if (lang == LANG_TRADITIONAL) return "儲存失敗，請重試";
-                return "Save failed. Please try again.";
-            }
+            if (save_failed) return crm_button_error(lang);
             if (idx == ROW_RESTORE) return label_restore(lang);
             if (idx >= ACTION_COUNT) return label_back(lang);
             if (capture_state == CAPTURE_RELEASE || capture_state == CAPTURE_LISTEN) {

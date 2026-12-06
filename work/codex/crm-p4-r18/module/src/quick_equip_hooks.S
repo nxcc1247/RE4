@@ -28,6 +28,36 @@ quick_call crm_quick_pad_entry, crm_quick_pad, 0x2608e4, 0x362b90, 1
 quick_call crm_custom_pad_entry, crm_custom_pad, 0x260150, 0x362b90
 quick_call crm_quick_field_entry, crm_quick_field, 0x315f2c, 0x338330
 
+// The same output receives the handheld report, then the player-one report.
+// Preserve full precision for a single pad. For a second connected pad the
+// native normalizer already has the saturated sum in the four store registers.
+.global crm_capture_sticks
+.hidden crm_capture_sticks
+.type crm_capture_sticks,%function
+crm_capture_sticks:
+    stp x9, x10, [sp, #-16]!
+    adrp x9, __module_start - (0x23b8000 - 0xb2c000)
+    add x9, x9, #0xc00
+    ldar x10, [x9]
+    stlr xzr, [x9]
+    eor x10, x10, x20
+    cbz x10, .Lcombined_sticks
+    ldr x10, [x22, #0x10]
+    str x10, [x9, #8]
+    ldr x10, [x22, #0x18]
+    b .Lpublish_sticks
+.Lcombined_sticks:
+    orr x10, x26, x28, lsl #32
+    str x10, [x9, #8]
+    orr x10, x27, x8, lsl #32
+.Lpublish_sticks:
+    str x10, [x9, #0xc8]
+    stlr x20, [x9]
+    ldp x9, x10, [sp], #16
+    strh w26, [x20, #0xc]
+    ret
+.size crm_capture_sticks, .-crm_capture_sticks
+
 // The retail maps alias A/Y/ZR to FIRE and A/Y to OK. Split those
 // commands in gameplay before the native edge, repeat and weapon logic.
 // x19 is the normalized JOY. x24 is the current native logical pad.
