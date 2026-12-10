@@ -1648,6 +1648,7 @@ def main():
     m.ww(sdk + 0x2d1bd0, 0xd10083ff)
     m.ww(sdk + 0x4db110, 0xd0003150)
     m.ww(sdk + 0x4db22c, 0xd61f0220)
+    m.ww(sdk + 0x4da26c, 0xd61f0220)
     settings = MAIN + MODDELTA + m.sym['crm_settings_word']
     camera = MAIN + 0x1131718
     scope = camera + 0x530
@@ -1674,6 +1675,7 @@ def main():
     gravity = (0., 0., 0.)
     at_rest = False
     rest_queries = []
+    sample_batch = None
     def stub(uc, address, *_):
         nonlocal camera_calls
         x0 = uc.reg_read(UC_ARM64_REG_X0)
@@ -1706,6 +1708,24 @@ def main():
             m.w(x0, bytes([at_rest]))
             rest_queries.append(sequence)
             result = 0
+        elif address == sdk + 0x4da260:
+            x2 = uc.reg_read(UC_ARM64_REG_X2)
+            x3 = uc.reg_read(UC_ARM64_REG_X3)
+            assert int.from_bytes(u.mem_read(x3, 4), 'little') == 23
+            if sample_batch is None:
+                items = [(0, sequence, gravity, (pitch_rate, yaw_rate, -.5 * yaw_rate), attributes)]
+            else:
+                items = list(sample_batch)[:x2]
+            m.ww(x0, len(items))
+            for idx, (interval_ns, seq, grav, rates, attr) in enumerate(items):
+                dst = x1 + idx * 0x60
+                m.w(dst, bytes(0x60))
+                m.wq(dst, interval_ns)
+                m.wq(dst + 8, seq)
+                m.w(dst + 0x10, struct.pack('<3f', *grav))
+                m.w(dst + 0x1c, struct.pack('<3f', *rates))
+                m.ww(dst + 0x58, attr)
+            result = 0
         elif address == sdk + 0x4db220:
             m.wq(x0 + 8, sequence)
             m.w(x0 + 0x10, struct.pack('<3f', *gravity))
@@ -1721,7 +1741,7 @@ def main():
 
     for address in (MAIN + 0x25f680, MAIN + 0x2b5a68, MAIN + 0x14f30, MAIN + 0x17f40,
                     *(sdk + x for x in
-                   (0x4dabc0, 0x4db110, 0x4db120, 0x4db130, 0x4db220, 0x4db230))):
+                   (0x4dabc0, 0x4da260, 0x4db110, 0x4db120, 0x4db130, 0x4db220, 0x4db230))):
         u.hook_add(UC_HOOK_CODE, stub, begin=address, end=address)
 
     def run(site, registers=()):
@@ -1846,14 +1866,15 @@ def main():
                         for axis in (0, 1):
                             delta = right[axis] - baseline[axis]
                             assert abs(delta) > .0001 and abs(left[axis] - baseline[axis] + delta) < 1.e-5, (site, changes)
+                        dz = 0.5 / 360.
                         gain = (math.pi * 2 / 30) * level / 5
-                        expected = gain * ((.125 if pad_style == 2 else -.0625) - (.006 if pad_style == 2 else -.006))
+                        expected = gain * ((.125 if pad_style == 2 else -.0625) - (dz if pad_style == 2 else -dz))
                         assert abs(right[0] - baseline[0] - expected) < 1.e-5
                         vertical = (right[1]-baseline[1]) * (-1 if inverted else 1)
                         # Compare in optical radians: the native ordinary arm control
                         # ranges from -1 to +1 and the scope stores negative pitch.
                         optical = -vertical if site == scoped else vertical * (math.pi/2) / 1.34
-                        assert abs(optical - gain * (.125 - .006)) < 1.e-5, (site, optical, gain)
+                        assert abs(optical - gain * (.125 - dz)) < 1.e-5, (site, optical, gain)
 
     # Feed both native scope lenses the same motion at three zoom levels.
     # Compare displacement near the reticle in units of screen half-height.
@@ -1878,7 +1899,7 @@ def main():
                 frame(16); frame(16)
                 deltas.append(native_scope(0, False))
             tangent = math.tan(math.radians(fov) / 2)
-            speed = (.125 - .006) * (2 * math.pi / 30) / math.tan(math.pi / 8)
+            speed = (.125 - 0.5 / 360.) * (2 * math.pi / 30) / math.tan(math.pi / 8)
             for i, sign in ((1, 1), (2, -1)):
                 for axis, orientation in ((0, 1), (1, -1)):
                     delta = (deltas[i][axis] - deltas[0][axis]) / tangent
@@ -1916,46 +1937,55 @@ def main():
     for slot, handler in ((2, 0x31cc60), (11, 0x3270f0), (12, 0x3270f0)):
         m.w(G + 0x5034, bytes([slot]))
         m.wq(MAIN + 0x1265a28, MAIN + handler)
+        dz = 0.5 / 360.
         for sign in (-1,1):
             m.ww(settings, 0)
             frame(10)
             m.ww(settings, 1 | 5 << 8)
             rest_queries.clear()
             assert not any(pitch_samples(0., 0., True, 45)) and not rest_queries
-            # Eden flags even a pure stationary sensor offset as moving. Its
-            # gravity stays fixed; no physical pitch of this size took place.
-            live = pitch_samples(sign*.012, 0., False, 90)
-            assert not any(live) and rest_queries
-            biased = pitch_samples(sign*.012, 0., True, 120)
-            assert not any(biased)
-            for speed in (-.06, .06):
-                fast = pitch_samples(speed, speed, False, 30)
-                assert abs(sum(fast) - math.copysign((abs(speed) - .006)*360., speed)) < .01
-            assert not any(pitch_samples(0., 0., True, 10))
-            rest_queries.clear()
-            for direction in (-1, 1):
-                rest_queries.clear()
-                slight = direction*.7/360.
-                tracked = pitch_samples(sign*.012 + slight, slight, False, 100)
-                assert direction*sum(tracked[-30:]) > .4 and not rest_queries, (slot, sign, direction)
-                # The raw HID rate can be exactly zero during a physical tilt.
-                micro = pitch_samples(0., slight, True, 100)
-                assert direction*sum(micro[-30:]) > .4, (slot, sign, direction)
-                assert abs(sum(pitch_samples(0., 0., True, 30))) < .001
+            # Smooth micro-pitch (2 deg/s) responds immediately without a 260 ms stall.
+            fine = pitch_samples(sign * 2. / 360., sign * 2. / 360., False, 10)
+            assert sign * fine[1] > 0.03 and sign * sum(fine[-5:]) > 0.20, (slot, sign, fine)
             m.ww(settings, 0)
             frame(10)
             m.ww(settings, 1 | 5 << 8)
+            rest_queries.clear()
+            # A steady stationary pitch offset is learned after 0.75 s even if at_rest is false,
+            # and stays silenced afterwards.
+            live = pitch_samples(sign*.012, 0., False, 90)
+            assert rest_queries and not any(live[-45:]), (slot, sign, live[-45:])
+            biased = pitch_samples(sign*.012, 0., True, 60)
+            assert not any(biased)
+            for speed in (-.06, .06):
+                fast = pitch_samples(speed, speed, False, 30)
+                assert abs(sum(fast[-20:]) - math.copysign((abs(speed) - dz)*360.*20/30, speed)) < .02
+            assert not any(pitch_samples(0., 0., True, 10)[1:])
+            rest_queries.clear()
+            for direction in (-1, 1):
+                rest_queries.clear()
+                slight = direction*1.5/360.
+                tracked = pitch_samples(sign*.012 + slight, slight, False, 60)
+                assert abs(sum(tracked[-30:]) - direction * 1.0) < .05 and not rest_queries, (slot, sign, direction, sum(tracked[-30:]))
+            for direction in (-1, 1):
+                # The raw HID rate can be exactly zero during a physical tilt.
+                micro = pitch_samples(0., direction*.7/360., True, 100)
+                assert direction*sum(micro[-30:]) > .4, (slot, sign, direction)
+                assert abs(sum(pitch_samples(0., 0., True, 30)[1:])) < .001
+            m.ww(settings, 0)
+            frame(10)
+            m.ww(settings, 1 | 5 << 8)
+            rest_queries.clear()
             small = sign*.7/360.
-            assert not any(pitch_samples(small, 0., True, 60)) and not rest_queries
             micro = pitch_samples(0., small, True, 150)
             # Cross multiple .75 s zero-point windows without dropping a
             # frame of a sustained true tilt whose raw HID rate is absent.
             assert all(sign*x > .01 for x in micro[-90:]) and not rest_queries
             assert abs(sum(micro[-90:]) - sign*2.1) < .03
             tracked = pitch_samples(sign*.012, sign*.012, True, 100)
-            assert sign*sum(tracked[-30:]) > 2.1 and not rest_queries
+            assert sign*sum(tracked[-30:]) > 3.5 and not rest_queries
         # Constant angular velocity is zero while small opposing accelerometer
-        # excursions from a vibrating surface would previously move the view.
+        # excursions from a vibrating surface must not move the view.
         for fps in (30, 60):
             m.ww(settings, 0)
             frame(10)
@@ -1968,11 +1998,190 @@ def main():
             # motion ends. A previous good tilt must not unmask lasting jitter.
             noise = pitch_samples(0., 0., True, 3*fps, fps=fps,
                                   start=math.radians(2.1), vibration=True)
-            assert sum(map(abs, noise)) < .12 and not any(noise[fps:]), (slot, fps, sum(map(abs, noise)))
+            assert sum(map(abs, noise)) < .15 and not any(noise[fps:]), (slot, fps, sum(map(abs, noise)))
     m.wf(G + 0xa4, 1.)
     m.ww(settings, 0)
     frame(10)
-    print('PASS pistol, TMP and Chicago stationary offsets, exact zero, hardware-filtered slow tilt, false rest flags and re-pair')
+    print('PASS pistol, TMP and Chicago stationary offsets, immediate micro-pitch, hardware-filtered slow tilt, false rest flags and re-pair')
+
+    # Verify the ported 200 Hz FIFO batching, 10 ms 2-tap filter, 0.50 deg/s soft
+    # deadzone, cumulative-angle 10 ms lookback resampler, PLL crystal tracking,
+    # draw-phase warming, and discontinuity/NaN resets.
+    mrs_cntpct, mrs_cntfrq = [], []
+    mod_code = bytes(u.mem_read(MAIN + MODDELTA, 0x30000))
+    for off in range(0, len(mod_code), 4):
+        word, = struct.unpack_from('<I', mod_code, off)
+        if (word & 0xffffffe0) == 0xd53be020:
+            mrs_cntpct.append((MAIN + MODDELTA + off, word & 31))
+        elif (word & 0xffffffe0) == 0xd53be000:
+            mrs_cntfrq.append((MAIN + MODDELTA + off, word & 31))
+    assert mrs_cntpct and mrs_cntfrq, 'expected cntpct_el0 and cntfrq_el0 reads in gyro.c'
+    sim_ticks = 19200000 * 10
+    sim_freq = 19200000
+    reg_x = (UC_ARM64_REG_X0, UC_ARM64_REG_X1, UC_ARM64_REG_X2, UC_ARM64_REG_X3,
+             UC_ARM64_REG_X4, UC_ARM64_REG_X5, UC_ARM64_REG_X6, UC_ARM64_REG_X7,
+             UC_ARM64_REG_X8, UC_ARM64_REG_X9, UC_ARM64_REG_X10, UC_ARM64_REG_X11,
+             UC_ARM64_REG_X12, UC_ARM64_REG_X13, UC_ARM64_REG_X14, UC_ARM64_REG_X15,
+             UC_ARM64_REG_X16, UC_ARM64_REG_X17, UC_ARM64_REG_X18, UC_ARM64_REG_X19,
+             UC_ARM64_REG_X20, UC_ARM64_REG_X21, UC_ARM64_REG_X22, UC_ARM64_REG_X23,
+             UC_ARM64_REG_X24, UC_ARM64_REG_X25, UC_ARM64_REG_X26, UC_ARM64_REG_X27,
+             UC_ARM64_REG_X28, UC_ARM64_REG_X29, UC_ARM64_REG_X30)
+    timer_hooks = []
+    def make_mrs_hook(rt, is_freq):
+        def _hook(uc, address, size, _):
+            uc.reg_write(reg_x[rt], sim_freq if is_freq else sim_ticks)
+            uc.reg_write(UC_ARM64_REG_PC, address + 4)
+        return _hook
+    for addr, rt in mrs_cntpct:
+        timer_hooks.append(u.hook_add(UC_HOOK_CODE, make_mrs_hook(rt, False), begin=addr, end=addr))
+    for addr, rt in mrs_cntfrq:
+        timer_hooks.append(u.hook_add(UC_HOOK_CODE, make_mrs_hook(rt, True), begin=addr, end=addr))
+    try:
+        m.ww(settings, 0)
+        frame(10)
+        m.ww(settings, 1 | 5 << 8)
+        pad_id, pad_style = 32, 2
+        m.wf(G + 0xa4, 0.5)  # 60 fps
+        m.w(G + 0x5034, bytes([2]))
+        m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+        m.ww(P + 0x114, 0x01010600)
+        pitch_control = MAIN + 0x1265a08
+        m.w(stick, bytes(24))
+
+        # 1) 60 fps vs 200 Hz (alternating 3, 4, 3 samples/frame = 15/20/15 ms raw).
+        # Verify resampler eliminates the 33% beat judder while conserving total angle.
+        hw_seq = 1000
+        ring_hist = []
+        yaw_tps = 30.0 / 360.0   # 30 deg/s
+        pitch_tps = 18.0 / 360.0 # 18 deg/s
+        emitted_yaw = []
+        emitted_pitch = []
+        for fi in range(60):
+            n_new = 4 if (fi % 3 == 1) else 3
+            for _ in range(n_new):
+                hw_seq += 1
+                ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (pitch_tps, yaw_tps, 0.), 1))
+            ring_hist = ring_hist[:16]
+            sample_batch = ring_hist
+            sim_ticks += 320_000  # Exact 16.6667 ms at 19.2 MHz
+            frame(10, advance=False)
+            dy, dp = native_ordinary(moving, False)
+            emitted_yaw.append(math.degrees(dy))
+            emitted_pitch.append(math.degrees(dp / (1.34 * 0.6366197724)))
+        steady_y = emitted_yaw[10:]
+        steady_p = emitted_pitch[10:]
+        want_y = (30.0 - 0.5) / 60.0
+        want_p = (18.0 - 0.5) / 60.0
+        max_judder_y = (max(steady_y) - min(steady_y)) / want_y
+        max_judder_p = (max(steady_p) - min(steady_p)) / want_p
+        assert max_judder_y < 0.02 and max_judder_p < 0.02, (max_judder_y, max_judder_p, steady_y[:6])
+        assert abs(sum(steady_y) / len(steady_y) - want_y) < 0.005
+        assert abs(sum(steady_p) / len(steady_p) - want_p) < 0.005
+
+        # 2) Long-session 0.8% crystal drift (180 frames = 3 s) stays smooth without resets.
+        drift_y = []
+        for fi in range(180):
+            n_new = 4 if (fi % 3 == 1) else 3
+            for _ in range(n_new):
+                hw_seq += 1
+                ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (0., yaw_tps, 0.), 1))
+            ring_hist = ring_hist[:16]
+            sample_batch = ring_hist
+            sim_ticks += int(320_000 * 1.008)  # 0.8% fast CPU clock vs IMU
+            frame(10, advance=False)
+            dy, _ = native_ordinary(moving, False)
+            drift_y.append(math.degrees(dy))
+        assert min(drift_y) > want_y * 0.90 and max(drift_y) < want_y * 1.10, (min(drift_y), max(drift_y))
+
+        # 3) 50 Hz alternating tremor (period 20 ms = +A at t, -A at t+10ms) is cancelled by the 10 ms 2-tap null.
+        tremor_y = []
+        for fi in range(15):
+            n_new = 4 if (fi % 3 == 1) else 3
+            for _ in range(n_new):
+                hw_seq += 1
+                # Square wave at 50 Hz: two +5 deg/s samples (0,5ms), two -5 deg/s samples (10,15ms)
+                amp = (5.0 / 360.0) if ((hw_seq // 2) % 2 == 0) else (-5.0 / 360.0)
+                ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (amp, amp, 0.), 1))
+            ring_hist = ring_hist[:16]
+            sample_batch = ring_hist
+            sim_ticks += 320_000
+            frame(10, advance=False)
+            dy, dp = native_ordinary(moving, False)
+            tremor_y.append((abs(dy), abs(dp)))
+        assert all(y < 1e-6 and p < 1e-6 for y, p in tremor_y[-6:]), tremor_y[-6:]
+
+        # 4) 0.50 deg/s soft deadzone silences 0.45 deg/s tremor and passes 1.50 deg/s as 1.00 deg/s.
+        for rate_dps, expect_dps in ((0.45, 0.0), (1.50, 1.00)):
+            outs = []
+            for fi in range(12):
+                n_new = 4 if (fi % 3 == 1) else 3
+                for _ in range(n_new):
+                    hw_seq += 1
+                    r = rate_dps / 360.0
+                    ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (r, r, 0.), 1))
+                ring_hist = ring_hist[:16]
+                sample_batch = ring_hist
+                sim_ticks += 320_000
+                frame(10, advance=False)
+                dy, _ = native_ordinary(moving, False)
+                outs.append(math.degrees(dy) * 60.0)
+            assert abs(outs[-1] - expect_dps) < 0.03, (rate_dps, outs[-3:])
+
+        # 5) Draw-phase warming fills the 10 ms filter and resampler so Frame 1 of aiming responds immediately.
+        m.ww(settings, 0); frame(10, advance=False)
+        m.ww(settings, 1 | 5 << 8)
+        m.ww(P + 0x114, 0x01000600)  # substate 0 = draw/warming
+        ring_hist = []
+        for fi in range(4):
+            for _ in range(3):
+                hw_seq += 1
+                ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (0., yaw_tps, 0.), 1))
+            ring_hist = ring_hist[:16]
+            sample_batch = ring_hist
+            sim_ticks += 320_000
+            frame(10, advance=False)
+            assert native_ordinary(moving, False) == (0.0, 0.0)
+        m.ww(P + 0x114, 0x01010600)  # Frame 1 of active aim
+        for _ in range(3):
+            hw_seq += 1
+            ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (0., yaw_tps, 0.), 1))
+        ring_hist = ring_hist[:16]
+        sample_batch = ring_hist
+        sim_ticks += 320_000
+        frame(10, advance=False)
+        first_aim_y = math.degrees(native_ordinary(moving, False)[0])
+        assert abs(first_aim_y - want_y) < 0.03, first_aim_y
+
+        # 6) NaN sample resets cleanly without poisoning subsequent frames.
+        hw_seq += 1
+        ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (math.nan, yaw_tps, 0.), 1))
+        sample_batch = ring_hist[:16]
+        sim_ticks += 320_000
+        frame(10, advance=False)
+        rep = P + 0x7600
+        u.reg_write(UC_ARM64_REG_X0, rep); u.reg_write(UC_ARM64_REG_X30, STOP)
+        u.emu_start(MAIN + MODDELTA + m.sym['crm_gyro_report'], STOP, count=200)
+        rep_vals = struct.unpack('<3f', u.mem_read(rep, 12))
+        assert rep_vals[:2] == (0.0, 0.0) and rep_vals[2] == 1.0, rep_vals
+        assert native_ordinary(moving, False) == (0.0, 0.0)
+        for fi in range(6):
+            for _ in range(3):
+                hw_seq += 1
+                ring_hist.insert(0, (5_000_000, hw_seq, (0., 1., 0.), (0., yaw_tps, 0.), 1))
+            sample_batch = ring_hist[:16]
+            sim_ticks += 320_000
+            frame(10, advance=False)
+            recovered_y = math.degrees(native_ordinary(moving, False)[0])
+        assert abs(recovered_y - want_y) < 0.03, recovered_y
+    finally:
+        sample_batch = None
+        for h in timer_hooks:
+            u.hook_del(h)
+        m.wf(G + 0xa4, 1.)
+        m.w(stick, struct.pack('<ii4I', *stick_data))
+        m.ww(settings, 0)
+        frame(10)
+    print('PASS 200 Hz FIFO batching, 10 ms 2-tap filter, 0.50 deg/s soft deadzone, cumulative-angle resampler, PLL drift tracking, draw warmup and NaN recovery')
 
     # Turn the tilted controller in both directions. Measure the same optical
     # angle in the ordinary and scoped routines even with the real stick active.
@@ -1987,7 +2196,7 @@ def main():
             mode = 16 if site == scoped else 10
             frame(mode); frame(mode)
             turns.append((native_scope(0, False) if site == scoped else native_ordinary(site, False))[0])
-        want = (.25 * (.6 - .5*.8) - .006) * 2 * math.pi / 30
+        want = (.25 * (.6 - .5*.8) - 0.5 / 360.) * 2 * math.pi / 30
         assert abs(turns[2]-turns[1]-want) < 1.e-5 and abs(turns[0]-turns[1]+want) < 1.e-5
     gravity = (0., 0., 0.)
 

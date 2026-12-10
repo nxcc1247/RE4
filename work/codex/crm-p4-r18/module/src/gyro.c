@@ -13,6 +13,7 @@ enum {
     SDK_SENSOR_HANDLES = 0x4db110,
     SDK_SENSOR_START = 0x4db120,
     SDK_SENSOR_STOP = 0x4db130,
+    SDK_SENSOR_STATES = 0x4da260,
     SDK_SENSOR_STATE = 0x4db220,
     SDK_SENSOR_AT_REST = 0x4db230,
     PLAYER = 0x113b398,
@@ -28,6 +29,19 @@ enum {
     GAME = 0xb1ae08,
 };
 
+#define GYRO_TWO_PI            6.28318530718f
+#define GYRO_DEADZONE_RAD_S    0.00872664626f /* 0.50 deg/s soft deadzone */
+#define GYRO_MAX_RATE_TURNS_S  8.f
+#define GYRO_BATCH_MAX         16
+#define GYRO_FILTER_CAP        16
+#define GYRO_FILTER_WINDOW_NS  10000000ULL    /* 10 ms 2-tap averaging window */
+#define GYRO_MAX_SAMPLE_DT_NS  50000000ULL    /* 50 ms max single-sample interval */
+#define GYRO_RING_CAP          64
+#define GYRO_RESAMPLE_LAG_NS   10000000.0     /* 10 ms CPU-clock lookback cushion */
+#define GYRO_RESAMPLE_DRIFT_NS 100000000.0    /* 100 ms max clock drift before reset */
+#define GYRO_MAX_FRAME_SPAN_NS 100000000ULL   /* 100 ms max total sensor time per frame */
+#define GYRO_PLL_GAIN          0.03           /* Gentle drift tracking for MEMS crystals */
+
 typedef struct {
     uint64_t interval_ns, sequence;
     float acceleration[3], rate[3], orientation[12];
@@ -41,21 +55,56 @@ _Static_assert(sizeof(MotionSample) == 0x60, "six-axis state size");
 typedef uint32_t (*StyleFn)(uint32_t *, const uint32_t *);
 typedef uint32_t (*HandlesFn)(uint32_t *, int *, uint32_t, uint32_t, uint64_t);
 typedef uint32_t (*SensorFn)(const uint32_t *);
-typedef uint32_t (*SampleFn)(MotionSample *, const uint32_t *);
+typedef uint32_t (*SamplesFn)(int *, MotionSample *, int, const uint32_t *);
 typedef struct { float yaw, pitch; } AimMotion;
+
+typedef struct {
+    uint64_t time_ns;
+    float yaw, pitch;
+} FilterPoint;
+
+typedef struct {
+    uint64_t time_ns;
+    double yaw, pitch;
+} CumPoint;
+
+static MotionSample sample_buf[GYRO_BATCH_MAX];
 
 static struct {
     uintptr_t sdk, aim_owner;
-    uint64_t sequence;
     uint32_t id, style, handle;
-    int started, seeded, mode, used, warming;
+    int started, mode, used, warming;
     unsigned idle_polls;
     enum CrmCampaign campaign;
     AimMotion pending, applied;
 } motion;
 
-// Track pitch separately from yaw: gravity supplies an independent reference
-// for tilting a controller, but gives no reference for a turn around vertical.
+// 10 ms sensor-time 2-tap averaging filter (spectral null at 50 Hz, 5 ms group delay).
+static struct {
+    FilterPoint pts[GYRO_FILTER_CAP];
+    uint64_t last_seq;
+    uint64_t total_time_ns;
+    uint32_t count;
+    uint8_t has_seq;
+} gyro_filter;
+
+// 64-entry double-precision cumulative-angle ring buffer resampled at uniform frame time.
+static struct {
+    CumPoint ring[GYRO_RING_CAP];
+    uint32_t head;
+    uint32_t count;
+    uint64_t sensor_time_ns;
+    uint64_t frame_span_ns;
+    uint64_t clock_tick_origin;
+    double clock_sensor_origin;
+    double emitted_yaw;
+    double emitted_pitch;
+    uint8_t clock_synced;
+    uint8_t has_new_data;
+} gyro_resampler;
+
+// Track steady stationary pitch bias and Eden zero-rate gravity tilts without
+// gating normal slow pitch motion.
 static struct {
     float offset, gy, gz, first_rate, accumulated, seconds, fine_motion;
     float prev_y, prev_z, tilt_rate, peak_tilt;
@@ -64,6 +113,58 @@ static struct {
 
 // One delta for each native pitch consumer, cleared at the next sample.
 __attribute__((visibility("hidden"))) float crm_weapon_pitch_delta[2];
+
+static inline uint64_t read_cntpct(void)
+{
+    uint64_t value;
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(value));
+    return value;
+}
+
+static inline double read_ns_per_tick(void)
+{
+    uint64_t freq;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+    if (freq >= 1000000ULL && freq <= 1000000000ULL)
+        return 1.e9 / (double)freq;
+    return 1.e9 / 19200000.0;
+}
+
+static void reset_resampler(void)
+{
+    gyro_resampler.head = 0;
+    gyro_resampler.count = 0;
+    gyro_resampler.sensor_time_ns = 0ULL;
+    gyro_resampler.frame_span_ns = 0ULL;
+    gyro_resampler.clock_tick_origin = 0ULL;
+    gyro_resampler.clock_sensor_origin = 0.0;
+    gyro_resampler.emitted_yaw = 0.0;
+    gyro_resampler.emitted_pitch = 0.0;
+    gyro_resampler.clock_synced = 0;
+    gyro_resampler.has_new_data = 0;
+}
+
+static void reset_filter(void)
+{
+    gyro_filter.last_seq = 0ULL;
+    gyro_filter.total_time_ns = 0ULL;
+    gyro_filter.count = 0;
+    gyro_filter.has_seq = 0;
+}
+
+static void reset_pitch_window(void)
+{
+    pitch_zero.fine_motion = pitch_zero.seconds = 0.f;
+    pitch_zero.prev_y = pitch_zero.prev_z = pitch_zero.tilt_rate = 0.f;
+    pitch_zero.net_tilt = pitch_zero.tilt_travel = pitch_zero.observed_time = 0.f;
+}
+
+static void reset_pipeline(void)
+{
+    reset_filter();
+    reset_resampler();
+    reset_pitch_window();
+}
 
 static uintptr_t sdk_base(uintptr_t main)
 {
@@ -74,7 +175,8 @@ static uintptr_t sdk_base(uintptr_t main)
         return 0;
     uintptr_t sdk = style - SDK_GET_STYLE;
     if (*(const uint32_t *)(sdk + SDK_SENSOR_HANDLES) != 0xd0003150 ||
-        *(const uint32_t *)(sdk + SDK_SENSOR_STATE + 0xc) != 0xd61f0220)
+        *(const uint32_t *)(sdk + SDK_SENSOR_STATE + 0xc) != 0xd61f0220 ||
+        *(const uint32_t *)(sdk + SDK_SENSOR_STATES + 0xc) != 0xd61f0220)
         return 0;
     return sdk;
 }
@@ -84,8 +186,10 @@ static void stop_sensor(void)
     if (motion.started)
         ((SensorFn)(motion.sdk + SDK_SENSOR_STOP))(&motion.handle);
     motion.started = 0;
-    motion.seeded = 0;
-    __builtin_memset(&pitch_zero, 0, sizeof(pitch_zero));
+    reset_pipeline();
+    pitch_zero.offset = 0.f;
+    pitch_zero.gy = pitch_zero.gz = pitch_zero.first_rate = 0.f;
+    pitch_zero.accumulated = 0.f;
 }
 
 static uint32_t controller_style(uint32_t id)
@@ -121,46 +225,33 @@ static int start_sensor(uint32_t id, uint32_t style)
     return 1;
 }
 
-static float usable_rate(float rate)
+static float soft_deadzone(float rate_rad_s)
 {
-    // nn::hid reports turns per second. Ignore idle noise and invalid samples.
-    float magnitude = rate < 0.f ? -rate : rate;
-    if (!(magnitude > .006f && magnitude <= 8.f))
-        return 0.f;
-    return __builtin_copysignf(magnitude - .006f, rate);
+    float mag = __builtin_fabsf(rate_rad_s) - GYRO_DEADZONE_RAD_S;
+    return mag > 0.f ? __builtin_copysignf(mag, rate_rad_s) : 0.f;
 }
 
-static void reset_pitch_window(void)
+static float pitch_rate_turns(const MotionSample *sample, float dt, int *from_gravity)
 {
-    pitch_zero.fine_motion = pitch_zero.seconds = 0.f;
-    pitch_zero.prev_y = pitch_zero.prev_z = pitch_zero.tilt_rate = 0.f;
-    pitch_zero.net_tilt = pitch_zero.tilt_travel = pitch_zero.observed_time = 0.f;
-}
-
-static float pitch_rate(const MotionSample *sample, float dt)
-{
+    *from_gravity = 0;
     const float raw = sample->rate[0];
     float gy = sample->acceleration[1], gz = sample->acceleration[2];
     float yz2 = gy*gy + gz*gz, g2 = yz2 + sample->acceleration[0]*sample->acceleration[0];
-    // A sensor may drop its idle bias as soon as a larger turn starts.
-    // Fade the correction out before returning to the normal response.
+    // Fade out any learned stationary bias on fast turns where hardware sensors
+    // drop their idle offset.
     float weight = __builtin_fminf(1.f, __builtin_fmaxf(0.f, (.025f - __builtin_fabsf(raw)) / .007f));
     float corrected = raw == 0.f ? 0.f : raw - pitch_zero.offset * weight;
-    // Gravity cannot resolve pitch around a near-vertical controller axis,
-    // during strong linear acceleration, or in a fast combined-axis swing.
     if (!(g2 > .90f && g2 < 1.10f && yz2 > .64f && dt > .0001f &&
           __builtin_fabsf(sample->rate[1]) < .02f && __builtin_fabsf(sample->rate[2]) < .02f &&
           __builtin_fabsf(raw) < .025f)) {
         reset_pitch_window();
-        return usable_rate(corrected);
+        return corrected;
     }
     float inv = 1.f / __builtin_sqrtf(yz2);
     gy *= inv;
     gz *= inv;
     float step = pitch_zero.prev_z*gy - pitch_zero.prev_y*gz;
-    // Sample-to-sample pitch is small here, so sin(delta) suffices. A reset
-    // or bump can change gravity discontinuously without rotating the pad.
-    float tilt_rate = step / (6.28318531f * dt);
+    float tilt_rate = step / (GYRO_TWO_PI * dt);
     if (__builtin_fabsf(tilt_rate) > (raw == 0.f ? .016f : .035f)) {
         reset_pitch_window();
         step = tilt_rate = 0.f;
@@ -168,10 +259,6 @@ static float pitch_rate(const MotionSample *sample, float dt)
     pitch_zero.prev_y = gy;
     pitch_zero.prev_z = gz;
     pitch_zero.tilt_rate += (tilt_rate - pitch_zero.tilt_rate) * (dt / (.06f + dt));
-    // Compare net rotation with the distance travelled over the same rolling
-    // window. Alternating accelerometer noise has travel in both directions;
-    // a steady physical micro-tilt advances in one direction. The window is
-    // independent of the periodic zero-point check.
     float keep = .24f / (.24f + dt);
     pitch_zero.net_tilt = keep * pitch_zero.net_tilt + step;
     pitch_zero.tilt_travel = keep * pitch_zero.tilt_travel + __builtin_fabsf(step);
@@ -199,26 +286,209 @@ static float pitch_rate(const MotionSample *sample, float dt)
             uint8_t at_rest = 0;
             typedef uint32_t (*RestFn)(uint8_t *, const uint32_t *);
             uint32_t result = ((RestFn)(motion.sdk + SDK_SENSOR_AT_REST))(&at_rest, &motion.handle);
-            // Some sources derive their rest flag from this same biased
-            // gyro. A claimed turn over 1.5 degrees with less than .17 degrees
-            // of gravity travel independently establishes a stationary pitch.
             float missing = __builtin_fabsf(pitch_zero.accumulated - pitch_zero.offset*pitch_zero.seconds);
-            if ((!result && at_rest) || missing > (1.5f/360.f))
+            if ((!result && at_rest) || missing > (1.5f/360.f)) {
                 pitch_zero.offset = mean;
+                corrected = raw == 0.f ? 0.f : raw - pitch_zero.offset * weight;
+            }
         }
         pitch_zero.seconds = 0.f;
     }
-    if (pitch_zero.fine_motion == 0.f && __builtin_fabsf(corrected) < .018f)
-        return 0.f;
-    if (raw == 0.f || __builtin_fabsf(corrected) < .006f ||
-        (__builtin_fabsf(pitch_zero.tilt_rate) < .006f && __builtin_fabsf(corrected) < .018f)) {
-        // Eden and some controllers quantize the slow angular velocity to
-        // zero while still reporting the changing direction of gravity.
+    if (raw == 0.f) {
+        // Only fall back to gravity tilt when the source quantizes slow rates to exact zero.
         if (step == 0.f || pitch_zero.fine_motion == 0.f)
             return 0.f;
+        *from_gravity = 1;
         return pitch_zero.tilt_rate;
     }
-    return usable_rate(corrected);
+    return corrected;
+}
+
+static float yaw_rate_turns(const MotionSample *sample, uint32_t style)
+{
+    // Project rotations onto vertical even when the controller is tilted.
+    // The nominal axis supplies a stable sign for each controller orientation.
+    float gy = sample->acceleration[1], gz = sample->acceleration[2];
+    float norm = gy*gy + gz*gz;
+    float yaw_rate = sample->rate[style == 2 ? 1 : 2];
+    float nominal = style == 2 ? gy : gz;
+    if (norm > .49f && norm < 1.69f && __builtin_fabsf(nominal) > .20f)
+        yaw_rate = (gy*sample->rate[1] + gz*sample->rate[2]) *
+                   __builtin_copysignf(1.f / __builtin_sqrtf(norm), nominal);
+    return yaw_rate;
+}
+
+static int filter_push(uint64_t seq, uint64_t dt_ns, float yaw_rad_s, float pitch_rad_s,
+                       int pitch_from_gravity, float *out_dyaw, float *out_dpitch)
+{
+    if (!gyro_filter.has_seq) {
+        gyro_filter.last_seq = seq;
+        gyro_filter.pts[0] = (FilterPoint){0ULL, yaw_rad_s, pitch_rad_s};
+        gyro_filter.total_time_ns = 0ULL;
+        gyro_filter.count = 1;
+        gyro_filter.has_seq = 1;
+        return 0;
+    }
+    if (dt_ns == 0ULL || dt_ns > GYRO_MAX_SAMPLE_DT_NS) {
+        reset_pipeline();
+        return 0;
+    }
+    gyro_filter.last_seq = seq;
+    uint64_t now_t = gyro_filter.total_time_ns + dt_ns;
+    if (now_t < gyro_filter.total_time_ns) {
+        reset_pipeline();
+        return 0;
+    }
+    gyro_filter.total_time_ns = now_t;
+    uint64_t target_t = now_t > GYRO_FILTER_WINDOW_NS ? now_t - GYRO_FILTER_WINDOW_NS : 0ULL;
+    while (gyro_filter.count > 1 && gyro_filter.pts[1].time_ns <= target_t) {
+        for (uint32_t i = 1; i < gyro_filter.count; ++i)
+            gyro_filter.pts[i - 1] = gyro_filter.pts[i];
+        gyro_filter.count--;
+    }
+    if (gyro_filter.count >= GYRO_FILTER_CAP) {
+        reset_pipeline();
+        return 0;
+    }
+    gyro_filter.pts[gyro_filter.count++] = (FilterPoint){now_t, yaw_rad_s, pitch_rad_s};
+    if (now_t < GYRO_FILTER_WINDOW_NS || gyro_filter.count < 2)
+        return 0;
+
+    uint64_t t0 = gyro_filter.pts[0].time_ns;
+    uint64_t t1 = gyro_filter.pts[1].time_ns;
+    float frac = t1 > t0 ? ((float)(target_t - t0) / (float)(t1 - t0)) : 0.f;
+    float yaw_delayed = gyro_filter.pts[0].yaw + (gyro_filter.pts[1].yaw - gyro_filter.pts[0].yaw) * frac;
+    float pitch_delayed = gyro_filter.pts[0].pitch + (gyro_filter.pts[1].pitch - gyro_filter.pts[0].pitch) * frac;
+    float yaw_avg = 0.5f * (yaw_delayed + yaw_rad_s);
+    float pitch_avg = 0.5f * (pitch_delayed + pitch_rad_s);
+
+    float yaw_out = soft_deadzone(yaw_avg);
+    float pitch_out = pitch_from_gravity ? pitch_avg : soft_deadzone(pitch_avg);
+    float dt_s = (float)dt_ns * 1.e-9f;
+    *out_dyaw = yaw_out * dt_s;
+    *out_dpitch = pitch_out * dt_s;
+    return 1;
+}
+
+static void resampler_push(uint64_t dt_ns, float dyaw, float dpitch)
+{
+    if (dt_ns == 0ULL || dt_ns > GYRO_MAX_SAMPLE_DT_NS ||
+        !(__builtin_fabsf(dyaw) < 100.f && __builtin_fabsf(dpitch) < 100.f)) {
+        reset_resampler();
+        return;
+    }
+    if (gyro_resampler.frame_span_ns + dt_ns > GYRO_MAX_FRAME_SPAN_NS) {
+        reset_resampler();
+        return;
+    }
+    uint64_t next_t = gyro_resampler.sensor_time_ns + dt_ns;
+    if (next_t < gyro_resampler.sensor_time_ns) {
+        reset_resampler();
+        return;
+    }
+    if (gyro_resampler.count == 0) {
+        gyro_resampler.ring[0] = (CumPoint){0ULL, 0.0, 0.0};
+        gyro_resampler.ring[1] = (CumPoint){dt_ns, (double)dyaw, (double)dpitch};
+        gyro_resampler.head = 0;
+        gyro_resampler.count = 2;
+        gyro_resampler.sensor_time_ns = dt_ns;
+        gyro_resampler.frame_span_ns = dt_ns;
+        gyro_resampler.emitted_yaw = 0.0;
+        gyro_resampler.emitted_pitch = 0.0;
+        gyro_resampler.has_new_data = 1;
+        return;
+    }
+    if (gyro_resampler.count >= GYRO_RING_CAP) {
+        reset_resampler();
+        return;
+    }
+    uint32_t tail = (gyro_resampler.head + gyro_resampler.count - 1u) & (GYRO_RING_CAP - 1u);
+    uint32_t next = (gyro_resampler.head + gyro_resampler.count) & (GYRO_RING_CAP - 1u);
+    gyro_resampler.ring[next] = (CumPoint){
+        next_t,
+        gyro_resampler.ring[tail].yaw + (double)dyaw,
+        gyro_resampler.ring[tail].pitch + (double)dpitch,
+    };
+    gyro_resampler.count++;
+    gyro_resampler.sensor_time_ns = next_t;
+    gyro_resampler.frame_span_ns += dt_ns;
+    gyro_resampler.has_new_data = 1;
+}
+
+static int resampler_consume(uint64_t now_tick, double ns_per_tick, int use_clock_resample,
+                             float *out_yaw, float *out_pitch)
+{
+    gyro_resampler.frame_span_ns = 0ULL;
+    if (!gyro_resampler.has_new_data || gyro_resampler.count <= 1) {
+        gyro_resampler.has_new_data = 0;
+        return 0;
+    }
+    gyro_resampler.has_new_data = 0;
+
+    double latest_t = (double)gyro_resampler.sensor_time_ns;
+    double t_target = latest_t;
+    if (use_clock_resample) {
+        double t_now_est;
+        if (!gyro_resampler.clock_synced) {
+            gyro_resampler.clock_tick_origin = now_tick;
+            gyro_resampler.clock_sensor_origin = latest_t;
+            gyro_resampler.clock_synced = 1;
+            t_now_est = latest_t;
+        } else {
+            double elapsed_cpu_ns = (double)(now_tick - gyro_resampler.clock_tick_origin) * ns_per_tick;
+            t_now_est = gyro_resampler.clock_sensor_origin + elapsed_cpu_ns;
+            double drift = latest_t - t_now_est;
+            if (!(__builtin_fabs(drift) <= GYRO_RESAMPLE_DRIFT_NS)) {
+                reset_resampler();
+                return 0;
+            }
+            // Gently track controller/host crystal mismatch so long aim holds
+            // stay centered in the 10 ms lookback cushion without resetting.
+            double nudge = drift * GYRO_PLL_GAIN;
+            gyro_resampler.clock_sensor_origin += nudge;
+            t_now_est += nudge;
+        }
+        t_target = t_now_est - GYRO_RESAMPLE_LAG_NS;
+        if (t_target < 0.0)
+            t_target = 0.0;
+        if (t_target > latest_t)
+            t_target = latest_t;
+    }
+
+    while (gyro_resampler.count > 1) {
+        uint32_t next = (gyro_resampler.head + 1u) & (GYRO_RING_CAP - 1u);
+        if ((double)gyro_resampler.ring[next].time_ns > t_target)
+            break;
+        gyro_resampler.head = next;
+        gyro_resampler.count--;
+    }
+
+    CumPoint p0 = gyro_resampler.ring[gyro_resampler.head];
+    double cum_yaw = p0.yaw;
+    double cum_pitch = p0.pitch;
+    if (gyro_resampler.count > 1 && t_target > (double)p0.time_ns) {
+        CumPoint p1 = gyro_resampler.ring[(gyro_resampler.head + 1u) & (GYRO_RING_CAP - 1u)];
+        uint64_t span = p1.time_ns - p0.time_ns;
+        if (span > 0ULL) {
+            double alpha = (t_target - (double)p0.time_ns) / (double)span;
+            if (alpha < 0.0) alpha = 0.0;
+            if (alpha > 1.0) alpha = 1.0;
+            cum_yaw = p0.yaw + (p1.yaw - p0.yaw) * alpha;
+            cum_pitch = p0.pitch + (p1.pitch - p0.pitch) * alpha;
+        }
+    }
+
+    float dyaw = (float)(cum_yaw - gyro_resampler.emitted_yaw);
+    float dpitch = (float)(cum_pitch - gyro_resampler.emitted_pitch);
+    if (!(__builtin_fabsf(dyaw) < 100.f && __builtin_fabsf(dpitch) < 100.f)) {
+        reset_resampler();
+        return 0;
+    }
+    gyro_resampler.emitted_yaw = cum_yaw;
+    gyro_resampler.emitted_pitch = cum_pitch;
+    *out_yaw = dyaw;
+    *out_pitch = dpitch;
+    return 1;
 }
 
 static int aim_mode(uintptr_t main, uintptr_t player)
@@ -278,7 +548,8 @@ void crm_gyro_sample(uintptr_t main)
     uintptr_t game = *(const uintptr_t *)(main + GAME);
     enum CrmCampaign campaign = crm_campaign((const void *)game);
     if (campaign != motion.campaign) {
-        motion.seeded = motion.warming = motion.mode = 0;
+        reset_pipeline();
+        motion.warming = motion.mode = 0;
         motion.campaign = campaign;
     }
     int mode = aim_mode(main, player);
@@ -291,13 +562,15 @@ void crm_gyro_sample(uintptr_t main)
                   *(const uint16_t *)(player + 0x114) == 0x600 &&
                   *(const uint8_t *)(player + 0x116) <= 1;
     if (player != motion.aim_owner || (mode != motion.mode && !(mode == 1 && motion.warming)))
-        motion.seeded = 0;
+        reset_pipeline();
     motion.warming = warming;
     motion.mode = mode;
     motion.aim_owner = player;
     if (!mode && !warming) {
         if (motion.started && (!(crm_settings_word & 1u) || ++motion.idle_polls >= 90))
             stop_sensor();
+        else if (gyro_filter.has_seq || gyro_resampler.count)
+            reset_pipeline();
         return;
     }
 
@@ -315,53 +588,87 @@ void crm_gyro_sample(uintptr_t main)
     if (!start_sensor(id, style))
         return;
 
-    MotionSample sample = {0};
-    if (((SampleFn)(motion.sdk + SDK_SENSOR_STATE))(&sample, &motion.handle) ||
-        !(sample.attributes & 1u)) {
-        motion.seeded = 0;
-        return;
-    }
-    uint64_t previous = motion.sequence;
-    int seeded = motion.seeded;
-    motion.sequence = sample.sequence;
-    motion.seeded = 1;
-    if (!mode || !seeded || sample.sequence <= previous) {
-        if (!mode || !seeded || sample.sequence < previous)
-            reset_pitch_window();
+    uint64_t now_tick = read_cntpct();
+    double ns_per_tick = read_ns_per_tick();
+    int count = 0;
+    if (((SamplesFn)(motion.sdk + SDK_SENSOR_STATES))(&count, sample_buf, GYRO_BATCH_MAX, &motion.handle) ||
+        count <= 0 || count > GYRO_BATCH_MAX) {
+        reset_pipeline();
         return;
     }
 
     float elapsed = game ? *(const float *)(game + 0xa4) : 0.0f;
-    if (!(elapsed > 0.0f && elapsed <= 3.0f))
-        return;
-    // HID reports turns/s. Integrate fresh samples in seconds; a stalled
-    // controller cannot release a backlog of motion into a new frame.
-    float seconds = elapsed / 30.f;
-    uint64_t gap = sample.sequence - previous;
-    if (gap > 32 || sample.interval_ns > 100000000) {
-        reset_pitch_window();
-        return;
-    }
-    if (sample.interval_ns) {
-        float measured = (float)sample.interval_ns * (float)gap * 1.e-9f;
-        if (measured > .1f) {
-            reset_pitch_window();
-            return;
+    if (gyro_filter.has_seq && sample_buf[0].sequence < gyro_filter.last_seq)
+        reset_pipeline();
+
+    int new_no_ts = 0;
+    for (int i = count - 1; i >= 0; --i) {
+        if (!gyro_filter.has_seq || sample_buf[i].sequence > gyro_filter.last_seq) {
+            if (sample_buf[i].interval_ns == 0ULL)
+                new_no_ts++;
         }
-        seconds = measured;
     }
-    float gain = 6.28318531f * seconds *
-                 ((float)crm_sensitivity(crm_settings_word) / CRM_SENSITIVITY_DEFAULT);
-    // Project rotations onto vertical even when the controller is tilted.
-    // The nominal axis supplies a stable sign for each controller orientation.
-    float gy = sample.acceleration[1], gz = sample.acceleration[2];
-    float norm = gy*gy + gz*gz;
-    float yaw_rate = sample.rate[style == 2 ? 1 : 2];
-    float nominal = style == 2 ? gy : gz;
-    if (norm > .49f && norm < 1.69f && __builtin_fabsf(nominal) > .20f)
-        yaw_rate = (gy*sample.rate[1] + gz*sample.rate[2]) *
-                   __builtin_copysignf(1.f / __builtin_sqrtf(norm), nominal);
-    motion.pending = (AimMotion){usable_rate(yaw_rate)*gain, pitch_rate(&sample, seconds)*gain};
+    uint64_t fallback_dt_ns = 0ULL;
+    if (new_no_ts > 0 && elapsed > 0.0f && elapsed <= 3.0f) {
+        int divisor = (!gyro_filter.has_seq && new_no_ts > 1) ? (new_no_ts - 1) : new_no_ts;
+        double per = ((double)elapsed * (1.e9 / 30.0)) / (double)divisor;
+        if (per >= 1.0 && per <= (double)GYRO_MAX_SAMPLE_DT_NS)
+            fallback_dt_ns = (uint64_t)(per + 0.5);
+    }
+
+    int used_hw_ts = 0;
+    // nn::hid returns newest state at index 0 and oldest at count - 1.
+    for (int i = count - 1; i >= 0; --i) {
+        const MotionSample *s = &sample_buf[i];
+        if (gyro_filter.has_seq && s->sequence <= gyro_filter.last_seq)
+            continue;
+        if (!(s->attributes & 1u) ||
+            !(__builtin_fabsf(s->rate[0]) <= GYRO_MAX_RATE_TURNS_S &&
+              __builtin_fabsf(s->rate[1]) <= GYRO_MAX_RATE_TURNS_S &&
+              __builtin_fabsf(s->rate[2]) <= GYRO_MAX_RATE_TURNS_S)) {
+            reset_pipeline();
+            continue;
+        }
+        uint64_t dt_ns = 0ULL;
+        if (gyro_filter.has_seq) {
+            uint64_t gap = s->sequence - gyro_filter.last_seq;
+            if (s->interval_ns > 0ULL) {
+                if (s->interval_ns > GYRO_MAX_SAMPLE_DT_NS ||
+                    gap > GYRO_MAX_SAMPLE_DT_NS / s->interval_ns) {
+                    reset_pipeline();
+                    continue;
+                }
+                dt_ns = s->interval_ns * gap;
+                used_hw_ts = 1;
+            } else {
+                if (gap > 32ULL || fallback_dt_ns == 0ULL) {
+                    reset_pipeline();
+                    continue;
+                }
+                dt_ns = fallback_dt_ns;
+            }
+        }
+        float yaw_t = yaw_rate_turns(s, style);
+        int from_gravity = 0;
+        float pitch_t = pitch_rate_turns(s, (float)dt_ns * 1.e-9f, &from_gravity);
+        if (!(__builtin_fabsf(yaw_t) <= GYRO_MAX_RATE_TURNS_S &&
+              __builtin_fabsf(pitch_t) <= GYRO_MAX_RATE_TURNS_S)) {
+            reset_pipeline();
+            continue;
+        }
+        float dyaw = 0.f, dpitch = 0.f;
+        if (filter_push(s->sequence, dt_ns, yaw_t * GYRO_TWO_PI, pitch_t * GYRO_TWO_PI,
+                        from_gravity, &dyaw, &dpitch))
+            resampler_push(dt_ns, dyaw, dpitch);
+    }
+
+    float out_yaw = 0.f, out_pitch = 0.f;
+    if (!resampler_consume(now_tick, ns_per_tick, used_hw_ts, &out_yaw, &out_pitch))
+        return;
+    if (!mode || !(elapsed > 0.0f && elapsed <= 3.0f))
+        return;
+    float sens = (float)crm_sensitivity(crm_settings_word) / CRM_SENSITIVITY_DEFAULT;
+    motion.pending = (AimMotion){ out_yaw * sens, out_pitch * sens };
 }
 
 void crm_gyro_report(float result[3])
