@@ -78,8 +78,12 @@ static int one_bit(unsigned value)
     return value && !(value & (value - 1));
 }
 
-static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player, int allow_kick)
+/* *scripted reports a valid play frame that only fails on the player's action
+ * state, e.g. pushing furniture. Menus, events, the shop and QTEs never set it. */
+static enum CrmCampaign field_campaign_ex(uintptr_t main, uintptr_t player, int allow_kick,
+                                          int *scripted)
 {
+    if (scripted) *scripted = 0;
     const uint8_t *game = (const uint8_t *)ptr_at(main + GAME_PTR);
     enum CrmCampaign campaign = crm_campaign(game);
     if (!campaign || !player || ptr_at(main + PLAYER_PTR) != player ||
@@ -100,36 +104,60 @@ static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player, int all
         return CRM_CAMPAIGN_OTHER;
     /* Ordinary movement, firearm stance or knife stance. Scripted player
        actions keep native direction input, e.g. a crank or a directional QTE. */
-    if (!kick && (action[0] || (action[1] > 6 && action[1] != 11)))
+    if (!kick && (action[0] || (action[1] > 6 && action[1] != 11))) {
+        if (scripted) *scripted = 1;
         return CRM_CAMPAIGN_OTHER;
+    }
     return campaign;
+}
+
+static enum CrmCampaign field_campaign(uintptr_t main, uintptr_t player, int allow_kick)
+{
+    return field_campaign_ex(main, player, allow_kick, 0);
 }
 
 __attribute__((visibility("hidden"))) unsigned crm_action_field;
 
 /* PadRead has assembled both digital and trigger inputs here. Remap once,
  * before the native code derives aim, button edges, repeats and shortcuts. */
+/* Retail Y (0x400) alone yields check, context action and confirm in all
+ * three native control types. Scripted player actions use it for the
+ * interaction key, so a press started in the field can continue there. */
+enum { NATIVE_INTERACT = 0x400 };
+
 void crm_custom_pad(uintptr_t main, uint32_t *joy)
 {
-    static unsigned last_physical, last_mask, blocked;
+    static unsigned last_physical, last_mask, last_interact, blocked;
     unsigned physical = joy[0x14 / 4];
-    crm_action_field = field_campaign(main, ptr_at(main + PLAYER_PTR), 1) != 0;
+    int scripted;
+    crm_action_field = field_campaign_ex(main, ptr_at(main + PLAYER_PTR), 1, &scripted) != 0;
     if (!crm_action_field && crm_capture_button(main, physical)) {
         joy[0x14 / 4] = 0;
         joy[0] = joy[1] = joy[2] = 0;
-        last_physical = last_mask = blocked = 0;
+        last_physical = last_mask = last_interact = blocked = 0;
         return;
     }
-    unsigned mask = crm_action_field ? crm_buttons_changed : 0;
-    blocked |= last_physical & (last_mask ^ mask);
+    unsigned key = crm_button_masks[crm_button_bindings[CRM_INTERACT]];
+    unsigned interact = crm_action_field || scripted ? key : 0;
+    unsigned mask = crm_action_field ? crm_buttons_changed :
+                    scripted && key != NATIVE_INTERACT ? key | NATIVE_INTERACT : 0;
+    /* A held key is blocked when its meaning changes. The interaction key
+     * keeps its meaning between the field and a scripted action (push, climb). */
+    unsigned carried = interact == last_interact ? interact : 0;
+    blocked |= last_physical & (last_mask ^ mask) & ~carried;
     blocked &= physical;
     last_physical = physical;
     last_mask = mask;
+    last_interact = interact;
     physical &= ~blocked;
     unsigned mapped = physical & ~mask;
-    for (unsigned i = 0; mask && i < CRM_BUTTON_COUNT; ++i)
-        if (physical & crm_button_masks[crm_button_bindings[i]])
-            mapped |= crm_button_masks[i];
+    if (crm_action_field) {
+        for (unsigned i = 0; mask && i < CRM_BUTTON_COUNT; ++i)
+            if (physical & crm_button_masks[crm_button_bindings[i]])
+                mapped |= crm_button_masks[i];
+    } else if (physical & interact & mask) {
+        mapped |= NATIVE_INTERACT;
+    }
     joy[0x14 / 4] = mapped;
     /* The native weapon/axis mapper can also read the analog trigger bytes. */
     if ((mask | blocked) & 0x80) ((uint8_t *)joy)[0xa] = (mapped & 0x80) ? 255 : 0;

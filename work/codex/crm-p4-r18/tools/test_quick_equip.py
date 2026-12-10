@@ -704,6 +704,59 @@ def check_quick_equip(m, module):
                 u.reg_write(reg(24), logical)
                 u.emu_start(MAIN + 0x2608f8, MAIN + 0x260970, count=8000)
                 assert read(logical + 0x18,8) == expected
+        # A field interaction can start a scripted player action, e.g. pushing
+        # a cabinet, which then reads the held key with native mapping. The
+        # bound interaction key keeps working there; other held keys and menus,
+        # events or QTEs still block a key whose meaning changes.
+        Y, A, R_KEY = masks[3], masks[0], masks[5]
+        for actor, flags in ROLES:
+            campaign(actor, flags)
+            remap(0)
+            assert remap(Y) == masks[0]              # field: Y drives interaction
+            m.ww(P + 0x114, 0x900)                   # scripted action, e.g. push
+            assert remap(Y) == Y                     # held Y: native check/confirm
+            assert remap(Y | A) == Y | A             # A keeps its native meaning
+            m.ww(P + 0x114, 0)
+            assert remap(Y | A) == masks[0]          # back in field, Y still held
+            assert remap(Y) == masks[0] and remap(0) == 0
+            # Held field spare A becomes native A in the scripted action: blocked.
+            assert remap(A) == masks[3]
+            m.ww(P + 0x114, 0x900)
+            assert remap(A) == 0 and remap(0) == 0 and remap(A) == A
+            m.ww(P + 0x114, 0)
+            remap(0)
+            # Menus, events and QTEs still drain a held interaction key.
+            for addr, value in ((screen + 0x2c, 1), (G + 0x1a8, 0x10000000)):
+                assert remap(Y) == masks[0]
+                m.ww(P + 0x114, 0x900)
+                m.ww(addr, value)
+                assert remap(Y) == 0
+                m.ww(addr, 0)
+                assert remap(Y) == 0                 # held until released
+                assert remap(0) == 0 and remap(Y) == Y
+                m.ww(P + 0x114, 0)
+                assert remap(Y) == masks[0] and remap(0) == 0
+        # A custom interaction key also continues a scripted action. It
+        # reaches the native check key there, and Y follows its field binding.
+        custom = bytearray(default_mapping)
+        custom[0], custom[5] = 5, 3                  # R interacts, Y recenters
+        m.w(module + m.sym['crm_button_bindings'], bytes(custom))
+        m.ww(module + m.sym['crm_buttons_changed'], masks[0] | masks[3] | masks[5])
+        for actor, flags in ROLES:
+            campaign(actor, flags)
+            remap(0)
+            assert remap(R_KEY) == masks[0]
+            m.ww(P + 0x114, 0x900)
+            assert remap(R_KEY) == Y                 # carried, native check
+            assert remap(R_KEY | Y) == Y             # Y is not interaction now
+            assert remap(0) == 0 and remap(Y) == 0 and remap(A) == A
+            m.ww(P + 0x114, 0)
+            remap(0)
+        m.w(module + m.sym['crm_button_bindings'], default_mapping)
+        m.ww(module + m.sym['crm_buttons_changed'], default_mask)
+        remap(0)
+        print('PASS held interaction key continues scripted actions (push) in nine roles; '
+              'menus, events and QTEs still block it; custom interaction key reaches native check')
         print('PASS default Y -> check/melee and A -> spare through retail field mapping in nine roles')
         print('PASS action bindings in all nine roles and three retail control types: separate fire, '
               'interaction and reload, simultaneous aim, fixed movement/weapon slots and menu controls')
