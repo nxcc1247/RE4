@@ -28,8 +28,8 @@ def package(build, destination, *, final_test=False):
             files['eden/RE4-Modern-Controls/exefs/' + name] = data
     root = Path(__file__).resolve().parents[1]
     if final_test:
-        if not manifest.get('stack_999'):
-            raise ValueError('Final test release requires the integrated Stack 999 build')
+        if manifest.get('stack_999'):
+            raise ValueError('Final test release must not integrate Stack 999')
         for name in ('安装说明.txt', '更新内容.txt', 'Eden 使用教程.txt'):
             files[name] = (root / 'switch-share' / 'v1.2-final-test' / name).read_bytes()
     else:

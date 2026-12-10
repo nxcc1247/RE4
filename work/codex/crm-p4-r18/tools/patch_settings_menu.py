@@ -72,13 +72,12 @@ RIFLE_COMPARE = (
 # fits below the gyro label and keeps the QTE entry visible with the preset.
 VISIBLE_ROWS = (0x2efba4, 0x2a0403e6, 0x528000c6)
 
-# Stack 999 for update 1.0.2 redirects all nine item-info returns here.
-# Only types 2, 3 and 6 receive a new uint16 stack cap; other fields pass through.
+# Keep the 40 bytes after retail .text untouched and all nine item-info returns
+# unmodified so item stack limits stay vanilla and external mods can coexist.
 STACK_START = 0x655850
+STACK_SIZE = 40
 STACK_RETURNS = (0x297144,0x29718c,0x2971c8,0x297204,0x297240,
                  0x297288,0x2972e4,0x297330,0x297370)
-STACK_RULE = bytes.fromhex('28084039 1f090071 a0000054 1f0d0071 60000054 '
-                           '1f190071 61000054 e87c8052 28080079 c0035fd6')
 
 
 def main():
@@ -87,7 +86,6 @@ def main():
     ap.add_argument('out', type=Path)
     ap.add_argument('elf', type=Path)
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--stack-999', action='store_true')
     args = ap.parse_args()
 
     src, out, elf = args.src, args.out, args.elf
@@ -99,14 +97,12 @@ def main():
     expected = bytearray(orig_source)
     prefix = symbol(elf, 'crm_controls_hook_prefix')
     loads, _ = elf2nso.load_segments(elf.read_bytes())
-    end = STACK_START + len(STACK_RULE)
-    assert expected[STACK_START:end] == elf2nso._vread(loads, prefix, len(STACK_RULE))
+    end = STACK_START + STACK_SIZE
+    assert expected[STACK_START:end] == elf2nso._vread(loads, prefix, STACK_SIZE)
     assert not any(pd.flat('main')[STACK_START:end])
-    expected[STACK_START:end] = STACK_RULE if args.stack_999 else bytes(len(STACK_RULE))
+    expected[STACK_START:end] = bytes(STACK_SIZE)
     for site in STACK_RETURNS:
         assert struct.unpack_from('<I', expected, site)[0] == 0xd65f03c0
-        if args.stack_999:
-            struct.pack_into('<I', expected, site, _bl(site, STACK_START) & 0x7fffffff)
     # The historical orbit routine used to publish its calculated animation
     # direction as held buttons and replace both physical left-stick axes.
     # Only its facing, magnitude and owner belong to the movement solver now.

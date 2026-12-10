@@ -8,7 +8,7 @@
 3. 打开解压目录里的 atmosphere/exefs_patches/RE4-Modern-Controls/，把里面的 4 个 .ips 文件复制到刚建好的 exefs 文件夹。
 4. 再打开解压目录里的 atmosphere/contents/010099A00BC1E000/exefs/，把里面的 subsdk1 文件复制到同一个 exefs 文件夹。
 5. 核对结果。Eden 的 MOD 数据位置下应能直接打开 RE4-Modern-Controls/exefs/，看到 4 个 .ips 和 1 个 subsdk1 文件。
-6. 在游戏属性的附加内容列表中启用 RE4-Modern-Controls 和游戏更新 1.0.2。本包已整合 Stack 999，装过独立 Stack 999 或其他版本现代操作的玩家，请取消勾选旧补丁。
+6. 在游戏属性的附加内容列表中启用 RE4-Modern-Controls 和游戏更新 1.0.2。本包不再内置 Stack 999（已恢复原版物品堆叠）。装过其他版本现代操作的玩家，请取消勾选旧补丁。
 7. 启动游戏，打开 OPTIONS → CONTROLLER SETUP。看到「自定义按键」就可以开始设置。
 
 想停用时，在游戏属性里取消勾选 RE4-Modern-Controls，再重新启动游戏。游戏存档可以继续使用。
