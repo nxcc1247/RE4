@@ -83,8 +83,9 @@ def test_weapon_gait(m):
                 dispatch(4, 0, 4096, [11])    # walking reload
                 dispatch(4, 0, 0, [9])        # stopped, blend out
                 dispatch(4, 0x50, 4096, [11]) # held aim keeps its slower gait
-                dispatch(1, 0x10, 4096, [3])  # aiming
-                dispatch(2, 0x10, 4096, [3])  # firing
+                dispatch(1, 0x10, 4096, [11]) # aiming shares the lateral sidestep
+                dispatch(1, 0x10, 0, [9])     # aiming stopped, blend out
+                dispatch(2, 0x10, 4096, [11]) # firing shares the lateral sidestep
                 dispatch(0, 0x10, 4096, [])   # raising still belongs to the game
         for actor, story, stop in ((1, 0, 0), (2, 0, 0), (2, 0x80001000, 0),
                                    (2, 0x1000, 0x40000000)):

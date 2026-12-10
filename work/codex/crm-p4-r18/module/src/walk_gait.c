@@ -24,8 +24,10 @@ static void set_ankle(uint8_t *part, float x, float z)
 int crm_walk_gait(uint8_t *player, uintptr_t main, float side, float forward, int active, int backward)
 {
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
-    if (!game || player[0x114] || (player[0x115] > 2 && !(player[0x115] == 6 && player[0x116] == 4) &&
-                                   !(player[0x115] == 11 && player[0x116] <= 2)))
+    if (!game || player[0x114] ||
+        (player[0x115] > 2 &&
+         !(player[0x115] == 6 && (player[0x116] <= 2 || player[0x116] == 4)) &&
+         !(player[0x115] == 11 && player[0x116] <= 2)))
         return 0;
 
     uint32_t frame = *(const uint32_t *)(main + 0xb2c7e0);

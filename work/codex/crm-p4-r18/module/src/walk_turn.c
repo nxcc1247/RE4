@@ -358,15 +358,20 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
     const uint8_t *game = *(const uint8_t **)(main + 0xb1ae08);
     float view[2];
     int knife = held_knife_stride(main, player, game);
-    int shared = (knife || (player[0x115] == 6 && player[0x116] == 4 && crm_gun_playable_rig(game))) &&
+    int gun = player[0x114] == 0 && player[0x115] == 6 && crm_gun_playable_rig(game);
+    int reload = gun && player[0x116] == 4;
+    int aim = gun && player[0x116] <= 2;
+    int shared = (knife || reload || aim) &&
                  *(const uint8_t *)(main + 0x113176c) == 10 && crm_player_controls_available(game) &&
                  walking_view(game, view);
-    if (shared && !knife && !(*(const uint64_t *)(main + 0x124ec50) & 0x810u) &&
+    if (shared && reload && !(*(const uint64_t *)(main + 0x124ec50) & 0x810u) &&
         crm_field_sprinting(main, player))
         intent |= 4u;
     decode(player, main, layer, shared ? intent | 8u : intent);
-    if (!shared || (intent & 4u))
+    if (!shared || (intent & 4u)) {
+        crm_clear_reload_sway(player);
         return;
+    }
     const int *axes = (const int *)(main + 0xb2c7f0);
     float x = axes[0], y = axes[1], size = __builtin_sqrtf(x*x + y*y);
     float side = 0.f, forward = 1.f;
@@ -377,10 +382,15 @@ void crm_reload_leg_layer(uint8_t *player, uintptr_t main, uint8_t *layer, unsig
         side = cs*dx - sn*dz;
         forward = sn*dx + cs*dz;
     }
-    int valid_stride = crm_walk_gait(player, main, side, forward, (intent & 2u) != 0,
+    int active = (intent & 2u) != 0 && (!aim || *(const float *)(layer + 0x1c) > 0.f);
+    int valid_stride = crm_walk_gait(player, main, side, forward, active,
                                      *(const uint32_t *)(layer + 0xc) != 0);
-    if (!knife || player[0x116] == 1)
+    /* Reload and knife-ready sway the upper body with the feet; firearm aiming
+     * keeps the spine steady so the laser sight and weapon grip do not drift. */
+    if (reload || (knife && player[0x116] == 1))
         crm_weapon_weight_shift(player, layer, valid_stride);
+    else
+        crm_clear_reload_sway(player);
 }
 
 static int current_walk(uintptr_t main, const uint8_t *player)

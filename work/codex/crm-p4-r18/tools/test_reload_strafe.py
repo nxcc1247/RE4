@@ -51,12 +51,13 @@ def main(package, module):
         run(MAIN + 0x1cc0000 + 0x3418cc, STOP)
 
     legs = []
+    decode_blend = [1.]
     def decoder(uc, *_):
         legs.append(uc.reg_read(arm.UC_ARM64_REG_W3))
         entry = uc.reg_read(arm.UC_ARM64_REG_X2)
         m.wq(entry, P)
         m.wf(entry + 0x18, .25)
-        m.wf(entry + 0x1c, 1.)
+        m.wf(entry + 0x1c, decode_blend[0])
         m.w(spine + 0x48, neutral)
         for i, xyz in ((20, (-150., 100., -220.)), (24, (150., 110., 240.))):
             m.w(bones + i*0x1f0 + 0xa4, struct.pack('<3f', *xyz))
@@ -164,7 +165,7 @@ def main(package, module):
                 frame += 10
                 m.wf(P + 0xb4, yaw - 2.9)
                 for axis in (-4096, 4096):
-                    for _ in range(15):
+                    for _ in range(30):
                         frame += 1
                         m.ww(state + 0x60, frame)
                         m.w(state + 0x70, struct.pack('<2i', axis, 0))
@@ -182,6 +183,78 @@ def main(package, module):
                     assert abs(m.rf(bones + 20*0x1f0 + 0xa4) + 150.) > 1.
                     assert (bytes(u.mem_read(spine + 0x48, 48)) != neutral) == (phase == 1)
                     assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
+
+        # Firearm aiming (draw, ready and firing) shares the non-crossing lateral
+        # sidestep across all eight armed roles without rotating the body or
+        # swaying the upper-body aim spine. Standing still or blocked against a
+        # wall (blend == 0) keeps the native aiming stance untouched.
+        m.wq(MAIN + 0x124ec50, 0x10)
+        m.w(G + 0x5034, bytes([3]))
+        m.wq(MAIN + 0x1265a28, MAIN + 0x31cc60)
+        for actor, story in GUN_CAMPAIGNS:
+            m.w(G + 0x503c, bytes([actor]))
+            m.ww(G + 0x78, story)
+            for phase in (1, 2):
+                m.w(P + 0x114, bytes([0, 6, phase, 1]))
+                m.wf(P + 0xb4, yaw)
+                expected_yaw = m.rf(P + 0xb4)
+                frame += 10
+                left_right = []
+                for axis in (-4096, 4096):
+                    for _ in range(30):
+                        frame += 1
+                        m.ww(state + 0x60, frame)
+                        m.w(state + 0x70, struct.pack('<2i', axis, 0))
+                        m.w(P + 0xa4, bytes(12))
+                        legs.clear()
+                        dispatch(3)
+                        assert legs == [11], (actor, story, phase, legs)
+                        assert m.rf(P + 0xb4) == expected_yaw
+                        assert bytes(u.mem_read(spine + 0x48, 48)) == neutral
+                        assert bytes(u.mem_read(G + 0xa8, 0xc0)) == geometry
+                    x0, y0, z0 = struct.unpack('<3f', u.mem_read(bones + 20*0x1f0 + 0xa4, 12))
+                    x1, y1, z1 = struct.unpack('<3f', u.mem_read(bones + 24*0x1f0 + 0xa4, 12))
+                    assert y0 == 100. and y1 == 110.
+                    assert 115. < x1 - x0 < 660. and abs(z1 - z0) < 20.
+                    left_right.append(x1)
+                assert left_right[0] - left_right[1] > 80., (actor, story, phase, left_right)
+            # Blocked against a wall (blend == 0): ankles keep the native aiming stance.
+            decode_blend[0] = 0.
+            frame += 10
+            m.w(P + 0x114, bytes([0, 6, 1, 1]))
+            m.ww(state + 0x60, frame)
+            m.w(state + 0x70, struct.pack('<2i', 4096, 0))
+            legs.clear()
+            dispatch(3)
+            assert legs == [11]
+            assert struct.unpack('<3f', u.mem_read(bones + 20*0x1f0 + 0xa4, 12)) == (-150., 100., -220.)
+            assert struct.unpack('<3f', u.mem_read(bones + 24*0x1f0 + 0xa4, 12)) == (150., 110., 240.)
+            decode_blend[0] = 1.
+            # Scoped first-person camera mode (0x11) stays outside shared sidestep.
+            m.w(MAIN + 0x113176c, bytes([17]))
+            frame += 1
+            m.ww(state + 0x60, frame)
+            legs.clear()
+            dispatch(3)
+            assert legs == [3], (actor, story, legs)
+            m.w(MAIN + 0x113176c, bytes([10]))
+        # Reload -> Aim transition clears any upper-body reload sway immediately.
+        m.w(G + 0x503c, bytes([0]))
+        m.ww(G + 0x78, 0)
+        frame += 10
+        m.w(P + 0x114, bytes([0, 6, 4, 1]))
+        m.wf(P + 0xb4, yaw)
+        for _ in range(10):
+            frame += 1
+            m.ww(state + 0x60, frame)
+            m.w(state + 0x70, struct.pack('<2i', 4096, 0))
+            dispatch(3)
+        assert bytes(u.mem_read(spine + 0x48, 48)) != neutral
+        m.w(P + 0x114, bytes([0, 6, 1, 1]))
+        frame += 1
+        m.ww(state + 0x60, frame)
+        dispatch(3)
+        assert bytes(u.mem_read(spine + 0x48, 48)) == neutral
     finally:
         u.hook_del(hook)
 
