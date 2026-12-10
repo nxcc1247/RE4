@@ -544,6 +544,47 @@ int main(void)
            open13, dist3(o.eye, follow_eye), o.r.native);
     CHECK("native->aim->open: no compressed-room recovery leaks into the open",
           dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+
+    // 13e. Leaving narrow terrain into open space: smooth spring recovery back to
+    // full follow distance without stalling for several seconds or leaking across
+    // a follow-guard exit during walk_turn.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 750.0f;
+    for (int i = 0; i < 15; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    float narrow_d = o.r.d_final;
+    wall_z = -1e9f;
+    float prev_d = narrow_d, first_out = 0.0f, max_out = 0.0f;
+    int mono = 1, settled_at = -1;
+    for (int i = 0; i < 80; i++) {
+        o = step(follow_eye, follow_cl, follow_tgt, 0);
+        float d = dist3(o.eye, follow_cl);
+        float delta = d - prev_d;
+        if (i == 0) first_out = delta;
+        if (delta < -0.05f) mono = 0;
+        if (delta > max_out) max_out = delta;
+        prev_d = d;
+        if (settled_at < 0 && dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1)
+            settled_at = i + 1;
+    }
+    printf("     narrow->open spring: start %.1f, first %.1f, peak %.1f, settled at %d frames, err %.2f\n",
+           narrow_d, first_out, max_out, settled_at, dist3(o.eye, follow_eye));
+    CHECK("narrow->open: smooth monotonic spring returns to full follow within 80 frames",
+          mono && first_out > 5.0f && first_out < 60.0f && max_out < 150.0f &&
+          settled_at > 15 && settled_at <= 80 && dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
+
+    // Entering follow_guard from narrow follow and exiting during walk_turn (no cut)
+    // must never reuse the old narrow-room cap.
+    crm_camera_reset(); reset_world();
+    wall_z = M[11] - 800.0f;
+    for (int i = 0; i < 12; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    wall_z = M[11] - 350.0f;
+    for (int i = 0; i < 24; i++) o = step(follow_eye, follow_cl, follow_tgt, 0);
+    wall_z = -1e9f;
+    walk_turn = 1;
+    o = step(follow_eye, follow_cl, follow_tgt, 0);
+    walk_turn = 0;
+    CHECK("narrow->guard->walk_turn->open: no stale narrow cap leaks into open follow",
+          dist3(o.eye, follow_eye) < 1.0f && o.r.native == 1);
 #endif
 
 #if CRM_V11_CAMERA
