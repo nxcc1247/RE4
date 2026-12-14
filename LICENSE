@@ -1,0 +1,117 @@
+# 严禁商用与保留所有权利许可协议
+# Strict Non-Commercial Personal-Use-Only License (All Rights Reserved)
+
+Copyright (c) 2026 nxcc1247 <3599729613@qq.com>
+All Rights Reserved. / 保留所有权利。
+
+================================================================================
+中文条款（具有同等法律效力；中英文理解如有歧义，以本中文条款为准）
+================================================================================
+
+本许可协议适用于本仓库及对应发布包中的全部原创源代码、汇编代码、构建与验证脚本、
+说明文档，以及由本项目编译生成的补丁与二进制文件（包括但不限于 `.ips` 与 `subsdk1`，
+以下统称“本项目”）。
+
+本项目 **不是** 开源软件（NOT Open Source），**未**采用 MIT、GPL、Apache、CC 等任何
+允许商用或自由分发的开源许可协议。除本协议明确授予的极有限个人使用许可外，作者
+保留本项目的一切著作权及其他全部合法权利。
+
+一、唯一允许的使用范围（仅限个人免费自用）
+在严格遵守本协议全部条款的前提下，作者仅授予自然人用户一项有限的、非独占的、
+不可转让、不可再许可、且作者可随时撤销的个人使用许可：
+1. 仅限个人出于非商业性的个人游玩或个人学习研究目的，从作者官方发布渠道免费获取
+   并在自己合法拥有的个人设备（如个人合法拥有的 Nintendo Switch 主机）上安装使用
+   本项目原始发布版本。
+2. 允许在仅面向个人设备且不对外公开、不向任何第三方提供的前提下，自行阅读代码或
+   在本地构建自用副本。
+
+二、严格禁止事项（未经作者本人事前书面明确授权，绝对禁止）
+1. 严禁任何直接或间接商业用途（No Commercial Use）：
+   - 严禁以任何形式出售、出租、拍卖、收费下载或变相收费获取本项目；
+   - 严禁在淘宝、闲鱼、拼多多、微店、B站工房、爱发电、Patreon、Ko-fi、Gumroad、
+     eBay 等任何国内外电商、打赏、赞助或内容付费平台上架、捆绑销售或作为赞助/会员
+     解锁内容；
+   - 严禁通过付费网盘、广告跳转网盘、付费 QQ/微信/Discord 群、提取码变现、引流
+     带货、广告盈利网站或 App 分发本项目；
+   - 严禁将本项目打包进任何收费整合包、收费大气层（Atmosphère）整合包、付费魔改系统、
+     预装出售的游戏机/存储卡，或将本项目用于有偿代装、有偿远程调试、有偿代改等任何
+     商业服务。
+2. 严禁未经授权的二次分发、搬运与镜像（No Redistribution）：
+   - 严禁将本项目的源代码、压缩包、`.ips` 补丁、`subsdk1` 或其任意部分重新上传至
+     任何第三方网站、论坛附件、网盘、MOD 商店、群文件或整合包中（无论是否收费）；
+   - 如需向他人推荐本项目，仅允许提供作者原始发布页面链接，由玩家自行前往原作者
+     发布处免费下载。
+3. 严禁未经授权的修改、整合与衍生作品发布（No Derivatives / No Repackaging）：
+   - 严禁基于本项目源代码或二进制文件进行修改、反编译、二次编译、换皮改名、合并其他
+     MOD 重新打包后对外公开传播、分发或发布。
+4. 严禁移除或篡改版权声明（No Removal of Notices）：
+   - 任何情况下均不得删除、隐藏、屏蔽或篡改本协议文件（`LICENSE` / `许可协议.txt`）、
+     作者署名及版权声明。
+
+三、违约自动终止与维权声明
+1. 一旦您违反本协议中的任何条款，本协议授予您的所有使用许可将立即自动终止，无需
+   作者另行通知。您必须立即停止使用、下架所有侵权页面/商品/链接，并彻底销毁您持有
+   的全部副本。
+2. 对于任何未经授权的商用、倒卖、付费搬运、侵权整合或篡改署名行为，作者保留依据
+   《中华人民共和国著作权法》、DMCA 及各大平台知识产权保护规则，采取平台侵权投诉、
+   下架处理、公开侵权公示及追究民事/行政/刑事法律责任的权利。
+
+四、第三方权利与免责声明
+1. 本项目为独立非官方粉丝技术补丁，与 Capcom Co., Ltd. 及 Nintendo Co., Ltd.
+   无任何隶属、合作、赞助或官方授权关系。《生化危机 4》（Resident Evil 4）及相关
+   商标、游戏内容与官方资产归其各自权利人所有。
+2. 本项目不包含任何原版游戏本体、ROM、镜像或官方版权素材。用户须自行合法拥有
+   原版游戏软件。
+3. 仓库中若提及或兼容第三方项目或历史贡献者信息，相应第三方内容的权利归各自权利人
+   所有，并受其各自协议约束。
+4. 本项目按“现状（AS IS）”免费提供，不附带任何明示或默示担保（包括但不限于适销性、
+   特定用途适用性及不侵权担保）。因使用本项目造成的任何设备异常、数据或存档损失，
+   均由使用者自行承担。
+
+================================================================================
+ENGLISH TERMS (For International Enforcement & DMCA Reference)
+================================================================================
+
+This software, source code, assembly, scripts, documentation, IPS patches,
+`subsdk1` binaries, and packaged releases (collectively, the "Project") are
+proprietary and protected under applicable copyright laws.
+
+THIS PROJECT IS NOT OPEN SOURCE. ALL RIGHTS ARE RESERVED BY THE COPYRIGHT HOLDER
+(nxcc1247 <3599729613@qq.com>).
+
+1. LIMITED PERSONAL USE LICENSE
+   Subject to strict compliance with all terms herein, the copyright holder
+   grants you a limited, revocable, non-exclusive, non-transferable,
+   non-sublicensable license solely to download and use the unmodified official
+   release for personal, private, non-commercial gameplay and personal study on
+   hardware you lawfully own.
+
+2. STRICT PROHIBITIONS (WITHOUT PRIOR EXPRESS WRITTEN CONSENT)
+   You may NOT, directly or indirectly:
+   (a) Commercial Use: Sell, rent, lease, monetize, paywall, lock behind
+       donations/memberships/paid groups/ad-links, bundle into paid packs,
+       pre-install on consoles or SD cards for sale, or use the Project in any
+       paid installation/support service or profit-generating activity.
+   (b) Redistribution: Re-upload, mirror, repost, repackage, or redistribute
+       the Project (in source or binary form, in whole or in part, whether free
+       or paid) on any third-party website, file host, forum, storefront, or
+       modpack. Only linking to the author's official release page is permitted.
+   (c) Derivative Releases: Distribute modified versions, forks, re-branded
+       builds, decompiled/recompiled outputs, or combined modpacks derived from
+       the Project.
+   (d) Notice Stripping: Remove, obscure, or alter any copyright notice, author
+       attribution, or this License.
+
+3. AUTOMATIC TERMINATION & ENFORCEMENT
+   Any breach of these terms automatically and immediately terminates your
+   rights under this License. Upon termination, you must cease all use and
+   destroy all copies. The copyright holder reserves all legal remedies,
+   including DMCA and platform takedown notices and claims for damages.
+
+4. THIRD-PARTY RIGHTS & NO WARRANTY
+   This Project is an independent, unofficial fan modification and is not
+   affiliated with, endorsed by, or sponsored by Capcom Co., Ltd. or Nintendo
+   Co., Ltd. No official game assets or ROMs are included. THE PROJECT IS
+   PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO
+   EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+   ARISING FROM THE USE OF THE PROJECT.
