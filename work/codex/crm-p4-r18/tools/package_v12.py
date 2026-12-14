@@ -30,7 +30,7 @@ def package(build, destination, *, final_test=False):
     if final_test:
         if manifest.get('stack_999'):
             raise ValueError('Final test release must not integrate Stack 999')
-        for name in ('安装说明.txt', '更新内容.txt', 'Eden 使用教程.txt'):
+        for name in ('安装说明.txt', '更新内容.txt', 'Eden 使用教程.txt', '许可协议.txt'):
             files[name] = (root / 'switch-share' / 'v1.2-final-test' / name).read_bytes()
     else:
         files['安装和更新说明.md'] = (root / 'RELEASE-v1.2-test.md').read_bytes()

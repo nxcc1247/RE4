@@ -1,0 +1,40 @@
+《生化危机 4》现代操作 MOD · 严禁商用与保留所有权利许可协议
+Strict Non-Commercial Personal-Use-Only License (All Rights Reserved)
+
+版权所有 (c) 2026 nxcc1247 <3599729613@qq.com>
+保留所有权利（All Rights Reserved）。
+
+【重要声明】
+本 MOD 为作者免费分享给玩家个人自用的非官方技术补丁，不是开源软件，严禁任何形式的商业用途、付费搬运、未经授权的二次分发或打包整合。
+
+一、仅允许的用途
+• 仅限个人出于非商业性的个人游玩与个人学习目的，在自己合法拥有的设备上免费安装使用本 MOD 原始发布版本。
+
+二、绝对禁止事项（未经作者本人事前书面明确授权）
+1. 严禁任何直接或间接商用：
+   - 严禁出售、出租、收费下载、付费网盘/广告网盘变现、付费群/赞助/赞赏解锁；
+   - 严禁在淘宝、闲鱼、拼多多、微店、爱发电、Patreon 等任何国内外平台倒卖或捆绑售卖；
+   - 严禁打包进收费整合包、收费大气层整合包、预装机/预装 SD 卡，或用于有偿代装/有偿调试服务。
+2. 严禁未经授权的二次分发与搬运：
+   - 无论是否收费，均禁止将本压缩包、.ips 补丁、subsdk1 或源码重新上传至任何第三方网站、网盘、商店、论坛附件或整合包；
+   - 推荐分享请仅附带作者官方发布页面链接，指引玩家自行免费获取。
+3. 严禁未经授权的修改与衍生发布：
+   - 禁止基于本 MOD 修改、反编译、换皮改名或与其他 MOD 合并打包后公开发布。
+4. 严禁删改本协议及作者署名。
+
+三、违约后果与维权保留
+• 违反上述任意条款，使用许可立即自动终止，违规方须立即下架并销毁全部副本。
+• 作者保留依据《中华人民共和国著作权法》、DMCA 及各平台知识产权规则发起侵权下架投诉及追究法律责任的权利。
+
+四、免责与第三方权利声明
+• 本 MOD 为独立非官方粉丝补丁，与 Capcom Co., Ltd. 及 Nintendo Co., Ltd. 无任何关联，不包含任何原版游戏本体或官方素材，请使用正版游戏。
+• 本 MOD 按“现状（AS IS）”免费提供，不附带任何明示或默示担保，使用风险由用户自行承担。
+
+================================================================================
+English Notice (All Rights Reserved):
+Copyright (c) 2026 nxcc1247. This MOD is NOT open source. Permitted ONLY for
+personal, private, non-commercial use on hardware you lawfully own. Any
+commercial use, resale, paywalling, paid bundling/services, unauthorized
+redistribution/re-uploading (free or paid), unauthorized derivative release,
+or removal of notices is strictly prohibited and automatically terminates this
+license. Provided "AS IS" without warranty.
