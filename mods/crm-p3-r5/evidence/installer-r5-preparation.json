@@ -1,7 +1,0 @@
-{
-  "source_installer_sha256": "a80cc3fc6a7331e27026090e6ab24faf601b15e2ba1507f59e180ac6dd10581d",
-  "installer_sha256": "a40dda056a050747ff854f4309b1b497296996693d21e7c0715fa6906adcc0f9",
-  "identity_only_installer_change": true,
-  "device_access": false,
-  "previous_installed_transaction": "af4cc0a3a6114a899bf7f1071e759244"
-}

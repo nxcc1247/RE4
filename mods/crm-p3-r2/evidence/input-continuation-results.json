@@ -1,7 +1,0 @@
-{
-  "passed": 162,
-  "actual_original_continuation": true,
-  "getters": "actual original instructions",
-  "atan2f": "hostile ABI-conforming stub",
-  "scope": "Ordinary P2 behavior through full input edge/repeat computation and original register-restoring epilogue, two independent module ASLR layouts"
-}

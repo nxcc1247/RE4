@@ -33,7 +33,7 @@ It checks the exact constants and the IPS32 parser using a synthetic four-byte r
 ## Offline fire diagnostics
 
 `c7_ab_analyze.py` accepts native CRM logs or the JSON produced by
-`work/codex/crm-p4-r18/tools/analyze_raw.py`. Raw `yb` is in tenths of a degree;
+`src/tools/analyze_raw.py`. Raw `yb` is in tenths of a degree;
 JSON `yb` is already in degrees. R/C are 3x4 matrices encoded as 8-character
 IEEE754 words. Only their first three columns enter orientation comparisons;
 the fourth R column contains gun direction, not translation. C is the sampled

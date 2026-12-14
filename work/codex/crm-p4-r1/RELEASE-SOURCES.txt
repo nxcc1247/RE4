@@ -1,5 +1,0 @@
-P4R1 的输入是已冻结的 R9 和同一份 Switch 1.0.2 游戏程序。先运行 audit_state.py、audit_islands.py，再运行 prepare_workspace.py、build_patch.py。prepare_workspace.py 会核对 R9 四模块、正式清单与冻结索引，构建新包时断言原指令。它拒绝覆盖已冻结的 P4R1。
-
-原游戏文件、视频和密钥留在本机。重新运行离线场景需要本项目的原始二进制、资源和旧版本测试夹具。verify_revision.py 按实际四个 IPS 和测试脚本哈希收集报告。freeze_release.py 将同一组实际载荷与报告归档，再对正式包测试安装和回滚。
-
-安装操作者使用 prepare_p4r1_plan.py 与 deploy_p4r1_session.ps1。实机当前版本取决于最近的部署收据，独立的文件校验和游戏内体验分别记录。

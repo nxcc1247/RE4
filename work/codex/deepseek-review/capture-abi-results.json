@@ -1,9 +1,0 @@
-{
-  "passed": true,
-  "cases": 12,
-  "checks": [
-    "GPR/FP/SP/LR/NZCV/FPCR/FPSR preservation",
-    "signed packing with poisoned high halves",
-    "original STRH and owner publication"
-  ]
-}

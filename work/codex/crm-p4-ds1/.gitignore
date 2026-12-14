@@ -1,5 +1,0 @@
-.aider*
-*.log
-fixture-*/
-__pycache__/
-deployments/
