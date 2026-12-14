@@ -6,8 +6,6 @@
 !/README.md
 !/LICENSE
 !/AGENTS.md
-!/COLLAB.md
-!/VERSIONING.md
 
 # Defense in depth, even if an allow-rule is widened later.
 *.key

@@ -1,60 +1,54 @@
-# 生化危机4 原版：现代操作 MOD
+# 生化危机 4 原版：现代操作 MOD
 
-面向 Nintendo Switch《生化危机 4》原版 **1.0.2** 的补丁开发仓库，Title ID：`010099A00BC1E000`。保存 ARM64 汇编、补丁构建与核验脚本、历次修改记录，以及安装和回退工具。
+为 Nintendo Switch《生化危机 4》原版加入现代操作：全向移动、自由视角、移动瞄准与换弹、体感瞄准、自定义按键和武器快捷栏。
 
-## 当前版本
+- 适用版本：Switch《生化危机 4》**1.0.2**，游戏 ID `010099A00BC1E000`
+- 运行环境：Switch 大气层（Atmosphère）或 Eden 模拟器
+- 当前版本：v1.2 最终测试版
 
-- 正式版为 **v1.1.1**。包含体感瞄准、标准与现代键位、自动 QTE 和直接拾取。v1.1.1 还修复了村庄灰屏和手枪弹道偏差。详见[正式版说明](work/codex/crm-p4-r18/RELEASE-v1.1.1.md)和[兼容说明](work/codex/crm-p4-r18/COMPATIBILITY-v1.1.1.md)。
-- **v1.2 测试版**将现代操作接到正篇里昂、可操作的阿什莉、艾达两个篇章和佣兵五位角色的共用入口。持枪角色共用普通瞄准过渡、上下限位和体感输入，受击后保留视角。人物面对镜头时，推左摇杆就边走边转身，很快朝向镜头看的方向。举刀和换弹时都能左右侧步，上身随脚步转移重心。修复艾达举刀时手臂被拉长的问题。平时跑步和换弹奔跑都能边移动边掉头，按摇杆方向继续跑。艾达的爆炸弩也支持移动装箭。背包可以一键整理，也能登记八件快捷武器。战斗换枪和背包登记都用游戏自带的半透明武器图标，按十字排列，每个方向由内到外两格。体感灵敏度可调十档。包内附有 Switch 和 Eden 两种安装目录。[按键与测试说明](work/codex/crm-p4-r18/RELEASE-v1.2-test.md) · [测试版安装包](https://github.com/nxcc1247/RE4/releases/tag/test-v1.2-knife-strafe-20261126)
-- 之前的里昂测试版改善了艾什莉在身后时里昂低头举刀、收刀的镜头，以及受击后立刻走动时镜头停住再追上来的问题。TMP 朝下开第一枪时激光突然下跳、转向连射时子弹偏离激光的问题也已修正。栓动步枪和半自动步枪都支持边走边换弹，现代键位下走动时按 B 即可。测试包也包含先前的自动 QTE 修复。[Switch 测试包与更新说明](https://github.com/nxcc1247/RE4/releases/tag/modern-controls-leon-rifle-camera-20261119)
-- 旧版本名（P3R9、P4R1、DS4、P4R17……）对应什么，见 [版本对照](docs/版本对照.md)。
+## 功能
 
-## 协作开发
+- **移动与视角**：左摇杆全向移动，右摇杆自由转动镜头；人物面向镜头时推左摇杆可边走边转身；奔跑和换弹时可随时掉头。
+- **瞄准与射击**：按住 ZL 瞄准、ZR 射击，瞄准时可左右侧步；肩后构图、贴墙镜头和受击后的视角已调整。
+- **体感瞄准**：200 Hz 采样，灵敏度分十档，可在菜单中开关。
+- **自定义按键**：在 OPTIONS → CONTROLLER SETUP →「自定义按键」中可修改十个动作的按键。
+- **武器快捷栏**：十字键每个方向可登记两把武器，切换时显示游戏自带的武器图标。
+- **背包整理**：放下物品后单按 ZL、ZR 或 L3，松开时整理一次背包。
+- **其他**：自动 QTE、直接拾取；正篇里昂、可操作的阿什莉、艾达两个篇章和佣兵五名角色共用以上操作。
 
-`main` 包含现代操作的最新源码和 P4R1 冻结基线。已完成的工作按[协作约定](AGENTS.md)合并并推送到 `main`。从 P4R1 开始改时，先看[开发地图](handoff/开发地图.md)和[交接说明](handoff/README.md)。
+## 下载与安装
 
-| 要找的内容 | 位置 |
+在 [Releases](https://github.com/nxcc1247/RE4/releases) 页面下载最新版本的 ZIP，完整解压后按以下步骤安装。
+
+**Switch（大气层）**
+
+1. 完全关闭游戏，用读卡器或 DBI 的 MTP 模式打开 SD 卡。
+2. 将压缩包内的 `atmosphere` 文件夹复制到 SD 卡根目录，与原有文件夹合并。
+3. 复制后核对以下两处：
+   - `atmosphere/exefs_patches/RE4-Modern-Controls/` 中有 4 个 `.ips` 文件
+   - `atmosphere/contents/010099A00BC1E000/exefs/subsdk1` 文件存在
+4. 安全弹出 SD 卡，重新启动游戏。
+
+**Eden**
+
+1. 在 Eden 游戏列表中右键《生化危机 4》，选择「打开 MOD 数据位置」。
+2. 新建 `RE4-Modern-Controls/exefs/` 文件夹，将压缩包内的 4 个 `.ips` 文件和 `subsdk1` 复制进去。
+3. 在游戏属性中启用 `RE4-Modern-Controls` 和游戏更新 1.0.2，然后启动游戏。
+
+**卸载**：关闭游戏后移除上述 4 个 `.ips` 文件和 `subsdk1`（Eden 中取消勾选即可）。游戏存档可继续使用。
+
+详细说明、常见错误码及处理方法见压缩包内的《安装说明.txt》和《Eden 使用教程.txt》。
+
+## 文档
+
+| 文档 | 内容 |
 | --- | --- |
-| v1.1 镜头、瞄准和小刀开发 | [work/codex/crm-p4-r18](work/codex/crm-p4-r18) |
-| P4R1 汇编、构建和测试 | [work/codex/crm-p4-r1](work/codex/crm-p4-r1) |
-| P4R1 冻结索引、四个 IPS 和源码快照 | [mods/crm-p4-r1](mods/crm-p4-r1) |
-| P4R1 离线 DevKit、完整 DeepSeek 交接包和历史安装 ZIP | [私有仓库 Releases](https://github.com/nxcc1247/RE4/releases/tag/p4r1-handoff) |
-
-在 Windows 上，用 Python 3.12 可以从 Git 克隆直接重建 P4R1。以下命令会安装固定版本的 Python 依赖，再生成并测试四个 IPS。
-
-```powershell
-git -c core.longpaths=true clone https://github.com/nxcc1247/RE4.git
-cd RE4
-git config core.longpaths true
-py -3.12 -m venv .handoff-venv
-.\.handoff-venv\Scripts\python.exe -m pip install -r handoff/requirements.txt
-.\.handoff-venv\Scripts\python.exe -B handoff/offline_build.py --expect-baseline --output build/p4r1-baseline
-.\.handoff-venv\Scripts\python.exe -B handoff/test_stick.py --candidate build/p4r1-baseline
-```
-
-需要全程离线安装依赖时，从 Releases 下载 `RE4-CRM-P4R1-NoGame-DevKit.zip`，解压后运行包内的 `START-WINDOWS.cmd`。
-
-其他版本的脚本里写有原工作机的绝对路径（`D:\RE4` 等），部分构建和原生回放还需要自行取得的游戏文件；换电脑使用前先看该版本的说明和脚本。
-
-## 目录
-
-| 路径 | 内容 |
-| --- | --- |
-| `work/codex/` | 各版本汇编、Python/PowerShell 工具、离线测试与证据。版本目录之间有构建依赖，不要改名或移动 |
-| `work/codex/early-c-series/` | CRM-P1 之前已停用的 C1~C3 实验 |
-| `mods/` | 按白名单保存的补丁及清单 |
-| `tools/` | 共享的补丁、分析和部署脚本 |
-| `handoff/` | 开发交接说明与打包工具 |
-| `docs/` | 版本对照、v1.1 检查点；`docs/history/` 是 11-05 环境搭建记录和 DS4 时期的开发入口 |
-| `COLLAB.md` | 修改、安装、实机反馈和待办记录 |
-| `VERSIONING.md` | 历史版本与验证边界 |
-
-## 上传范围
-
-Git 保留提交历史、工程源码、构建和测试脚本，以及已冻结的补丁和证据。原始交接 ZIP 放在 Releases。`game/`、`pcgame/`、`ref/`、本地密钥、聊天记录和缓存保存在原工作机。
+| [docs/开发指南.md](docs/开发指南.md) | 目录结构、构建与测试、开发约定 |
+| [docs/版本历史.md](docs/版本历史.md) | 各版本变更、内部版本名对照、旧版本的取回方法 |
+| [docs/history/](docs/history/) | 早期开发日志与交接记录，仅供查阅 |
 
 ## 许可协议
 
 本项目按 [GPL-3.0-or-later](LICENSE) 开源发布：可自由使用、修改和分发，包括商业用途；分发时须附带完整源代码并沿用同一协议。
 
-本项目为独立的非官方玩家补丁，与 Capcom Co., Ltd. 及 Nintendo Co., Ltd. 无任何关联，不包含原版游戏本体或官方素材。
+本项目为独立的非官方玩家补丁，与 Capcom Co., Ltd. 及 Nintendo Co., Ltd. 无任何关联，不包含原版游戏本体或官方素材。使用者须自行合法拥有原版游戏。
